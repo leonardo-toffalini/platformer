@@ -45,7 +45,7 @@ function love.load()
 end
 
 function love.update(dt)
-  -- a long frame (window drag, breakpoint) must not launch the player through walls
+  -- dt is always 1/60 (see love.run below); the clamp only guards other callers
   dt = math.min(dt, 1 / 30)
   Input.update()
   local wasAbove = player.y + player.h < atmosphere.waterY
@@ -110,5 +110,38 @@ function love.keypressed(key)
     player.showHitbox = not player.showHitbox
   elseif key == "r" then
     player:respawn()
+  end
+end
+
+-- Locked frame rate: the game always steps at exactly 60 updates per second, so movement
+-- feels the same on every machine, and it only redraws after a step.
+local STEP = 1 / 60
+function love.run()
+  if love.load then love.load(love.arg.parseGameArguments(arg), arg) end
+  love.timer.step()
+  local acc = 0
+  return function()
+    love.event.pump()
+    for name, a, b, c, d, e, f in love.event.poll() do
+      if name == "quit" then
+        if not love.quit or not love.quit() then return a or 0 end
+      end
+      love.handlers[name](a, b, c, d, e, f)
+    end
+    -- never try to catch up more than a few steps (window drag, breakpoint)
+    acc = math.min(acc + love.timer.step(), STEP * 4)
+    local stepped = false
+    while acc >= STEP do
+      love.update(STEP)
+      acc = acc - STEP
+      stepped = true
+    end
+    if stepped and love.graphics.isActive() then
+      love.graphics.origin()
+      love.graphics.clear(love.graphics.getBackgroundColor())
+      love.draw()
+      love.graphics.present()
+    end
+    love.timer.sleep(0.001)
   end
 end
