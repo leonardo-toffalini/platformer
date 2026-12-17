@@ -4,14 +4,15 @@
 --   row 0: idle 1-6 (throat pulses, frame 5 blinks)
 --   row 1: hop-run 1-8
 --   row 2: 1 rise, 2 apex, 3-4 fall, 5-6 wall cling (facing the wall), 7-8 dash
--- sprites/player/frog_tongue.png  448x48, 64x48 cells; body centre at x = 14, feet on the bottom row (y = 47)
---   tongue swipe on the facing side, overhead to low:
---   1 wind-up, 2 mouth open / tongue flicks up, 3-5 swipe down with smears, 6 recoil, 7 snap back
+-- sprites/player/frog_tongue.png  560x440, 80x88 cells; the feet origin is at (30, 56) in every cell
+--   one row per swipe direction: forward, upForward, up, downForward (in the air), down (in the air)
+--   7 frames each: 1 wind-up, 2 tongue lashes out, 3-5 sweep with smears, 6 recoil, 7 snap back
+-- sprites/player/frog_tongue.lua  the tongue's hitbox per frame and the mouth position, per direction
 --
 -- Everything faces right; the game mirrors it for facing left.
 -- The frog is described in body-local coordinates (x forward, y down) and rasterised per pose,
 -- so stretching and rotating it (hops, wall cling, dash) keeps the markings in place.
--- Running this also prints the tongue's bounding box per frame for libs/player.lua.
+-- The tongue hitboxes are measured from the drawn pixels, so they always match the art.
 
 local P = {
   o = "#0f1a10",                                                    -- outline
@@ -377,33 +378,60 @@ local air = {
     return p end)(),
 }
 
--- tongue swipe, 64x48 cells: the same sitting frog moved down 16 px
-local function attackPose(o)
-  local p = sitting(o)
-  p.cy = p.cy + 16
+-- tongue swipes, 80x88 cells: the frog's feet origin sits at (30, 56) so there is room all round
+local CELL_W, CELL_H, ORIGIN_X, ORIGIN_Y = 80, 88, 30, 56
+
+local function shifted(p, dx, dy)
+  p.cx, p.cy = p.cx + dx, p.cy + dy
   for _, limb in ipairs({ p.legF, p.legB, p.armF, p.armB }) do
     for _, k in ipairs({ "knee", "heel", "elbow", "hand" }) do
-      if limb[k] then limb[k] = { limb[k][1], limb[k][2] + 16 } end
+      if limb[k] then limb[k] = { limb[k][1] + dx, limb[k][2] + dy } end
     end
   end
   return p
 end
 
-local swipe = {
-  -- 1 wind-up: rears back, throat swells
-  { pose = attackPose({ rot = -0.45, by = -0.5, throat = 1 }) },
-  -- 2 mouth open, tongue lashes up overhead
-  { pose = attackPose({ rot = -0.5, by = -1, mouth = "open" }), angle = -100, length = 18, lag = -3 },
-  -- 3 swipe: overhead to high front, smear behind
-  { pose = attackPose({ rot = -0.3, by = -0.5, mouth = "open" }), angle = -55, length = 27, lag = 5, smear = -100 },
-  -- 4 swipe: high front to level, longest reach
-  { pose = attackPose({ rot = -0.05, mouth = "open" }), angle = -12, length = 31, lag = 5, smear = -55 },
-  -- 5 swipe: slaps the ground in front
-  { pose = attackPose({ rot = 0.2, by = 0.5, mouth = "open" }), angle = 4, length = 27, lag = 3, smear = -12 },
-  -- 6 recoil: tongue springs back toward the mouth
-  { pose = attackPose({ rot = 0.1, mouth = "open" }), angle = 0, length = 13, lag = -4 },
-  -- 7 snap back in
-  { pose = attackPose({ rot = 0.0, mouth = "open" }), angle = 5, length = 4, lag = 0 },
+-- sitting frog (forward and upward swipes), moved into the attack cell
+local function attackPose(o)
+  return shifted(sitting(o), ORIGIN_X - 14, ORIGIN_Y - 31)
+end
+
+-- airborne frog pitched nose-down for the downward swipes: legs kicked up behind, hands reaching down
+local function divePose(o)
+  local p = sitting({ by = -6, rot = o.rot, mouth = o.mouth, throat = o.throat, sx = 1.05, sy = 0.95 })
+  p.legF = { knee = { 6, 22 }, heel = { 4, 15 }, toe = { -0.5, -1 }, toeLen = 3 }
+  p.legB = { knee = { 5, 21 }, heel = { 2, 15 }, toe = { -0.6, -1 }, toeLen = 3 }
+  p.armF = { elbow = { 18, 26 }, hand = { 18, 29 }, toe = { 0.3, 1 } }
+  p.armB = { elbow = { 16, 26 }, hand = { 16, 29 }, toe = { 0.3, 1 } }
+  return shifted(p, ORIGIN_X - 14, ORIGIN_Y - 31)
+end
+
+--[[ one swipe per direction (facing right; the game mirrors for left). Angles in degrees:
+     0 forward, -90 up, +90 down. Each sweeps the tongue across its direction:
+     1 wind-up, 2 lash out, 3-5 sweep with smears, 6 recoil, 7 snap back ]]
+local function swipeSet(poseFn, rots, a)
+  return {
+    { pose = poseFn({ rot = rots[1], throat = 1 }) },
+    { pose = poseFn({ rot = rots[2], mouth = "open" }), angle = a[1], length = 18, lag = -3 },
+    { pose = poseFn({ rot = rots[3], mouth = "open" }), angle = a[2], length = 27, lag = 5, smear = a[1] },
+    { pose = poseFn({ rot = rots[4], mouth = "open" }), angle = a[3], length = 31, lag = 5, smear = a[2] },
+    { pose = poseFn({ rot = rots[5], mouth = "open" }), angle = a[4], length = 27, lag = 3, smear = a[3] },
+    { pose = poseFn({ rot = rots[5], mouth = "open" }), angle = a[4] - 4, length = 13, lag = -4 },
+    { pose = poseFn({ rot = rots[5], mouth = "open" }), angle = a[4], length = 4, lag = 0 },
+  }
+end
+
+local swipes = {
+  -- overhead to the ground in front (the original side swipe)
+  { name = "forward", frames = swipeSet(attackPose, { -0.45, -0.5, -0.3, -0.05, 0.2 }, { -100, -55, -12, 4 }) },
+  -- a diagonal lash up and ahead
+  { name = "upForward", frames = swipeSet(attackPose, { -0.75, -0.85, -0.7, -0.6, -0.5 }, { -125, -88, -48, -28 }) },
+  -- sits back and sweeps the tongue over its head, from behind to in front
+  { name = "up", frames = swipeSet(attackPose, { -1.0, -1.15, -1.1, -1.0, -0.9 }, { -160, -125, -88, -62 }) },
+  -- in the air: a diagonal lash down and ahead
+  { name = "downForward", frames = swipeSet(divePose, { 0.35, 0.55, 0.65, 0.7, 0.75 }, { -15, 22, 52, 72 }) },
+  -- in the air: nose down, sweeping right under itself
+  { name = "down", frames = swipeSet(divePose, { 0.9, 1.1, 1.2, 1.25, 1.3 }, { 25, 62, 98, 122 }) },
 }
 
 ---------------------------------------------------------------- output
@@ -443,25 +471,41 @@ function love.load()
   for i = 1, 8 do blit(sheet, render(air[i]), (i - 1) * 32, 64) end
   save(sheet, "sprites/player/frog.png")
 
-  local img = love.image.newImageData(64 * #swipe, 48)
-  local boxes = {}
-  for i, f in ipairs(swipe) do
-    local b = render(f.pose, 64, 48, f)
-    blit(img, b, (i - 1) * 64, 0)
-    -- tongue bounding box relative to the sprite origin (14, 48)
-    local x0, y0, x1, y1
-    for y = 0, b.h - 1 do
-      for x = 0, b.w - 1 do
-        local c = get(b, x, y)
-        if c == "R" or c == "r" or c == "T" or c == "q" then
-          x0, y0 = math.min(x0 or x, x), math.min(y0 or y, y)
-          x1, y1 = math.max(x1 or x, x), math.max(y1 or y, y)
+  -- one row per direction; tongue hitboxes and mouth positions go to a data file the game loads
+  local img = love.image.newImageData(CELL_W * 7, CELL_H * #swipes)
+  local data = { "-- generated by tools/frogGen: do not edit", "return {",
+    string.format("  cellW = %d, cellH = %d, originX = %d, originY = %d,", CELL_W, CELL_H, ORIGIN_X, ORIGIN_Y),
+    "  -- per direction: row in the sheet, the mouth position, and the tongue's box per frame",
+    "  -- ({ x, y, w, h } in sprite pixels from the feet origin, facing right; false = no tongue)",
+    "  swipes = {" }
+  for row, sw in ipairs(swipes) do
+    local boxes = {}
+    for i, f in ipairs(sw.frames) do
+      local b = render(f.pose, CELL_W, CELL_H, f)
+      blit(img, b, (i - 1) * CELL_W, (row - 1) * CELL_H)
+      local x0, y0, x1, y1
+      for y = 0, b.h - 1 do
+        for x = 0, b.w - 1 do
+          local c = get(b, x, y)
+          if c == "R" or c == "r" or c == "T" or c == "q" then
+            x0, y0 = math.min(x0 or x, x), math.min(y0 or y, y)
+            x1, y1 = math.max(x1 or x, x), math.max(y1 or y, y)
+          end
         end
       end
+      boxes[i] = (x0 and f.length and f.length > 8) and
+        string.format("{ %d, %d, %d, %d }", x0 - ORIGIN_X, y0 - ORIGIN_Y, x1 - x0 + 1, y1 - y0 + 1) or "false"
     end
-    boxes[i] = x0 and string.format("{ %d, %d, %d, %d }", x0 - 14, y0 - 48, x1 - x0 + 1, y1 - y0 + 1) or "false"
+    local m = mouthPoint(sw.frames[4].pose)
+    data[#data + 1] = string.format("    %s = { row = %d, mouth = { %d, %d }, boxes = { %s } },",
+      sw.name, row, math.floor(m[1] + 0.5) - ORIGIN_X, math.floor(m[2] + 0.5) - ORIGIN_Y, table.concat(boxes, ", "))
   end
+  data[#data + 1] = "  },"
+  data[#data + 1] = "}"
   save(img, "sprites/player/frog_tongue.png")
-  print("tongue boxes (x, y, w, h from the feet origin): { " .. table.concat(boxes, ", ") .. " }")
+  local f = assert(io.open("sprites/player/frog_tongue.lua", "w"))
+  f:write(table.concat(data, "\n") .. "\n")
+  f:close()
+  print("wrote sprites/player/frog_tongue.lua")
   love.event.quit()
 end

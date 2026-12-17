@@ -54,6 +54,7 @@ local T = {
   -- tongue
   tongueCooldown = 0.15,
   hitHop = 260,          -- a tongue hit in the air gives a little lift (and refills dash + double jump)
+  pogoVel = 640,         -- a downward hit in the air bounces the frog off its target
 
   -- getting hurt
   hurtKnockX = 300,
@@ -77,7 +78,10 @@ function Player:new(x, y)
   self.sheet = love.graphics.newImage("sprites/player/frog.png")
   self.tongueSheet = love.graphics.newImage("sprites/player/frog_tongue.png")
   local g = anim8.newGrid(32, 32, self.sheet:getWidth(), self.sheet:getHeight())
-  local tg = anim8.newGrid(64, 48, self.tongueSheet:getWidth(), self.tongueSheet:getHeight())
+  -- tongue swipes in five directions (mirrored for left); hitboxes measured by tools/frogGen
+  self.tongue = love.filesystem.load("sprites/player/frog_tongue.lua")()
+  local td = self.tongue
+  local tg = anim8.newGrid(td.cellW, td.cellH, self.tongueSheet:getWidth(), self.tongueSheet:getHeight())
   self.anims = {
     idle = anim8.newAnimation(g("1-6", 1), { 0.45, 0.2, 0.45, 0.2, 0.1, 0.3 }),
     run = anim8.newAnimation(g("1-8", 2), 0.07),
@@ -86,9 +90,11 @@ function Player:new(x, y)
     fall = anim8.newAnimation(g("3-4", 3), 0.1),
     wall = anim8.newAnimation(g("5-6", 3), 0.12),
     dash = anim8.newAnimation(g("7-8", 3), 0.05),
-    tongue = anim8.newAnimation(tg("1-7", 1), { 0.07, 0.05, 0.035, 0.035, 0.07, 0.05, 0.04 },
-      function() self.attacking = false end),
   }
+  for dir, sw in pairs(td.swipes) do
+    self.anims["tongue_" .. dir] = anim8.newAnimation(tg("1-7", sw.row), { 0.04, 0.04, 0.035, 0.035, 0.06, 0.05, 0.04 },
+      function() self.attacking = false end)
+  end
   self.animName = "idle"
   self.anim = self.anims.idle
   self.flankShader = love.graphics.newShader([[
@@ -129,6 +135,7 @@ function Player:respawn()
   self.flash = 0
   self.dustTimer = 0
   self.attacking = false
+  self.attackDir = "forward"
   self.attackCooldown = 0
   self.swipeId = 0
   self.stun, self.invuln = 0, 0
@@ -327,19 +334,30 @@ function Player:hurt(fromX)
   return true
 end
 
--- the tongue connected: refills dash and double jump, and lifts the frog a little in the air
+-- the tongue connected: refills dash and double jump. A downward swipe in the air bounces the frog
+-- off its target (a pogo); other swipes in the air give a little lift.
 function Player:tongueHit(x, y)
   self.canDash = true
   self.airJumps = T.airJumps
   self.flash = 0.12
   self.shake = math.max(self.shake, 0.08)
-  if not self.grounded and self.vy > -T.hitHop then self.vy = -T.hitHop end
+  local down = self.attackDir == "down" or self.attackDir == "downForward"
+  if down and not self.grounded then
+    if self.dashTimer > 0 then self.dashTimer = 0 end
+    self.vy = -T.pogoVel
+    self.canCutJump = false
+    self:squash(0.75, 1.3)
+    self:dust(x, y, 6, 160, 80)
+  elseif not self.grounded and self.vy > -T.hitHop then
+    self.vy = -T.hitHop
+  end
   self:ring(x, y, 10, 200, hitColor)
 end
 
--- roughly where the mouth is, in world space (prey caught on the tongue is pulled here)
+-- where the mouth is, in world space (prey caught on the tongue is pulled here)
 function Player:mouthPosition()
-  return self.x + self.w / 2 + self.facing * 16, self.y + self.h - 18
+  local m = self.tongue.swipes[self.attackDir].mouth
+  return self.x + self.w / 2 + self.facing * m[1] * 2, self.y + self.h + m[2] * 2
 end
 
 -- swallowed something: a happy throat bulge
@@ -405,8 +423,18 @@ function Player:update(solids, dt)
     self.attacking = true
     self.swipeId = self.swipeId + 1
     self.attackCooldown = T.tongueCooldown
-    self.anims.tongue:gotoFrame(1)
-    self.anims.tongue:resume()
+    -- aim with the direction held: 8 ways; downward swipes only in the air
+    local dirY = iy
+    if dirY > 0 and self.grounded then dirY = 0 end
+    if ix ~= 0 then self.facing = ix end
+    -- clinging to a wall: swipe away from it
+    if self.wallSliding then self.facing = -self.wallDir end
+    if dirY < 0 then self.attackDir = (ix ~= 0) and "upForward" or "up"
+    elseif dirY > 0 then self.attackDir = (ix ~= 0) and "downForward" or "down"
+    else self.attackDir = "forward" end
+    local a = self.anims["tongue_" .. self.attackDir]
+    a:gotoFrame(1)
+    a:resume()
   end
 
   -- jump (also cancels a dash)
@@ -451,7 +479,8 @@ function Player:update(solids, dt)
       accel = accel * (1 - self.wallJumpLock / T.wallJumpLock)
     end
     self.vx = approach(self.vx, target, accel * dt)
-    if ix ~= 0 and self.wallJumpLock <= 0 then self.facing = ix end
+    -- the swipe keeps its side until it ends
+    if ix ~= 0 and self.wallJumpLock <= 0 and not self.attacking then self.facing = ix end
 
     -- gravity
     local g = T.gravity
@@ -514,7 +543,7 @@ function Player:update(solids, dt)
 
   -- animation
   local name, speed = "idle", 1
-  if self.attacking then name = "tongue"
+  if self.attacking then name = "tongue_" .. self.attackDir
   elseif self.dashTimer > 0 then name = "dash"
   elseif self.wallSliding then name = "wall"
   elseif not self.grounded then
@@ -525,7 +554,7 @@ function Player:update(solids, dt)
   if name ~= self.animName then
     self.animName = name
     self.anim = self.anims[name]
-    if name ~= "tongue" then self.anim:gotoFrame(1) end
+    if not self.attacking then self.anim:gotoFrame(1) end
   end
   self.anim:update(dt * speed)
 
@@ -557,29 +586,29 @@ end
 ---------------------------------------------------------------- draw
 
 local spriteScale = 2 -- same pixel size as the map
-local originX = 14 -- the frog's body centre in every frame; the feet are on the bottom row
+local originX = 14 -- the frog's body centre in every frame of frog.png; the feet are on the bottom row
 
 function Player:currentImage()
-  return self.animName == "tongue" and self.tongueSheet or self.sheet
+  return self.attacking and self.tongueSheet or self.sheet
 end
 
 function Player:drawFrame(image, quad, x, y, facing, sx, sy)
-  local _, _, _, qh = quad:getViewport()
+  local ox, oy
+  if image == self.tongueSheet then
+    ox, oy = self.tongue.originX, self.tongue.originY
+  else
+    local _, _, _, qh = quad:getViewport()
+    ox, oy = originX, qh
+  end
   love.graphics.draw(image, quad,
     math.floor(x + self.w / 2 + 0.5), math.floor(y + self.h + 0.5), 0,
-    facing * spriteScale * sx, spriteScale * sy, originX, qh)
+    facing * spriteScale * sx, spriteScale * sy, ox, oy)
 end
-
--- the tongue (with its smear) per swipe frame, in sprite pixels from the feet origin:
--- { x, y, w, h }, facing right. Printed by tools/frogGen.
-local tongueBoxes = {
-  false, { 1, -28, 6, 21 }, { 1, -36, 22, 30 }, { 4, -32, 34, 29 }, { 4, -10, 30, 10 }, { 4, -7, 16, 4 }, { 4, -7, 8, 4 },
-}
 
 -- world-space rectangle covered by the tongue this frame, or nil
 function Player:getTongueHitbox()
   if not self.attacking then return nil end
-  local box = tongueBoxes[self.anim.position]
+  local box = self.tongue.swipes[self.attackDir].boxes[self.anim.position]
   if not box then return nil end
   local cx, feet = self.x + self.w / 2, self.y + self.h
   local w, h = box[3] * spriteScale, box[4] * spriteScale
