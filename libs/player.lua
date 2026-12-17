@@ -103,6 +103,13 @@ function Player:new(x, y)
     }
   ]])
 
+  -- flat-colour silhouette, used for the rim that keeps the frog readable against the swamp
+  self.silhouetteShader = love.graphics.newShader([[
+    vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+      return vec4(color.rgb, color.a * Texel(tex, tc).a);
+    }
+  ]])
+
   self.particles = {}
   self.ghosts = {}
   self.showHitbox = false
@@ -545,6 +552,7 @@ end
 ---------------------------------------------------------------- draw
 
 local spriteScale = 2 -- same pixel size as the map
+local rimOffsets = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }
 local originX = 14 -- the frog's body centre in every frame; the feet are on the bottom row
 
 function Player:currentImage()
@@ -591,6 +599,12 @@ function Player:draw()
 
   -- the flanks show the dash state: grey while it is used up, white flash on refill
   local image, quad = self:currentImage(), self.anim.frames[self.anim.position]
+  -- a thin warm rim around the frog: its silhouette, nudged one screen pixel each way, behind it
+  love.graphics.setShader(self.silhouetteShader)
+  love.graphics.setColor(1, 0.93, 0.7, 0.42 * alpha)
+  for _, o in ipairs(rimOffsets) do
+    self:drawFrame(image, quad, self.x + o[1], self.y + o[2], self.facing, self.scaleX, self.scaleY)
+  end
   love.graphics.setColor(1, 1, 1, alpha)
   love.graphics.setShader(self.flankShader)
   self.flankShader:send("spent", self.canDash and 0 or 1)

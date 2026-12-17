@@ -109,8 +109,10 @@ function love.draw()
   sx, sy = math.floor(sx + 0.5), math.floor(sy + 0.5)
 
   lighting:beginScene()
-  love.graphics.setColor(1, 1, 1)
+  -- the background is pushed back: darker and cooler, so the frog and the ground stand out
+  love.graphics.setColor(0.72, 0.8, 0.95)
   drawLayers(backLayers, sx, sy)
+  love.graphics.setColor(1, 1, 1)
   love.graphics.push()
   love.graphics.translate(sx, sy)
   atmosphere:drawWater()
@@ -127,7 +129,7 @@ function love.draw()
   -- a faint light around the frog keeps it readable in the dark
   local px, py = player.x + player.w / 2 + sx, player.y + player.h / 2 + sy
   lighting:endScene(sx, sy, {
-    { x = px - sx, y = py - sy, radius = 110, color = { 0.42, 0.42, 0.4 } },
+    { x = px - sx, y = py - sy, radius = 100, color = { 0.75, 0.72, 0.62 } },
   })
   lighting:drawGlows(sx, sy)
   love.graphics.setBlendMode("add")
