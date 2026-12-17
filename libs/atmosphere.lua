@@ -17,7 +17,7 @@ function Atmosphere.new(w, h, lighting)
   for _ = 1, 22 do
     table.insert(self.fireflies, {
       x = random() * w, y = 80 + random() * (h - 160),
-      phase = random() * 100, speed = 10 + random() * 14, pulse = 0.8 + random() * 1,
+      phase = random() * 100, speed = 10 + random() * 14, pulse = math.pi, -- one slow pulse every 2 seconds
     })
   end
   self.mist = {

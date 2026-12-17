@@ -83,12 +83,18 @@ function Lighting:update(dt)
   self.time = self.time + dt
 end
 
--- 1 +- flicker: a slow sway with a gentler quicker ripple on top
+-- Each light flickers once every FLICKER_PERIOD seconds: a quick dip and recovery, at its own point
+-- in the cycle so the lights don't pulse together. In between it only sways very slowly.
+local FLICKER_PERIOD = 2
+local FLICKER_TIME = 0.28
+
 function Lighting:intensity(l)
   if l.flicker == 0 then return 1 end
-  local n = love.math.noise(self.time * 2.2 + l.seed, l.seed) - 0.5
-  local n2 = love.math.noise(self.time * 5 + l.seed * 3, 0.5) - 0.5
-  return 1 + (n * 1.4 + n2 * 0.6) * l.flicker * 2
+  local sway = (love.math.noise(self.time * 0.25 + l.seed, l.seed) - 0.5) * l.flicker * 0.6
+  local t = (self.time + l.seed * 0.37) % FLICKER_PERIOD
+  local dip = 0
+  if t < FLICKER_TIME then dip = math.sin(math.pi * t / FLICKER_TIME) * l.flicker * 2 end
+  return 1 + sway - dip
 end
 
 function Lighting:beginScene()
