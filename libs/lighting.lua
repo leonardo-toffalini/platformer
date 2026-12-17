@@ -83,11 +83,11 @@ function Lighting:update(dt)
   self.time = self.time + dt
 end
 
--- 1 +- flicker, smooth but restless
+-- 1 +- flicker: a slow sway with a gentler quicker ripple on top
 function Lighting:intensity(l)
   if l.flicker == 0 then return 1 end
-  local n = love.math.noise(self.time * 7 + l.seed, l.seed) - 0.5
-  local n2 = love.math.noise(self.time * 19 + l.seed * 3, 0.5) - 0.5
+  local n = love.math.noise(self.time * 2.2 + l.seed, l.seed) - 0.5
+  local n2 = love.math.noise(self.time * 5 + l.seed * 3, 0.5) - 0.5
   return 1 + (n * 1.4 + n2 * 0.6) * l.flicker * 2
 end
 
