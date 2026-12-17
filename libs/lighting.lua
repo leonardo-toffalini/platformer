@@ -6,7 +6,7 @@ Lighting.__index = Lighting
 
 -- Light sources taken from map tiles, keyed by tile index (gid - 1). Offsets are tile pixels.
 local tileLights = {
-  [48] = { ox = 8, oy = 3, radius = 230, color = { 1.9, 0.95, 0.38 }, flicker = 0.14, glow = 30, glowColor = { 1, 0.55, 0.2 }, embers = true },
+  [48] = { ox = 8, oy = 3, radius = 230, color = { 1.6, 0.82, 0.34 }, flicker = 0.14, glow = 30, glowColor = { 1, 0.55, 0.2 }, embers = true },
   [46] = { ox = 8, oy = 10, radius = 150, color = { 1.4, 1.0, 0.5 }, flicker = 0.06, glow = 26, glowColor = { 1, 0.7, 0.3 } },
   [50] = { ox = 8, oy = 11, radius = 90, color = { 0.35, 1.2, 1.2 }, flicker = 0.04, glow = 16, glowColor = { 0.4, 1, 0.95 } },
   [47] = { ox = 8, oy = 8, radius = 70, color = { 0.55, 0.75, 0.25 }, flicker = 0.3, glow = 12, glowColor = { 0.8, 1, 0.4 } },
@@ -40,7 +40,7 @@ function Lighting.new(w, h, ambient)
     uniform vec3 ambient;
     vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
       vec4 c = Texel(tex, uv);
-      vec3 l = Texel(lightmap, uv).rgb * 2.0; // stored at half scale: colours clamp at 1
+      vec3 l = min(Texel(lightmap, uv).rgb * 2.0, vec3(1.45)); // stored at half scale: colours clamp at 1
       // light scattered by the swamp haze, so even near-black areas get a warm pool
       vec3 haze = max(l - ambient, 0.0) * 0.1;
       return vec4(c.rgb * l + haze, 1.0) * color;

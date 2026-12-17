@@ -48,11 +48,18 @@ local T = {
   dashJumpCarry = 0.72,  -- fraction of dash speed kept when jumping out of a ground dash
 
   -- corrections
-  -- tongue
-  tongueCooldown = 0.15,
-
   cornerNudge = 8,       -- head bumps on ledge corners slide around them
   stepUp = 8,            -- dashes/runs into a ledge this low pop onto it
+
+  -- tongue
+  tongueCooldown = 0.15,
+  hitHop = 260,          -- a tongue hit in the air gives a little lift (and refills dash + double jump)
+
+  -- getting hurt
+  hurtKnockX = 300,
+  hurtKnockY = 430,
+  hurtStun = 0.22,       -- no control for this long after a hit
+  invulnTime = 1.1,      -- blinking, can't be hurt again
 }
 
 local function sign(v) return v > 0 and 1 or (v < 0 and -1 or 0) end
@@ -123,6 +130,8 @@ function Player:respawn()
   self.dustTimer = 0
   self.attacking = false
   self.attackCooldown = 0
+  self.swipeId = 0
+  self.stun, self.invuln = 0, 0
 end
 
 ---------------------------------------------------------------- collisions
@@ -197,6 +206,8 @@ end
 local dustColor = { 0.55, 0.5, 0.38 }
 local dashColor = { 0.55, 0.95, 0.75 }
 local jumpColor = { 0.75, 0.95, 0.65 }
+local hurtColor = { 1, 0.45, 0.35 }
+local hitColor = { 0.95, 1, 0.55 }
 
 function Player:dust(x, y, count, spreadX, upward)
   for _ = 1, count do
@@ -298,10 +309,44 @@ function Player:endDash()
   if self.vy < 0 then self.vy = self.vy * 0.8 end
 end
 
+---------------------------------------------------------------- combat
+
+-- touched an enemy: knocked away from it, briefly stunned, then invulnerable for a while
+function Player:hurt(fromX)
+  if self.invuln > 0 then return false end
+  local away = (self.x + self.w / 2 >= fromX) and 1 or -1
+  if self.dashTimer > 0 then self.dashTimer = 0 end
+  self.attacking = false
+  self.vx, self.vy = away * T.hurtKnockX, -T.hurtKnockY
+  self.facing = -away
+  self.canCutJump = false
+  self.stun, self.invuln = T.hurtStun, T.invulnTime
+  self.shake = 0.14
+  self:squash(0.7, 1.3)
+  self:ring(self.x + self.w / 2, self.y + self.h / 2, 10, 160, hurtColor)
+  return true
+end
+
+-- the tongue connected: refills dash and double jump, and lifts the frog a little in the air
+function Player:tongueHit(x, y)
+  self.canDash = true
+  self.airJumps = T.airJumps
+  self.flash = 0.12
+  self.shake = math.max(self.shake, 0.08)
+  if not self.grounded and self.vy > -T.hitHop then self.vy = -T.hitHop end
+  self:ring(x, y, 10, 200, hitColor)
+end
+
 ---------------------------------------------------------------- update
 
 function Player:update(solids, dt)
+  self.stun = math.max(self.stun - dt, 0)
+  self.invuln = math.max(self.invuln - dt, 0)
+  -- knocked back: no control for a moment
+  local control = self.stun <= 0
   local ix, iy = Input.axisX(), Input.axisY()
+  if not control then ix, iy = 0, 0 end
+  local function pressed(action) return control and Input.pressed(action) end
 
   -- timers
   self.coyote = math.max(self.coyote - dt, 0)
@@ -311,7 +356,7 @@ function Player:update(solids, dt)
   self.dashCooldown = math.max(self.dashCooldown - dt, 0)
   self.shake = math.max(self.shake - dt, 0)
   self.flash = math.max(self.flash - dt, 0)
-  if Input.pressed("jump") then self.jumpBuffer = T.jumpBuffer end
+  if pressed("jump") then self.jumpBuffer = T.jumpBuffer end
 
   -- senses
   local wasGrounded = self.grounded
@@ -338,14 +383,15 @@ function Player:update(solids, dt)
   if self.canDash and not hadDash then self.flash = 0.12 end
 
   -- dash
-  if Input.pressed("dash") and self.canDash and self.dashCooldown <= 0 then
+  if pressed("dash") and self.canDash and self.dashCooldown <= 0 then
     self:startDash(ix, iy)
   end
 
-  -- tongue attack: animation only for now; getTongueHitbox() reports its reach
+  -- tongue attack: getTongueHitbox() reports its reach; swipeId tells swipes apart
   self.attackCooldown = math.max(self.attackCooldown - dt, 0)
-  if Input.pressed("attack") and not self.attacking and self.attackCooldown <= 0 then
+  if pressed("attack") and not self.attacking and self.attackCooldown <= 0 then
     self.attacking = true
+    self.swipeId = self.swipeId + 1
     self.attackCooldown = T.tongueCooldown
     self.anims.tongue:gotoFrame(1)
     self.anims.tongue:resume()
@@ -355,12 +401,12 @@ function Player:update(solids, dt)
   if self.jumpBuffer > 0 then
     if self.coyote > 0 then self:groundJump()
     elseif self.wallCoyote > 0 then self:wallJump(self.lastWallDir)
-    elseif self.airJumps > 0 and Input.pressed("jump") then self:airJump()
+    elseif self.airJumps > 0 and pressed("jump") then self:airJump()
     end
   end
 
   -- short hop: releasing jump early cuts the rise
-  if self.canCutJump and not Input.down("jump") and self.vy < 0 then
+  if self.canCutJump and not (control and Input.down("jump")) and self.vy < 0 then
     self.vy = self.vy * T.jumpCut
     self.canCutJump = false
   end
@@ -540,9 +586,12 @@ function Player:draw()
     love.graphics.rectangle("fill", math.floor(p.x), math.floor(p.y), p.size, p.size)
   end
 
+  -- blink while invulnerable after a hit
+  local alpha = (self.invuln > 0 and math.floor(self.invuln * 16) % 2 == 1) and 0.3 or 1
+
   -- the flanks show the dash state: grey while it is used up, white flash on refill
   local image, quad = self:currentImage(), self.anim.frames[self.anim.position]
-  love.graphics.setColor(1, 1, 1)
+  love.graphics.setColor(1, 1, 1, alpha)
   love.graphics.setShader(self.flankShader)
   self.flankShader:send("spent", self.canDash and 0 or 1)
   self:drawFrame(image, quad, self.x, self.y, self.facing, self.scaleX, self.scaleY)

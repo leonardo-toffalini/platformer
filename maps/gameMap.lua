@@ -9,8 +9,8 @@ return {
   height = 20,
   tilewidth = 16,
   tileheight = 16,
-  nextlayerid = 8,
-  nextobjectid = 27,
+  nextlayerid = 9,
+  nextobjectid = 29,
   properties = {},
   tilesets = {
     {
@@ -145,6 +145,48 @@ return {
           y = 177.143,
           width = 31.4286,
           height = 14.2857,
+          rotation = 0,
+          visible = true,
+          properties = {}
+        }
+      }
+    },
+    {
+      type = "objectgroup",
+      draworder = "topdown",
+      id = 8,
+      name = "enemies",
+      class = "",
+      visible = true,
+      opacity = 1,
+      offsetx = 0,
+      offsety = 0,
+      parallaxx = 1,
+      parallaxy = 1,
+      properties = {},
+      objects = {
+        {
+          id = 27,
+          name = "beetle",
+          type = "beetle",
+          shape = "point",
+          x = 150,
+          y = 225,
+          width = 0,
+          height = 0,
+          rotation = 0,
+          visible = true,
+          properties = {}
+        },
+        {
+          id = 28,
+          name = "beetle",
+          type = "beetle",
+          shape = "point",
+          x = 330,
+          y = 193.571,
+          width = 0,
+          height = 0,
           rotation = 0,
           visible = true,
           properties = {}

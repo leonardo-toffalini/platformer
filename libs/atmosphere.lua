@@ -13,6 +13,7 @@ function Atmosphere.new(w, h, lighting)
   self.fireflies = {}
   self.embers = {}
   self.splashes = {}
+  self.sparks = {}
   for _ = 1, 22 do
     table.insert(self.fireflies, {
       x = random() * w, y = 80 + random() * (h - 160),
@@ -32,6 +33,18 @@ function Atmosphere:splash(x)
     table.insert(self.splashes, {
       x = x + (random() - 0.5) * 16, y = self.waterY,
       vx = (random() - 0.5) * 160, vy = -120 - random() * 200, life = 0.6,
+    })
+  end
+end
+
+-- glowing sparks and shell chips where the tongue knocks out an enemy
+function Atmosphere:burst(x, y)
+  for i = 1, 18 do
+    local a = random() * math.pi * 2
+    local v = 120 + random() * 260
+    table.insert(self.sparks, {
+      x = x, y = y, vx = math.cos(a) * v, vy = math.sin(a) * v - 120,
+      life = 0.35 + random() * 0.35, max = 0.7, glow = i % 3 ~= 0,
     })
   end
 end
@@ -60,6 +73,14 @@ function Atmosphere:update(dt)
     e.x = e.x + (e.vx + math.sin(self.time * 6 + i) * 12) * dt
     e.y = e.y + e.vy * dt
     if e.life <= 0 then table.remove(self.embers, i) end
+  end
+  for i = #self.sparks, 1, -1 do
+    local p = self.sparks[i]
+    p.life = p.life - dt
+    p.vx = p.vx * (1 - 3 * dt)
+    p.vy = p.vy + 700 * dt
+    p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
+    if p.life <= 0 then table.remove(self.sparks, i) end
   end
   for i = #self.splashes, 1, -1 do
     local s = self.splashes[i]
@@ -118,6 +139,16 @@ function Atmosphere:drawGlowing(ox, oy)
     local a = e.life / e.max
     lg.setColor(1, 0.55 + 0.3 * a, 0.2, a)
     lg.rectangle("fill", math.floor(e.x + ox), math.floor(e.y + oy), 2, 2)
+  end
+  for _, p in ipairs(self.sparks) do
+    local a = math.min(1, p.life / 0.3)
+    if p.glow then
+      L:glowAt(p.x + ox, p.y + oy, 7, 0.85, 1, 0.35, 0.5 * a)
+      lg.setColor(0.95, 1, 0.55, a)
+    else
+      lg.setColor(0.55, 0.45, 0.85, a)
+    end
+    lg.rectangle("fill", math.floor(p.x + ox), math.floor(p.y + oy), 2, 2)
   end
   lg.setBlendMode("alpha")
   for _, s in ipairs(self.splashes) do
