@@ -9,6 +9,12 @@
 - [x] Remove bug of collisions not picking up on the correct side
 - [x] Remove bug of holding jump
 
+### Running
+Needs [LÖVE](https://love2d.org) 11.5 in `/Applications` and [just](https://github.com/casey/just).
+- `just run` (or `just run demo`) plays from the start.
+- `just run chimney` starts in a pane, named by its id (A-F) or a word of its title. The frog appears at the
+  pane's `P` marker, or else on the leftmost ground; R restarts there. `just panes` lists them.
+
 ### Controls
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |

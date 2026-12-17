@@ -49,15 +49,18 @@ function PLACE(id, x, y)
   end
 end
 
+local startPane, startAt -- where the game (and R) starts: the P marker, or a pane given on the command line
+
 local function restart()
-  local p = room:startPane()
+  local p = startPane
   if lighting then enterPane(p) end
-  player:placeAt(p.start.x, p.start.y)
-  safe = { pane = p, x = p.start.x, y = p.start.y }
+  player:placeAt(startAt.x, startAt.y)
+  safe = { pane = p, x = startAt.x, y = startAt.y }
   fall, fadeAlpha = nil, 0
 end
 
-function love.load()
+-- args[1] names the pane to start in (its id or a word of its title, e.g. "chimney"), or "demo"
+function love.load(args)
   love.graphics.setDefaultFilter("nearest", "nearest")
   love.window.setMode(windowWidth, windowHeight)
   font = love.graphics.newFont(16)
@@ -66,8 +69,16 @@ function love.load()
   room = Room.new("maps/intro/layout.lua")
   lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
   atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)
-  local p = room:startPane()
-  player = Player(p.start.x - 13, p.start.y - 28)
+  local name = args and args[1]
+  if name and name ~= "" and name ~= "demo" then
+    startPane = room:findPane(name)
+    if not startPane then error(("no pane named %q: use a pane id (A-F) or a word of its title"):format(name)) end
+    startAt = room:spawnIn(startPane)
+  else
+    startPane = room:startPane()
+    startAt = startPane.start
+  end
+  player = Player(startAt.x - 13, startAt.y - 28)
   restart()
 end
 

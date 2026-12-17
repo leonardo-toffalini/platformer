@@ -339,6 +339,32 @@ function Room:startPane()
   for _, p in pairs(self.panes) do if p.start then return p end end
 end
 
+-- the pane matching a name: its id ("C") or a word of its title ("chimney"), case ignored
+function Room:findPane(name)
+  name = name:lower()
+  for _, p in pairs(self.panes) do
+    if p.id:lower() == name then return p end
+    for word in p.title:lower():gmatch("%a+") do
+      if word ~= "the" and word:sub(1, #name) == name then return p end
+    end
+  end
+end
+
+-- where to put the frog when starting in a pane directly (for development): the P marker, or else
+-- the leftmost spot with ground or a log underfoot and two free cells above it
+function Room:spawnIn(p)
+  if p.start then return p.start end
+  local free = function(ch) return ch ~= "#" and ch ~= "^" and ch ~= "=" end
+  for c = 0, COLS - 1 do
+    for r = 1, ROWS - 2 do
+      local under = p.cells[r + 1][c]
+      if free(p.cells[r][c]) and free(p.cells[r - 1][c]) and (under == "#" or under == "=") then
+        return { x = (c + 0.5) * TS * SCALE, y = (r + 1) * TS * SCALE }
+      end
+    end
+  end
+end
+
 function Room:drawBack(p)
   love.graphics.draw(p.backBatch, 0, 0, 0, SCALE)
   love.graphics.draw(p.bankBatch, 0, 0, 0, SCALE)
