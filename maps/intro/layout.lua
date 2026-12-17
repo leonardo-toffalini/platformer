@@ -2,7 +2,7 @@
 -- Legend:  # ground   = one-way log   ^ thorns   P start   B beetle (stands here)   F fly (hovers here)
 --          s sign (text in order, left to right, top to bottom)   L hanging lantern (background)
 --          T torch   m glowing mushrooms   o orange mushrooms   r reeds   f fern   w flowers
---          g tall grass   b berry shrub   k mossy rocks
+--          g tall grass   b berry shrub   k mossy rocks   S shrine (checkpoint: refills health)
 -- Panes next to each other on the grid connect wherever both edges are open.
 return {
   panes = {
@@ -86,7 +86,7 @@ return {
     },
     {
       id = "D", gx = 2, gy = 0, title = "The Canopy",
-      signs = { "F swipes your tongue.  Hold a direction\nto aim it (8 ways).  Flies are tasty!" },
+      signs = { "Enter swipes your tongue.  Hold a direction\nto aim it (8 ways).  Flies are tasty!" },
       rows = {
         "..............................", -- 0
         "..............F...............", -- 1
@@ -148,7 +148,7 @@ return {
         ".............L.............###", -- 5
         "...........F...............###", -- 6
         ".......F.......F...........###", -- 7
-        "..................r.s....T.###", -- 8
+        "..................r.s...S.T###", -- 8
         ".TmsbT............############", -- 9
         "######............############", -- 10
         "######............############", -- 11

@@ -61,6 +61,10 @@ local T = {
   hurtKnockY = 430,
   hurtStun = 0.22,       -- no control for this long after a hit
   invulnTime = 1.1,      -- blinking, can't be hurt again
+
+  -- health: fireflies in the HUD. Each enemy touch or thorn/water fall costs one
+  startHealth = 3,
+  maxHealth = 5,         -- the most extra-health pickups can raise it to
 }
 
 local function sign(v) return v > 0 and 1 or (v < 0 and -1 or 0) end
@@ -93,7 +97,7 @@ function Player:new(x, y)
   }
   for dir, sw in pairs(td.swipes) do
     self.anims["tongue_" .. dir] = anim8.newAnimation(tg("1-7", sw.row), { 0.04, 0.04, 0.035, 0.035, 0.06, 0.05, 0.04 },
-      function() self.attacking = false end)
+      function(anim) anim:pauseAtEnd() self.attacking = false end) -- hold the last frame, don't wrap to 1
   end
   self.animName = "idle"
   self.anim = self.anims.idle
@@ -112,6 +116,8 @@ function Player:new(x, y)
   self.particles = {}
   self.ghosts = {}
   self.showHitbox = false
+  self.maxHp = T.startHealth -- kept across respawns: only shrines and death refill it
+  self.hp = self.maxHp
   self:respawn()
 end
 
@@ -140,6 +146,19 @@ function Player:respawn()
   self.swipeId = 0
   self.stun, self.invuln = 0, 0
   self.dropTimer = 0
+end
+
+-- loses one health; returns true when that was the last
+function Player:loseHealth()
+  self.hp = math.max(self.hp - 1, 0)
+  return self.hp == 0
+end
+
+function Player:restoreHealth() self.hp = self.maxHp end
+
+-- an extra-health pickup: one more slot, up to T.maxHealth, and it comes filled
+function Player:addMaxHealth()
+  if self.maxHp < T.maxHealth then self.maxHp, self.hp = self.maxHp + 1, self.hp + 1 end
 end
 
 -- moves the frog and everything trailing it, when it walks into the next pane
@@ -352,7 +371,8 @@ end
 
 ---------------------------------------------------------------- combat
 
--- touched an enemy: knocked away from it, briefly stunned, then invulnerable for a while
+-- touched an enemy: knocked away from it, briefly stunned, then invulnerable for a while.
+-- Returns true if it hurt (health is taken by the caller)
 function Player:hurt(fromX)
   if self.invuln > 0 then return false end
   local away = (self.x + self.w / 2 >= fromX) and 1 or -1
@@ -627,8 +647,10 @@ end
 local spriteScale = 2 -- same pixel size as the map
 local originX = 14 -- the frog's body centre in every frame of frog.png; the feet are on the bottom row
 
+-- follow the animation, not self.attacking: the swipe ends inside anim:update(), so for that one step
+-- the tongue animation is still current and its 80x88 frames must come from the tongue sheet
 function Player:currentImage()
-  return self.attacking and self.tongueSheet or self.sheet
+  return self.animName:sub(1, 7) == "tongue_" and self.tongueSheet or self.sheet
 end
 
 function Player:drawFrame(image, quad, x, y, facing, sx, sy)
@@ -683,6 +705,16 @@ function Player:draw()
     love.graphics.setBlendMode("alpha")
   end
   love.graphics.setColor(1, 1, 1)
+end
+
+-- dead: the idle frame turned by angle (math.pi = belly up) around the body, lifted by lift pixels
+local DEAD_PIVOT_Y = 24.5 -- the frog spans rows 17-31 of its frame: turned about 24.5, its back lands on the feet line
+function Player:drawDead(angle, lift)
+  local quad = self.anims.idle.frames[1]
+  local cx, feet = self.x + self.w / 2, self.y + self.h
+  local pivotY = feet - (32 - DEAD_PIVOT_Y) * spriteScale - lift
+  love.graphics.draw(self.sheet, quad, math.floor(cx + 0.5), math.floor(pivotY + 0.5), angle * self.facing,
+    self.facing * spriteScale, spriteScale, originX, DEAD_PIVOT_Y)
 end
 
 function Player:drawDebug()
