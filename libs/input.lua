@@ -9,7 +9,7 @@ local keys = {
   down  = { "s", "down" },
   jump  = { "space", "z", "k", "c" },
   dash  = { "lshift", "rshift", "x", "j" },
-  attack = { "f", "l", "v" },
+  attack = { "return", "kpenter", "l", "v" },
 }
 
 local padButtons = {

@@ -22,7 +22,7 @@ Needs [LÖVE](https://love2d.org) 11.5 in `/Applications` and [just](https://git
 | Aim dash | W / S or arrow keys (combine with left/right for diagonals) | left stick / d-pad |
 | Jump, double jump, wall jump (down + jump drops through a log) | Space, Z, K or C | A |
 | Dash | Shift, X or J | X, B or right bumper |
-| Tongue swipe (aim with the direction keys, 8 ways) | F, L or V | Y or left bumper |
+| Tongue swipe (aim with the direction keys, 8 ways) | Enter, L or V | Y or left bumper |
 | Restart the room | R | |
 | Show hitboxes | F1 | |
 

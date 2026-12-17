@@ -86,7 +86,7 @@ return {
     },
     {
       id = "D", gx = 2, gy = 0, title = "The Canopy",
-      signs = { "F swipes your tongue.  Hold a direction\nto aim it (8 ways).  Flies are tasty!" },
+      signs = { "Enter swipes your tongue.  Hold a direction\nto aim it (8 ways).  Flies are tasty!" },
       rows = {
         "..............................", -- 0
         "..............F...............", -- 1
