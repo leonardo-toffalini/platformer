@@ -2,7 +2,7 @@
 -- Legend:  # ground   = one-way log   ^ thorns   P start   B beetle (stands here)   F fly (hovers here)
 --          s sign (text in order, left to right, top to bottom)   L hanging lantern (background)
 --          T torch   m glowing mushrooms   o orange mushrooms   r reeds   f fern   w flowers
---          g tall grass   b berry shrub   k mossy rocks
+--          g tall grass   b berry shrub   k mossy rocks   S shrine (checkpoint: refills health)
 -- Panes next to each other on the grid connect wherever both edges are open.
 return {
   panes = {
@@ -148,7 +148,7 @@ return {
         ".............L.............###", -- 5
         "...........F...............###", -- 6
         ".......F.......F...........###", -- 7
-        "..................r.s....T.###", -- 8
+        "..................r.s...S.T###", -- 8
         ".TmsbT............############", -- 9
         "######............############", -- 10
         "######............############", -- 11

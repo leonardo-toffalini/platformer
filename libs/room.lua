@@ -136,13 +136,14 @@ function Room:build(p)
   end
 
   -- objects -------------------------------------------------------------------
-  p.spawns, p.signs = {}, {}
+  p.spawns, p.signs, p.shrines = {}, {}, {}
   for r = 0, ROWS - 1 do
     for c = 0, COLS - 1 do
       local ch = cells[r][c]
       local cx = (c + 0.5) * TS * SCALE
       if ch == "P" then p.start = { x = cx, y = (r + 1) * TS * SCALE }
       elseif ch == "B" then p.spawns[#p.spawns + 1] = { type = "beetle", x = cx, y = (r + 1) * TS * SCALE }
+      elseif ch == "S" then p.shrines[#p.shrines + 1] = { x = cx, y = (r + 1) * TS * SCALE }
       elseif ch == "F" then p.spawns[#p.spawns + 1] = { type = "fly", x = cx, y = (r + 0.5) * TS * SCALE }
       elseif ch == "s" then
         p.signs[#p.signs + 1] = { x = cx, y = (r + 1) * TS * SCALE, text = p.signTexts[#p.signs + 1] or "", alpha = 0 }

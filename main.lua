@@ -5,6 +5,9 @@ local Atmosphere = require("libs.atmosphere")
 local Beetle = require("libs.beetle")
 local Fly = require("libs.fly")
 local Room = require("libs.room")
+local HUD = require("libs.hud")
+local Death = require("libs.death")
+local Shrine = require("libs.shrine")
 
 local scale = 2
 local windowWidth, windowHeight = 960, 640
@@ -20,6 +23,11 @@ local fadeAlpha = 0
 local caption = { text = "", t = 0 }
 local seenPane = {}
 local font, captionFont
+local hud
+local death            -- the death sequence while it plays, else nil
+local deaths = 0       -- shown only on the death screen
+local checkpoint       -- where dying brings the frog back: the last shrine touched, or the start
+local atShrine = false -- touching a shrine right now (it acts once per touch)
 
 -- for test tools: the current pane, its collision, enemies and whether a fall is under way
 function GAMESTATE() return pane, solids, enemies, fall end
@@ -55,8 +63,10 @@ local function restart()
   local p = startPane
   if lighting then enterPane(p) end
   player:placeAt(startAt.x, startAt.y)
+  player:restoreHealth()
   safe = { pane = p, x = startAt.x, y = startAt.y }
-  fall, fadeAlpha = nil, 0
+  checkpoint = safe
+  fall, fadeAlpha, death = nil, 0, nil
 end
 
 -- args[1] names the pane to start in (its id or a word of its title, e.g. "chimney"), or "demo"
@@ -67,6 +77,9 @@ function love.load(args)
   captionFont = love.graphics.newFont(28)
 
   room = Room.new("maps/intro/layout.lua")
+  for _, p in pairs(room.panes) do
+    for i, sh in ipairs(p.shrines) do p.shrines[i] = Shrine.new(sh.x, sh.y) end
+  end
   lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
   atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)
   local name = args and args[1]
@@ -79,6 +92,7 @@ function love.load(args)
     startAt = startPane.start
   end
   player = Player(startAt.x - 13, startAt.y - 28)
+  hud = HUD.new(lighting)
   restart()
 end
 
@@ -86,9 +100,35 @@ local function overlaps(ax, ay, aw, ah, b)
   return ax < b.x + b.w and ax + aw > b.x and ay < b.y + b.h and ay + ah > b.y
 end
 
--- thorns or water: a jolt, a fade to black, and the frog is back on the last safe ground
+-- out of health: the frog lies where it died; fallen into the water, it floats on the surface
+local function startDeath()
+  deaths = deaths + 1
+  player.vx, player.vy, player.invuln, player.attacking = 0, 0, 0, false
+  if atmosphere.water and player.y + player.h > atmosphere.waterY then
+    player.x = math.max(20, math.min(windowWidth - 20 - player.w, player.x))
+    player.y = atmosphere.waterY - player.h + 4
+    atmosphere:splash(player.x + player.w / 2)
+  end
+  player.shake = 0.2
+  death = Death.new(player.x + player.w / 2, player.y + player.h / 2, deaths, lighting,
+    { text = font, title = captionFont })
+end
+
+-- try again: back at the checkpoint with full health, fading in from black
+local function respawnFromDeath()
+  death = nil
+  enterPane(checkpoint.pane)
+  player:placeAt(checkpoint.x, checkpoint.y)
+  player:restoreHealth()
+  safe = { pane = checkpoint.pane, x = checkpoint.x, y = checkpoint.y }
+  fall, fadeAlpha = { t = 0.3, phase = "in" }, 1
+end
+
+-- thorns or water: a jolt, a fade to black, and the frog is back on the last safe ground.
+-- It costs a health; the last one is a death instead
 local function startFall(x, y)
-  if fall then return end
+  if fall or death then return end
+  if player:loseHealth() then startDeath() return end
   fall = { t = 0.45, phase = "out" }
   player.shake = 0.16
   player.vx, player.vy = 0, 0
@@ -123,7 +163,10 @@ local function combat()
         hitstop = 0.07
       end
     elseif e:isSolidToPlayer() and overlaps(player.x, player.y, player.w, player.h, e) then
-      if player:hurt(e.x + e.w / 2) and e.stung then e:stung(player) end
+      if player:hurt(e.x + e.w / 2) then
+        if e.stung then e:stung(player) end
+        if player:loseHealth() then startDeath() return end
+      end
     end
   end
   -- a downward swipe bounces off thorns too
@@ -153,6 +196,31 @@ local function trackSafeGround()
   safe = { pane = pane, x = player.x + player.w / 2, y = player.y + player.h }
 end
 
+-- touching a shrine makes it the checkpoint and refills health
+local function checkShrines()
+  local touching = false
+  for _, sh in ipairs(pane.shrines) do
+    local r = sh:rect()
+    if overlaps(player.x, player.y, player.w, player.h, r) then
+      touching = true
+      if not atShrine then
+        local healed = player.hp < player.maxHp
+        if not (checkpoint and checkpoint.shrine == sh) then
+          -- a new checkpoint: the last one dims, this one fills with fireflies
+          if checkpoint and checkpoint.shrine then checkpoint.shrine:dim() end
+          sh:light()
+          caption.text, caption.t = "The lantern is lit", 2.6
+        elseif healed then
+          sh:pulse()
+        end
+        checkpoint = { pane = pane, x = sh.x, y = sh.y, shrine = sh }
+        player:restoreHealth()
+      end
+    end
+  end
+  atShrine = touching
+end
+
 -- walking off the screen edge enters the neighbouring pane
 local function checkPaneExit()
   local cx, cy = player.x + player.w / 2, player.y + player.h / 2
@@ -176,6 +244,15 @@ function love.update(dt)
   -- dt is always 1/60 (see love.run below); the clamp only guards other callers
   dt = math.min(dt, 1 / 30)
   caption.t = math.max(0, caption.t - dt)
+  hud:update(dt, player.hp, player.maxHp)
+  if death then
+    -- the world stays frozen; only the death sequence moves
+    Input.update()
+    lighting:update(dt)
+    player.shake = math.max(player.shake - dt, 0)
+    if death:update(dt) then respawnFromDeath() end
+    return
+  end
   if hitstop > 0 then
     -- frozen frame: input keeps its previous state, so presses made now still count afterwards
     hitstop = hitstop - dt
@@ -197,13 +274,17 @@ function love.update(dt)
   for _, e in ipairs(enemies) do e:update(solids, dt, player) end
   if not fall then
     combat()
-    trackSafeGround()
+    if not death and not fall then
+      checkShrines()
+      trackSafeGround()
+    end
   end
   for _, sign in ipairs(pane.signs) do
     local near = math.abs(player.x + player.w / 2 - sign.x) < 70 and math.abs(player.y + player.h - sign.y) < 80
     sign.alpha = math.max(0, math.min(1, sign.alpha + (near and 6 or -4) * dt))
   end
   lighting:update(dt)
+  for _, sh in ipairs(pane.shrines) do sh:update(dt) end
   atmosphere:update(dt)
 end
 
@@ -252,18 +333,25 @@ function love.draw()
   if atmosphere.water then atmosphere:drawWater() end
   room:drawFront(pane)
   for _, e in ipairs(enemies) do e:draw() end
-  if not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
+  for _, sh in ipairs(pane.shrines) do sh:draw() end
+  if death then player:drawDead(death:pose())
+  elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
   atmosphere:drawMist()
   love.graphics.pop()
 
   -- a faint light around the frog keeps it readable in the dark
   local px, py = player.x + player.w / 2, player.y + player.h / 2
-  lighting:endScene(sx, sy, {
-    { x = px, y = py, radius = 100, color = { 0.75, 0.72, 0.62 } },
-  })
+  local lights = {
+    { x = px, y = py, radius = 100 * (death and 1 - death:darkness() or 1), color = { 0.75, 0.72, 0.62 } },
+  }
+  for _, sh in ipairs(pane.shrines) do lights[#lights + 1] = sh:lightSource() end
+  lighting:endScene(sx, sy, lights)
   lighting:drawGlows(sx, sy)
   love.graphics.setBlendMode("add")
   for _, e in ipairs(enemies) do e:drawGlow(lighting, sx, sy) end
+  love.graphics.setBlendMode("alpha")
+  for _, sh in ipairs(pane.shrines) do sh:drawGlow(lighting, sx, sy) end
+  love.graphics.setBlendMode("add")
   love.graphics.setBlendMode("alpha")
   atmosphere:drawGlowing(sx, sy)
 
@@ -283,6 +371,9 @@ function love.draw()
     love.graphics.setColor(0.01, 0.02, 0.03, fadeAlpha)
     love.graphics.rectangle("fill", 0, 0, windowWidth, windowHeight)
   end
+  -- over the fade, so a lost firefly is seen going out
+  hud:draw(death and 1 - death:darkness() or 1)
+  if death then death:draw(windowWidth, windowHeight) end
   love.graphics.setColor(1, 1, 1, 1)
 end
 
