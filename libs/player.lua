@@ -344,6 +344,18 @@ function Player:tongueHit(x, y)
   self:ring(x, y, 10, 200, hitColor)
 end
 
+-- roughly where the mouth is, in world space (prey caught on the tongue is pulled here)
+function Player:mouthPosition()
+  return self.x + self.w / 2 + self.facing * 16, self.y + self.h - 18
+end
+
+-- swallowed something: a happy throat bulge
+function Player:gulp()
+  self:squash(1.15, 0.9)
+  local mx, my = self:mouthPosition()
+  self:ring(mx, my, 6, 70, hitColor)
+end
+
 ---------------------------------------------------------------- update
 
 function Player:update(solids, dt)
@@ -602,8 +614,11 @@ function Player:draw()
   -- a thin warm rim around the frog: its silhouette, nudged one screen pixel each way, behind it
   love.graphics.setShader(self.silhouetteShader)
   love.graphics.setColor(1, 0.93, 0.7, 0.42 * alpha)
-  for _, o in ipairs(rimOffsets) do
-    self:drawFrame(image, quad, self.x + o[1], self.y + o[2], self.facing, self.scaleX, self.scaleY)
+  -- (not on the tongue frames: around the thin tongue the rim would wash it out)
+  if self.animName ~= "tongue" then
+    for _, o in ipairs(rimOffsets) do
+      self:drawFrame(image, quad, self.x + o[1], self.y + o[2], self.facing, self.scaleX, self.scaleY)
+    end
   end
   love.graphics.setColor(1, 1, 1, alpha)
   love.graphics.setShader(self.flankShader)

@@ -61,8 +61,9 @@ local function solidAt(solids, x, y, w, h)
 end
 
 -- knocked out by the tongue, flung away from the frog
-function Beetle:hit(fromX)
+function Beetle:hit(player)
   if self.state ~= "crawl" then return false end
+  local fromX = player.x + player.w / 2
   local away = (self.x + self.w / 2 >= fromX) and 1 or -1
   self.state = "tumble"
   self.vx, self.vy = away * T.knockVX, T.knockVY

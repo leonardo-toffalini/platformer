@@ -4,6 +4,7 @@ local Input = require("libs.input")
 local Lighting = require("libs.lighting")
 local Atmosphere = require("libs.atmosphere")
 local Beetle = require("libs.beetle")
+local Fly = require("libs.fly")
 local sti = require("libs.sti")
 
 local scale = 2
@@ -29,10 +30,12 @@ function love.load()
     end
     gameMap.layers["platforms"].visible = false
   end
-  -- enemies are points in the "enemies" object layer, placed at their feet
+  -- enemies are points in the "enemies" object layer: beetles at their feet, flies at the middle of
+  -- where they hover
   if gameMap.layers["enemies"] then
     for _, obj in pairs(gameMap.layers["enemies"].objects) do
-      if obj.type == "beetle" then enemies[#enemies + 1] = Beetle(scale * obj.x, scale * obj.y) end
+      if obj.type == "beetle" then enemies[#enemies + 1] = Beetle(scale * obj.x, scale * obj.y)
+      elseif obj.type == "fly" then enemies[#enemies + 1] = Fly(scale * obj.x, scale * obj.y) end
     end
     gameMap.layers["enemies"].visible = false
   end
@@ -64,13 +67,13 @@ local function combat()
   for _, e in ipairs(enemies) do
     if tx and e:isSolidToPlayer() and e.lastSwipe ~= player.swipeId and overlaps(tx, ty, tw, th, e) then
       e.lastSwipe = player.swipeId
-      if e:hit(player.x + player.w / 2) then
+      if e:hit(player) then
         player:tongueHit(e.x + e.w / 2, e.y + e.h / 2)
         atmosphere:burst(e.x + e.w / 2, e.y + e.h / 2)
         hitstop = 0.07
       end
     elseif e:isSolidToPlayer() and overlaps(player.x, player.y, player.w, player.h, e) then
-      player:hurt(e.x + e.w / 2)
+      if player:hurt(e.x + e.w / 2) and e.stung then e:stung(player) end
     end
   end
 end
@@ -90,7 +93,7 @@ function love.update(dt)
   if wasAbove and player.y + player.h >= atmosphere.waterY then
     atmosphere:splash(player.x + player.w / 2)
   end
-  for _, e in ipairs(enemies) do e:update(platforms, dt) end
+  for _, e in ipairs(enemies) do e:update(platforms, dt, player) end
   combat()
   lighting:update(dt)
   atmosphere:update(dt)

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="30" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="9" nextobjectid="29">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="30" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="9" nextobjectid="32">
  <editorsettings>
   <export target="gameMap.lua" format="lua"/>
  </editorsettings>
@@ -18,6 +18,15 @@
    <point/>
   </object>
   <object id="28" name="beetle" type="beetle" x="330" y="193.571">
+   <point/>
+  </object>
+  <object id="29" name="fly" type="fly" x="210" y="150">
+   <point/>
+  </object>
+  <object id="30" name="fly" type="fly" x="395" y="125">
+   <point/>
+  </object>
+  <object id="31" name="fly" type="fly" x="70" y="150">
    <point/>
   </object>
  </objectgroup>
