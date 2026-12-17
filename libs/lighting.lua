@@ -1,0 +1,144 @@
+-- Moody 2D lighting: the world is drawn to a canvas, then multiplied by a light map
+-- that starts at a dim ambient colour and has soft coloured lights added to it.
+-- Bright glows are added on top afterwards so flames read as light sources.
+local Lighting = {}
+Lighting.__index = Lighting
+
+-- Light sources taken from map tiles, keyed by tile index (gid - 1). Offsets are tile pixels.
+local tileLights = {
+  [48] = { ox = 8, oy = 3, radius = 230, color = { 1.9, 0.95, 0.38 }, flicker = 0.14, glow = 30, glowColor = { 1, 0.55, 0.2 }, embers = true },
+  [46] = { ox = 8, oy = 10, radius = 150, color = { 1.4, 1.0, 0.5 }, flicker = 0.06, glow = 26, glowColor = { 1, 0.7, 0.3 } },
+  [50] = { ox = 8, oy = 11, radius = 90, color = { 0.35, 1.2, 1.2 }, flicker = 0.04, glow = 16, glowColor = { 0.4, 1, 0.95 } },
+  [47] = { ox = 8, oy = 8, radius = 70, color = { 0.55, 0.75, 0.25 }, flicker = 0.3, glow = 12, glowColor = { 0.8, 1, 0.4 } },
+}
+
+local function makeGradient(size, power)
+  local data = love.image.newImageData(size, size)
+  local r = size / 2
+  for y = 0, size - 1 do
+    for x = 0, size - 1 do
+      local d = math.sqrt((x + 0.5 - r) ^ 2 + (y + 0.5 - r) ^ 2) / r
+      local a = math.max(0, 1 - d) ^ power
+      data:setPixel(x, y, 1, 1, 1, a)
+    end
+  end
+  local img = love.graphics.newImage(data)
+  img:setFilter("linear", "linear")
+  return img
+end
+
+function Lighting.new(w, h, ambient)
+  local self = setmetatable({}, Lighting)
+  self.w, self.h = w, h
+  self.ambient = ambient or { 0.3, 0.34, 0.46 }
+  self.scene = love.graphics.newCanvas(w, h)
+  -- an HDR light map lets lights push lit areas brighter than the raw art
+  local fmt = love.graphics.getCanvasFormats()["rgba16f"] and "rgba16f" or "normal"
+  self.lightmap = love.graphics.newCanvas(w, h, { format = fmt })
+  self.compose = love.graphics.newShader([[
+    uniform Image lightmap;
+    uniform vec3 ambient;
+    vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
+      vec4 c = Texel(tex, uv);
+      vec3 l = Texel(lightmap, uv).rgb * 2.0; // stored at half scale: colours clamp at 1
+      // light scattered by the swamp haze, so even near-black areas get a warm pool
+      vec3 haze = max(l - ambient, 0.0) * 0.1;
+      return vec4(c.rgb * l + haze, 1.0) * color;
+    }
+  ]])
+  self.soft = makeGradient(256, 1.35)  -- light falloff
+  self.glowImg = makeGradient(64, 2.4) -- tight glows
+  self.lights = {}
+  self.time = 0
+  return self
+end
+
+function Lighting:addLight(def, x, y)
+  local l = {}
+  for k, v in pairs(def) do l[k] = v end
+  l.x, l.y = x, y
+  l.seed = #self.lights * 7.31
+  table.insert(self.lights, l)
+  return l
+end
+
+-- scans every tile layer of an STI map for light-emitting tiles
+function Lighting:addFromMap(map, scale)
+  local tw, th = map.tilewidth, map.tileheight
+  for _, layer in ipairs(map.layers) do
+    if layer.type == "tilelayer" and layer.data then
+      for y, row in pairs(layer.data) do
+        for x, tile in pairs(row) do
+          local def = tileLights[tile.gid - 1]
+          if def then
+            self:addLight(def, ((x - 1) * tw + def.ox) * scale, ((y - 1) * th + def.oy) * scale)
+          end
+        end
+      end
+    end
+  end
+end
+
+function Lighting:update(dt)
+  self.time = self.time + dt
+end
+
+-- 1 +- flicker, smooth but restless
+function Lighting:intensity(l)
+  if l.flicker == 0 then return 1 end
+  local n = love.math.noise(self.time * 7 + l.seed, l.seed) - 0.5
+  local n2 = love.math.noise(self.time * 19 + l.seed * 3, 0.5) - 0.5
+  return 1 + (n * 1.4 + n2 * 0.6) * l.flicker * 2
+end
+
+function Lighting:beginScene()
+  self.target = love.graphics.getCanvas() -- whatever we were drawing to (normally the screen)
+  love.graphics.setCanvas(self.scene)
+  love.graphics.clear(0, 0, 0, 1)
+end
+
+-- extra: dynamic lights for this frame, e.g. one following the player
+function Lighting:endScene(ox, oy, extra)
+  local lg = love.graphics
+  lg.setCanvas(self.lightmap)
+  lg.clear(self.ambient[1] / 2, self.ambient[2] / 2, self.ambient[3] / 2, 1)
+  lg.setBlendMode("add")
+  local function drawLight(l, k)
+    local r = l.radius * k
+    lg.setColor(l.color[1] * k / 2, l.color[2] * k / 2, l.color[3] * k / 2, 1)
+    lg.draw(self.soft, l.x + ox - r, l.y + oy - r, 0, 2 * r / 256, 2 * r / 256)
+  end
+  for _, l in ipairs(self.lights) do drawLight(l, self:intensity(l)) end
+  for _, l in ipairs(extra or {}) do drawLight(l, 1) end
+  lg.setBlendMode("alpha")
+  lg.setCanvas(self.target)
+
+  lg.setColor(1, 1, 1, 1)
+  self.compose:send("lightmap", self.lightmap)
+  self.compose:send("ambient", self.ambient)
+  lg.setShader(self.compose)
+  lg.draw(self.scene)
+  lg.setShader()
+end
+
+-- bright halos around the sources themselves; call after endScene
+function Lighting:drawGlows(ox, oy)
+  local lg = love.graphics
+  lg.setBlendMode("add")
+  for _, l in ipairs(self.lights) do
+    local k = self:intensity(l)
+    local r = l.glow * k
+    lg.setColor(l.glowColor[1], l.glowColor[2], l.glowColor[3], 0.55)
+    lg.draw(self.glowImg, l.x + ox - r, l.y + oy - r, 0, 2 * r / 64, 2 * r / 64)
+  end
+  lg.setBlendMode("alpha")
+  lg.setColor(1, 1, 1, 1)
+end
+
+-- draws a small additive glow, for particles
+function Lighting:glowAt(x, y, radius, r, g, b, a)
+  love.graphics.setColor(r, g, b, a)
+  love.graphics.draw(self.glowImg, x - radius, y - radius, 0, 2 * radius / 64, 2 * radius / 64)
+end
+
+return Lighting

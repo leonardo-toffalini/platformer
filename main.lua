@@ -1,11 +1,15 @@
 local Player = require("libs.player")
 local Platform = require("libs.platform")
 local Input = require("libs.input")
--- local Background = require("libs.background")
+local Lighting = require("libs.lighting")
+local Atmosphere = require("libs.atmosphere")
 local sti = require("libs.sti")
 
 local scale = 2
 local windowWidth, windowHeight = 960, 640
+
+local lighting, atmosphere
+local backLayers, frontLayers = {}, {}
 
 function love.load()
   -- set the default resizing properties
@@ -26,32 +30,77 @@ function love.load()
   platforms[#platforms+1] = Platform(-100, -2000, 100, 2000 + windowHeight, {255, 0, 0})
   platforms[#platforms+1] = Platform(windowWidth, -2000, 100, 2000 + windowHeight, {255, 0, 0})
 
-  player = Player(40, 349) -- standing on the left ledge (top at y = 385.7)
-  -- background = Background()
+  -- the water is drawn between the background layers and the ground
+  for _, layer in ipairs(gameMap.layers) do
+    if layer.type == "tilelayer" and layer.visible then
+      table.insert(layer.name == "foreground" and frontLayers or backLayers, layer)
+    end
+  end
+
+  lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
+  lighting:addFromMap(gameMap, scale)
+  atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)
+
+  player = Player(40, 357) -- standing on the left ledge (top at y = 385.7)
 end
 
 function love.update(dt)
   -- a long frame (window drag, breakpoint) must not launch the player through walls
   dt = math.min(dt, 1 / 30)
   Input.update()
+  local wasAbove = player.y + player.h < atmosphere.waterY
   player:update(platforms, dt)
+  if wasAbove and player.y + player.h >= atmosphere.waterY then
+    atmosphere:splash(player.x + player.w / 2)
+  end
+  lighting:update(dt)
+  atmosphere:update(dt)
+end
+
+local function drawLayers(layers, ox, oy)
+  love.graphics.push()
+  love.graphics.translate(ox, oy)
+  love.graphics.scale(scale)
+  for _, layer in ipairs(layers) do gameMap:drawLayer(layer) end
+  love.graphics.pop()
 end
 
 function love.draw()
-  -- background:draw()
   local sx, sy = player:getShake()
-  love.graphics.clear(20 / 255, 23 / 255, 43 / 255) -- wall colour, so screen shake shows no black edges
+  sx, sy = math.floor(sx + 0.5), math.floor(sy + 0.5)
+
+  lighting:beginScene()
   love.graphics.setColor(1, 1, 1)
-  gameMap:draw(sx, sy, scale, scale)
+  drawLayers(backLayers, sx, sy)
   love.graphics.push()
   love.graphics.translate(sx, sy)
+  atmosphere:drawWater()
+  love.graphics.pop()
+  drawLayers(frontLayers, sx, sy)
+
+  love.graphics.push()
+  love.graphics.translate(sx, sy)
+  player:draw()
+  atmosphere:drawMist()
+  love.graphics.pop()
+
+  -- a faint light around the frog keeps it readable in the dark
+  local px, py = player.x + player.w / 2 + sx, player.y + player.h / 2 + sy
+  lighting:endScene(sx, sy, {
+    { x = px - sx, y = py - sy, radius = 110, color = { 0.42, 0.42, 0.4 } },
+  })
+  lighting:drawGlows(sx, sy)
+  atmosphere:drawGlowing(sx, sy)
+
   if player.showHitbox then
+    love.graphics.push()
+    love.graphics.translate(sx, sy)
     for _, platform in ipairs(platforms) do
       platform:draw()
     end
+    player:drawDebug()
+    love.graphics.pop()
   end
-  player:draw()
-  love.graphics.pop()
 end
 
 function love.keypressed(key)

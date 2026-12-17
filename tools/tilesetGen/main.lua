@@ -1,26 +1,25 @@
--- Generates sprites/tiles/tileset.png: 128x128 px, 8x8 tiles of 16x16 px.
+-- Generates sprites/tiles/tileset.png: 128x128 px, 8x8 tiles of 16x16 px, a dim swamp forest.
 -- Run from the repository root:   love tools/tilesetGen
 --
 -- Tile layout (index = gid - 1, row-major, 8 per row):
---    0-15  ground autotile, index = N + E + S + W where a set bit means the
---          neighbour on that side is also ground (N=1, E=2, S=4, W=8)
---   16-31  background rock autotile, same bitmask, index = 16 + mask
---   32-34  brick wall variants (plain, speckled, cracked)
---   35     wall panel, left edge (stone trim on the left)
---   36     stone pillar
---   37     wall panel, right edge (stone trim on the right)
---   38     brick wall, mossy
---   39     brick wall, dark alcove
---   40-43  vine on brick: top, middle, middle with leaves, end
---   44-46  chain on brick: top, middle, end
---   47     lantern on brick
---   48-55  decorations (transparent): grass tuft, tall grass, flowers,
---          mushroom, pebbles, crystal, sprout, bush
---   56-58  one-way wooden platform: left, middle, right
---   59     spikes
---   60     crate
+--    0-15  ground autotile (mud with a moss top), index = N + E + S + W where a set bit means
+--          the neighbour on that side is also ground (N=1, E=2, S=4, W=8)
+--   16-31  background bank autotile (dark overgrown mounds), same bitmask, index = 16 + mask
+--   32-35  backdrop: plain, distant leaves, far trunk, mist
+--   36-39  tree trunk: plain, hollow, mossy with shelf fungus, roots at the base
+--   40-43  hanging moss on backdrop: top, middle, middle with clumps, end
+--   44     canopy foliage (fill), 45 canopy lower edge
+--   46     hanging lantern (light source), 47 fireflies (light source)
+--   48-55  decorations (transparent): torch (light source), reeds and cattails,
+--          glowing mushrooms (light source), orange mushrooms, fern, swamp flowers,
+--          tall grass, berry shrub
+--   56-58  one-way log platform: left, middle, right
+--   59     thorns
+--   60     stump
 --   61     signpost
---   62-63  empty
+--   62     torch stake (put under a torch to make it taller)
+--   63     mossy rocks
+-- The game reads light sources from tiles 46, 47, 48 and 50 (see libs/lighting.lua).
 
 local bit = require("bit")
 
@@ -32,22 +31,29 @@ local function hex(s)
 end
 
 local P = {
-  dirt = "#5a3c2e", dirtDark = "#47302a", dirtLight = "#6c4836", dirtEdge = "#2b1d18",
-  stone = "#857566", stoneLight = "#a89888", stoneDark = "#5e5047",
-  grass = "#5fb34a", grassLight = "#97dd68", grassDark = "#3b7d39",
-  rock = "#3d3a5e", rockDark = "#343153", rockLight = "#4a4670", rockEdge = "#1c1a33", rockTop = "#6a659a",
-  mortar = "#14172b", brick = "#21264a", brickAlt = "#1f2445", brickLight = "#2a3059", brickDark = "#1b1f3d",
-  pillar = "#2f3563", pillarLight = "#3d447c", pillarDark = "#20254c",
-  vine = "#3f8a45", vineDark = "#2a5e31", leaf = "#5fb34a", leafLight = "#86cf5c",
-  metal = "#7d8296", metalLight = "#b4b9c9", metalDark = "#4b4f60",
-  wood = "#9a6a3e", woodLight = "#c08a52", woodDark = "#5e3d22",
-  glow = "#ffd36b", glowLight = "#fff2b8", glowDim = "#c98f35",
-  petalPink = "#e86f9a", petalBlue = "#7fb7ff", petalCenter = "#ffd866",
-  capRed = "#c8453c", capLight = "#e0685c", stem = "#e8dcc8", stemDark = "#b8a88f",
-  crystal = "#6fe3e0", crystalDark = "#3aa7c2", white = "#f4f6ff",
+  mud = "#3a3024", mudDark = "#2a231b", mudLight = "#4b3e2d", mudEdge = "#16120d",
+  root = "#5b4630", rootLight = "#76603f",
+  stone = "#5d5a4e", stoneLight = "#7a7666", stoneDark = "#3e3c34",
+  moss = "#4f7d39", mossLight = "#79a84c", mossDark = "#355a2a", mossDeep = "#25401f",
+  bank = "#1e2a22", bankDark = "#16201a", bankLight = "#27372b", bankTop = "#3a573a", bankEdge = "#0d1310",
+  sky = "#111a1d", skyDark = "#0d1517", skyLight = "#152125", mist = "#1c2a2f", mistLight = "#22333a",
+  farTrunk = "#0b1214", farTrunkLight = "#101a1c", farLeaf = "#16262a",
+  bark = "#3a2e26", barkDark = "#271f1a", barkLight = "#4f3f31", barkEdge = "#15110e",
+  leaf = "#2c4a2f", leafDark = "#1c3220", leafLight = "#3f6b3c", leafEdge = "#122016",
+  hangMoss = "#62805c", hangMossDark = "#435a42",
+  flame = "#ffb347", flameCore = "#fff1b0", flameRed = "#e8602c",
+  glass = "#ffcf6e", iron = "#2e2c2a", ironLight = "#55504a",
+  glowCyan = "#8ff6ec", glowCyanDark = "#2fa8b0", capBlue = "#2c6f86",
+  firefly = "#e8ff8a", fireflyDim = "#a8c85a",
+  reed = "#7a8a4a", reedDark = "#55623a", cattail = "#5a3a22", cattailLight = "#7a5230",
+  shroom = "#c4703a", shroomLight = "#e0904e", stem = "#d0c4a8", stemDark = "#9c9078",
+  fern = "#4a7c3e", fernLight = "#6aa04a", fernDark = "#33582c",
+  wood = "#6b4a2e", woodLight = "#8a6440", woodDark = "#432c1a", woodRing = "#a07a4e",
+  thorn = "#40303a", thornLight = "#6a4c58",
+  berry = "#b03a5a", berryLight = "#d8607a", bulb = "#c8d8a0", bulbDark = "#8aa070",
 }
 
--- tile-local pixel helpers ----------------------------------------------------
+---------------------------------------------------------------- tile-local pixel helpers
 
 local function origin(t)
   return (t % COLS) * T, math.floor(t / COLS) * T
@@ -84,9 +90,6 @@ end
 local N, E, S, W = 1, 2, 4, 8
 local function has(m, b) return bit.band(m, b) ~= 0 end
 
--- grass depth per column, shared by every tile so grass edges line up
-local grassDepth = { 3, 4, 3, 3, 4, 4, 3, 2, 3, 4, 3, 4, 4, 3, 3, 2 }
-
 local function roundCorners(t, m, edgeColor)
   if not has(m, N) and not has(m, W) then clear(t, 0, 0) clear(t, 1, 0) clear(t, 0, 1) end
   if not has(m, N) and not has(m, E) then clear(t, 15, 0) clear(t, 14, 0) clear(t, 15, 1) end
@@ -98,9 +101,12 @@ local function roundCorners(t, m, edgeColor)
   end
 end
 
--- ground ----------------------------------------------------------------------
+---------------------------------------------------------------- ground: mud with a moss top
 
-local function pebble(t, x, y)
+-- moss depth per column, shared by every tile so edges line up
+local mossDepth = { 3, 4, 4, 3, 2, 3, 4, 5, 4, 3, 3, 4, 3, 2, 3, 3 }
+
+local function stone(t, x, y)
   rect(t, x, y, 3, 2, P.stone)
   px(t, x, y, P.stoneLight)
   px(t, x + 2, y + 1, P.stoneDark)
@@ -110,361 +116,412 @@ local function drawGround(t, m)
   for y = 0, 15 do
     for x = 0, 15 do
       local v = noise(x, y, 11)
-      local c = P.dirt
-      if v < 0.14 then c = P.dirtDark elseif v > 0.9 then c = P.dirtLight end
+      local c = P.mud
+      if v < 0.18 then c = P.mudDark elseif v > 0.9 then c = P.mudLight end
       px(t, x, y, c)
     end
   end
-  pebble(t, 2, 9)
-  pebble(t, 10, 6)
-  pebble(t, 8, 12)
+  -- buried roots and stones
+  for x = 3, 9 do px(t, x, 9 + math.floor(x / 4), P.root) end
+  px(t, 4, 9, P.rootLight)
+  for y = 11, 14 do px(t, 12, y, P.root) end
+  px(t, 11, 11, P.root)
+  stone(t, 9, 5)
+  stone(t, 2, 13)
 
   local topOpen = not has(m, N)
   if topOpen then
     for x = 0, 15 do
-      local d = grassDepth[x + 1]
+      local d = mossDepth[x + 1]
       for y = 0, d - 1 do
-        px(t, x, y, (y == 0 and noise(x, 0, 5) > 0.55) and P.grassLight or P.grass)
+        local c = P.moss
+        if y == 0 then c = noise(x, 0, 5) > 0.45 and P.mossLight or P.moss
+        elseif noise(x, y, 7) > 0.8 then c = P.mossLight end
+        px(t, x, y, c)
       end
-      px(t, x, d, P.grassDark)
-      px(t, x, d + 1, P.dirtDark)
+      px(t, x, d, P.mossDark)
+      px(t, x, d + 1, P.mossDeep)
+    end
+    -- moss drips over the dirt
+    for _, x in ipairs({ 2, 7, 13 }) do
+      local d = mossDepth[x + 1]
+      px(t, x, d + 2, P.mossDark)
+      if x == 7 then px(t, x, d + 3, P.mossDark) end
     end
   end
   local function sideColor(x, y)
-    if topOpen and y <= grassDepth[x + 1] then return P.grassDark end
-    return P.dirtEdge
+    if topOpen and y <= mossDepth[x + 1] then return P.mossDark end
+    return P.mudEdge
   end
   if not has(m, W) then
     for y = 0, 15 do px(t, 0, y, sideColor(0, y)) end
-    for y = 0, 15 do if not (topOpen and y <= grassDepth[2]) then px(t, 1, y, P.dirtDark) end end
+    for y = 0, 15 do if not (topOpen and y <= mossDepth[2]) then px(t, 1, y, P.mudDark) end end
+    if topOpen then for y = mossDepth[1] + 1, mossDepth[1] + 4 do px(t, 1, y, P.mossDark) end end
   end
   if not has(m, E) then
     for y = 0, 15 do px(t, 15, y, sideColor(15, y)) end
-    for y = 0, 15 do if not (topOpen and y <= grassDepth[15]) then px(t, 14, y, P.dirtDark) end end
+    for y = 0, 15 do if not (topOpen and y <= mossDepth[15]) then px(t, 14, y, P.mudDark) end end
+    if topOpen then for y = mossDepth[16] + 1, mossDepth[16] + 3 do px(t, 14, y, P.mossDark) end end
   end
   if not has(m, S) then
-    for x = 0, 15 do px(t, x, 15, P.dirtEdge) px(t, x, 14, P.dirtDark) end
+    for x = 0, 15 do px(t, x, 15, P.mudEdge) px(t, x, 14, P.mudDark) end
+    -- dangling root hairs
+    px(t, 5, 13, P.root) px(t, 10, 13, P.root)
   end
-  roundCorners(t, m, P.dirtEdge)
+  roundCorners(t, m, P.mudEdge)
 end
 
--- background rock -------------------------------------------------------------
+---------------------------------------------------------------- background banks
 
-local function drawRock(t, m)
+local function drawBank(t, m)
   for y = 0, 15 do
     for x = 0, 15 do
       local v = noise(math.floor(x / 2), math.floor(y / 2), 23)
-      local c = P.rock
-      if v < 0.22 then c = P.rockDark elseif v > 0.85 then c = P.rockLight end
+      local c = P.bank
+      if v < 0.25 then c = P.bankDark elseif v > 0.82 then c = P.bankLight end
       px(t, x, y, c)
     end
   end
+  -- leaf shapes in the mass
+  for _, p in ipairs({ { 3, 5 }, { 10, 3 }, { 7, 11 }, { 13, 9 } }) do
+    px(t, p[1], p[2], P.bankLight) px(t, p[1] + 1, p[2], P.bankLight) px(t, p[1] + 1, p[2] - 1, P.bankTop)
+  end
   if not has(m, N) then
-    for x = 0, 15 do px(t, x, 0, P.rockTop) px(t, x, 1, P.rockLight) end
+    for x = 0, 15 do
+      local h = 1 + math.floor(noise(x, 3, 29) * 2.2)
+      for y = 0, h do px(t, x, y, y == 0 and P.bankTop or P.bankLight) end
+      -- ragged leafy silhouette
+      if noise(x, 0, 31) > 0.6 then clear(t, x, 0) end
+    end
   end
   if not has(m, W) then
-    for y = 0, 15 do px(t, 0, y, P.rockEdge) end
-    for y = has(m, N) and 0 or 2, 15 do px(t, 1, y, P.rockLight) end
+    for y = 0, 15 do px(t, 0, y, P.bankEdge) end
   end
   if not has(m, E) then
-    for y = 0, 15 do px(t, 15, y, P.rockEdge) px(t, 14, y, P.rockDark) end
+    for y = 0, 15 do px(t, 15, y, P.bankEdge) px(t, 14, y, P.bankDark) end
   end
   if not has(m, S) then
-    for x = 0, 15 do px(t, x, 15, P.rockEdge) end
+    for x = 0, 15 do px(t, x, 15, P.bankEdge) end
   end
-  if not has(m, N) then
-    if not has(m, W) then px(t, 0, 0, P.rockEdge) px(t, 0, 1, P.rockEdge) end
-    if not has(m, E) then px(t, 15, 0, P.rockEdge) px(t, 15, 1, P.rockEdge) end
-  end
-  roundCorners(t, m, P.rockEdge)
+  roundCorners(t, m, P.bankEdge)
 end
 
--- walls -----------------------------------------------------------------------
+---------------------------------------------------------------- backdrop and trees
 
-local function drawBricks(t, seed)
+local function drawSky(t, seed)
   for y = 0, 15 do
     for x = 0, 15 do
-      local row, ly = math.floor(y / 4), y % 4
-      local off = (row % 2 == 0) and 0 or 4
-      local lx = (x + off) % 8
-      local brickId = math.floor((x + off) / 8) + row * 3
-      local c
-      if ly == 3 or lx == 7 then
-        c = P.mortar
-      elseif ly == 0 then
-        c = P.brickLight
-      elseif ly == 2 then
-        c = P.brickDark
-      else
-        c = noise(brickId, 0, seed) > 0.5 and P.brick or P.brickAlt
+      local v = noise(x, y, seed)
+      local c = P.sky
+      if v < 0.12 then c = P.skyDark elseif v > 0.94 then c = P.skyLight end
+      px(t, x, y, c)
+    end
+  end
+end
+
+local function drawBark(t, x0, x1, seed)
+  for y = 0, 15 do
+    for x = x0, x1 do
+      local v = noise(x, math.floor(y / 3), seed)
+      local c = P.bark
+      if v < 0.3 then c = P.barkDark elseif v > 0.85 then c = P.barkLight end
+      px(t, x, y, c)
+    end
+    px(t, x0, y, P.barkEdge)
+    px(t, x0 + 1, y, P.barkLight)
+    px(t, x1, y, P.barkEdge)
+    px(t, x1 - 1, y, P.barkDark)
+  end
+  -- vertical grooves
+  for y = 0, 15 do
+    if (y + 3) % 7 ~= 0 then px(t, x0 + 4, y, P.barkDark) end
+    if (y + 1) % 5 ~= 0 then px(t, x0 + 8, y, P.barkDark) end
+  end
+end
+
+local function hangStrand(t, x, y0, y1, wave)
+  for y = y0, y1 do
+    local dx = math.floor(math.sin((y + wave) * 0.6) + 0.5)
+    px(t, x + dx, y, (y % 3 == 0) and P.hangMossDark or P.hangMoss)
+  end
+end
+
+local function leafClump(t, cx, cy, r, base, light)
+  for y = cy - r, cy + r do
+    for x = cx - r, cx + r do
+      local d = (x - cx) ^ 2 + (y - cy) ^ 2
+      if d <= r * r then
+        local c = base
+        if (y - cy) < 0 and (x - cx) < 1 and d < (r - 1) ^ 2 then c = light end
+        px(t, x % 16, y, c)
       end
-      px(t, x, y, c)
     end
   end
 end
 
-local function drawSpeckles(t, seed)
-  for y = 0, 15 do
-    for x = 0, 15 do
-      if y % 4 ~= 3 and noise(x, y, seed) > 0.93 then px(t, x, y, P.brickDark) end
-    end
+---------------------------------------------------------------- decorations
+
+local function blade(t, x, h, c, lean)
+  for i = 0, h - 1 do
+    px(t, x + math.floor((lean or 0) * i / h + 0.5), 15 - i, c)
   end
 end
 
-local function drawTrim(t, x0, colors)
-  for i, c in ipairs(colors) do
-    for y = 0, 15 do
-      px(t, x0 + i - 1, y, (y == 7 or y == 15) and P.pillarDark or c)
-    end
+local function flameShape(t, cx, top)
+  -- outer, mid, core
+  local rows = {
+    { 0, 0, P.flameRed }, { -1, 0, P.flameRed }, { -1, 1, P.flame }, { -2, 1, P.flame },
+    { -2, 2, P.flame }, { -2, 2, P.flame },
+  }
+  for i, r in ipairs(rows) do
+    for x = cx + r[1], cx + r[2] do px(t, x, top + i - 1, r[3]) end
   end
-end
-
-local function drawPillar(t)
-  for y = 0, 15 do
-    for x = 0, 15 do
-      local c = P.pillar
-      if x == 0 then c = P.pillarLight
-      elseif x == 15 then c = P.pillarDark
-      elseif x == 4 or x == 8 or x == 12 then c = P.pillarDark
-      elseif x == 5 or x == 9 or x == 13 then c = P.pillarLight end
-      if y == 7 or y == 15 then c = P.pillarDark end
-      px(t, x, y, c)
-    end
-  end
-end
-
--- overlays on brick -----------------------------------------------------------
-
-local function vineX(y) return 7 + math.floor(1.5 * math.sin(y / 16 * 2 * math.pi) + 0.5) end
-
-local function leaf(t, x, y, dir)
-  px(t, x, y, P.leaf)
-  px(t, x + dir, y, P.leaf)
-  px(t, x + dir, y - 1, P.leafLight)
-  px(t, x + 2 * dir, y - 1, P.leaf)
-end
-
-local function drawVine(t, y0, y1)
-  for y = y0, y1 do
-    local x = vineX(y)
-    px(t, x, y, P.vine)
-    px(t, x + 1, y, P.vineDark)
-  end
-end
-
-local function drawChain(t, y0, y1)
-  for y = y0, y1 do
-    local link = y % 4
-    if link == 0 or link == 3 then
-      px(t, 7, y, P.metal) px(t, 8, y, P.metalDark)
-    else
-      px(t, 6, y, P.metalLight) px(t, 9, y, P.metalDark)
-    end
-  end
-end
-
--- decorations -----------------------------------------------------------------
-
-local function blade(t, x, h, c)
-  for y = 15, 16 - h, -1 do px(t, x, y, c) end
-end
-
-local function flower(t, x, h, petal)
-  blade(t, x, h, P.grassDark)
-  local y = 15 - h
-  px(t, x, y, P.petalCenter)
-  px(t, x - 1, y, petal) px(t, x + 1, y, petal)
-  px(t, x, y - 1, petal) px(t, x, y + 1, petal)
+  px(t, cx, top + 2, P.flameCore) px(t, cx, top + 3, P.flameCore) px(t, cx - 1, top + 3, P.flameCore)
+  px(t, cx, top + 4, P.flameCore) px(t, cx - 1, top + 4, P.flameCore)
+  px(t, cx + 2, top + 1, P.flameRed)
 end
 
 local tiles = {}
 
 for m = 0, 15 do
   tiles[m] = function(t) drawGround(t, m) end
-  tiles[16 + m] = function(t) drawRock(t, m) end
+  tiles[16 + m] = function(t) drawBank(t, m) end
 end
 
-tiles[32] = function(t) drawBricks(t, 1) end
-tiles[33] = function(t) drawBricks(t, 2) drawSpeckles(t, 9) end
-tiles[34] = function(t)
-  drawBricks(t, 3)
-  local crack = { { 5, 1 }, { 6, 2 }, { 6, 3 }, { 7, 4 }, { 8, 5 }, { 8, 6 }, { 9, 8 }, { 10, 9 }, { 10, 10 } }
-  for _, p in ipairs(crack) do px(t, p[1], p[2], P.mortar) end
-end
-tiles[35] = function(t) drawBricks(t, 4) drawTrim(t, 0, { P.pillar, P.pillar, P.pillarDark }) px(t, 3, 0, P.mortar) end
-tiles[36] = drawPillar
-tiles[37] = function(t) drawBricks(t, 5) drawTrim(t, 13, { P.pillarLight, P.pillar, P.pillar }) end
-tiles[38] = function(t)
-  drawBricks(t, 6)
-  for x = 0, 15 do
-    for _, y in ipairs({ 0, 4, 8, 12 }) do
-      if noise(x, y, 31) > 0.55 then px(t, x, y, P.vineDark) end
-      if noise(x, y, 37) > 0.8 then px(t, x, y + 1, P.vineDark) end
-    end
+tiles[32] = function(t) drawSky(t, 41) end
+tiles[33] = function(t)
+  drawSky(t, 42)
+  for _, p in ipairs({ { 3, 4 }, { 11, 2 }, { 7, 10 }, { 13, 13 }, { 1, 12 } }) do
+    px(t, p[1], p[2], P.farLeaf) px(t, p[1] + 1, p[2], P.farLeaf) px(t, p[1], p[2] + 1, P.farLeaf)
   end
 end
+tiles[34] = function(t)
+  drawSky(t, 43)
+  rect(t, 5, 0, 6, 16, P.farTrunk)
+  for y = 0, 15 do px(t, 6, y, P.farTrunkLight) end
+  px(t, 4, 6, P.farTrunk) px(t, 3, 5, P.farTrunk) px(t, 11, 11, P.farTrunk) px(t, 12, 10, P.farTrunk)
+end
+tiles[35] = function(t)
+  drawSky(t, 44)
+  for x = 0, 15 do
+    local y = 7 + math.floor(math.sin(x / 16 * 2 * math.pi) * 1.5 + 0.5)
+    px(t, x, y, P.mist) px(t, x, y + 1, P.mistLight) px(t, x, y + 2, P.mist)
+    if x % 3 ~= 0 then px(t, x, y - 1, P.mist) px(t, x, y + 3, P.mist) end
+  end
+end
+
+tiles[36] = function(t) drawSky(t, 45) drawBark(t, 2, 13, 51) end
+tiles[37] = function(t)
+  drawSky(t, 46) drawBark(t, 2, 13, 52)
+  -- hollow
+  rect(t, 6, 5, 4, 6, P.barkEdge)
+  rect(t, 5, 6, 6, 4, P.barkEdge)
+  rect(t, 6, 6, 4, 4, "#0a0807")
+  for x = 6, 9 do px(t, x, 4, P.barkLight) end
+  px(t, 5, 5, P.barkLight) px(t, 10, 5, P.barkDark)
+end
+tiles[38] = function(t)
+  drawSky(t, 47) drawBark(t, 2, 13, 53)
+  -- moss patches
+  for _, p in ipairs({ { 3, 2 }, { 4, 3 }, { 3, 3 }, { 5, 9 }, { 4, 10 }, { 3, 10 }, { 3, 11 } }) do
+    px(t, p[1], p[2], P.mossDark)
+  end
+  px(t, 4, 2, P.moss)
+  -- shelf fungus
+  rect(t, 10, 6, 5, 2, P.shroom)
+  rect(t, 11, 5, 3, 1, P.shroomLight)
+  rect(t, 10, 8, 4, 1, P.woodDark)
+  rect(t, 11, 11, 4, 1, P.shroom)
+  rect(t, 12, 10, 2, 1, P.shroomLight)
+end
 tiles[39] = function(t)
-  drawBricks(t, 7)
-  rect(t, 4, 3, 8, 13, P.mortar)
-  rect(t, 5, 2, 6, 1, P.mortar)
-  rect(t, 3, 3, 1, 13, P.brickLight)
-  rect(t, 12, 3, 1, 13, P.brickDark)
+  drawSky(t, 48) drawBark(t, 2, 13, 54)
+  -- roots flaring to the edges
+  for i = 0, 5 do
+    px(t, 1 - math.floor(i / 3), 10 + i, P.bark) px(t, 2 - math.floor(i / 3), 10 + i, P.barkDark)
+    px(t, 14 + math.floor(i / 3), 10 + i, P.bark) px(t, 13 + math.floor(i / 3), 10 + i, P.barkDark)
+  end
+  rect(t, 0, 14, 16, 2, P.barkDark)
+  for x = 0, 15, 3 do px(t, x, 14, P.barkLight) end
 end
 
 tiles[40] = function(t)
-  drawBricks(t, 8)
-  rect(t, 5, 0, 6, 2, P.vineDark)
-  rect(t, 6, 0, 4, 1, P.vine)
-  drawVine(t, 2, 15)
-  leaf(t, vineX(6) + 2, 6, 1)
-  leaf(t, vineX(12) - 1, 12, -1)
+  drawSky(t, 61)
+  rect(t, 2, 0, 12, 2, P.hangMossDark)
+  rect(t, 3, 0, 10, 1, P.hangMoss)
+  hangStrand(t, 4, 2, 15, 0) hangStrand(t, 8, 2, 15, 3) hangStrand(t, 11, 2, 12, 5)
 end
 tiles[41] = function(t)
-  drawBricks(t, 9)
-  drawVine(t, 0, 15)
-  leaf(t, vineX(9) + 2, 9, 1)
+  drawSky(t, 62)
+  hangStrand(t, 4, 0, 15, 0) hangStrand(t, 8, 0, 15, 3) hangStrand(t, 11, 0, 15, 5)
 end
 tiles[42] = function(t)
-  drawBricks(t, 10)
-  drawVine(t, 0, 15)
-  leaf(t, vineX(3) - 1, 3, -1)
-  leaf(t, vineX(8) + 2, 8, 1)
-  leaf(t, vineX(13) - 1, 13, -1)
+  drawSky(t, 63)
+  hangStrand(t, 4, 0, 15, 0) hangStrand(t, 8, 0, 15, 3) hangStrand(t, 11, 0, 15, 5)
+  for _, p in ipairs({ { 4, 5 }, { 8, 10 }, { 11, 3 } }) do
+    rect(t, p[1] - 1, p[2], 3, 3, P.hangMoss)
+    px(t, p[1], p[2] + 3, P.hangMossDark) px(t, p[1] - 1, p[2], P.hangMossDark)
+  end
 end
 tiles[43] = function(t)
-  drawBricks(t, 11)
-  drawVine(t, 0, 9)
-  local x = vineX(10)
-  px(t, x, 10, P.vine) px(t, x - 1, 11, P.vine) px(t, x - 1, 12, P.vineDark) px(t, x, 13, P.vine)
-  leaf(t, x + 2, 6, 1)
+  drawSky(t, 64)
+  hangStrand(t, 4, 0, 9, 0) hangStrand(t, 8, 0, 13, 3) hangStrand(t, 11, 0, 6, 5)
 end
+
 tiles[44] = function(t)
-  drawBricks(t, 12)
-  rect(t, 5, 0, 6, 2, P.metalDark)
-  rect(t, 6, 0, 4, 1, P.metal)
-  drawChain(t, 2, 15)
+  rect(t, 0, 0, 16, 16, P.leafDark)
+  for _, c in ipairs({ { 3, 3, 3 }, { 11, 2, 3 }, { 7, 8, 3 }, { 14, 10, 3 }, { 2, 12, 3 }, { 9, 14, 2 } }) do
+    leafClump(t, c[1], c[2], c[3], P.leaf, P.leafLight)
+  end
 end
-tiles[45] = function(t) drawBricks(t, 13) drawChain(t, 0, 15) end
+tiles[45] = function(t)
+  drawSky(t, 65)
+  rect(t, 0, 0, 16, 6, P.leafDark)
+  for _, c in ipairs({ { 2, 4, 3 }, { 8, 5, 3 }, { 14, 3, 3 }, { 11, 8, 2 }, { 5, 8, 2 } }) do
+    leafClump(t, c[1], c[2], c[3], P.leaf, P.leafLight)
+  end
+  -- drooping leaves
+  for _, x in ipairs({ 1, 7, 13 }) do
+    px(t, x, 10, P.leaf) px(t, x, 11, P.leafEdge)
+  end
+end
 tiles[46] = function(t)
-  drawBricks(t, 14)
-  drawChain(t, 0, 9)
-  px(t, 7, 10, P.metal) px(t, 7, 11, P.metal) px(t, 8, 12, P.metalLight) px(t, 9, 11, P.metal)
+  drawSky(t, 66)
+  for y = 0, 5 do px(t, 8, y, P.ironLight) end
+  rect(t, 6, 6, 5, 1, P.iron)
+  rect(t, 5, 7, 7, 6, P.iron)
+  rect(t, 6, 8, 5, 4, P.glass)
+  rect(t, 7, 9, 3, 2, P.flameCore)
+  px(t, 8, 8, P.flame)
+  rect(t, 6, 13, 5, 1, P.iron)
+  px(t, 8, 14, P.ironLight)
 end
 tiles[47] = function(t)
-  drawBricks(t, 15)
-  for y = 1, 14 do
-    for x = 1, 14 do
-      local d = math.sqrt((x - 7.5) ^ 2 + (y - 8) ^ 2)
-      if d < 7 and noise(x, y, 41) > d / 7 then px(t, x, y, P.glowDim) end
-    end
+  drawSky(t, 67)
+  for _, p in ipairs({ { 4, 5 }, { 11, 3 }, { 9, 11 } }) do
+    px(t, p[1], p[2], P.firefly)
+    px(t, p[1] + 1, p[2], P.fireflyDim) px(t, p[1], p[2] + 1, P.fireflyDim)
   end
-  rect(t, 7, 0, 2, 3, P.metalDark)
-  rect(t, 5, 3, 6, 1, P.metal)
-  rect(t, 5, 4, 6, 7, P.metalDark)
-  rect(t, 6, 5, 4, 5, P.glow)
-  rect(t, 7, 6, 2, 2, P.glowLight)
-  rect(t, 5, 11, 6, 1, P.metal)
 end
 
 tiles[48] = function(t)
-  for _, b in ipairs({ { 4, 3 }, { 5, 5 }, { 6, 2 }, { 9, 4 }, { 10, 6 }, { 11, 3 } }) do
-    blade(t, b[1], b[2], b[2] > 4 and P.grassLight or P.grass)
-  end
+  -- stake
+  rect(t, 7, 7, 2, 9, P.wood)
+  for y = 7, 15 do px(t, 8, y, P.woodDark) end
+  -- wrapped head
+  rect(t, 6, 6, 4, 2, P.woodDark)
+  rect(t, 6, 6, 4, 1, P.woodLight)
+  flameShape(t, 8, 0)
 end
 tiles[49] = function(t)
-  for x = 1, 14 do
-    local h = 3 + math.floor(noise(x, 0, 51) * 8)
-    blade(t, x, h, x % 3 == 0 and P.grassDark or (x % 3 == 1 and P.grass or P.grassLight))
-  end
+  blade(t, 3, 11, P.reedDark, -1) blade(t, 5, 14, P.reed, 0) blade(t, 9, 12, P.reed, 1)
+  blade(t, 11, 9, P.reedDark, 1) blade(t, 13, 13, P.reed, 2)
+  -- cattails
+  rect(t, 5, 2, 2, 4, P.cattail) px(t, 5, 2, P.cattailLight) px(t, 5, 1, P.reedDark)
+  rect(t, 13, 4, 2, 4, P.cattail) px(t, 13, 4, P.cattailLight) px(t, 14, 3, P.reedDark)
 end
 tiles[50] = function(t)
-  blade(t, 3, 3, P.grass) blade(t, 12, 2, P.grass) blade(t, 8, 3, P.grassLight)
-  flower(t, 5, 6, P.petalPink)
-  flower(t, 10, 8, P.petalBlue)
+  local function shroom(x, h, w)
+    rect(t, x, 16 - h, 1, h, P.stem)
+    local top = 16 - h - 2
+    rect(t, x - w, top, 2 * w + 1, 2, P.glowCyan)
+    rect(t, x - w + 1, top - 1, 2 * w - 1, 1, P.glowCyan)
+    rect(t, x - w, top + 1, 2 * w + 1, 1, P.glowCyanDark)
+    px(t, x - 1, top, "#ffffff")
+  end
+  shroom(4, 4, 2) shroom(9, 7, 2) shroom(13, 3, 1)
 end
 tiles[51] = function(t)
-  rect(t, 7, 11, 3, 5, P.stem)
-  rect(t, 9, 11, 1, 5, P.stemDark)
-  rect(t, 4, 9, 9, 2, P.capRed)
-  rect(t, 5, 7, 7, 2, P.capRed)
-  rect(t, 6, 6, 5, 1, P.capLight)
-  px(t, 6, 8, P.white) px(t, 10, 9, P.white) px(t, 8, 7, P.white)
+  rect(t, 5, 10, 2, 6, P.stem) px(t, 6, 10, P.stemDark)
+  rect(t, 2, 8, 8, 2, P.shroom) rect(t, 3, 7, 6, 1, P.shroomLight) rect(t, 2, 10, 8, 1, P.woodDark)
+  rect(t, 11, 12, 1, 4, P.stem)
+  rect(t, 9, 11, 5, 1, P.shroom) rect(t, 10, 10, 3, 1, P.shroomLight)
 end
 tiles[52] = function(t)
-  pebble(t, 3, 14)
-  pebble(t, 9, 13)
-  rect(t, 7, 15, 2, 1, P.stoneDark)
-  px(t, 13, 15, P.stone)
+  local function frond(x0, dir, h)
+    for i = 0, h do
+      local x = x0 + dir * math.floor(i * i / (h * 1.6))
+      local y = 15 - h + i
+      px(t, x, 15 - i + math.floor(i * i / (h * 2)), P.fern)
+      if i % 2 == 0 and i > 1 then
+        px(t, x + dir, 15 - i + math.floor(i * i / (h * 2)) , P.fernLight)
+      end
+      if y < 0 then break end
+    end
+  end
+  frond(7, -1, 9) frond(8, 1, 10) frond(6, -1, 6) frond(9, 1, 7)
+  blade(t, 7, 4, P.fernDark) blade(t, 8, 5, P.fernDark)
 end
 tiles[53] = function(t)
-  local shape = {
-    { 7, 5, 2, 11, P.crystal }, { 9, 7, 1, 9, P.crystalDark },
-    { 4, 10, 2, 6, P.crystal }, { 6, 11, 1, 5, P.crystalDark },
-    { 11, 9, 2, 7, P.crystalDark },
-  }
-  for _, s in ipairs(shape) do rect(t, s[1], s[2], s[3], s[4], s[5]) end
-  px(t, 7, 6, P.white) px(t, 7, 7, P.white) px(t, 4, 11, P.white)
+  for _, f in ipairs({ { 3, 7 }, { 7, 10 }, { 11, 6 }, { 14, 8 } }) do
+    blade(t, f[1], f[2], P.fernDark)
+    local y = 15 - f[2]
+    px(t, f[1], y, P.bulb) px(t, f[1] - 1, y + 1, P.bulb) px(t, f[1] + 1, y + 1, P.bulbDark)
+    px(t, f[1], y + 1, P.bulb)
+  end
 end
 tiles[54] = function(t)
-  blade(t, 8, 5, P.grassDark)
-  rect(t, 5, 10, 3, 2, P.leaf) px(t, 5, 10, P.leafLight)
-  rect(t, 9, 11, 3, 2, P.leaf) px(t, 11, 11, P.leafLight)
+  for x = 1, 14 do
+    local h = 3 + math.floor(noise(x, 0, 71) * 8)
+    blade(t, x, h, x % 3 == 0 and P.mossDark or (x % 3 == 1 and P.moss or P.reedDark), (x % 2 == 0) and 1 or -1)
+  end
 end
 tiles[55] = function(t)
   for y = 6, 15 do
     for x = 1, 14 do
       local d = math.sqrt(((x - 7.5) / 7) ^ 2 + ((y - 15) / 9) ^ 2)
       if d < 1 then
-        local c = P.grass
-        if y < 9 or noise(x, y, 61) > 0.8 then c = P.grassLight end
-        if y > 13 or noise(x, y, 67) < 0.15 then c = P.grassDark end
+        local c = P.leaf
+        if y < 9 or noise(x, y, 81) > 0.8 then c = P.leafLight end
+        if y > 13 or noise(x, y, 83) < 0.15 then c = P.leafDark end
         px(t, x, y, c)
       end
     end
   end
+  for _, p in ipairs({ { 4, 10 }, { 9, 9 }, { 11, 12 }, { 6, 13 } }) do
+    px(t, p[1], p[2], P.berry) px(t, p[1], p[2] - 1, P.berryLight)
+  end
 end
 
-local function plank(t, x0, x1)
-  rect(t, x0, 0, x1 - x0 + 1, 1, P.woodLight)
-  rect(t, x0, 1, x1 - x0 + 1, 3, P.wood)
-  rect(t, x0, 4, x1 - x0 + 1, 1, P.woodDark)
-  for x = x0, x1 do if x % 8 == 7 then rect(t, x, 0, 1, 5, P.woodDark) end end
+local function log(t, x0, x1)
+  rect(t, x0, 1, x1 - x0 + 1, 1, P.woodLight)
+  rect(t, x0, 2, x1 - x0 + 1, 3, P.wood)
+  rect(t, x0, 5, x1 - x0 + 1, 1, P.woodDark)
+  for x = x0, x1 do
+    if noise(x, 0, 91) > 0.7 then px(t, x, 3, P.woodDark) end
+    if x % 6 == 2 then px(t, x, 1, P.mossLight) px(t, x + 1, 1, P.moss) end
+  end
+  rect(t, x0, 0, x1 - x0 + 1, 1, P.woodDark)
 end
 tiles[56] = function(t)
-  plank(t, 1, 15)
-  rect(t, 0, 1, 1, 3, P.woodDark)
-  rect(t, 3, 5, 2, 4, P.woodDark)
-  for i = 0, 3 do px(t, 3 + i, 5 + i, P.wood) end
+  log(t, 2, 15)
+  -- cut end with rings
+  rect(t, 0, 1, 3, 4, P.woodRing) px(t, 1, 2, P.woodDark) px(t, 1, 3, P.woodLight)
+  px(t, 0, 0, P.woodDark) px(t, 0, 5, P.woodDark)
 end
-tiles[57] = function(t) plank(t, 0, 15) end
+tiles[57] = function(t) log(t, 0, 15) end
 tiles[58] = function(t)
-  plank(t, 0, 14)
-  rect(t, 15, 1, 1, 3, P.woodDark)
-  rect(t, 11, 5, 2, 4, P.woodDark)
-  for i = 0, 3 do px(t, 12 - i, 5 + i, P.wood) end
+  log(t, 0, 13)
+  rect(t, 13, 1, 3, 4, P.woodRing) px(t, 14, 2, P.woodDark) px(t, 14, 3, P.woodLight)
+  px(t, 15, 0, P.woodDark) px(t, 15, 5, P.woodDark)
 end
 tiles[59] = function(t)
-  for s = 0, 3 do
-    local cx = s * 4 + 2
-    for y = 0, 5 do
-      local half = math.floor(y / 3)
-      for x = cx - half - 1, cx + half do
-        px(t, x, 10 + y, x <= cx - 1 and P.metalLight or P.metal)
-      end
-    end
-    px(t, cx, 9, P.white)
+  for i = 0, 15 do
+    local y = 12 + math.floor(math.sin(i * 0.9) * 1.5 + 0.5)
+    px(t, i, y, P.thorn) px(t, i, y + 1, P.thorn)
+    if i % 3 == 1 then px(t, i, y - 1, P.thornLight) px(t, i, y - 2, P.thornLight) end
+    if i % 4 == 0 then px(t, i, y + 2, P.thornLight) end
   end
-  rect(t, 0, 15, 16, 1, P.metalDark)
+  rect(t, 0, 15, 16, 1, P.thorn)
 end
 tiles[60] = function(t)
-  rect(t, 1, 2, 14, 14, P.wood)
-  rect(t, 1, 2, 14, 1, P.woodLight)
-  rect(t, 1, 2, 1, 14, P.woodLight)
-  rect(t, 14, 2, 1, 14, P.woodDark)
-  rect(t, 1, 15, 14, 1, P.woodDark)
-  rect(t, 2, 8, 12, 1, P.woodDark)
-  for i = 0, 11 do px(t, 2 + i, 3 + math.floor(i / 2), P.woodDark) end
-  for i = 0, 11 do px(t, 2 + i, 9 + math.floor(i / 2), P.woodDark) end
+  rect(t, 2, 6, 12, 10, P.bark)
+  for y = 6, 15 do px(t, 2, y, P.barkEdge) px(t, 13, y, P.barkEdge) px(t, 3, y, P.barkLight) end
+  rect(t, 2, 4, 12, 3, P.woodRing)
+  rect(t, 4, 5, 8, 1, P.wood) rect(t, 6, 5, 4, 1, P.woodLight)
+  rect(t, 2, 4, 12, 1, P.woodLight)
+  rect(t, 0, 14, 2, 2, P.bark) rect(t, 14, 14, 2, 2, P.bark)
+  px(t, 5, 4, P.mossLight) px(t, 6, 4, P.moss)
 end
 tiles[61] = function(t)
   rect(t, 7, 8, 2, 8, P.woodDark)
@@ -473,6 +530,18 @@ tiles[61] = function(t)
   rect(t, 2, 8, 12, 1, P.woodDark)
   rect(t, 4, 4, 6, 1, P.woodDark)
   rect(t, 4, 6, 8, 1, P.woodDark)
+  px(t, 3, 2, P.mossLight) px(t, 4, 2, P.moss)
+end
+tiles[62] = function(t)
+  rect(t, 7, 0, 2, 16, P.wood)
+  for y = 0, 15 do px(t, 8, y, P.woodDark) end
+  px(t, 7, 5, P.woodLight) px(t, 7, 11, P.woodLight)
+end
+tiles[63] = function(t)
+  rect(t, 2, 10, 7, 6, P.stone) rect(t, 3, 9, 5, 1, P.stone)
+  rect(t, 3, 9, 4, 2, P.stoneLight) rect(t, 2, 15, 7, 1, P.stoneDark)
+  rect(t, 9, 12, 5, 4, P.stoneDark) rect(t, 10, 11, 3, 1, P.stone)
+  rect(t, 3, 8, 3, 1, P.moss) px(t, 4, 7, P.mossLight) rect(t, 10, 11, 2, 1, P.moss)
 end
 
 function love.load()

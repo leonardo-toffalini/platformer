@@ -1,0 +1,130 @@
+-- Swamp ambience: murky water along the bottom, drifting mist, fireflies and torch embers.
+local Atmosphere = {}
+Atmosphere.__index = Atmosphere
+
+local random = love.math.random
+
+function Atmosphere.new(w, h, lighting)
+  local self = setmetatable({}, Atmosphere)
+  self.w, self.h = w, h
+  self.lighting = lighting
+  self.waterY = h - 26
+  self.time = 0
+  self.fireflies = {}
+  self.embers = {}
+  self.splashes = {}
+  for _ = 1, 22 do
+    table.insert(self.fireflies, {
+      x = random() * w, y = 80 + random() * (h - 160),
+      phase = random() * 100, speed = 10 + random() * 14, pulse = 1.5 + random() * 2,
+    })
+  end
+  self.mist = {
+    { y = h - 120, speed = 9, alpha = 0.10, scale = 1.0 },
+    { y = h - 70, speed = -6, alpha = 0.13, scale = 1.3 },
+    { y = h * 0.45, speed = 4, alpha = 0.05, scale = 1.6 },
+  }
+  return self
+end
+
+function Atmosphere:splash(x)
+  for _ = 1, 14 do
+    table.insert(self.splashes, {
+      x = x + (random() - 0.5) * 16, y = self.waterY,
+      vx = (random() - 0.5) * 160, vy = -120 - random() * 200, life = 0.6,
+    })
+  end
+end
+
+function Atmosphere:update(dt)
+  self.time = self.time + dt
+  for _, f in ipairs(self.fireflies) do
+    local t = self.time + f.phase
+    f.x = f.x + math.cos(t * 0.7) * f.speed * dt + math.sin(t * 1.9) * 6 * dt
+    f.y = f.y + math.sin(t * 0.9) * f.speed * 0.6 * dt
+    if f.x < -10 then f.x = self.w + 10 elseif f.x > self.w + 10 then f.x = -10 end
+  end
+
+  -- embers rise from torch flames
+  for _, l in ipairs(self.lighting.lights) do
+    if l.embers and random() < dt * 5 then
+      table.insert(self.embers, {
+        x = l.x + (random() - 0.5) * 6, y = l.y, vx = (random() - 0.5) * 20, vy = -30 - random() * 40,
+        life = 0.8 + random() * 0.8, max = 1.6,
+      })
+    end
+  end
+  for i = #self.embers, 1, -1 do
+    local e = self.embers[i]
+    e.life = e.life - dt
+    e.x = e.x + (e.vx + math.sin(self.time * 6 + i) * 12) * dt
+    e.y = e.y + e.vy * dt
+    if e.life <= 0 then table.remove(self.embers, i) end
+  end
+  for i = #self.splashes, 1, -1 do
+    local s = self.splashes[i]
+    s.life = s.life - dt
+    s.vy = s.vy + 900 * dt
+    s.x, s.y = s.x + s.vx * dt, s.y + s.vy * dt
+    if s.life <= 0 or s.y > self.waterY + 4 then table.remove(self.splashes, i) end
+  end
+end
+
+-- drawn inside the lit scene, between the background layers and the ground
+function Atmosphere:drawWater()
+  local lg = love.graphics
+  local y0 = self.waterY
+  lg.setColor(0.05, 0.11, 0.11, 0.92)
+  lg.rectangle("fill", 0, y0, self.w, self.h - y0)
+  lg.setColor(0.09, 0.2, 0.19, 0.95)
+  lg.rectangle("fill", 0, y0, self.w, 2)
+  -- drifting ripples
+  for i = 0, 11 do
+    local y = y0 + 6 + (i % 3) * 6
+    local x = ((i * 97 + self.time * (14 + (i % 4) * 5)) % (self.w + 80)) - 40
+    lg.setColor(0.16, 0.3, 0.28, 0.7)
+    lg.rectangle("fill", math.floor(x), y, 18 + (i % 3) * 8, 2)
+  end
+  lg.setColor(1, 1, 1, 1)
+end
+
+-- soft mist bands, drawn over the world but still inside the lit scene
+function Atmosphere:drawMist()
+  local lg = love.graphics
+  local img = self.lighting.glowImg
+  for _, m in ipairs(self.mist) do
+    for k = -1, 3 do
+      local x = ((self.time * m.speed + k * 360) % (self.w + 360)) - 180
+      lg.setColor(0.6, 0.75, 0.75, m.alpha)
+      lg.draw(img, x - 200 * m.scale, m.y - 50 * m.scale, 0, 400 * m.scale / 64, 100 * m.scale / 64)
+    end
+  end
+  lg.setColor(1, 1, 1, 1)
+end
+
+-- glowing particles, drawn additively after lighting
+function Atmosphere:drawGlowing(ox, oy)
+  local lg = love.graphics
+  local L = self.lighting
+  lg.setBlendMode("add")
+  for _, f in ipairs(self.fireflies) do
+    local a = 0.5 + 0.5 * math.sin(self.time * f.pulse + f.phase)
+    a = a * a
+    L:glowAt(f.x + ox, f.y + oy, 10, 0.7, 1, 0.35, 0.5 * a)
+    lg.setColor(0.95, 1, 0.6, a)
+    lg.rectangle("fill", math.floor(f.x + ox), math.floor(f.y + oy), 2, 2)
+  end
+  for _, e in ipairs(self.embers) do
+    local a = e.life / e.max
+    lg.setColor(1, 0.55 + 0.3 * a, 0.2, a)
+    lg.rectangle("fill", math.floor(e.x + ox), math.floor(e.y + oy), 2, 2)
+  end
+  lg.setBlendMode("alpha")
+  for _, s in ipairs(self.splashes) do
+    lg.setColor(0.5, 0.75, 0.7, s.life / 0.6)
+    lg.rectangle("fill", math.floor(s.x + ox), math.floor(s.y + oy), 3, 3)
+  end
+  lg.setColor(1, 1, 1, 1)
+end
+
+return Atmosphere
