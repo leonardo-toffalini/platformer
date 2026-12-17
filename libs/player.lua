@@ -93,7 +93,7 @@ function Player:new(x, y)
   }
   for dir, sw in pairs(td.swipes) do
     self.anims["tongue_" .. dir] = anim8.newAnimation(tg("1-7", sw.row), { 0.04, 0.04, 0.035, 0.035, 0.06, 0.05, 0.04 },
-      function() self.attacking = false end)
+      function(anim) anim:pauseAtEnd() self.attacking = false end) -- hold the last frame, don't wrap to 1
   end
   self.animName = "idle"
   self.anim = self.anims.idle
@@ -627,8 +627,10 @@ end
 local spriteScale = 2 -- same pixel size as the map
 local originX = 14 -- the frog's body centre in every frame of frog.png; the feet are on the bottom row
 
+-- follow the animation, not self.attacking: the swipe ends inside anim:update(), so for that one step
+-- the tongue animation is still current and its 80x88 frames must come from the tongue sheet
 function Player:currentImage()
-  return self.attacking and self.tongueSheet or self.sheet
+  return self.animName:sub(1, 7) == "tongue_" and self.tongueSheet or self.sheet
 end
 
 function Player:drawFrame(image, quad, x, y, facing, sx, sy)
