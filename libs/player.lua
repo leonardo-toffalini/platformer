@@ -139,6 +139,23 @@ function Player:respawn()
   self.attackCooldown = 0
   self.swipeId = 0
   self.stun, self.invuln = 0, 0
+  self.dropTimer = 0
+end
+
+-- moves the frog and everything trailing it, when it walks into the next pane
+function Player:shift(dx, dy)
+  self.x, self.y = self.x + dx, self.y + dy
+  for _, p in ipairs(self.particles) do p.x, p.y = p.x + dx, p.y + dy end
+  for _, g in ipairs(self.ghosts) do g.x, g.y = g.x + dx, g.y + dy end
+end
+
+-- puts the frog back down at x, y (feet), facing the same way, after falling into thorns or water
+function Player:placeAt(x, y)
+  local facing = self.facing
+  self.spawnX, self.spawnY = x - self.w / 2, y - self.h
+  self:respawn()
+  self.facing = facing
+  self.particles, self.ghosts = {}, {}
 end
 
 ---------------------------------------------------------------- collisions
@@ -147,11 +164,28 @@ local function overlaps(x, y, w, h, s)
   return x + w > s.x and x < s.x + s.w and y + h > s.y and y < s.y + s.h
 end
 
+-- One-way logs (s.oneway) only catch the frog from above: they count only when its feet are at or
+-- above the log's top now and would go below it. Down + jump drops through them.
 function Player:solidAt(solids, x, y)
   for _, s in ipairs(solids) do
-    if overlaps(x, y, self.w, self.h, s) then return s end
+    if overlaps(x, y, self.w, self.h, s) then
+      if not s.oneway then return s end
+      if self.dropTimer <= 0 and self.y + self.h <= s.y + 0.5 and y + self.h > s.y then return s end
+    end
   end
   return nil
+end
+
+-- standing only on one-way logs (so down + jump can drop through)
+function Player:onOneWayOnly(solids)
+  local any = false
+  for _, s in ipairs(solids) do
+    if overlaps(self.x, self.y + 1, self.w, self.h, s) then
+      if not s.oneway then return false end
+      any = true
+    end
+  end
+  return any
 end
 
 -- moves along x and resolves; returns true if blocked
@@ -386,7 +420,14 @@ function Player:update(solids, dt)
   self.dashCooldown = math.max(self.dashCooldown - dt, 0)
   self.shake = math.max(self.shake - dt, 0)
   self.flash = math.max(self.flash - dt, 0)
+  self.dropTimer = math.max(self.dropTimer - dt, 0)
   if pressed("jump") then self.jumpBuffer = T.jumpBuffer end
+  -- down + jump on a log: drop through it
+  if self.jumpBuffer > 0 and iy > 0 and self.grounded and self:onOneWayOnly(solids) then
+    self.dropTimer = 0.2
+    self.jumpBuffer, self.coyote = 0, 0
+    self.y = self.y + 1
+  end
 
   -- senses
   local wasGrounded = self.grounded
@@ -572,8 +613,6 @@ function Player:update(solids, dt)
     g.life = g.life - dt
     if g.life <= 0 then table.remove(self.ghosts, i) end
   end
-
-  if self.y > 640 + 100 then self:respawn() end
 end
 
 -- camera offset for screen shake

@@ -9,6 +9,7 @@ function Atmosphere.new(w, h, lighting)
   self.w, self.h = w, h
   self.lighting = lighting
   self.waterY = h - 26
+  self.water = true
   self.time = 0
   self.fireflies = {}
   self.embers = {}
@@ -26,6 +27,12 @@ function Atmosphere.new(w, h, lighting)
     { y = h * 0.45, speed = 4, alpha = 0.05, scale = 1.6 },
   }
   return self
+end
+
+-- a new pane: clear passing particles; water is shown only in panes with nothing below them
+function Atmosphere:reset(water)
+  self.water = water
+  self.embers, self.sparks, self.splashes = {}, {}, {}
 end
 
 function Atmosphere:splash(x)

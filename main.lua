@@ -1,64 +1,103 @@
 local Player = require("libs.player")
-local Platform = require("libs.platform")
 local Input = require("libs.input")
 local Lighting = require("libs.lighting")
 local Atmosphere = require("libs.atmosphere")
 local Beetle = require("libs.beetle")
 local Fly = require("libs.fly")
-local sti = require("libs.sti")
+local Room = require("libs.room")
 
 local scale = 2
 local windowWidth, windowHeight = 960, 640
 
+local room, pane       -- the room, and the pane (screen) the frog is in
+local solids = {}      -- what the frog and enemies collide with in this pane
 local lighting, atmosphere
-local backLayers, frontLayers = {}, {}
 local enemies = {}
-local hitstop = 0 -- the whole game freezes for a moment when the tongue connects
+local hitstop = 0      -- the whole game freezes for a moment when the tongue connects
+local safe             -- last solid ground the frog stood on, for coming back from thorns and water
+local fall             -- falling-into-thorns-or-water sequence: { t = time left, phase = "out"/"in" }
+local fadeAlpha = 0
+local caption = { text = "", t = 0 }
+local seenPane = {}
+local font, captionFont
+
+-- for test tools: the current pane, its collision, enemies and whether a fall is under way
+function GAMESTATE() return pane, solids, enemies, fall end
+
+local function enterPane(p)
+  pane = p
+  solids = room:collisionFor(p)
+  enemies = {}
+  for _, sp in ipairs(p.spawns) do
+    enemies[#enemies + 1] = (sp.type == "beetle" and Beetle or Fly)(sp.x, sp.y)
+  end
+  for _, e in ipairs(enemies) do e.appear = 0 end
+  lighting:clear()
+  for _, t in ipairs(p.lightTiles) do lighting:addTile(t.tile, t.x, t.y, scale) end
+  atmosphere:reset(room:neighbour(p, 0, 1) == nil) -- water only where nothing lies below
+  for _, sign in ipairs(p.signs) do sign.alpha = 0 end
+  if not seenPane[p.id] then
+    seenPane[p.id] = true
+    caption.text, caption.t = p.title, 2.6
+  end
+end
+
+-- for test tools: put the frog at x, y (feet) in the pane with this id
+function PLACE(id, x, y)
+  for _, p in pairs(room.panes) do
+    if p.id == id then enterPane(p) player:placeAt(x, y) safe = { pane = p, x = x, y = y } end
+  end
+end
+
+local function restart()
+  local p = room:startPane()
+  if lighting then enterPane(p) end
+  player:placeAt(p.start.x, p.start.y)
+  safe = { pane = p, x = p.start.x, y = p.start.y }
+  fall, fadeAlpha = nil, 0
+end
 
 function love.load()
-  -- set the default resizing properties
   love.graphics.setDefaultFilter("nearest", "nearest")
-
-  platforms = {}
-  gameMap = sti("maps/gameMap.lua")
-
   love.window.setMode(windowWidth, windowHeight)
+  font = love.graphics.newFont(16)
+  captionFont = love.graphics.newFont(28)
 
-  if gameMap.layers["platforms"] then
-    for _, obj in pairs(gameMap.layers["platforms"].objects) do
-      platforms[#platforms+1] = Platform(scale * obj.x, scale * obj.y, scale * obj.width, scale * obj.height, {255, 0, 0})
-    end
-    gameMap.layers["platforms"].visible = false
-  end
-  -- enemies are points in the "enemies" object layer: beetles at their feet, flies at the middle of
-  -- where they hover
-  if gameMap.layers["enemies"] then
-    for _, obj in pairs(gameMap.layers["enemies"].objects) do
-      if obj.type == "beetle" then enemies[#enemies + 1] = Beetle(scale * obj.x, scale * obj.y)
-      elseif obj.type == "fly" then enemies[#enemies + 1] = Fly(scale * obj.x, scale * obj.y) end
-    end
-    gameMap.layers["enemies"].visible = false
-  end
-  -- the screen edges are solid walls (and can be wall-jumped off)
-  platforms[#platforms+1] = Platform(-100, -2000, 100, 2000 + windowHeight, {255, 0, 0})
-  platforms[#platforms+1] = Platform(windowWidth, -2000, 100, 2000 + windowHeight, {255, 0, 0})
-
-  -- the water is drawn between the background layers and the ground
-  for _, layer in ipairs(gameMap.layers) do
-    if layer.type == "tilelayer" and layer.visible then
-      table.insert(layer.name == "foreground" and frontLayers or backLayers, layer)
-    end
-  end
-
+  room = Room.new("maps/intro/layout.lua")
   lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
-  lighting:addFromMap(gameMap, scale)
   atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)
-
-  player = Player(40, 357) -- standing on the left ledge (top at y = 385.7)
+  local p = room:startPane()
+  player = Player(p.start.x - 13, p.start.y - 28)
+  restart()
 end
 
 local function overlaps(ax, ay, aw, ah, b)
   return ax < b.x + b.w and ax + aw > b.x and ay < b.y + b.h and ay + ah > b.y
+end
+
+-- thorns or water: a jolt, a fade to black, and the frog is back on the last safe ground
+local function startFall(x, y)
+  if fall then return end
+  fall = { t = 0.45, phase = "out" }
+  player.shake = 0.16
+  player.vx, player.vy = 0, 0
+  atmosphere:burst(x, y)
+end
+
+local function updateFall(dt)
+  fall.t = fall.t - dt
+  if fall.phase == "out" then
+    fadeAlpha = math.min(1, math.max(0, 1 - (fall.t - 0.1) / 0.3))
+    if fall.t <= 0 then
+      if safe.pane ~= pane then enterPane(safe.pane) end
+      player:placeAt(safe.x, safe.y)
+      player.invuln = 0.8
+      fall = { t = 0.3, phase = "in" }
+    end
+  else
+    fadeAlpha = math.max(0, fall.t / 0.3)
+    if fall.t <= 0 then fall = nil fadeAlpha = 0 end
+  end
 end
 
 -- the tongue hits each enemy at most once per swipe; touching a live enemy hurts the frog
@@ -76,11 +115,56 @@ local function combat()
       if player:hurt(e.x + e.w / 2) and e.stung then e:stung(player) end
     end
   end
+  -- a downward swipe bounces off thorns too
+  local down = player.attackDir == "down" or player.attackDir == "downForward"
+  for _, hz in ipairs(pane.hazards) do
+    if tx and down and not player.grounded and hz.lastSwipe ~= player.swipeId and overlaps(tx, ty, tw, th, hz) then
+      hz.lastSwipe = player.swipeId
+      local hx = math.max(hz.x, math.min(player.x + player.w / 2, hz.x + hz.w))
+      player:tongueHit(hx, hz.y)
+      hitstop = 0.05
+    end
+  end
+  for _, hz in ipairs(pane.hazards) do
+    if overlaps(player.x, player.y + 4, player.w, player.h - 4, hz) then
+      startFall(player.x + player.w / 2, player.y + player.h)
+    end
+  end
+end
+
+-- remember solid ground well away from thorns and pits as the place to come back to
+local function trackSafeGround()
+  if not player.grounded or player.stun > 0 or player:onOneWayOnly(solids) then return end
+  for _, hz in ipairs(pane.hazards) do
+    if overlaps(player.x - 40, player.y - 40, player.w + 80, player.h + 80, hz) then return end
+  end
+  if player.x < 0 or player.x + player.w > windowWidth then return end
+  safe = { pane = pane, x = player.x + player.w / 2, y = player.y + player.h }
+end
+
+-- walking off the screen edge enters the neighbouring pane
+local function checkPaneExit()
+  local cx, cy = player.x + player.w / 2, player.y + player.h / 2
+  local dx, dy = 0, 0
+  if cx < 0 then dx = -1 elseif cx >= windowWidth then dx = 1
+  elseif cy < 0 then dy = -1 elseif cy >= windowHeight then dy = 1 end
+  if dx == 0 and dy == 0 then return end
+  local n = room:neighbour(pane, dx, dy)
+  if not n then
+    -- fell off the bottom with nothing below: into the water
+    if dy == 1 and player.y > windowHeight + 20 then startFall(cx, windowHeight) end
+    return
+  end
+  player:shift(-dx * windowWidth, -dy * windowHeight)
+  -- going up: a little lift so the frog clears the edge instead of dropping straight back
+  if dy == -1 then player.vy = math.min(player.vy, -560) end
+  enterPane(n)
 end
 
 function love.update(dt)
   -- dt is always 1/60 (see love.run below); the clamp only guards other callers
   dt = math.min(dt, 1 / 30)
+  caption.t = math.max(0, caption.t - dt)
   if hitstop > 0 then
     -- frozen frame: input keeps its previous state, so presses made now still count afterwards
     hitstop = hitstop - dt
@@ -88,23 +172,59 @@ function love.update(dt)
     return
   end
   Input.update()
-  local wasAbove = player.y + player.h < atmosphere.waterY
-  player:update(platforms, dt)
-  if wasAbove and player.y + player.h >= atmosphere.waterY then
-    atmosphere:splash(player.x + player.w / 2)
+  if fall then
+    updateFall(dt)
+    player.shake = math.max(player.shake - dt, 0)
+  else
+    local wasAbove = player.y + player.h < atmosphere.waterY
+    player:update(solids, dt)
+    if atmosphere.water and wasAbove and player.y + player.h >= atmosphere.waterY then
+      atmosphere:splash(player.x + player.w / 2)
+    end
+    checkPaneExit()
   end
-  for _, e in ipairs(enemies) do e:update(platforms, dt, player) end
-  combat()
+  for _, e in ipairs(enemies) do e:update(solids, dt, player) end
+  if not fall then
+    combat()
+    trackSafeGround()
+  end
+  for _, sign in ipairs(pane.signs) do
+    local near = math.abs(player.x + player.w / 2 - sign.x) < 70 and math.abs(player.y + player.h - sign.y) < 80
+    sign.alpha = math.max(0, math.min(1, sign.alpha + (near and 6 or -4) * dt))
+  end
   lighting:update(dt)
   atmosphere:update(dt)
 end
 
-local function drawLayers(layers, ox, oy)
-  love.graphics.push()
-  love.graphics.translate(ox, oy)
-  love.graphics.scale(scale)
-  for _, layer in ipairs(layers) do gameMap:drawLayer(layer) end
-  love.graphics.pop()
+local function drawSigns()
+  love.graphics.setFont(font)
+  for _, sign in ipairs(pane.signs) do
+    if sign.alpha > 0 then
+      local tw = 0
+      local lines = select(2, font:getWrap(sign.text, 600))
+      for _, l in ipairs(lines) do tw = math.max(tw, font:getWidth(l)) end
+      local th = #lines * font:getHeight()
+      local w, h = tw + 28, th + 18
+      local x = math.floor(math.max(8, math.min(windowWidth - w - 8, sign.x - w / 2)))
+      local y = math.floor(sign.y - 64 - h)
+      love.graphics.setColor(0.04, 0.06, 0.08, 0.82 * sign.alpha)
+      love.graphics.rectangle("fill", x, y, w, h, 6, 6)
+      love.graphics.setColor(0.95, 0.78, 0.45, 0.7 * sign.alpha)
+      love.graphics.rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1, 6, 6)
+      love.graphics.setColor(0.93, 0.95, 0.88, sign.alpha)
+      love.graphics.printf(sign.text, x + 14, y + 9, tw, "center")
+    end
+  end
+end
+
+local function drawCaption()
+  if caption.t <= 0 then return end
+  local a = math.min(1, caption.t / 0.8, (2.6 - caption.t) / 0.4)
+  love.graphics.setFont(captionFont)
+  love.graphics.setColor(0, 0, 0, 0.6 * a)
+  love.graphics.printf(caption.text, 2, 58, windowWidth, "center")
+  love.graphics.setColor(0.98, 0.86, 0.6, a)
+  love.graphics.printf(caption.text, 0, 56, windowWidth, "center")
 end
 
 function love.draw()
@@ -112,27 +232,23 @@ function love.draw()
   sx, sy = math.floor(sx + 0.5), math.floor(sy + 0.5)
 
   lighting:beginScene()
+  love.graphics.push()
+  love.graphics.translate(sx, sy)
   -- the background is pushed back: darker and cooler, so the frog and the ground stand out
   love.graphics.setColor(0.72, 0.8, 0.95)
-  drawLayers(backLayers, sx, sy)
+  room:drawBack(pane)
   love.graphics.setColor(1, 1, 1)
-  love.graphics.push()
-  love.graphics.translate(sx, sy)
-  atmosphere:drawWater()
-  love.graphics.pop()
-  drawLayers(frontLayers, sx, sy)
-
-  love.graphics.push()
-  love.graphics.translate(sx, sy)
+  if atmosphere.water then atmosphere:drawWater() end
+  room:drawFront(pane)
   for _, e in ipairs(enemies) do e:draw() end
-  player:draw()
+  if not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
   atmosphere:drawMist()
   love.graphics.pop()
 
   -- a faint light around the frog keeps it readable in the dark
-  local px, py = player.x + player.w / 2 + sx, player.y + player.h / 2 + sy
+  local px, py = player.x + player.w / 2, player.y + player.h / 2
   lighting:endScene(sx, sy, {
-    { x = px - sx, y = py - sy, radius = 100, color = { 0.75, 0.72, 0.62 } },
+    { x = px, y = py, radius = 100, color = { 0.75, 0.72, 0.62 } },
   })
   lighting:drawGlows(sx, sy)
   love.graphics.setBlendMode("add")
@@ -143,13 +259,20 @@ function love.draw()
   if player.showHitbox then
     love.graphics.push()
     love.graphics.translate(sx, sy)
-    for _, platform in ipairs(platforms) do
-      platform:draw()
-    end
+    for _, s in ipairs(solids) do s:draw() end
+    for _, hz in ipairs(pane.hazards) do hz:draw() end
     for _, e in ipairs(enemies) do e:drawDebug() end
     player:drawDebug()
     love.graphics.pop()
   end
+
+  drawSigns()
+  drawCaption()
+  if fadeAlpha > 0 then
+    love.graphics.setColor(0.01, 0.02, 0.03, fadeAlpha)
+    love.graphics.rectangle("fill", 0, 0, windowWidth, windowHeight)
+  end
+  love.graphics.setColor(1, 1, 1, 1)
 end
 
 function love.keypressed(key)
@@ -158,7 +281,7 @@ function love.keypressed(key)
   elseif key == "f1" then
     player.showHitbox = not player.showHitbox
   elseif key == "r" then
-    player:respawn()
+    restart()
   end
 end
 

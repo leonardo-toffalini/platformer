@@ -49,7 +49,7 @@ local P = {
   shroom = "#c4703a", shroomLight = "#e0904e", stem = "#d0c4a8", stemDark = "#9c9078",
   fern = "#3d7262", fernLight = "#5a9580", fernDark = "#2b5248",
   wood = "#6b4a2e", woodLight = "#8a6440", woodDark = "#432c1a", woodRing = "#a07a4e",
-  thorn = "#40303a", thornLight = "#6a4c58",
+  thorn = "#5e2a3c", thornLight = "#9a4c64", thornTip = "#f0d6de", thornDark = "#3a1826",
   berry = "#b03a5a", berryLight = "#d8607a", bulb = "#c8d8a0", bulbDark = "#8aa070",
 }
 
@@ -506,13 +506,21 @@ tiles[58] = function(t)
   px(t, 15, 0, P.woodDark) px(t, 15, 5, P.woodDark)
 end
 tiles[59] = function(t)
+  -- bramble: a twisted vine along the bottom with sharp spikes, pale tips so they read as dangerous
   for i = 0, 15 do
-    local y = 12 + math.floor(math.sin(i * 0.9) * 1.5 + 0.5)
-    px(t, i, y, P.thorn) px(t, i, y + 1, P.thorn)
-    if i % 3 == 1 then px(t, i, y - 1, P.thornLight) px(t, i, y - 2, P.thornLight) end
-    if i % 4 == 0 then px(t, i, y + 2, P.thornLight) end
+    local y = 13 + math.floor(math.sin(i * 0.8) * 0.8 + 0.5)
+    px(t, i, y, P.thorn) px(t, i, y + 1, P.thornDark) px(t, i, 15, P.thornDark)
+    if i % 2 == 0 then px(t, i, y - 1, P.thornLight) end
   end
-  rect(t, 0, 15, 16, 1, P.thorn)
+  local spikes = { { 1, 7 }, { 5, 9 }, { 9, 6 }, { 13, 8 } }
+  for _, sp in ipairs(spikes) do
+    local x, top = sp[1], sp[2]
+    for y = top, 13 do
+      local half = math.floor((y - top) / 3)
+      for dx = -half, half + 1 do px(t, x + dx, y, dx <= 0 and P.thornLight or P.thorn) end
+    end
+    px(t, x, top - 1, P.thornTip) px(t, x + 1, top, P.thornTip) px(t, x, top, P.thornTip)
+  end
 end
 tiles[60] = function(t)
   rect(t, 2, 6, 12, 10, P.bark)

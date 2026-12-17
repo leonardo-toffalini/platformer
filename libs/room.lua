@@ -1,0 +1,351 @@
+-- A room made of panes (screens) on a 2D grid, built from the ASCII layout in maps/intro/layout.lua.
+-- Walking off an edge of a pane enters the neighbouring pane on that side, wherever both edges are
+-- open. Edges with no open neighbour are invisible walls (top, left, right) or a fall (bottom).
+local Platform = require("libs.platform")
+
+local Room = {}
+Room.__index = Room
+
+local TS, SCALE = 16, 2        -- tile size in the tileset, and its on-screen scale
+local COLS, ROWS = 30, 20      -- tiles per pane
+local PW, PH = COLS * TS * SCALE, ROWS * TS * SCALE
+Room.paneW, Room.paneH = PW, PH
+
+-- tile indices (gid - 1) in sprites/tiles/tileset.png, see tools/tilesetGen
+local BANK, BACKDROP, LEAVES, FAR_TRUNK, MIST = 16, 32, 33, 34, 35
+local TRUNK, HOLLOW, MOSSY, ROOTS = 36, 37, 38, 39
+local MOSS_TOP, MOSS_MID, MOSS_CLUMP, MOSS_END = 40, 41, 42, 43
+local CANOPY, CANOPY_EDGE, LANTERN, FIREFLIES = 44, 45, 46, 47
+local TORCH, LOG_L, LOG_M, LOG_R, THORNS, SIGN, STAKE = 48, 56, 57, 58, 59, 61, 62
+local decoTiles = { r = 49, m = 50, o = 51, f = 52, w = 53, g = 54, b = 55, k = 63 }
+
+local function key(gx, gy) return gx .. "," .. gy end
+
+-- deterministic noise so the same layout always looks the same
+local function hash(a, b, c)
+  local h = (a * 374761393 + b * 668265263 + c * 1442695041) % 2147483647
+  h = (h * 1274126177 + 12345) % 2147483647
+  h = (h * 1103515245 + 54321) % 2147483647
+  return (h % 100000) / 100000
+end
+
+---------------------------------------------------------------- building
+
+local function newPane(def)
+  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, signTexts = def.signs or {} }
+  p.cells = {}
+  for r = 0, ROWS - 1 do
+    local row = def.rows[r + 1]
+    assert(row and #row == COLS, ("pane %s: row %d must be %d characters"):format(def.id, r, COLS))
+    p.cells[r] = {}
+    for c = 0, COLS - 1 do p.cells[r][c] = row:sub(c + 1, c + 1) end
+  end
+  p.seed = def.id:byte() * 31
+  return p
+end
+
+function Room.new(path)
+  local self = setmetatable({}, Room)
+  local layout = love.filesystem.load(path)()
+  self.panes = {}
+  self.tileset = love.graphics.newImage("sprites/tiles/tileset.png")
+  self.quads = {}
+  for i = 0, 63 do
+    self.quads[i] = love.graphics.newQuad((i % 8) * TS, math.floor(i / 8) * TS, TS, TS, self.tileset:getDimensions())
+  end
+  for _, def in ipairs(layout.panes) do
+    local p = newPane(def)
+    self.panes[key(p.gx, p.gy)] = p
+  end
+  for _, p in pairs(self.panes) do self:build(p) end
+  return self
+end
+
+function Room:neighbour(p, dx, dy) return self.panes[key(p.gx + dx, p.gy + dy)] end
+
+-- the character at (c, r), looking into the neighbouring pane past the edges
+function Room:cellAt(p, c, r)
+  local dx, dy = 0, 0
+  if c < 0 then dx, c = -1, c + COLS elseif c >= COLS then dx, c = 1, c - COLS end
+  if r < 0 then dy, r = -1, r + ROWS elseif r >= ROWS then dy, r = 1, r - ROWS end
+  if dx ~= 0 or dy ~= 0 then
+    p = self:neighbour(p, dx, dy)
+    if not p then return nil end -- nothing there
+  end
+  return p.cells[r][c]
+end
+
+-- ground continues into the neighbouring pane, and the world's outer edges count as ground
+function Room:isGround(p, c, r)
+  local ch = self:cellAt(p, c, r)
+  return ch == nil or ch == "#"
+end
+
+local function mergeRects(cells, test, yOff, h)
+  -- runs along each row, then stack identical runs from consecutive rows
+  local rects, open = {}, {}
+  for r = 0, ROWS - 1 do
+    local runs, c = {}, 0
+    while c < COLS do
+      if test(cells[r][c]) then
+        local c0 = c
+        while c < COLS and test(cells[r][c]) do c = c + 1 end
+        runs[#runs + 1] = { c0, c - 1 }
+      else
+        c = c + 1
+      end
+    end
+    local nextOpen = {}
+    for _, run in ipairs(runs) do
+      local k = run[1] .. ":" .. run[2]
+      local rect = (h == nil) and open[k]
+      if rect then rect.r1 = r else rect = { c0 = run[1], c1 = run[2], r0 = r, r1 = r } rects[#rects + 1] = rect end
+      nextOpen[k] = rect
+    end
+    open = nextOpen
+  end
+  local out = {}
+  for _, rc in ipairs(rects) do
+    out[#out + 1] = {
+      x = rc.c0 * TS * SCALE, y = (rc.r0 * TS + (yOff or 0)) * SCALE,
+      w = (rc.c1 - rc.c0 + 1) * TS * SCALE, h = h and h * SCALE or (rc.r1 - rc.r0 + 1) * TS * SCALE,
+    }
+  end
+  return out
+end
+
+function Room:build(p)
+  local cells = p.cells
+  local back, bank, front = {}, {}, {}
+  local function set(layer, c, r, tile) layer[r * COLS + c] = tile end
+  local function get(layer, c, r) return layer[r * COLS + c] end
+  local function rnd(c, r, salt) return hash(c + 7, r + 11, p.seed + salt) end
+
+  -- collision ---------------------------------------------------------------
+  p.solids, p.oneways, p.hazards = {}, {}, {}
+  for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "#" end)) do
+    p.solids[#p.solids + 1] = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 0, 0 })
+  end
+  for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "=" end, 0, 6)) do
+    local s = Platform(rc.x, rc.y, rc.w, rc.h, { 0, 255, 255 })
+    s.oneway = true
+    p.oneways[#p.oneways + 1] = s
+  end
+  for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "^" end, 7, 9)) do
+    p.hazards[#p.hazards + 1] = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 120, 0 })
+  end
+
+  -- objects -------------------------------------------------------------------
+  p.spawns, p.signs = {}, {}
+  for r = 0, ROWS - 1 do
+    for c = 0, COLS - 1 do
+      local ch = cells[r][c]
+      local cx = (c + 0.5) * TS * SCALE
+      if ch == "P" then p.start = { x = cx, y = (r + 1) * TS * SCALE }
+      elseif ch == "B" then p.spawns[#p.spawns + 1] = { type = "beetle", x = cx, y = (r + 1) * TS * SCALE }
+      elseif ch == "F" then p.spawns[#p.spawns + 1] = { type = "fly", x = cx, y = (r + 0.5) * TS * SCALE }
+      elseif ch == "s" then
+        p.signs[#p.signs + 1] = { x = cx, y = (r + 1) * TS * SCALE, text = p.signTexts[#p.signs + 1] or "", alpha = 0 }
+      end
+    end
+  end
+
+  -- where the ground that reaches the bottom of the pane starts, per column (for trunks and mounds)
+  local surface = {}
+  for c = 0, COLS - 1 do
+    local r = ROWS
+    while r > 0 and cells[r - 1][c] == "#" do r = r - 1 end
+    surface[c] = (r < ROWS) and r or nil
+  end
+
+  -- background ------------------------------------------------------------------
+  local canopy = self:neighbour(p, 0, -1) == nil
+  local top = canopy and 2 or 0
+  for r = 0, ROWS - 1 do
+    for c = 0, COLS - 1 do
+      set(back, c, r, rnd(c, r, 1) > 0.72 and LEAVES or BACKDROP)
+    end
+  end
+  for c = 0, COLS - 1 do set(back, c, 17, MIST) end
+
+  -- trunks: a far one and a near one roughly every 7 columns, never through a lantern
+  local hasLantern = {}
+  for r = 0, ROWS - 1 do for c = 0, COLS - 1 do if cells[r][c] == "L" then hasLantern[c] = true end end end
+  local trunkCol = {}
+  for band = 0, 4 do
+    local c = band * 7 + math.floor(rnd(band, 0, 2) * 5)
+    if c < COLS and not hasLantern[c] then
+      trunkCol[c] = true
+      local bottom = (surface[c] or ROWS) - 1
+      for r = top, bottom do
+        local t = TRUNK
+        local v = rnd(c, r, 3)
+        if v > 0.93 then t = HOLLOW elseif v > 0.85 then t = MOSSY end
+        set(back, c, r, t)
+      end
+      if surface[c] then set(back, c, bottom, ROOTS) end
+    end
+    local f = band * 7 + 3 + math.floor(rnd(band, 1, 4) * 3)
+    if f < COLS and not trunkCol[f] and not hasLantern[f] then
+      trunkCol[f] = true
+      for r = 0, ROWS - 1 do set(back, f, r, FAR_TRUNK) end
+    end
+  end
+
+  if canopy then
+    for c = 0, COLS - 1 do
+      set(back, c, 0, CANOPY)
+      set(back, c, 1, (trunkCol[c] or rnd(c, 1, 5) > 0.8) and CANOPY or CANOPY_EDGE)
+    end
+    -- hanging moss under the leaves
+    for c = 1, COLS - 2 do
+      if not trunkCol[c] and not hasLantern[c] and rnd(c, 2, 6) > 0.8 then
+        local len = 2 + math.floor(rnd(c, 3, 7) * 4)
+        set(back, c, 2, MOSS_TOP)
+        for r = 3, 1 + len do set(back, c, r, rnd(c, r, 8) > 0.5 and MOSS_CLUMP or MOSS_MID) end
+        set(back, c, 2 + len, MOSS_END)
+      end
+    end
+  end
+
+  for r = 0, ROWS - 1 do
+    for c = 0, COLS - 1 do
+      if cells[r][c] == "L" then set(back, c, r, LANTERN) end
+    end
+  end
+  -- a couple of firefly swarms on open backdrop
+  for i = 1, 2 do
+    local c, r = math.floor(rnd(i, 9, 9) * COLS), 3 + math.floor(rnd(i, 10, 10) * 12)
+    local t = get(back, c, r)
+    if (t == BACKDROP or t == LEAVES) and cells[r][c] == "." then set(back, c, r, FIREFLIES) end
+  end
+
+  -- overgrown mounds behind the ground that reaches the bottom
+  local isBank = {}
+  local function bankAt(c, r)
+    if c < 0 or c >= COLS or r < 0 or r >= ROWS then return true end
+    return isBank[r * COLS + c] or cells[r][c] == "#"
+  end
+  for c = 0, COLS - 1 do
+    if surface[c] then
+      local h = math.floor((math.sin(c * 0.55 + p.seed) * 0.5 + 0.5) * 3.2 + rnd(c, 0, 11) * 0.8)
+      for r = math.max(surface[c] - h, top), surface[c] - 1 do isBank[r * COLS + c] = true end
+    end
+  end
+  for r = 0, ROWS - 1 do
+    for c = 0, COLS - 1 do
+      if isBank[r * COLS + c] then
+        local m = (bankAt(c, r - 1) and 1 or 0) + (bankAt(c + 1, r) and 2 or 0)
+          + (bankAt(c, r + 1) and 4 or 0) + (bankAt(c - 1, r) and 8 or 0)
+        set(bank, c, r, BANK + m)
+      end
+    end
+  end
+
+  -- foreground ------------------------------------------------------------------
+  for r = 0, ROWS - 1 do
+    for c = 0, COLS - 1 do
+      local ch = cells[r][c]
+      if ch == "#" then
+        local m = (self:isGround(p, c, r - 1) and 1 or 0) + (self:isGround(p, c + 1, r) and 2 or 0)
+          + (self:isGround(p, c, r + 1) and 4 or 0) + (self:isGround(p, c - 1, r) and 8 or 0)
+        set(front, c, r, m)
+      elseif ch == "=" then
+        local l, rr = cells[r][c - 1] == "=", cells[r][c + 1] == "="
+        set(front, c, r, (l and rr) and LOG_M or (rr and LOG_L) or (l and LOG_R) or LOG_M)
+      elseif ch == "^" then set(front, c, r, THORNS)
+      elseif ch == "s" then set(front, c, r, SIGN)
+      elseif ch == "T" then
+        -- a torch on a stake: the flame sits a tile higher
+        set(front, c, r, STAKE)
+        if r > 0 and cells[r - 1][c] == "." then set(front, c, r - 1, TORCH) else set(front, c, r, TORCH) end
+      elseif decoTiles[ch] then set(front, c, r, decoTiles[ch])
+      end
+    end
+  end
+  -- scatter a little greenery on open ground tops
+  local scatter = { 54, 52, 49, 54, 63 }
+  for r = 1, ROWS - 1 do
+    for c = 0, COLS - 1 do
+      if cells[r][c] == "#" and cells[r - 1][c] == "." and get(front, c, r - 1) == nil and rnd(c, r, 12) > 0.84 then
+        set(front, c, r - 1, scatter[1 + math.floor(rnd(c, r, 13) * #scatter)])
+      end
+    end
+  end
+
+  -- sprite batches, and the lights that come from tiles
+  p.lightTiles = {}
+  local function batch(layer)
+    local b = love.graphics.newSpriteBatch(self.tileset, COLS * ROWS)
+    for i, tile in pairs(layer) do
+      local c, r = i % COLS, math.floor(i / COLS)
+      b:add(self.quads[tile], c * TS, r * TS)
+      p.lightTiles[#p.lightTiles + 1] = { tile = tile, x = c * TS * SCALE, y = r * TS * SCALE }
+    end
+    return b
+  end
+  p.backBatch = batch(back)
+  p.bankBatch = batch(bank)
+  p.frontBatch = batch(front)
+end
+
+-- Invisible walls around a pane: closed wherever the edge doesn't lead into open space in a neighbour.
+-- The bottom edge stays open over pits with nothing below (falling there is handled by the game).
+function Room:edgeWalls(p)
+  local walls = {}
+  local T = TS * SCALE
+  local function closedRuns(n, closed, make)
+    local i = 0
+    while i < n do
+      if closed(i) then
+        local i0 = i
+        while i < n and closed(i) do i = i + 1 end
+        walls[#walls + 1] = make(i0, i - i0)
+      else
+        i = i + 1
+      end
+    end
+  end
+  local function openTo(dx, dy, c, r, nc, nr)
+    local n = self:neighbour(p, dx, dy)
+    return n and p.cells[r][c] ~= "#" and n.cells[nr][nc] ~= "#"
+  end
+  closedRuns(ROWS, function(r) return not openTo(-1, 0, 0, r, COLS - 1, r) end,
+    function(i, n) return Platform(-100, i * T, 100, n * T, { 255, 0, 0 }) end)
+  closedRuns(ROWS, function(r) return not openTo(1, 0, COLS - 1, r, 0, r) end,
+    function(i, n) return Platform(PW, i * T, 100, n * T, { 255, 0, 0 }) end)
+  closedRuns(COLS, function(c) return not openTo(0, -1, c, 0, c, ROWS - 1) end,
+    function(i, n) return Platform(i * T, -100, n * T, 100, { 255, 0, 0 }) end)
+  if self:neighbour(p, 0, 1) then
+    closedRuns(COLS, function(c) return not openTo(0, 1, c, ROWS - 1, c, 0) end,
+      function(i, n) return Platform(i * T, PH, n * T, 100, { 255, 0, 0 }) end)
+  end
+  -- extend the side walls past the corners so nothing slips around them
+  walls[#walls + 1] = Platform(-100, -100, 100, 100, { 255, 0, 0 })
+  walls[#walls + 1] = Platform(PW, -100, 100, 100, { 255, 0, 0 })
+  return walls
+end
+
+-- every rectangle the frog collides with in a pane (one-way logs included, flagged .oneway)
+function Room:collisionFor(p)
+  local all = {}
+  for _, s in ipairs(p.solids) do all[#all + 1] = s end
+  for _, s in ipairs(self:edgeWalls(p)) do all[#all + 1] = s end
+  for _, s in ipairs(p.oneways) do all[#all + 1] = s end
+  return all
+end
+
+function Room:startPane()
+  for _, p in pairs(self.panes) do if p.start then return p end end
+end
+
+function Room:drawBack(p)
+  love.graphics.draw(p.backBatch, 0, 0, 0, SCALE)
+  love.graphics.draw(p.bankBatch, 0, 0, 0, SCALE)
+end
+
+function Room:drawFront(p)
+  love.graphics.draw(p.frontBatch, 0, 0, 0, SCALE)
+end
+
+return Room

@@ -62,6 +62,16 @@ function Lighting:addLight(def, x, y)
   return l
 end
 
+function Lighting:clear()
+  self.lights = {}
+end
+
+-- adds the light for a tile if it is a light source; x, y is the tile's top-left on screen
+function Lighting:addTile(tile, x, y, scale)
+  local def = tileLights[tile]
+  if def then self:addLight(def, x + def.ox * scale, y + def.oy * scale) end
+end
+
 -- scans every tile layer of an STI map for light-emitting tiles
 function Lighting:addFromMap(map, scale)
   local tw, th = map.tilewidth, map.tileheight
