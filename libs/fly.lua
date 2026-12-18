@@ -18,14 +18,17 @@ local T = {
   appearTime = 0.5,
 }
 
+-- the sheet (tools/flyGen): 1 art pixel is 1 screen pixel, twice the map's density
+local CELL, BODY_X, BODY_Y = 44, 22, 25 -- the body's middle in its cell
+local BEATS = 4                         -- wing positions; the frame after them is the caught fly
+
 local image, quads
-local spriteScale = 2
 
 function Fly:new(x, y)
   if not image then
     image = love.graphics.newImage("sprites/enemies/fly.png")
     quads = {}
-    for i = 0, 2 do quads[i + 1] = love.graphics.newQuad(i * 16, 0, 16, 16, image:getDimensions()) end
+    for i = 0, BEATS do quads[i + 1] = love.graphics.newQuad(i * CELL, 0, CELL, CELL, image:getDimensions()) end
   end
   self.w, self.h = 22, 16
   self.homeX, self.homeY = x, y -- centre of its hover area, as placed in Tiled
@@ -139,8 +142,8 @@ function Fly:draw()
   local alpha = 1 - self.appear / T.appearTime
   if self.appear > 0 and math.floor(self.appear * 20) % 2 == 0 then alpha = alpha * 0.4 end
   local quad
-  if self.state == "caught" then quad = quads[3]
-  else quad = quads[math.floor(self.t * 30) % 2 + 1] end -- fast wing beat
+  if self.state == "caught" then quad = quads[BEATS + 1]
+  else quad = quads[math.floor(self.t * 45) % BEATS + 1] end -- fast wing beat
   -- buzzing jitter, drawn only, so the hitbox stays steady
   local jx, jy = 0, 0
   if self.state ~= "caught" then
@@ -149,7 +152,7 @@ function Fly:draw()
   end
   love.graphics.setColor(1, 1, 1, alpha)
   love.graphics.draw(image, quad, math.floor(self.x + self.w / 2 + jx + 0.5), math.floor(self.y + self.h / 2 + jy + 0.5),
-    0, self.dir * spriteScale, spriteScale, 8, 9)
+    0, self.dir, 1, BODY_X, BODY_Y)
   love.graphics.setColor(1, 1, 1)
 end
 
@@ -157,7 +160,7 @@ end
 function Fly:drawGlow(lighting, ox, oy)
   if self.state == "gone" or self.state == "caught" then return end
   local a = 0.28 * (1 - self.appear / T.appearTime)
-  lighting:glowAt(self.x + self.w / 2 + self.dir * 8 + ox, self.y + self.h / 2 + oy, 12, 1, 0.7, 0.25, a)
+  lighting:glowAt(self.x + self.w / 2 + self.dir * 10 + ox, self.y + self.h / 2 + oy, 12, 1, 0.7, 0.25, a)
 end
 
 function Fly:drawDebug()

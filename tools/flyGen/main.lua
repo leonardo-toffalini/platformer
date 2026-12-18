@@ -1,133 +1,80 @@
 -- Generates the bog fly enemy. Run from the repository root:   love tools/flyGen
 --
--- sprites/enemies/fly.png  48x16, 16x16 cells; body centre at (8, 8)
---   1-2 wing beat (up, down), 3 caught on the tongue (wings folded, legs curled)
+-- sprites/enemies/fly.png  44x44 cells, 1 art pixel = 1 screen pixel; origin (22, 25): the body's middle
+--   1-4 wing beat (up, half, down, half), 5 caught on the tongue (wings crumpled, legs curled)
 -- Everything faces right; the game mirrors it for facing left.
--- Wings are translucent and drawn after the outline so they stay light and airy.
+-- Wings are translucent and go in after the outline so they stay light and airy.
+package.path = "tools/?.lua;" .. package.path
+local Kit = require("bugKit")
 
-local P = {
-  o = "#0c0a10",                                                     -- outline
-  K = "#2b2a38", k = "#1c1b26", s = "#4a4a62",                       -- body, shadow, sheen
-  G = "#5fa88e", g = "#3e7466",                                      -- iridescent abdomen bands
-  A = "#ffb13b", a = "#c86a1c", w = "#fff0c0",                       -- amber eyes, glint
-  L = "#3a3848",                                                     -- legs
-  V = "#d8e4ff",                                                     -- wing membrane (drawn translucent)
-  v = "#9fb2e0",                                                     -- wing veins
-}
+local OUT = "#0c0a10"
+local BODY = { "#17151f", "#211f2e", "#302e44", "#4a4a66", "#74759a" }
+local BAND = { "#1f4a42", "#2f6a5c", "#4c9480", "#7cc8aa", "#b4f0d4" } -- iridescent abdomen
+local HEAD = { "#17151f", "#242233", "#36344c", "#50506c" }
+local EYE = { "#7a3410", "#b85c18", "#ec8e28", "#ffb84a", "#ffd888" }
+local LEG, LEG_FAR, HAIR = "#5c5878", "#34314a", "#3c3a52"
 
-local W, H = 16, 16
+local WING = { membrane = "#cfdcff", vein = "#8fa4dc", rim = "#b4c4f4" }
+local FAR_WING = { membrane = "#9fb0e0", vein = "#7486bc", rim = "#8fa0d4", alpha = 0.28, rimAlpha = 0.6, veinAlpha = 0.4 }
 
-local function hex(c)
-  return tonumber(c:sub(2, 3), 16) / 255, tonumber(c:sub(4, 5), 16) / 255, tonumber(c:sub(6, 7), 16) / 255
-end
-local function newBuf() return { px = {}, alpha = {} } end
-local function set(b, x, y, c, alpha)
-  x, y = math.floor(x + 0.5), math.floor(y + 0.5)
-  if x < 0 or y < 0 or x >= W or y >= H then return end
-  b.px[y * W + x] = c
-  b.alpha[y * W + x] = alpha or 1
-end
-local function get(b, x, y)
-  if x < 0 or y < 0 or x >= W or y >= H then return nil end
-  return b.px[y * W + x]
-end
-local function line(b, x0, y0, x1, y1, c)
-  local n = math.max(1, math.ceil(math.max(math.abs(x1 - x0), math.abs(y1 - y0)) * 2))
-  for i = 0, n do set(b, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c) end
-end
-local function inEllipse(x, y, cx, cy, rx, ry) return ((x - cx) / rx) ^ 2 + ((y - cy) / ry) ^ 2 <= 1 end
-local function outline(b)
-  local add = {}
-  for y = 0, H - 1 do
-    for x = 0, W - 1 do
-      if not get(b, x, y) and (get(b, x + 1, y) or get(b, x - 1, y) or get(b, x, y + 1) or get(b, x, y - 1)) then
-        add[#add + 1] = { x, y }
-      end
-    end
+local function body(curl)
+  local b = Kit.cell(44, 44, 22, 25)
+  -- abdomen: banded, tapering down to the tail
+  b:ellipse(-7, 2.4, 8, 5, BODY, { rot = -0.22, color = function(lx, ly, nx, ny)
+    if math.abs(ly) > 5 * (1 - math.max(0, -lx - 1) * 0.07) then return false end
+    local s = (lx - ly * ly * 0.05 + 20) % 4
+    if s < 2.2 then return Kit.tone(BAND, nx, ny) end
+  end })
+  -- head under the hump, with a short sucking mouth
+  b:stroke({ { 9, 5 }, { 10.5, 8 } }, { 1.1, 0.8 }, HEAD)
+  b:set(10, 9, LEG) b:set(11, 9, LEG) b:set(12, 9, LEG)
+  b:ellipse(9, 2, 4.4, 4.4, HEAD, { seam = OUT })
+  -- humped thorax with a pale stripe
+  b:ellipse(1.5, -0.6, 6.2, 5.8, BODY, { seam = OUT, color = function(lx, ly)
+    if math.abs(ly + 2.4 - lx * lx * 0.03) < 0.5 and math.abs(lx) < 4 then return BODY[5] end
+  end })
+  -- the big compound eye: facets in a checker, a dark rim and a glint
+  b:ellipse(10, 1, 3.7, 4.2, EYE, { rot = -0.15, color = function(lx, ly, nx, ny)
+    if (nx * nx + ny * ny) > 0.82 then return EYE[1] end
+    if (math.floor(lx + 20.5) + math.floor(ly + 20.5)) % 2 == 0 then return Kit.tone(EYE, nx, ny, -0.3) end
+  end })
+  b:set(9, -1, "#fff4d0") b:set(10, -1, "#fff4d0") b:set(9, 0, "#fff4d0")
+  b:outline(OUT, 1)
+  -- thin legs, behind the body
+  local function leg(x, kx, ky, fx, fy, c)
+    b:line(x, 4, kx, ky, c, true) b:line(kx, ky, fx, fy, c, true)
+    if not curl then b:set(fx + 1, fy, c) end
   end
-  for _, p in ipairs(add) do set(b, p[1], p[2], "o") end
-end
-
-local function body(b, curl)
-  -- legs tucked under the thorax
   if curl then
-    line(b, 7.5, 11.4, 8.5, 12.2, "L") line(b, 9.5, 11.4, 10.5, 12.2, "L")
-  else
-    line(b, 7, 11.4, 6.2, 13.4, "L") line(b, 8.8, 11.4, 8.6, 13.8, "L") line(b, 10.4, 11, 11.2, 13.2, "L")
+    leg(-1, -3, 7, 1, 8, LEG) leg(2, 1, 8, 5, 8, LEG) leg(5, 6, 7, 8, 5, LEG)
+  else -- dangling, two joints each
+    leg(0, -4, 6, -5, 11, LEG_FAR) leg(3, 2, 8, 3, 12, LEG_FAR) leg(6, 9, 6, 10, 11, LEG_FAR)
+    leg(-1, -6, 7, -8, 11, LEG) leg(2, -1, 8, -1, 13, LEG) leg(5, 6, 8, 7, 12, LEG)
   end
-  for y = 0, H - 1 do
-    for x = 0, W - 1 do
-      -- abdomen (low at the back, banded, tapering), humped thorax, head low at the front
-      local ax, ay = x - 4.6, y - 10.2
-      local ar = 1 - math.max(0, -ax) * 0.12
-      if (ax / 3.6) ^ 2 + (ay / (2.4 * ar)) ^ 2 <= 1 then
-        local c = (x == 3 or x == 5) and "G" or "K"
-        if y >= 11.6 then c = "k" elseif y <= 8.6 then c = (x == 3 or x == 5) and "G" or "s" end
-        set(b, x, y, c)
-      end
-      if inEllipse(x, y, 8.6, 8.6, 2.7, 2.8) then set(b, x, y, y <= 7 and "s" or (y >= 10.6 and "k" or "K")) end
-      if inEllipse(x, y, 11.9, 9.6, 2.0, 2.0) then set(b, x, y, "K") end
-    end
+  -- bristles and feelers
+  for _, h in ipairs({ { -3, -6, -4, -8 }, { 1, -7, 0, -9 }, { -13, 1, -15, 0 }, { -12, 6, -14, 7 } }) do
+    b:line(h[1], h[2], h[3], h[4], HAIR)
   end
-  -- big amber compound eye with a glint
-  for _, e in ipairs({ { 11.8, 8.6 }, { 12.8, 8.6 }, { 11.8, 9.6 }, { 12.8, 9.6 }, { 12.8, 10.6 } }) do set(b, e[1], e[2], "A") end
-  set(b, 11.8, 10.6, "a")
-  set(b, 12.8, 8.6, "w")
-  outline(b)
+  b:line(12, -3, 14, -5, HAIR)
+  return b
 end
 
-local function wing(b, tipX, tipY, rootX, rootY, width)
-  -- a teardrop from the root to the tip, translucent, with a pale rim and a vein along it
-  local n = 24
-  local filled = {}
-  for i = 0, n do
-    local t = i / n
-    local cx, cy = rootX + (tipX - rootX) * t, rootY + (tipY - rootY) * t
-    local r = math.sin(math.pi * math.min(1, 0.15 + t * 0.95)) * (width or 2.4)
-    for y = math.floor(cy - r), math.ceil(cy + r) do
-      for x = math.floor(cx - r), math.ceil(cx + r) do
-        if (x - cx) ^ 2 + (y - cy) ^ 2 <= r * r and not get(b, x, y) then
-          set(b, x, y, "V", 0.5)
-          filled[#filled + 1] = { x, y }
-        end
-      end
-    end
-  end
-  -- rim: wing pixels next to empty space
-  for _, p in ipairs(filled) do
-    local x, y = p[1], p[2]
-    if not get(b, x + 1, y) or not get(b, x - 1, y) or not get(b, x, y + 1) or not get(b, x, y - 1) then
-      set(b, x, y, "v", 0.85)
-    end
-  end
-  line(b, rootX, rootY, tipX * 0.7 + rootX * 0.3, tipY * 0.7 + rootY * 0.3, "v")
+-- near and far wing from the hump to their tips
+local function beat(near, far, w)
+  local b = body()
+  b:wing({ 0, -4 }, near, w, WING)
+  b:wing({ 3, -4 }, far, w - 0.8, FAR_WING)
+  return b
 end
-
-local frames = {
-  function(b) body(b) wing(b, 1.8, 0.8, 8, 5.8, 3.0) wing(b, 5.6, 0.4, 8.8, 5.6, 2.2) end,    -- wings up
-  function(b) body(b) wing(b, 0.4, 4.6, 7.6, 6.2, 2.8) wing(b, 1.4, 7.4, 8.2, 6.8, 2.0) end,  -- wings swept back
-  function(b) body(b, true) wing(b, 1.4, 7.2, 8, 6.4, 1.8) end,                              -- caught: wings folded
-}
 
 function love.load()
-  local img = love.image.newImageData(W * #frames, H)
-  for i, draw in ipairs(frames) do
-    local b = newBuf()
-    draw(b)
-    for y = 0, H - 1 do
-      for x = 0, W - 1 do
-        local c = b.px[y * W + x]
-        if c then
-          local r, g, bl = hex(P[c])
-          img:setPixel((i - 1) * W + x, y, r, g, bl, b.alpha[y * W + x])
-        end
-      end
-    end
-  end
-  local path = "sprites/enemies/fly.png"
-  local f = assert(io.open(path, "wb"), "run this from the repository root")
-  f:write(img:encode("png"):getString())
-  f:close()
-  print("wrote " .. path)
+  local up = beat({ -11, -20 }, { -2, -22 }, 4.6)
+  local half = beat({ -18, -11 }, { -11, -17 }, 4.2)
+  local down = beat({ -20, -1 }, { -18, -6 }, 3.6)
+  local half2 = beat({ -17, -13 }, { -9, -18 }, 3.6)
+  local caught = body(true)
+  caught:wing({ 0, -3 }, { -16, -3 }, 2.8, WING)
+  caught:wing({ 1, -4 }, { -12, -9 }, 2.2, FAR_WING)
+  Kit.write("sprites/enemies/fly.png", { { up, half, down, half2, caught } })
   love.event.quit()
 end

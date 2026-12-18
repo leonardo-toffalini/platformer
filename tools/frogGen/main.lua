@@ -1,511 +1,426 @@
--- Generates the player sprites: a red-eyed tree frog. Run from the repository root:   love tools/frogGen
+-- Generates the player sprites: a lanky red-eyed tree frog. Run from the repository root:   love tools/frogGen
 --
--- sprites/player/frog.png         256x96, 32x32 cells; body centre at x = 14, feet on the bottom row
---   row 0: idle 1-6 (throat pulses, frame 5 blinks)
---   row 1: hop-run 1-8
---   row 2: 1 rise, 2 apex, 3-4 fall, 5-6 wall cling (facing the wall), 7-8 dash
--- sprites/player/frog_tongue.png  560x440, 80x88 cells; the feet origin is at (30, 56) in every cell
---   one row per swipe direction: forward, upForward, up, downForward (in the air), down (in the air)
---   7 frames each: 1 wind-up, 2 tongue lashes out, 3-5 sweep with smears, 6 recoil, 7 snap back
--- sprites/player/frog_tongue.lua  the tongue's hitbox per frame and the mouth position, per direction
+-- sprites/player/frog.png  one animation per row, drawn at screen resolution (twice the map's density)
+-- sprites/player/frog.lua  what the game needs to use it: the cell size, the feet origin in a cell,
+--                          each animation's row and frame count, and per tongue swipe the mouth
+--                          position and the tongue's hitbox per frame, measured from the drawn pixels
 --
 -- Everything faces right; the game mirrors it for facing left.
--- The frog is described in body-local coordinates (x forward, y down) and rasterised per pose,
--- so stretching and rotating it (hops, wall cling, dash) keeps the markings in place.
--- The tongue hitboxes are measured from the drawn pixels, so they always match the art.
+-- frog.lua draws a pose; this file holds the poses. Hands and feet are placed, and knees and elbows
+-- are worked out from fixed bone lengths, so the limbs never change length between frames.
 
-local P = {
-  o = "#0f1a10",                                                    -- outline
-  G = "#6ccf3a", g = "#4aa32c", d = "#2e7524", L = "#a6ec5c",       -- greens
-  B = "#f2eec8", b = "#cfc89a",                                     -- belly
-  F = "#3a62c8", f = "#283f8c", Y = "#f0dc6a",                      -- blue flank, cream bars
-  E = "#e33522", e = "#9c1a14", P = "#111111", W = "#ffffff",       -- eye
-  O = "#f08a24", Q = "#ffb550",                                     -- orange toes, toe pads
-  m = "#1f4a18", M = "#4a1222",                                     -- mouth line, mouth inside
-  R = "#e65a78", r = "#b03a58", T = "#ffb3c4", q = "#f6c6d2",       -- tongue, smear
+local F = require("frog")
+
+local LIFT = 3 -- toes and outline reach this far below y = 0: the sprite is drawn this much higher
+local THIGH, SHIN, UPPER, FORE = 13.5, 14, 8.5, 9.5
+
+---------------------------------------------------------------- posing helpers
+
+-- the joint between a and c for bones l1 and l2; bend picks the side. Pulls c in if it is out of reach
+local function joint(a, c, l1, l2, bend)
+  local dx, dy = c[1] - a[1], c[2] - a[2]
+  local d = math.sqrt(dx * dx + dy * dy)
+  local ux, uy = dx / d, dy / d
+  local reach = math.max(math.abs(l1 - l2) + 0.5, math.min(l1 + l2 - 0.05, d))
+  local along = (l1 * l1 - l2 * l2 + reach * reach) / (2 * reach)
+  local off = math.sqrt(math.max(0, l1 * l1 - along * along)) * bend
+  return { a[1] + ux * along - uy * off, a[2] + uy * along + ux * off }, { a[1] + ux * reach, a[2] + uy * reach }
+end
+
+local FLAT = { -24, 6, 2, lens = { 5, 6.5, 11 } } -- planted: toes lie along the ground at different lengths
+local SPREAD = { -38, 0, 36 }
+local TRAIL = { -15, 0, 15 }
+
+-- heel: where the ankle goes; toe: direction of the foot; len: foot length
+local function leg(hip, heel, bend, toe, fan, len)
+  local knee, h = joint(hip, heel, THIGH, SHIN, bend)
+  local l = math.sqrt(toe[1] ^ 2 + toe[2] ^ 2)
+  len = len or 8.5
+  return { hip, knee, h, { h[1] + toe[1] / l * len, h[2] + toe[2] / l * len }, toe, fan }
+end
+local function arm(shoulder, hand, bend, toe, fan)
+  local elbow, h = joint(shoulder, hand, UPPER, FORE, bend)
+  return { shoulder, elbow, h, toe, fan }
+end
+
+-- the trunk from the hips at an angle (negative = chest up), then the neck and head
+local function trunk(pelvis, angle, neck, headRot, o)
+  local p = { pelvis = pelvis, headRot = headRot }
+  p.chest = { pelvis[1] + math.cos(angle) * 18, pelvis[2] + math.sin(angle) * 18 }
+  p.head = { p.chest[1] + math.cos(neck) * 9, p.chest[2] + math.sin(neck) * 9 }
+  for k, v in pairs(o or {}) do p[k] = v end
+  return p
+end
+-- shoulders and hips hang off the trunk
+local function shoulders(p) return { p.chest[1] + 4, p.chest[2] + 2 }, { p.chest[1] + 7, p.chest[2] + 2 } end
+
+local function eachPoint(p, fn)
+  local function pt(v) v[1], v[2] = fn(v[1], v[2]) end
+  local seen = {}
+  local function once(v) if not seen[v] then seen[v] = true pt(v) end end
+  once(p.pelvis) once(p.chest) once(p.head)
+  for _, k in ipairs({ "legF", "legB" }) do for i = 1, 4 do once(p[k][i]) end end
+  for _, k in ipairs({ "armF", "armB" }) do for i = 1, 3 do once(p[k][i]) end end
+end
+-- turns a whole pose about a point
+local function turned(p, a, cx, cy, dx, dy)
+  local c, s = math.cos(a), math.sin(a)
+  eachPoint(p, function(x, y) x, y = x - cx, y - cy return cx + x * c - y * s + (dx or 0), cy + x * s + y * c + (dy or 0) end)
+  p.headRot = (p.headRot or 0) + a
+  for _, k in ipairs({ "legF", "legB", "armF", "armB" }) do
+    local i = (k:sub(1, 3) == "leg") and 5 or 4
+    local d = p[k][i]
+    p[k][i] = { d[1] * c - d[2] * s, d[1] * s + d[2] * c }
+  end
+  return p
+end
+
+---------------------------------------------------------------- on the ground
+
+-- sitting: feet and hands planted. bob lowers the chest, sink lowers the hips
+local function sit(o)
+  o = o or {}
+  local p = trunk({ -15, -8 + (o.sink or 0) }, -0.56 + (o.bob or 0) * 0.05, -0.8 + (o.bob or 0) * 0.04, -0.2,
+    { throat = o.throat or 0.2, blink = o.blink })
+  p.legF = { { -15, -9 }, { -3, -7 }, { -13, -3 }, { -6, -2 }, { 1, 0 }, FLAT }
+  p.legB = { { -12, -9 }, { 1, -8 }, { -9, -4 }, { 0, -3 }, { 1, 0 }, FLAT }
+  local sf, sb = shoulders(p)
+  p.armF = arm(sf, { 7, -3 }, 1, { 1, 0.1 }, FLAT)
+  p.armB = arm(sb, { 14, -4 }, 1, { 1, 0.1 }, FLAT)
+  return p
+end
+
+-- knees up beside the back, belly near the ground. d: 1 deepest .. 0 nearly sitting
+local function crouch(d, x)
+  x = x or 0
+  local p = trunk({ -14 + x, -8 + d }, -0.5 + 0.38 * d, -0.6 + 0.2 * d, -0.12 * (1 - d))
+  local up = 12 + 6 * math.min(d, 1) -- how high the knees stand
+  p.legF = { { -14 + x, -7 }, { -5 + x, -up }, { -15 + x, -4 }, { -7 + x, -2 }, { 1, 0 }, FLAT }
+  p.legB = { { -10 + x, -8 }, { 0 + x, -up - 1 }, { -10 + x, -5 }, { -1 + x, -3 }, { 1, 0 }, FLAT }
+  local sf, sb = shoulders(p)
+  p.armF = { sf, { sf[1] - 5, -6 }, { sf[1] + 3, -2 }, { 1, 0 }, FLAT }
+  p.armB = { sb, { sb[1] + 1, -7 }, { sb[1] + 7, -3 }, { 1, 0 }, FLAT }
+  return p
+end
+
+-- one bound: pelvis, trunk angle, ankles, hands
+local function bound(pel, angle, neck, hr, heelF, bendF, toeF, heelB, handF, handB, toeH, fan)
+  local p = trunk(pel, angle, neck, hr, { rp = 3.5 })
+  p.legF = leg({ pel[1] - 1, pel[2] + 1 }, heelF, bendF, toeF, fan or TRAIL)
+  p.legB = leg({ pel[1] + 1, pel[2] }, heelB, bendF, toeF, fan or TRAIL)
+  local sf, sb = shoulders(p)
+  p.armF = arm(sf, handF, 1, toeH, { -22, 0, 20 })
+  p.armB = arm(sb, handB, 1, toeH, { -22, 0, 20 })
+  return p
+end
+
+local run = {
+  crouch(0.8),
+  -- push off: the back legs fire straight while the toes still grip
+  bound({ -9, -13 }, -0.42, -0.5, -0.2, { -33, -5 }, -1, { -1, 0.35 }, { -29, -6 }, { 18, -10 }, { 23, -15 }, { 1, 0.2 }),
+  -- full stretch
+  bound({ -8, -18 }, -0.26, -0.4, -0.12, { -34, -11 }, -1, { -1, 0.15 }, { -32, -15 }, { 26, -17 }, { 31, -23 }, { 1, 0 }),
+  -- flight: the legs trail, then start to fold
+  bound({ -8, -20 }, -0.08, -0.2, 0, { -31, -20 }, -1, { -1, -0.1 }, { -28, -24 }, { 28, -16 }, { 32, -20 }, { 1, 0.15 }),
+  bound({ -8, -19 }, 0.06, -0.1, 0.1, { -17, -12 }, -1, { 0.4, 1 }, { -12, -13 }, { 26, -11 }, { 30, -14 }, { 1, 0.3 }, SPREAD),
+  -- reach for the ground, hands first, legs swinging through
+  bound({ -9, -16 }, 0.12, -0.05, 0.1, { -14, -8 }, -1, { 1, 0.4 }, { -8, -9 }, { 22, -4 }, { 27, -6 }, { 1, 0.1 }, FLAT),
+  crouch(1.1),
+  crouch(1),
 }
 
-local function hex(s)
-  return tonumber(s:sub(2, 3), 16) / 255, tonumber(s:sub(4, 5), 16) / 255, tonumber(s:sub(6, 7), 16) / 255
-end
+---------------------------------------------------------------- in the air
 
----------------------------------------------------------------- pixel buffer
-
-local function newBuf(w, h) return { w = w, h = h, px = {} } end
-local function set(b, x, y, c)
-  x, y = math.floor(x + 0.5), math.floor(y + 0.5)
-  if x < 0 or y < 0 or x >= b.w or y >= b.h then return end
-  b.px[y * b.w + x] = c
-end
-local function get(b, x, y)
-  if x < 0 or y < 0 or x >= b.w or y >= b.h then return nil end
-  return b.px[y * b.w + x]
-end
-
-local function line(b, x0, y0, x1, y1, c, thick)
-  local n = math.max(1, math.ceil(math.max(math.abs(x1 - x0), math.abs(y1 - y0)) * 2))
-  for i = 0, n do
-    local x, y = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n
-    set(b, x, y, c)
-    if thick and thick >= 2 then set(b, x + 0.5, y, c) set(b, x, y + 0.5, c) end
+-- rising: pitched up, legs trailing. fold: 0 straight .. 1 gathered under the body
+local function rise(fold, pitch)
+  local p = trunk({ -7, -10 }, pitch, pitch - 0.1, pitch + 0.45, { rp = 3.4, rc = 5 })
+  local function foot(hx, straightX, straightY, foldX, foldY)
+    return leg({ hx, -9 }, { straightX + (foldX - straightX) * fold, straightY + (foldY - straightY) * fold }, -1,
+      { -0.35 + 0.8 * fold, 1 }, { -24, 0, 24 }, 10)
   end
+  p.legF = foot(-7, -19, 16, -12, -1)
+  p.legB = foot(-5, -11, 17.5, -5, 1)
+  local sf, sb = shoulders(p)
+  p.armF = arm(sf, { sf[1] + 1, sf[2] + 15 }, -1, { -0.4, 1 }, { -24, 0, 24 })
+  p.armB = arm(sb, { sb[1] + 7, sb[2] + 13 }, -1, { 0, 1 }, { -24, 0, 24 })
+  return p
 end
 
-local function disc(b, cx, cy, r, c)
-  for y = math.floor(cy - r), math.ceil(cy + r) do
-    for x = math.floor(cx - r), math.ceil(cx + r) do
-      if (x - cx) ^ 2 + (y - cy) ^ 2 <= r * r then set(b, x, y, c) end
-    end
-  end
+-- the top of the jump: a tucked ball
+local function tuck(k)
+  local p = trunk({ -11, -15 }, -0.3 + 0.2 * k, -0.45 + 0.2 * k, -0.1 + 0.1 * k)
+  p.legF = leg({ -11, -14 }, { -12, -8 + k }, -1, { 1, 0.35 }, { -26, 0, 24 })
+  p.legB = leg({ -8, -15 }, { -7, -9 + k }, -1, { 1, 0.35 }, { -26, 0, 24 })
+  local sf, sb = shoulders(p)
+  p.armF = arm(sf, { 13, -8 }, 1, { 1, 0.5 }, { -26, 0, 24 })
+  p.armB = arm(sb, { 18, -10 }, 1, { 1, 0.4 }, { -26, 0, 24 })
+  return p
 end
 
-local function outline(b)
-  local add = {}
-  for y = 0, b.h - 1 do
-    for x = 0, b.w - 1 do
-      if not get(b, x, y) and (get(b, x + 1, y) or get(b, x - 1, y) or get(b, x, y + 1) or get(b, x, y - 1)) then
-        add[#add + 1] = { x, y }
-      end
-    end
-  end
-  for _, p in ipairs(add) do set(b, p[1], p[2], "o") end
+-- falling: limbs spread, toes reaching for the ground. k: 0 opening .. 1 spread; w: a little flutter
+local function fall(k, w)
+  local p = trunk({ -12, -19 - 3 * k }, 0.02 + 0.1 * k, 0, 0.12 + 0.1 * k)
+  p.legF = leg({ -12, -18 - 3 * k }, { -10 - k, -7 + 4 * k + w }, -1, { 0.45, 1 }, SPREAD, 9)
+  p.legB = leg({ -13, -19 - 3 * k }, { -17 - 8 * k, -8 + 5 * k - w }, 1, { -0.2, 1 }, SPREAD, 9)
+  local sf, sb = shoulders(p)
+  p.armF = arm(sf, { 17 + 2 * k, -7 + 3 * k + w }, 1, { 0.7, 1 }, SPREAD)
+  p.armB = arm(sb, { 22 + 5 * k, -14 - 7 * k - w }, 1, { 1, -0.5 }, SPREAD)
+  return p
 end
 
----------------------------------------------------------------- the frog body
-
--- pose: cx, cy (body centre), rot (radians, + tilts the nose down), sx, sy (stretch),
---       blink, throat (0..1), mouth ("closed" | "open"), spentFlank (unused here; the game recolours)
-local function toWorld(pose, lx, ly)
-  local c, s = math.cos(pose.rot or 0), math.sin(pose.rot or 0)
-  lx, ly = lx * (pose.sx or 1), ly * (pose.sy or 1)
-  return pose.cx + lx * c - ly * s, pose.cy + lx * s + ly * c
+-- clinging to a wall on the right: belly to it, toe pads flat on it
+local function wall(w)
+  local p = trunk({ -3, -9 }, -1.46, -1.15, -0.95, { rp = 3.6, rc = 5 })
+  local pads = { -14, 2, 22, lens = { 10, 7, 4 } } -- toes up the wall
+  p.legF = leg({ -3, -9 }, { 5, -6 + w }, -1, { 0.75, -0.6 }, pads, 5)
+  p.legB = leg({ -2, -8 }, { 4, 14 - w }, -1, { 0.8, -0.5 }, pads, 5)
+  p.armF = arm({ 1, -26 }, { 8, -23 - w }, 1, { 0.5, -1 }, { -20, 5, 40 })
+  p.armB = arm({ 3, -28 }, { 9, -37 + w }, 1, { 0.5, -1 }, { -20, 5, 40 })
+  return p
 end
 
-local function toLocal(pose, x, y)
-  local c, s = math.cos(pose.rot or 0), math.sin(pose.rot or 0)
-  local dx, dy = x - pose.cx, y - pose.cy
-  return (dx * c + dy * s) / (pose.sx or 1), (-dx * s + dy * c) / (pose.sy or 1)
-end
-
-local function inEllipse(x, y, cx, cy, rx, ry)
-  return ((x - cx) / rx) ^ 2 + ((y - cy) / ry) ^ 2 <= 1
-end
-
--- colour of the body at a body-local point, or nil
-local function bodyColor(pose, x, y)
-  local inBody = inEllipse(x, y, -0.5, 0.3, 6.6, 4.3)
-  local inHead = inEllipse(x, y, 5.2, -0.9, 4.4, 3.7)
-  local inThroat = pose.throat and pose.throat > 0 and inEllipse(x, y, 5.5, 2.2, 3.2, 1.6 + pose.throat)
-  if not (inBody or inHead or inThroat) then return nil end
-
-  if pose.mouth == "open" then
-    -- jaw hinged at the back of the mouth: a dark wedge opening forward
-    local hx, hy = 3.4, 0.9
-    if x > hx and y > hy - (x - hx) * 0.75 and y < hy + (x - hx) * 0.8 then
-      if y > hy + (x - hx) * 0.5 then return "b" end -- lower lip
-      return "M"
-    end
+-- dashing along +x, then turned to the dash direction about the body's middle.
+-- reach: 0 coiled .. 1 an arrow about twice the body's length
+local function dash(reach, angle, w)
+  local p = trunk({ -10 - reach, -14 }, -0.05, 0, 0, { rp = 3.2, rc = 4.8 })
+  if reach < 0.5 then
+    p.legF = leg({ -11, -13 }, { -17, -9 }, -1, { -1, 0.4 }, TRAIL)
+    p.legB = leg({ -11, -15 }, { -16, -15 }, -1, { -1, 0 }, TRAIL)
   else
-    -- mouth line: a smile from the nose back to under the eye
-    local my = 0.9 + (x - 9.5) ^ 2 * 0.012
-    if x > 3 and x < 9.6 and math.abs(y - my) < 0.5 then return "m" end
+    p.legF = leg({ -12, -13 }, { -12 - 30 * reach, -12 + w }, -1, { -1, 0.05 }, TRAIL, 9.5)
+    p.legB = leg({ -12, -15 }, { -12 - 30 * reach, -18 - w }, -1, { -1, -0.1 }, TRAIL, 9.5)
   end
-  if inThroat and not inBody and y > 1.5 then return (pose.throat > 0.6) and "B" or "b" end
-
-  -- underside
-  if y > 2.2 + math.max(0, x - 4) * 0.12 then return "B" end
-  -- blue flank with cream bars
-  if inEllipse(x, y, -1.6, 1.3, 4.2, 1.6) then
-    if math.abs(x + 3.4) < 0.6 or math.abs(x - 0.2) < 0.6 then return "Y" end
-    return "F"
-  end
-  -- back: lighter on top, darker toward the rear
-  if y < -3.1 and x < 3 then return "L" end
-  if x < -4.6 then return "g" end
-  if inHead and x > 8.4 and y < -1.6 then return "d" end -- nostril
-  return "G"
+  local sf, sb = shoulders(p)
+  p.armF = arm(sf, { sf[1] - 16, sf[2] + 4 }, -1, { -1, 0.05 }, TRAIL)
+  p.armB = arm(sb, { sb[1] - 13, sb[2] + 7 }, -1, { -1, 0.05 }, TRAIL)
+  return turned(p, angle, 0, -14)
 end
 
-local function drawBody(b, pose)
-  for y = 0, b.h - 1 do
-    for x = 0, b.w - 1 do
-      local lx, ly = toLocal(pose, x, y)
-      local c = bodyColor(pose, lx, ly)
-      if c then set(b, x, y, c) end
-    end
-  end
+-- limp, for the death sequence: the game turns it belly up
+local function dead()
+  local p = trunk({ -13, -9 }, -0.05, 0.05, 0.1, { blink = true })
+  p.legF = leg({ -13, -8 }, { -16, 8 }, -1, { 0.5, 1 }, SPREAD, 6)
+  p.legB = leg({ -11, -9 }, { -24, 4 }, 1, { -0.4, 1 }, SPREAD, 6)
+  local sf, sb = shoulders(p)
+  p.armF = arm(sf, { 5, 6 }, 1, { -0.2, 1 }, SPREAD)
+  p.armB = arm(sb, { 18, 4 }, -1, { 0.5, 1 }, SPREAD)
+  return p
 end
 
--- the big red eye sits on top of the head, drawn upright whatever the body rotation
-local function drawEye(b, pose)
-  local ex, ey = toWorld(pose, 5.0, -4.0)
-  ex, ey = math.floor(ex + 0.5), math.floor(ey + 0.5)
-  if pose.blink then
-    disc(b, ex, ey, 2.6, "G")
-    line(b, ex - 2, ey + 1, ex + 2, ey + 1, "d")
-    line(b, ex - 2, ey - 1, ex + 2, ey - 1, "L")
-    return
-  end
-  disc(b, ex, ey, 2.7, "E")
-  set(b, ex - 2, ey + 1, "e") set(b, ex - 1, ey + 2, "e") set(b, ex, ey + 2, "e") set(b, ex - 2, ey, "e")
-  -- vertical slit pupil, looking forward
-  set(b, ex + 1, ey - 1, "P") set(b, ex + 1, ey, "P") set(b, ex + 1, ey + 1, "P")
-  set(b, ex - 1, ey - 2, "W")
-  -- the far eye peeks over the crown
-  local fx, fy = toWorld(pose, 2.2, -4.4)
-  set(b, fx, fy, "E") set(b, fx + 1, fy, "E") set(b, fx, fy - 1, "e")
-end
-
--- limbs: thick green thigh, thinner shin, orange foot with round toe pads
-local function drawLimb(b, pts, color, padColor)
-  for i = 1, #pts - 1 do
-    line(b, pts[i][1], pts[i][2], pts[i + 1][1], pts[i + 1][2], color, (i == 1) and 2 or 1)
-  end
-end
-
-local function drawFoot(b, heel, dir, len, color, pads)
-  local dx, dy = dir[1], dir[2]
-  local tx, ty = heel[1] + dx * len, heel[2] + dy * len
-  line(b, heel[1], heel[2], tx, ty, color)
-  set(b, tx, ty, pads)
-  -- spread toes
-  set(b, tx - dy * 1.2, ty + dx * 1.2, pads)
-  set(b, tx + dy * 1.2 - dx, ty - dx * 1.2 - dy, pads)
-end
-
---[[ leg spec: { knee = {x,y}, heel = {x,y}, toe = {dx,dy}, toeLen } in world coords
-     arm spec: { elbow = {x,y}, hand = {x,y}, toe = {dx,dy} } ]]
-local function drawFrog(b, pose)
-  local hipF = { toWorld(pose, -3.6, 2.6) }
-  local hipB = { toWorld(pose, -4.6, 1.6) }
-  local shF = { toWorld(pose, 3.6, 2.6) }
-  local shB = { toWorld(pose, 2.6, 2.2) }
-
-  -- far limbs first, darker
-  local lb, ab = pose.legB, pose.armB
-  if ab then
-    drawLimb(b, { shB, ab.elbow, ab.hand }, "d")
-    drawFoot(b, ab.hand, ab.toe or { 1, 0 }, 1.5, "O", "O")
-  end
-  if lb then
-    drawLimb(b, { hipB, lb.knee, lb.heel }, "d")
-    drawFoot(b, lb.heel, lb.toe or { 1, 0 }, lb.toeLen or 3, "O", "O")
-  end
-
-  drawBody(b, pose)
-
-  local lf, af = pose.legF, pose.armF
-  -- the near thigh is a fat drumstick folded along the side
-  drawLimb(b, { hipF, lf.knee, lf.heel }, "G")
-  line(b, hipF[1], hipF[2] + 1, lf.knee[1], lf.knee[2] + 1, "g")
-  drawFoot(b, lf.heel, lf.toe or { 1, 0 }, lf.toeLen or 3, "O", "Q")
-
-  drawEye(b, pose)
-
-  drawLimb(b, { shF, af.elbow, af.hand }, "G")
-  drawFoot(b, af.hand, af.toe or { 1, 0 }, 1.5, "O", "Q")
-end
-
----------------------------------------------------------------- tongue
+---------------------------------------------------------------- the tongue
 
 local function bezier(p0, p1, p2, t)
   local u = 1 - t
   return u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1], u * u * p0[2] + 2 * u * t * p1[2] + t * t * p2[2]
 end
 
-local function mouthPoint(pose)
-  return { toWorld(pose, 5.2, 1.4) }
-end
-
--- angle in degrees: -90 up, 0 forward, + down; lag bends the tongue against the swing
-local function tongueTip(pose, angle, length)
-  local m = mouthPoint(pose)
-  local a = math.rad(angle)
-  return { m[1] + math.cos(a) * length, m[2] + math.sin(a) * length }
-end
-
 -- a crescent along the path the tip just swept, thickest at the leading edge, with speed streaks
 local function drawSmear(b, pose, a0, a1, length)
-  local m = mouthPoint(pose)
-  local steps = math.max(2, math.floor(math.abs(a1 - a0) / 1.5))
+  local m = F.mouth(pose)
+  local steps = math.max(2, math.floor(math.abs(a1 - a0) * 2.5))
   for i = 0, steps do
     local k = i / steps -- 0 trailing, 1 leading
     local a = math.rad(a0 + (a1 - a0) * k)
-    local thick = 1 + 3.5 * k
-    for d = length - thick, length + 1.5, 0.5 do
-      local streak = (math.floor(d * 2) % 3 == 0) and k < 0.6
-      if not streak then
-        local c = (k > 0.7 or d > length) and "T" or "q"
-        set(b, m[1] + math.cos(a) * d, m[2] + math.sin(a) * d, c)
-      end
+    local thick = 2 + 7 * k
+    for d = length - thick, length + 3, 0.5 do
+      local streak = math.floor(d) % 4 == 0 and k < 0.75
+      F.set(b, m[1] + math.cos(a) * d, m[2] + math.sin(a) * d, (k > 0.7 or streak) and "T" or "q")
     end
   end
 end
 
+-- leaves the mouth along the head, then bends toward the tip; lag bends it against the swing
 local function drawTongue(b, pose, angle, length, lag)
-  local m = mouthPoint(pose)
-  local tip = tongueTip(pose, angle, length)
-  local a = math.rad(angle)
-  -- control point pulled sideways so the tongue whips
-  -- leaves the mouth going forward (along the head), then bends toward the tip and whips
-  local fx, fy = toWorld(pose, 1, 0)
-  fx, fy = fx - pose.cx, fy - pose.cy
-  local fl = math.sqrt(fx * fx + fy * fy)
-  local reach = math.min(7, length * 0.45)
-  local c = { m[1] + fx / fl * reach - math.sin(a) * (lag or 0),
-              m[2] + fy / fl * reach + math.cos(a) * (lag or 0) }
+  local m, a, h = F.mouth(pose), math.rad(angle), pose.headRot or 0
+  local tip = { m[1] + math.cos(a) * length, m[2] + math.sin(a) * length }
+  local reach = math.min(14, length * 0.45)
+  local c = { m[1] + math.cos(h) * reach - math.sin(a) * lag, m[2] + math.sin(h) * reach + math.cos(a) * lag }
   local n = math.ceil(length * 3)
-  for i = 0, n do
-    local x, y = bezier(m, c, tip, i / n)
-    set(b, x, y, "R")
-    set(b, x, y + 1, "r")
-  end
-  -- the root sits inside the open mouth
-  set(b, m[1], m[2], "R") set(b, m[1] - 1, m[2], "r")
-  disc(b, tip[1], tip[2], 1.9, "R")
-  set(b, tip[1] - 1, tip[2] - 1, "T") set(b, tip[1], tip[2] - 1, "T")
-  set(b, tip[1] + 1, tip[2] + 1, "r")
-end
-
----------------------------------------------------------------- poses (32x32: body centre ~ (14, 25), feet y = 31)
-
-local function sitting(o)
-  o = o or {}
-  local by = o.by or 0
-  local p = {
-    cx = 14 + (o.bx or 0), cy = 25 + by, rot = o.rot or -0.12, sx = o.sx, sy = o.sy,
-    blink = o.blink, throat = o.throat, mouth = o.mouth,
-    legF = { knee = { 15, 29 + by * 0.5 }, heel = { 9, 30 }, toe = { 1, 0 }, toeLen = 4 },
-    legB = { knee = { 13, 28 + by * 0.5 }, heel = { 8, 30 }, toe = { 1, 0 }, toeLen = 3 },
-    armF = { elbow = { 19, 28 + by * 0.5 }, hand = { 19, 31 }, toe = { 1, 0 } },
-    armB = { elbow = { 17, 28 + by * 0.5 }, hand = { 17, 31 }, toe = { 1, 0 } },
-  }
-  for k, v in pairs(o.override or {}) do p[k] = v end
-  return p
-end
-
-local idle = {
-  sitting({ throat = 0.3 }),
-  sitting({ throat = 0.9 }),
-  sitting({ throat = 0.3, by = 0.4 }),
-  sitting({ throat = 0 }),
-  sitting({ throat = 0, blink = true }),
-  sitting({ throat = 0.3 }),
-}
-
--- hop cycle: crouch, push off, stretch, flight, reach, land
-local function hop(i)
-  local frames = {
-    { bx = 0, by = 0.6, rot = -0.05, sx = 1.05, sy = 0.92,
-      legF = { knee = { 15, 29 }, heel = { 9, 30 }, toe = { 1, 0 } }, armF = { elbow = { 19, 29 }, hand = { 20, 31 } } },
-    { bx = 1, by = -0.5, rot = -0.3, sx = 1.08, sy = 0.95,
-      legF = { knee = { 9, 29 }, heel = { 6, 30 }, toe = { -1, 0.6 } }, armF = { elbow = { 20, 26 }, hand = { 22, 27 } } },
-    { bx = 2, by = -2.5, rot = -0.22, sx = 1.18, sy = 0.85,
-      legF = { knee = { 7, 28 }, heel = { 4, 29 }, toe = { -1, 0.4 } }, armF = { elbow = { 21, 25 }, hand = { 23, 25 } } },
-    { bx = 2, by = -3, rot = -0.05, sx = 1.12, sy = 0.88,
-      legF = { knee = { 9, 27 }, heel = { 6, 27 }, toe = { -1, 0.2 } }, armF = { elbow = { 21, 26 }, hand = { 23, 27 } } },
-    { bx = 2, by = -2.5, rot = 0.12, sx = 1.05, sy = 0.95,
-      legF = { knee = { 12, 27 }, heel = { 8, 27 }, toe = { 1, 0.3 } }, armF = { elbow = { 21, 27 }, hand = { 23, 29 } } },
-    { bx = 1, by = -1, rot = 0.22, sx = 1.0, sy = 1.0,
-      legF = { knee = { 14, 27 }, heel = { 9, 28 }, toe = { 1, 0.3 } }, armF = { elbow = { 20, 28 }, hand = { 21, 31 } } },
-    { bx = 0, by = 0.8, rot = 0.05, sx = 1.12, sy = 0.86,
-      legF = { knee = { 15, 30 }, heel = { 10, 30 }, toe = { 1, 0 } }, armF = { elbow = { 20, 29 }, hand = { 21, 31 } } },
-    { bx = 0, by = 0.5, rot = -0.08, sx = 1.08, sy = 0.9,
-      legF = { knee = { 15, 29 }, heel = { 9, 30 }, toe = { 1, 0 } }, armF = { elbow = { 19, 29 }, hand = { 20, 31 } } },
-  }
-  local f = frames[i]
-  local p = sitting({ bx = f.bx, by = f.by, rot = f.rot, sx = f.sx, sy = f.sy })
-  p.legF = f.legF
-  p.legB = { knee = { f.legF.knee[1] - 1.5, f.legF.knee[2] - 0.5 }, heel = { f.legF.heel[1] - 1, f.legF.heel[2] - 0.5 }, toe = f.legF.toe }
-  p.armF = f.armF
-  p.armB = { elbow = { f.armF.elbow[1] - 2, f.armF.elbow[2] - 0.5 }, hand = { f.armF.hand[1] - 2, f.armF.hand[2] - 0.5 } }
-  return p
-end
-
-local air = {
-  -- rise: stretched up and forward, legs kicked back
-  (function() local p = sitting({ by = -2, rot = -0.5, sx = 1.15, sy = 0.88 })
-    p.legF = { knee = { 9, 29 }, heel = { 5, 31 }, toe = { -1, 0.5 } }
-    p.legB = { knee = { 8, 28 }, heel = { 4, 30 }, toe = { -1, 0.5 } }
-    p.armF = { elbow = { 18, 23 }, hand = { 20, 21 }, toe = { 0.5, -1 } }
-    p.armB = { elbow = { 16, 23 }, hand = { 18, 21 }, toe = { 0.5, -1 } }
-    return p end)(),
-  -- apex: tucked ball
-  (function() local p = sitting({ by = -3, rot = -0.1, sx = 1.0, sy = 1.0 })
-    p.legF = { knee = { 15, 26 }, heel = { 9, 27 }, toe = { 1, 0 } }
-    p.legB = { knee = { 13, 25 }, heel = { 8, 26 }, toe = { 1, 0 } }
-    p.armF = { elbow = { 19, 26 }, hand = { 20, 28 } }
-    p.armB = { elbow = { 17, 26 }, hand = { 18, 28 } }
-    return p end)(),
-  -- fall: legs dangle, hands reach forward and down
-  (function() local p = sitting({ by = -3, rot = 0.15 })
-    p.legF = { knee = { 13, 28 }, heel = { 11, 31 }, toe = { 1, 0.3 } }
-    p.legB = { knee = { 11, 27 }, heel = { 9, 30 }, toe = { 1, 0.3 } }
-    p.armF = { elbow = { 20, 25 }, hand = { 22, 27 }, toe = { 1, 0.5 } }
-    p.armB = { elbow = { 18, 25 }, hand = { 20, 27 }, toe = { 1, 0.5 } }
-    return p end)(),
-  (function() local p = sitting({ by = -3, rot = 0.18 })
-    p.legF = { knee = { 13, 29 }, heel = { 12, 31 }, toe = { 1, 0.5 } }
-    p.legB = { knee = { 11, 28 }, heel = { 10, 31 }, toe = { 1, 0.5 } }
-    p.armF = { elbow = { 20, 26 }, hand = { 22, 26 }, toe = { 1, 0.2 } }
-    p.armB = { elbow = { 18, 26 }, hand = { 20, 26 }, toe = { 1, 0.2 } }
-    return p end)(),
-  -- wall cling: body upright, belly to the wall on the right, toe pads spread on it
-  (function() local p = sitting({ bx = 4, by = -2, rot = -1.45, sx = 0.95, sy = 1.0 })
-    p.legF = { knee = { 21, 28 }, heel = { 22, 31 }, toe = { 0, -1 }, toeLen = 3 }
-    p.legB = { knee = { 20, 27 }, heel = { 22, 29 }, toe = { 0, -1 } }
-    p.armF = { elbow = { 22, 20 }, hand = { 23, 18 }, toe = { 0, -1 } }
-    p.armB = { elbow = { 21, 22 }, hand = { 23, 21 }, toe = { 0, -1 } }
-    return p end)(),
-  (function() local p = sitting({ bx = 4, by = -1, rot = -1.45, sx = 0.95, sy = 1.0 })
-    p.legF = { knee = { 21, 29 }, heel = { 22, 31 }, toe = { 0, -1 }, toeLen = 3 }
-    p.legB = { knee = { 20, 28 }, heel = { 22, 30 }, toe = { 0, -1 } }
-    p.armF = { elbow = { 22, 21 }, hand = { 23, 19 }, toe = { 0, -1 } }
-    p.armB = { elbow = { 21, 23 }, hand = { 23, 22 }, toe = { 0, -1 } }
-    return p end)(),
-  -- dash: a long streamlined dart, legs straight back
-  (function() local p = sitting({ bx = 2, by = -2, rot = 0, sx = 1.3, sy = 0.78 })
-    p.legF = { knee = { 7, 26 }, heel = { 2, 26 }, toe = { -1, 0 } }
-    p.legB = { knee = { 7, 25 }, heel = { 2, 25 }, toe = { -1, 0 } }
-    p.armF = { elbow = { 19, 26 }, hand = { 17, 27 }, toe = { -1, 0 } }
-    p.armB = { elbow = { 18, 25 }, hand = { 16, 26 }, toe = { -1, 0 } }
-    return p end)(),
-  (function() local p = sitting({ bx = 2, by = -2, rot = 0, sx = 1.32, sy = 0.76 })
-    p.legF = { knee = { 7, 27 }, heel = { 1, 27 }, toe = { -1, 0 } }
-    p.legB = { knee = { 7, 26 }, heel = { 1, 26 }, toe = { -1, 0 } }
-    p.armF = { elbow = { 19, 27 }, hand = { 17, 28 }, toe = { -1, 0 } }
-    p.armB = { elbow = { 18, 26 }, hand = { 16, 27 }, toe = { -1, 0 } }
-    return p end)(),
-}
-
--- tongue swipes, 80x88 cells: the frog's feet origin sits at (30, 56) so there is room all round
-local CELL_W, CELL_H, ORIGIN_X, ORIGIN_Y = 80, 88, 30, 56
-
-local function shifted(p, dx, dy)
-  p.cx, p.cy = p.cx + dx, p.cy + dy
-  for _, limb in ipairs({ p.legF, p.legB, p.armF, p.armB }) do
-    for _, k in ipairs({ "knee", "heel", "elbow", "hand" }) do
-      if limb[k] then limb[k] = { limb[k][1] + dx, limb[k][2] + dy } end
+  for _, pass in ipairs({ { 1.9, 0, "r" }, { 1.5, -0.4, "R" }, { 0.4, -1, "T" } }) do
+    for i = 0, n do
+      local x, y = bezier(m, c, tip, i / n)
+      for dy = -2, 2 do for dx = -2, 2 do
+        if dx * dx + dy * dy <= pass[1] * pass[1] then F.set(b, x + dx, y + dy + pass[2], pass[3]) end
+      end end
     end
   end
-  return p
+  for dy = -4, 4 do for dx = -4, 4 do -- the sticky tip
+    local d = dx * dx + dy * dy
+    if d <= 14 then F.set(b, tip[1] + dx, tip[2] + dy, (dx + dy > 3) and "r" or ((dx + dy < -2 and d < 9) and "T" or "R")) end
+  end end
 end
 
--- sitting frog (forward and upward swipes), moved into the attack cell
-local function attackPose(o)
-  return shifted(sitting(o), ORIGIN_X - 14, ORIGIN_Y - 31)
+-- low on planted feet, the chest raised by lean: forward and upward swipes
+local function lunge(lean, look)
+  return function(open)
+    local p = trunk({ -14, -8 }, lean, lean - 0.1, look, { throat = not open and 1 or nil, mouth = open })
+    p.legF = { { -14, -9 }, { -2, -7 }, { -12, -3 }, { -5, -2 }, { 1, 0 }, FLAT }
+    p.legB = { { -11, -9 }, { 2, -8 }, { -8, -4 }, { 1, -3 }, { 1, 0 }, FLAT }
+    local sf, sb = shoulders(p)
+    p.armF = arm(sf, { 6, -3 }, 1, { 1, 0.1 }, FLAT)
+    p.armB = arm(sb, { 14, -4 }, 1, { 1, 0.1 }, FLAT)
+    return p
+  end
 end
 
--- airborne frog pitched nose-down for the downward swipes: legs kicked up behind, hands reaching down
-local function divePose(o)
-  local p = sitting({ by = -6, rot = o.rot, mouth = o.mouth, throat = o.throat, sx = 1.05, sy = 0.95 })
-  p.legF = { knee = { 6, 22 }, heel = { 4, 15 }, toe = { -0.5, -1 }, toeLen = 3 }
-  p.legB = { knee = { 5, 21 }, heel = { 2, 15 }, toe = { -0.6, -1 }, toeLen = 3 }
-  p.armF = { elbow = { 18, 26 }, hand = { 18, 29 }, toe = { 0.3, 1 } }
-  p.armB = { elbow = { 16, 26 }, hand = { 16, 29 }, toe = { 0.3, 1 } }
-  return shifted(p, ORIGIN_X - 14, ORIGIN_Y - 31)
+-- airborne, pitched nose down by a: legs kicked up behind, hands reaching along the body
+local function dive(a)
+  return function(open)
+    local p = trunk({ -11, -16 }, 0, 0, 0, { throat = not open and 1 or nil, mouth = open, rp = 3.5 })
+    p.legF = leg({ -12, -15 }, { -27, -8 }, 1, { -1, 0.3 }, SPREAD)
+    p.legB = leg({ -12, -17 }, { -34, -22 }, 1, { -1, -0.2 }, SPREAD)
+    local sf, sb = shoulders(p)
+    p.armF = arm(sf, { sf[1] + 6, sf[2] + 12 }, 1, { 1, 0.6 }, SPREAD)
+    p.armB = arm(sb, { sb[1] + 10, sb[2] + 10 }, 1, { 1, 0.4 }, SPREAD)
+    return turned(p, a, 0, -16, -4, -10)
+  end
 end
 
---[[ one swipe per direction (facing right; the game mirrors for left). Angles in degrees:
-     0 forward, -90 up, +90 down. Each sweeps the tongue across its direction:
-     1 wind-up, 2 lash out, 3-5 sweep with smears, 6 recoil, 7 snap back ]]
-local function swipeSet(poseFn, rots, a)
-  return {
-    { pose = poseFn({ rot = rots[1], throat = 1 }) },
-    { pose = poseFn({ rot = rots[2], mouth = "open" }), angle = a[1], length = 18, lag = -3 },
-    { pose = poseFn({ rot = rots[3], mouth = "open" }), angle = a[2], length = 27, lag = 5, smear = a[1] },
-    { pose = poseFn({ rot = rots[4], mouth = "open" }), angle = a[3], length = 31, lag = 5, smear = a[2] },
-    { pose = poseFn({ rot = rots[5], mouth = "open" }), angle = a[4], length = 27, lag = 3, smear = a[3] },
-    { pose = poseFn({ rot = rots[5], mouth = "open" }), angle = a[4] - 4, length = 13, lag = -4 },
-    { pose = poseFn({ rot = rots[5], mouth = "open" }), angle = a[4], length = 4, lag = 0 },
-  }
+--[[ one swipe per direction. Angles in degrees: 0 forward, -90 up, +90 down. Each sweeps the tongue
+     across its direction: 1 wind-up, 2 lash out, 3-5 sweep with smears, 6 recoil, 7 snap back ]]
+local function swipe(name, poses, a, shorten)
+  local s = shorten or 0
+  return { name = name, frames = {
+    { pose = poses[1](false) },
+    { pose = poses[2](true), angle = a[1], length = 36 - s, lag = -6 },
+    { pose = poses[3](true), angle = a[2], length = 54 - s, lag = 10, smear = a[1] },
+    { pose = poses[4](true), angle = a[3], length = 62 - s, lag = 10, smear = a[2] },
+    { pose = poses[5](true), angle = a[4], length = 54 - s, lag = 6, smear = a[3] },
+    { pose = poses[5](true), angle = a[4] - 4, length = 26, lag = -8 },
+    { pose = poses[5](true), angle = a[4], length = 8, lag = 0 },
+  } }
 end
 
 local swipes = {
-  -- overhead to the ground in front (the original side swipe)
-  { name = "forward", frames = swipeSet(attackPose, { -0.45, -0.5, -0.3, -0.05, 0.2 }, { -100, -55, -12, 4 }) },
-  -- a diagonal lash up and ahead
-  { name = "upForward", frames = swipeSet(attackPose, { -0.75, -0.85, -0.7, -0.6, -0.5 }, { -125, -88, -48, -28 }) },
-  -- sits back and sweeps the tongue over its head, from behind to in front
-  { name = "up", frames = swipeSet(attackPose, { -1.0, -1.15, -1.1, -1.0, -0.9 }, { -160, -125, -88, -62 }) },
-  -- in the air: a diagonal lash down and ahead
-  { name = "downForward", frames = swipeSet(divePose, { 0.35, 0.55, 0.65, 0.7, 0.75 }, { -15, 22, 52, 72 }) },
-  -- in the air: nose down, sweeping right under itself
-  { name = "down", frames = swipeSet(divePose, { 0.9, 1.1, 1.2, 1.25, 1.3 }, { 25, 62, 98, 122 }) },
+  swipe("forward", { lunge(-0.6, -0.35), lunge(-0.55, -0.4), lunge(-0.35, -0.2), lunge(-0.15, 0), lunge(-0.08, 0.15) },
+    { -100, -55, -12, 10 }, 5),
+  swipe("upForward", { lunge(-0.6, -0.5), lunge(-0.55, -0.65), lunge(-0.42, -0.55), lunge(-0.3, -0.45), lunge(-0.2, -0.35) },
+    { -125, -88, -48, -26 }, 5),
+  swipe("up", { lunge(-0.75, -0.7), lunge(-0.8, -1), lunge(-0.75, -0.95), lunge(-0.68, -0.85), lunge(-0.6, -0.75) },
+    { -160, -125, -88, -62 }, 5),
+  swipe("downForward", { dive(0.35), dive(0.55), dive(0.65), dive(0.7), dive(0.75) }, { -15, 22, 52, 72 }, 3),
+  swipe("down", { dive(0.9), dive(1.1), dive(1.2), dive(1.25), dive(1.3) }, { 25, 62, 98, 122 }, 0),
+}
+
+--[[ the quick poke: a straight jab, out from the first frame, whose tip stops POKE_REACH from the
+     body's middle whatever the direction. 1 jab, 2 full reach, 3 recoil, 4 mouth closing ]]
+local POKE_REACH = 64
+local function poke(name, pose, angle)
+  local open = pose(true)
+  local m, a = F.mouth(open), math.rad(angle)
+  local dx, dy = math.cos(a) * POKE_REACH - m[1], -14 + LIFT + math.sin(a) * POKE_REACH - m[2]
+  local dir, len = math.deg(math.atan2(dy, dx)), math.sqrt(dx * dx + dy * dy) - 4 -- 4: the sticky tip's radius
+  return { name = name, frames = {
+    { pose = open, angle = dir, length = len * 0.75, lag = 0 },
+    { pose = open, angle = dir, length = len, lag = 0 },
+    { pose = open, angle = dir, length = len * 0.6, lag = 3 },
+    { pose = pose(true), angle = dir, length = 6, lag = 0 },
+  } }
+end
+
+local pokes = {
+  poke("forward", lunge(-0.3, -0.1), 2),
+  poke("upForward", lunge(-0.5, -0.6), -45),
+  poke("up", lunge(-0.75, -1), -68),
+  poke("downForward", dive(0.6), 45),
+  poke("down", dive(1.15), 90),
 }
 
 ---------------------------------------------------------------- output
 
-local function blit(img, b, ox, oy)
-  for y = 0, b.h - 1 do
-    for x = 0, b.w - 1 do
-      local c = get(b, x, y)
-      if c then
-        local r, g, bl = hex(P[c])
-        img:setPixel(ox + x, oy + y, r, g, bl, 1)
-      end
-    end
-  end
-end
+local A45, A90 = math.pi / 4, math.pi / 2
+local function dashRow(a) return { dash(0, a, 0), dash(0.8, a, 0), dash(1, a, 0), dash(1, a, 1) } end
+local anims = {
+  { "idle", { sit({ throat = 0.1 }), sit({ throat = 0.9, bob = -0.5 }), sit({ throat = 0.3, bob = 0.8 }),
+    sit({ throat = 0.1, bob = 0.4 }), sit({ throat = 0.1, blink = true, bob = 0.4 }), sit({ throat = 0.5 }) } },
+  { "run", run },
+  { "rise", { rise(0, -1.2), rise(0.12, -1.15), rise(0.5, -0.95) } },
+  { "apex", { tuck(0), tuck(1) } },
+  { "fall", { fall(0.3, 0), fall(0.8, 0), fall(1, 0), fall(1, 1.6) } },
+  { "land", { crouch(1.2), crouch(0.8), crouch(0.3) } },
+  { "wall", { wall(0), wall(1.2) } },
+  { "dash", dashRow(0) }, { "dashUpForward", dashRow(-A45) }, { "dashUp", dashRow(-A90) },
+  { "dashDownForward", dashRow(A45) }, { "dashDown", dashRow(A90) },
+  { "dead", { dead() } },
+}
 
-local function render(pose, w, h, extra)
-  local b = newBuf(w or 32, h or 32)
-  if extra and extra.smear then drawSmear(b, pose, extra.smear, extra.angle, extra.length) end
-  drawFrog(b, pose)
-  if extra and extra.length then drawTongue(b, pose, extra.angle, extra.length, extra.lag) end
-  outline(b)
-  return b
-end
+local PUFF = 3.6 -- how far the throat swells when a swipe is ready
 
-local function save(img, path)
+local function save(path, bytes)
   local f = assert(io.open(path, "wb"), "run this from the repository root")
-  f:write(img:encode("png"):getString())
+  f:write(bytes)
   f:close()
   print("wrote " .. path)
 end
 
-function love.load()
-  local sheet = love.image.newImageData(256, 96)
-  for i = 1, 6 do blit(sheet, render(idle[i]), (i - 1) * 32, 0) end
-  for i = 1, 8 do blit(sheet, render(hop(i)), (i - 1) * 32, 32) end
-  for i = 1, 8 do blit(sheet, render(air[i]), (i - 1) * 32, 64) end
-  save(sheet, "sprites/player/frog.png")
-
-  -- one row per direction; tongue hitboxes and mouth positions go to a data file the game loads
-  local img = love.image.newImageData(CELL_W * 7, CELL_H * #swipes)
-  local data = { "-- generated by tools/frogGen: do not edit", "return {",
-    string.format("  cellW = %d, cellH = %d, originX = %d, originY = %d,", CELL_W, CELL_H, ORIGIN_X, ORIGIN_Y),
-    "  -- per direction: row in the sheet, the mouth position, and the tongue's box per frame",
-    "  -- ({ x, y, w, h } in sprite pixels from the feet origin, facing right; false = no tongue)",
-    "  swipes = {" }
-  for row, sw in ipairs(swipes) do
-    local boxes = {}
-    for i, f in ipairs(sw.frames) do
-      local b = render(f.pose, CELL_W, CELL_H, f)
-      blit(img, b, (i - 1) * CELL_W, (row - 1) * CELL_H)
-      local x0, y0, x1, y1
-      for y = 0, b.h - 1 do
-        for x = 0, b.w - 1 do
-          local c = get(b, x, y)
-          if c == "R" or c == "r" or c == "T" or c == "q" then
-            x0, y0 = math.min(x0 or x, x), math.min(y0 or y, y)
-            x1, y1 = math.max(x1 or x, x), math.max(y1 or y, y)
-          end
-        end
+-- the box around some of a frame's colours, from the feet origin
+local function bounds(b, colors)
+  local x0, y0, x1, y1
+  for y = -F.OY, F.H - F.OY - 1 do
+    for x = -F.OX, F.W - F.OX - 1 do
+      local c = F.get(b, x, y)
+      if c and (not colors or colors[c]) then
+        x0, y0 = math.min(x0 or x, x), math.min(y0 or y, y)
+        x1, y1 = math.max(x1 or x, x), math.max(y1 or y, y)
       end
-      boxes[i] = (x0 and f.length and f.length > 8) and
-        string.format("{ %d, %d, %d, %d }", x0 - ORIGIN_X, y0 - ORIGIN_Y, x1 - x0 + 1, y1 - y0 + 1) or "false"
     end
-    local m = mouthPoint(sw.frames[4].pose)
-    data[#data + 1] = string.format("    %s = { row = %d, mouth = { %d, %d }, boxes = { %s } },",
-      sw.name, row, math.floor(m[1] + 0.5) - ORIGIN_X, math.floor(m[2] + 0.5) - ORIGIN_Y, table.concat(boxes, ", "))
   end
-  data[#data + 1] = "  },"
-  data[#data + 1] = "}"
-  save(img, "sprites/player/frog_tongue.png")
-  local f = assert(io.open("sprites/player/frog_tongue.lua", "w"))
-  f:write(table.concat(data, "\n") .. "\n")
-  f:close()
-  print("wrote sprites/player/frog_tongue.lua")
+  return x0, y0 and y0 - LIFT, x1, y1 and y1 - LIFT
+end
+
+function love.load()
+  local rows, cols = #anims + #swipes + #pokes, 16
+  local img = love.image.newImageData(F.W * cols, F.H * rows)
+  local out = { "-- generated by tools/frogGen: do not edit", "return {",
+    ("  cellW = %d, cellH = %d, originX = %d, originY = %d,"):format(F.W, F.H, F.OX, F.OY + LIFT),
+    "  puff = 8, -- the same frame with a swollen throat (swipe ready) is this many cells to the right",
+    "  -- per animation: its row in the sheet and how many frames it has", "  anims = {" }
+  local function frame(b, row, i, name)
+    if b.clipped then print(("WARNING: %s %d does not fit its cell"):format(name, i)) end
+    F.blit(img, b, (i - 1) * F.W, (row - 1) * F.H)
+  end
+  local deadTop, deadBottom
+  for row, an in ipairs(anims) do
+    for i, pose in ipairs(an[2]) do
+      local b = F.render(pose)
+      frame(b, row, i, an[1])
+      local throat = pose.throat
+      pose.throat = PUFF
+      frame(F.render(pose), row, i + 8, an[1])
+      pose.throat = throat
+      if an[1] == "dead" then local _, y0, _, y1 = bounds(b) deadTop, deadBottom = y0, y1 end
+    end
+    out[#out + 1] = ("    %s = { row = %d, frames = %d },"):format(an[1], row, #an[2])
+  end
+  out[#out + 1] = "  },"
+  out[#out + 1] = "  -- turned about this height, the dead frog lies on its back on the feet line"
+  out[#out + 1] = ("  deadPivot = %g,"):format((deadTop) / 2)
+  out[#out + 1] = "  -- tongue attacks: the row, the mouth, and the tongue's box per frame ({ x, y, w, h }, false = none),"
+  out[#out + 1] = "  -- in pixels from the feet origin, facing right"
+  local tongue = { R = true, r = true, T = true, q = true }
+  local row = #anims
+  for _, kind in ipairs({ { "swipe", swipes }, { "poke", pokes } }) do
+    out[#out + 1] = "  " .. kind[1] .. " = {"
+    for _, at in ipairs(kind[2]) do
+      row = row + 1
+      local boxes = {}
+      for i, f in ipairs(at.frames) do
+        local b = F.render(f.pose,
+          f.smear and function(b) drawSmear(b, f.pose, f.smear, f.angle, f.length) end,
+          f.length and function(b) drawTongue(b, f.pose, f.angle, f.length, f.lag) end)
+        frame(b, row, i, kind[1] .. " " .. at.name)
+        local x0, y0, x1, y1 = bounds(b, tongue)
+        boxes[i] = (x0 and f.length and f.length > 10) and
+          ("{ %d, %d, %d, %d }"):format(x0, y0, x1 - x0 + 1, y1 - y0 + 1) or "false"
+      end
+      local m = F.mouth(at.frames[math.min(4, #at.frames)].pose)
+      out[#out + 1] = ("    %s = { row = %d, mouth = { %d, %d }, boxes = { %s } },"):format(
+        at.name, row, math.floor(m[1] + 0.5), math.floor(m[2] + 0.5) - LIFT, table.concat(boxes, ", "))
+    end
+    out[#out + 1] = "  },"
+  end
+  out[#out + 1] = "}"
+  save("sprites/player/frog.png", img:encode("png"):getString())
+  save("sprites/player/frog.lua", table.concat(out, "\n") .. "\n")
   love.event.quit()
 end

@@ -86,7 +86,7 @@ return {
     },
     {
       id = "D", gx = 2, gy = 0, title = "The Canopy",
-      signs = { "Enter swipes your tongue.  Hold a direction\nto aim it (8 ways).  Flies are tasty!" },
+      signs = { "Tap Enter to poke with your tongue.  Hold it until\nyour throat puffs up, then let go to swipe.\nAim with the direction keys.  Flies are tasty!" },
       rows = {
         "..............................", -- 0
         "..............F...............", -- 1
@@ -138,7 +138,7 @@ return {
     },
     {
       id = "F", gx = 3, gy = 1, title = "The Shrine",
-      signs = { "Swipe down in the air to bounce off\nflies and thorns.", "You made it through the Hollow!\nThe swamp goes deeper..." },
+      signs = { "Poke or swipe down in the air to\nbounce off flies and thorns.", "You made it through the Hollow!\nThe swamp goes deeper..." },
       rows = {
         "..................#####....###", -- 0
         "..................#####....###", -- 1

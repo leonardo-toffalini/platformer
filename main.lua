@@ -151,7 +151,7 @@ local function updateFall(dt)
   end
 end
 
--- the tongue hits each enemy at most once per swipe; touching a live enemy hurts the frog
+-- the tongue hits each enemy at most once per attack; touching a live enemy hurts the frog
 local function combat()
   local tx, ty, tw, th = player:getTongueHitbox()
   for _, e in ipairs(enemies) do
@@ -160,7 +160,7 @@ local function combat()
       if e:hit(player) then
         player:tongueHit(e.x + e.w / 2, e.y + e.h / 2)
         atmosphere:burst(e.x + e.w / 2, e.y + e.h / 2)
-        hitstop = 0.07
+        hitstop = player.attackKind == "swipe" and 0.07 or 0.035
       end
     elseif e:isSolidToPlayer() and overlaps(player.x, player.y, player.w, player.h, e) then
       if player:hurt(e.x + e.w / 2) then
@@ -169,14 +169,14 @@ local function combat()
       end
     end
   end
-  -- a downward swipe bounces off thorns too
+  -- a downward poke or swipe bounces off thorns too
   local down = player.attackDir == "down" or player.attackDir == "downForward"
   for _, hz in ipairs(pane.hazards) do
     if tx and down and not player.grounded and hz.lastSwipe ~= player.swipeId and overlaps(tx, ty, tw, th, hz) then
       hz.lastSwipe = player.swipeId
       local hx = math.max(hz.x, math.min(player.x + player.w / 2, hz.x + hz.w))
       player:tongueHit(hx, hz.y)
-      hitstop = 0.05
+      hitstop = player.attackKind == "swipe" and 0.05 or 0.03
     end
   end
   for _, hz in ipairs(pane.hazards) do

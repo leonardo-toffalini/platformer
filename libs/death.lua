@@ -88,7 +88,7 @@ function Death:draw(w, h)
     if f.life > 0 then
       -- they light up as they leave the body, then fade out high up
       local a = math.min(1, f.life / 0.3) * clamp01((5 - f.life) / 1.5)
-      HUD.drawFirefly(self.lighting, math.floor(f.x), math.floor(f.y), 2, math.min(1, f.life / 0.5), 0, a,
+      HUD.drawFirefly(self.lighting, f.x, f.y, "small", math.min(1, f.life / 0.5), 0, a,
         f.life, f.phase)
     end
   end

@@ -2,7 +2,8 @@ local Object = require("libs.classic")
 local anim8 = require("libs.anim8")
 
 -- A glowing swamp beetle: crawls back and forth along its ledge, turning at walls and edges.
--- Touching it hurts the frog; one tongue hit knocks it off its feet, and it crawls back later.
+-- Touching it hurts the frog. A tongue swipe knocks it off its feet, and it crawls back later. A poke
+-- only shoves it back and leaves it dazed; another poke before it recovers knocks it out too.
 local Beetle = Object:extend()
 
 local T = {
@@ -10,6 +11,12 @@ local T = {
   gravity = 2300,
   maxFall = 680,
   hitFlash = 0.1,
+  shove = 36,          -- a poke slides it back about this far, slowing to a stop...
+  shoveMin = 4,
+  shoveTo = 84,        -- ...but not past this far from the frog's middle: a swipe held from the same
+                       -- press still reaches it
+  shoveDecel = 950,
+  dazeTime = 1.5,      -- dazed, standing still: a poke in this time flips it
   knockVX = 260,       -- tumble away from the frog when hit
   knockVY = -520,
   spin = 9,            -- radians per second while tumbling
@@ -17,17 +24,23 @@ local T = {
   appearTime = 0.5,    -- fades back in, harmless, for this long
 }
 
-local image, crawlQuads, flippedQuad
-local spriteScale = 2
+-- the sheet (tools/beetleGen): 1 art pixel is 1 screen pixel, twice the map's density
+local CELL_W, CELL_H = 64, 44
+local FOOT_X, FOOT_Y = 32, 40 -- the middle of the beetle, on the ground
+local BODY_Y = 25             -- the middle of the body on its back, which it spins around
+local FLAIL = 0.07            -- seconds per flailing frame
+
+local image, crawlQuads, dazedQuad, flippedQuads
 
 function Beetle:new(x, y)
   if not image then
     image = love.graphics.newImage("sprites/enemies/beetle.png")
-    local g = anim8.newGrid(24, 16, image:getWidth(), image:getHeight())
-    crawlQuads = g("1-4", 1)
-    flippedQuad = g(5, 1)[1]
+    local g = anim8.newGrid(CELL_W, CELL_H, image:getWidth(), image:getHeight())
+    crawlQuads = g("1-8", 1)
+    dazedQuad = g(9, 1)[1]
+    flippedQuads = g("10-11", 1)
   end
-  self.crawl = anim8.newAnimation(crawlQuads, 0.12)
+  self.crawl = anim8.newAnimation(crawlQuads, 0.045)
   self.w, self.h = 30, 20
   -- x, y is the bottom centre of the beetle, as placed in Tiled
   self.spawnX, self.spawnY = x - self.w / 2, y - self.h
@@ -44,6 +57,7 @@ function Beetle:respawn()
   self.flash = 0
   self.rot = 0
   self.appear = T.appearTime
+  self.daze, self.shove = 0, 0
 end
 
 function Beetle:isAlive() return self.state == "crawl" end
@@ -60,15 +74,21 @@ local function solidAt(solids, x, y, w, h)
   end
 end
 
--- knocked out by the tongue, flung away from the frog
+-- poked: shoved away from the frog. Swiped, or poked while dazed: knocked out and flung away
 function Beetle:hit(player)
   if self.state ~= "crawl" then return false end
   local fromX = player.x + player.w / 2
   local away = (self.x + self.w / 2 >= fromX) and 1 or -1
+  self.flash = T.hitFlash
+  if player.attackKind == "poke" and self.daze <= 0 then
+    local gap = math.abs(self.x + self.w / 2 - fromX)
+    local far = math.max(T.shoveMin, math.min(T.shove, T.shoveTo - gap))
+    self.daze, self.shove = T.dazeTime, away * math.sqrt(2 * T.shoveDecel * far)
+    return true
+  end
   self.state = "tumble"
   self.vx, self.vy = away * T.knockVX, T.knockVY
   self.spinDir = away
-  self.flash = T.hitFlash
   self.timer = T.respawnTime
   return true
 end
@@ -76,6 +96,7 @@ end
 function Beetle:update(solids, dt)
   self.flash = math.max(self.flash - dt, 0)
   self.appear = math.max(self.appear - dt, 0)
+  self.daze = math.max(self.daze - dt, 0)
 
   if self.state == "tumble" then
     -- falls through everything, spinning, then comes back after a while
@@ -100,41 +121,46 @@ function Beetle:update(solids, dt)
 
   if grounded then
     -- turn at walls and at the edge of the ledge
-    local step = self.dir * T.speed * dt
-    local aheadX = self.dir > 0 and self.x + self.w + step or self.x + step - 1
+    local dazed = self.daze > 0
+    local step = (dazed and self.shove or self.dir * T.speed) * dt
+    if self.shove > 0 then self.shove = math.max(self.shove - T.shoveDecel * dt, 0)
+    else self.shove = math.min(self.shove + T.shoveDecel * dt, 0) end
+    local aheadX = step > 0 and self.x + self.w + step or self.x + step - 1
     local wall = solidAt(solids, self.x + step, self.y - 1, self.w, self.h)
     local floorAhead = solidAt(solids, aheadX, self.y + self.h + 1, 1, 2)
     if wall or not floorAhead then
-      self.dir = -self.dir
+      -- a shove stops there too: pokes never push it off its ledge
+      if dazed then self.shove = 0 else self.dir = -self.dir end
     else
       self.x = self.x + step
     end
   end
-  self.crawl:update(dt)
+  if self.daze <= 0 then self.crawl:update(dt) end
 end
 
 function Beetle:draw()
   if self.state == "tumble" and self.y > 800 then return end
-  local quad = self.state == "tumble" and flippedQuad or self.crawl.frames[self.crawl.position]
+  local tumbling = self.state == "tumble"
+  local quad = self.crawl.frames[self.crawl.position]
+  if tumbling then quad = flippedQuads[math.floor(self.timer / FLAIL) % 2 + 1]
+  elseif self.daze > 0 then quad = dazedQuad end
   local alpha = 1 - self.appear / T.appearTime
   -- blink while fading back in so it reads as "not dangerous yet"
   if self.appear > 0 and math.floor(self.appear * 20) % 2 == 0 then alpha = alpha * 0.4 end
   local cx = math.floor(self.x + self.w / 2 + 0.5)
-  love.graphics.setColor(1, 1, 1, alpha)
-  if self.state == "tumble" then
-    local cy = math.floor(self.y + self.h / 2 + 0.5)
-    love.graphics.draw(image, quad, cx, cy, self.rot, self.dir * spriteScale, spriteScale, 12, 9)
-  else
-    love.graphics.draw(image, quad, cx, math.floor(self.y + self.h + 0.5), 0,
-      self.dir * spriteScale, spriteScale, 12, 16)
+  -- dazed: rocks on the spot, slower as it recovers
+  local rock = self.daze > 0 and math.sin(self.daze * self.daze * 14) * 0.16 * math.min(1, self.daze) or 0
+  local cy = math.floor(self.y + (tumbling and self.h / 2 or self.h) + 0.5)
+  local function sprite()
+    love.graphics.draw(image, quad, cx, cy, tumbling and self.rot or rock, self.dir, 1, FOOT_X,
+      tumbling and BODY_Y or FOOT_Y)
   end
+  love.graphics.setColor(1, 1, 1, alpha)
+  sprite()
   if self.flash > 0 then
     love.graphics.setBlendMode("add")
     love.graphics.setColor(1, 1, 1, self.flash / T.hitFlash)
-    if self.state == "tumble" then
-      love.graphics.draw(image, quad, cx, math.floor(self.y + self.h / 2 + 0.5), self.rot,
-        self.dir * spriteScale, spriteScale, 12, 9)
-    end
+    sprite()
     love.graphics.setBlendMode("alpha")
   end
   love.graphics.setColor(1, 1, 1)
