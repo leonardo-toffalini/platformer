@@ -69,8 +69,9 @@ it has. Tock's light gives the double jump, the only way up the trunk and onto t
 lantern, where the next area will start.
 
 The level has no tiles. `libs/terrain.lua` paints each pane from its ASCII: it wears the corners of the ground round, then
-fills it as a tree, in one of three styles (`place`: canopy, boughs, trunk). In the first two the tops are limbs, the
-sides are stems, narrow pieces are solid wood and the rest is clumps of leaves; there is no soil. It runs on four threads
+fills it as a tree, in one of three styles (`place`: canopy, boughs, trunk): bark on the outside, heartwood with its growth
+rings inside, no soil. Leaves grow only outside the wood: in tufts, and as the floating shelves (`=`), which inside the
+hollow trunk are bare branches. It runs on four threads
 while the game starts. Collision stays on the 32 px grid. The thorns are still and crimson, a color nothing else in the
 level has. Thorns and enemies get a faint steady light, dimmer than the frog's (`draw` in `main.lua`).
 
@@ -79,11 +80,13 @@ Small boards in the level; a key floats over one the frog stands by. Interact op
 interact, jump, attack or Esc closes it. `libs/carving.lua` draws both, with the words scratched in from its own little
 alphabet (small letters, `.` `,` `'`). A sign in the layout is `{ "words", life = 1, picture = "jump" }`: `life` is how old
 the wood is (1 the oldest) and `picture` the carved hint (`walk`, `jump`, `poke`, `twice`), which shows gamepad buttons if
-one was used last. After a second and a half one of the health fireflies goes to look at the mark.
+one was used last. With `firefly = true`, as on the sign before the first lantern, that life's health firefly comes to look
+at the mark after a second.
 
 ### The map
 M, Tab or the gamepad's Back button opens it (`libs/map.lua`); it is drawn from the layout, so it never needs updating by
-hand. It shows the panes the frog has been in, with shrines (the lit one glows), the dead lantern, the sealed door and
+hand. It is carved into planks with the same tools as the signs
+(`libs/carving.lua`), again each time there is more to show. It shows the panes the frog has been in, with shrines (the lit one glows), the dead lantern, the sealed door and
 the frog. A dotted trail marks a way out that hasn't been taken yet. Restarting clears it.
 
 ### Tock

@@ -324,14 +324,6 @@ local function checkPaneExit()
   enterPane(n)
 end
 
--- the close-up of a carved sign comes up and goes away. Linger over it, and the firefly of the life that carved it
--- leaves the row to look at the mark
-local function updateReading(dt)
-  reading.t = reading.open and reading.t + dt or 0
-  reading.k = math.max(0, math.min(1, reading.k + (reading.open and 6 or -8) * dt))
-  reading.visit = math.max(0, math.min(1, reading.visit + (reading.t > 1.5 and 0.7 or -1.8) * dt))
-end
-
 -- the carved sign the frog stands by, if any
 local function signInReach()
   for _, sign in ipairs(pane.signs) do if sign.carving and sign.near then return sign end end
@@ -348,7 +340,10 @@ function love.update(dt)
     return
   end
   hud:update(dt, player.hp, player.maxHp)
-  updateReading(dt)
+  reading.k = math.max(0, math.min(1, reading.k + (reading.open and 6 or -8) * dt)) -- the close-up comes up or goes away
+  -- at one sign, the firefly of the life that carved it leaves the row to look at the mark
+  reading.t = reading.open and reading.sign.carving.firefly and reading.t + dt or 0
+  reading.visit = math.max(0, math.min(1, reading.visit + (reading.t > 1 and 0.7 or -1.8) * dt))
   if reading.open then
     Input.update()
     if Input.pressed("interact") or Input.pressed("jump") or Input.pressed("attack") then reading.open = false end
@@ -409,15 +404,6 @@ function love.update(dt)
   lighting:update(dt)
   for _, sh in ipairs(pane.shrines) do sh:update(dt) end
   atmosphere:update(dt)
-end
-
--- the writer's mark on the map: three smudged dots
-local function drawMark(x, y, a)
-  love.graphics.setColor(0.23, 0.15, 0.1, a)
-  love.graphics.circle("fill", x, y, 3)
-  love.graphics.circle("fill", x + 12, y - 7, 2.6)
-  love.graphics.circle("fill", x + 20, y, 3.3)
-  love.graphics.ellipse("fill", x + 24, y + 1, 3.5, 2)
 end
 
 -- the plain signs of the old training room; the painted level's are carved (libs/carving.lua)
@@ -549,7 +535,7 @@ function love.draw()
   for _, sign in ipairs(pane.signs) do
     if sign.carving and sign.alpha > 0 then sign.carving:drawPrompt(sign.alpha * (1 - reading.k), lighting.time) end
   end
-  drawCaption()
+  if map.fade == 0 then drawCaption() end
   if not death then marker:draw(windowWidth, hud:right()) end
   if fadeAlpha > 0 then
     love.graphics.setColor(0.01, 0.02, 0.03, fadeAlpha)
@@ -562,8 +548,12 @@ function love.draw()
   hud:draw(death and 1 - death:darkness() or 1, visit)
   if death then death:draw(windowWidth, windowHeight) end
   map:draw(pane, player.x + player.w / 2, player.y + player.h / 2,
-    function(sh) return checkpoint and checkpoint.shrine == sh end, captionFont,
-    function(x, y) drawMark(x, y, 0.8) end)
+    function(sh) return checkpoint and checkpoint.shrine == sh end,
+    function(...)
+      love.graphics.setBlendMode("add")
+      lighting:glowAt(...)
+      love.graphics.setBlendMode("alpha")
+    end)
   love.graphics.setColor(1, 1, 1, 1)
 end
 

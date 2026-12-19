@@ -1,9 +1,10 @@
 -- The Hollow: the first area, high in the canopy, from the dead lantern down to Tock's door and back up. It is a
 -- loop of panes on a grid.
 -- Edit the ASCII and restart the game: the tree around it is painted from this (libs/terrain.lua).
--- Legend:  # tree      = branch, one-way   ^ emberthorn   P start   B beetle (stands here)   F fly (hovers here)
+-- Legend:  # tree      = leafy shelf, one-way   ^ emberthorn   P start   B beetle (stands here)   F fly (hovers here)
 --          s sign (in order, left to right, top to bottom: the words; life: which of the Writer's three
---            lives left it, 1 the oldest; picture: the carved move, see libs/carving.lua)
+--            lives left it, 1 the oldest; picture: the carved move, see libs/carving.lua;
+--            firefly: that life's firefly comes to look while it is read)
 --          D the dead lantern   S shrine (checkpoint: refills health)
 --          T lampwort (warm light)   L hanging seed-pod light   m glowing mushrooms   c root cage full of fireflies
 --          o orange mushrooms   r air plant   f fern   w flowers   g leafy twigs   k broken branches   h mended wicker fence
@@ -176,7 +177,7 @@ return {
     },
     {
       id = "G", gx = 1, gy = 1, title = "The First Lantern", place = "boughs",
-      signs = { { "Rest here.\nIt burns because someone left.", life = 1 } },
+      signs = { { "Rest here.\nIt burns because someone left.", life = 1, firefly = true } },
       rows = {
         "##############################", -- 0
         "##############################", -- 1

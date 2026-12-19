@@ -7,7 +7,7 @@ local Input = require("libs.input")
 local Carving = {}
 
 local S = 2     -- screen pixels per art pixel in the pane
-local CLOSE = 5 -- and in the close-up
+local CLOSE = 3 -- and in the close-up
 local WIDTH = 100 -- of the words, in art pixels
 local floor, noise = math.floor, love.math.noise
 local function hash(a, b) local v = math.sin(a * 127.1 + (b or 0) * 311.7) * 43758.5453 return v - floor(v) end
@@ -154,20 +154,26 @@ local PICTURES = {
 
 ---------------------------------------------------------------- the planks
 
--- paints the planks; returns the image
-local function paint(c, pad)
-  local look, w, h, s = WOOD[c.life], c.w, c.h, c.seed
-  local img = love.image.newImageData(w + 4, h + 4)
-  local W, H = img:getDimensions()
-  local function px(x, y, col) if x >= 0 and y >= 0 and x < W and y < H then img:setPixel(x, y, col[1], col[2], col[3], 1) end end
-  local ends, n = {}, #c.lines -- the planks meet between the lines, never through one
-  for k = n % 2 == 0 and 2 or 1, n - 1, 2 do ends[#ends + 1] = MARGIN + k * LINE - 2 end
-  if c.picture then ends[#ends + 1] = h - 20 end
-  ends[#ends + 1] = h
-  local planks = #ends
+-- The parts below are also what the map is made of (libs/map.lua).
+
+-- an image to paint on, and the function that sets a pixel of it
+function Carving.blank(W, H)
+  local img = love.image.newImageData(W, H)
+  return img, function(x, y, col, a) if x >= 0 and y >= 0 and x < W and y < H then img:setPixel(x, y, col[1], col[2], col[3], a or 1) end end
+end
+
+function Carving.finish(img)
+  local out = love.graphics.newImage(img)
+  out:setFilter("nearest", "nearest")
+  return out
+end
+
+-- planks w wide, laid from 2, 2 downward. ends: where each one stops; s: a number that differs from board to board
+function Carving.planks(px, life, w, ends, s)
+  local look = WOOD[life]
   local dark = look.wood[4]
   local rim = { dark[1] * 0.45, dark[2] * 0.45, dark[3] * 0.5 }
-  for k = 0, planks - 1 do
+  for k = 0, #ends - 1 do
     local y0, y1 = ends[k] or 0, ends[k + 1] - 1
     local l0, r0 = floor(hash(s, k) * 4), floor(hash(s + 5, k) * 4) -- cut to uneven lengths
     for y = y0, y1 do
@@ -175,13 +181,60 @@ local function paint(c, pad)
       for x = a, b do
         local grain = noise(x * 0.018 + s, (y + noise(x * 0.03, k, s) * 5) * 0.42, k * 3)
         local l = 1 + grain * 2.6
-        if c.life == 1 and noise(x * 0.05 + s, y * 0.9, 9) > 0.86 then l = 4 end -- weather cracks
+        if life == 1 and noise(x * 0.05 + s, y * 0.9, 9) > 0.86 then l = 4 end -- weather cracks
         local col = look.wood[math.max(1, math.min(4, floor(l + 0.3)))]
         if y == y0 then col = look.wood[1] elseif y == y1 or x == a or x == b then col = rim end
         px(x + 2, y + 2, col)
       end
     end
   end
+end
+
+-- scratches one line of words through cut(x, y); s and n set how the hand shakes
+function Carving.write(cut, text, x, y, s, n)
+  local i = 0
+  for ch in text:lower():gmatch(".") do
+    i = i + 1
+    if ch == " " then x = x + SPACE else
+      local g = GLYPHS[ch]
+      local shake = floor(noise(i * 0.9, n * 7 + s) * 2.6 - 0.8 + 0.5) -- the line wanders up and down
+      for j = 2, #g do for q = 1, #g[j] do if g[j]:sub(q, q) == "#" then cut(x + q - 1, y + g[1] + j - 2 + shake) end end end
+      if ("fhkmnr"):find(ch, 1, true) and hash(i + s, n) > 0.6 then cut(x, y + 7 + shake) end -- the claw slipped
+      x = x + #g[2] + 1
+    end
+  end
+end
+
+-- cuts: a list of { x, y }: first every lit lip, then the cuts over them
+function Carving.carve(px, life, cuts)
+  local look = WOOD[life]
+  for _, p in ipairs(cuts) do px(p[1], p[2] + 1, look.lip) px(p[1] + 1, p[2] + 1, look.lip) end
+  for _, p in ipairs(cuts) do px(p[1], p[2], look.cut) end
+end
+
+-- the Writer's mark: three smudged dots, one of them dragged
+function Carving.mark(px, life, mx, my, s)
+  local dots = WOOD[life].dots
+  local function dot(x, y, r, drag)
+    for q = -3, 3 + drag do for k = -3, 3 do
+      local u = q > 0 and math.max(0, q - drag) or q
+      if u * u + k * k <= r * r and hash(x + q, y + k + s) > (q > r and 0.45 or 0.1) then px(x + q, y + k, dots[q > r and 2 or 1]) end
+    end end
+  end
+  dot(mx, my, 1.6, 0) dot(mx + 6, my - 4, 1.5, 0) dot(mx + 11, my + 1, 1.8, 3)
+end
+
+Carving.WOOD, Carving.widthOf, Carving.shape, Carving.hash = WOOD, widthOf, shape, hash
+
+-- paints a sign's close-up; returns the image
+local function paint(c, pad)
+  local w, h, s = c.w, c.h, c.seed
+  local img, px = Carving.blank(w + 4, h + 4)
+  local ends, n = {}, #c.lines -- the planks meet between the lines, never through one
+  for k = n % 2 == 0 and 2 or 1, n - 1, 2 do ends[#ends + 1] = MARGIN + k * LINE - 2 end
+  if c.picture then ends[#ends + 1] = h - 20 end
+  ends[#ends + 1] = h
+  Carving.planks(px, c.life, w, ends, s)
   -- moss has had time to settle on the oldest
   if c.life == 1 then
     for x = 2, w do
@@ -189,42 +242,13 @@ local function paint(c, pad)
       for y = 0, floor(m * 13) do px(x + 1, y + 1, MOSS[math.min(3, 1 + floor(y * 0.7 + hash(x, y)))]) end
     end
   end
-
-  -- cutting: first every lit lip, then the cuts over them
   local cuts = {}
   local function cut(x, y) cuts[#cuts + 1] = { x + 2, y + 2 } end
-  local y = MARGIN
-  for n, text in ipairs(c.lines) do
-    local x = MARGIN + floor(hash(s, n) * 4)
-    local i = 0
-    for ch in text:gmatch(".") do
-      i = i + 1
-      if ch == " " then x = x + SPACE else
-        local g = GLYPHS[ch]
-        local shake = floor(noise(i * 0.9, n * 7 + s) * 2.6 - 0.8 + 0.5) -- the line wanders up and down
-        for j = 2, #g do for q = 1, #g[j] do if g[j]:sub(q, q) == "#" then cut(x + q - 1, y + g[1] + j - 2 + shake) end end end
-        if ("fhkmnr"):find(ch, 1, true) and hash(i + s, n) > 0.6 then cut(x, y + 7 + shake) end -- the claw slipped
-        x = x + #g[2] + 1
-      end
-    end
-    y = y + LINE
-  end
+  for k, text in ipairs(c.lines) do Carving.write(cut, text, MARGIN + floor(hash(s, k) * 4), MARGIN + (k - 1) * LINE, s, k) end
   if c.picture then PICTURES[c.picture].draw(cut, MARGIN, h - 16, pad) end
-  for _, p in ipairs(cuts) do px(p[1], p[2] + 1, look.lip) px(p[1] + 1, p[2] + 1, look.lip) end
-  for _, p in ipairs(cuts) do px(p[1], p[2], look.cut) end
-
-  -- three smudged dots, one of them dragged
-  local mx, my = c.markX + 2, c.markY + 2
-  local function dot(x, yy, r, drag)
-    for q = -3, 3 + drag do for k = -3, 3 do
-      local u = q > 0 and math.max(0, q - drag) or q
-      if u * u + k * k <= r * r and hash(x + q, yy + k + s) > (q > r and 0.45 or 0.1) then px(x + q, yy + k, look.dots[q > r and 2 or 1]) end
-    end end
-  end
-  dot(mx, my, 1.6, 0) dot(mx + 6, my - 4, 1.5, 0) dot(mx + 11, my + 1, 1.8, 3)
-  local out = love.graphics.newImage(img)
-  out:setFilter("nearest", "nearest")
-  return out
+  Carving.carve(px, c.life, cuts)
+  Carving.mark(px, c.life, c.markX + 2, c.markY + 2, s)
+  return Carving.finish(img)
 end
 
 -- paints the small board that stands in the pane: the same wood, with scratches too small to read
@@ -252,9 +276,9 @@ local function paintSmall(c)
   return out
 end
 
--- def: { words, life = 1..3, picture = }; x, y: the foot of the post on the screen
+-- def: { words, life = 1..3, picture =, firefly = }; x, y: the foot of the post on the screen
 function Carving.new(def, x, y)
-  local c = { life = def.life or 2, picture = def.picture, x = x, y = y, seed = floor(x * 0.37 + y * 1.7) % 97 }
+  local c = { life = def.life or 2, picture = def.picture, firefly = def.firefly, x = x, y = y, seed = floor(x * 0.37 + y * 1.7) % 97 }
   c.lines = wrap(def[1], WIDTH)
   local w = 0
   for _, l in ipairs(c.lines) do w = math.max(w, widthOf(l)) end
@@ -306,7 +330,7 @@ function Carving:drawClose(k, width, height)
   lg.draw(self.image, x - 2 * CLOSE, y - 2 * CLOSE, 0, CLOSE, CLOSE)
   lg.setColor(1, 1, 1)
   -- where a firefly hovers to look at the dots
-  return math.min(width - 30, x + self.w * CLOSE + 14), y + self.markY * CLOSE - 8
+  return x + self.w * CLOSE + 14, y + self.markY * CLOSE - 8
 end
 
 return Carving

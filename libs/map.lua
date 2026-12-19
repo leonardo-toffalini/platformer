@@ -1,73 +1,44 @@
--- The map: a strip of pale bark with the level scratched into it. Only the panes the frog has been in are drawn;
--- an open way that hasn't been followed yet shows as a short dotted trail. The bark carries the Writer's mark.
+local Carving = require("libs.carving")
+
+-- The map: planks with the level scratched into them, in the same hand as the signs (libs/carving.lua). The ways
+-- through are scraped down to the pale wood, with a wandering cut around them. Only the panes the frog has been in are
+-- there; an open way that hasn't been followed yet goes on as a few dots. It carries the Writer's mark.
 -- M, Tab or the gamepad's Back button opens and closes it, and the game waits meanwhile.
 local Map = {}
 Map.__index = Map
 
 local COLS, ROWS = 30, 20
 local PX = 2                 -- screen pixels per art pixel
+local TITLE = 3              -- and on the little board with the pane's name
 local CELL = 2               -- art pixels per cell
 local PW, PH = COLS * CELL, ROWS * CELL
-local GAP = 3                -- art pixels between panes
+local SIDE, TOP, BOTTOM = 15, 16, 20 -- bare wood around the level
+local LIFE = 2               -- the kind of wood (Carving.WOOD)
+local SEED = 31
 
-local INK, FAINT, GROUND = { 0.23, 0.15, 0.1 }, { 0.23, 0.15, 0.1, 0.45 }, { 0.5, 0.37, 0.24 }
-local PALE, EMBER, WARM = { 0.83, 0.75, 0.58 }, { 0.78, 0.25, 0.1 }, { 0.98, 0.72, 0.22 }
+local floor, noise = math.floor, love.math.noise
+local RAW = { { 0.87, 0.71, 0.49 }, { 0.83, 0.66, 0.44 }, { 0.77, 0.6, 0.39 } } -- the wood scraped bare
+local STAIN = { 0.72, 0.16, 0.24 }  -- the thorns, rubbed with berry
+local EMPTY, WARM, SHUT = { 0.6, 0.45, 0.3 }, { 1, 0.78, 0.3 }, { 0.2, 0.13, 0.09 }
 
 function Map.new(room)
-  local self = setmetatable({ room = room, seen = {}, pictures = {}, time = 0, open = false, fade = 0 }, Map)
+  local self = setmetatable({ room = room, seen = {}, names = {}, time = 0, open = false, fade = 0 }, Map)
   local x0, x1, y0, y1 = math.huge, -math.huge, math.huge, -math.huge
   for _, p in pairs(room.panes) do
     x0, x1, y0, y1 = math.min(x0, p.gx), math.max(x1, p.gx), math.min(y0, p.gy), math.max(y1, p.gy)
   end
   self.gx, self.gy = x0, y0
-  self.w, self.h = (x1 - x0 + 1) * (PW + GAP) - GAP, (y1 - y0 + 1) * (PH + GAP) - GAP
-  self.x, self.y = math.floor((480 - self.w) / 2), math.floor((320 - self.h) / 2) - 4
+  self.w, self.h = (x1 - x0 + 1) * PW, (y1 - y0 + 1) * PH
+  self.x, self.y = floor((480 - self.w) / 2), floor((320 - self.h) / 2) + 8
+  self.grid = {}
+  for _, p in pairs(room.panes) do self.grid[(p.gy - y0) * 100 + p.gx - x0] = p end
   return self
 end
 
-function Map:visit(p) self.seen[p.id] = true end
-function Map:reset() self.seen, self.open, self.fade = {}, false, 0 end
-
--- a pane's little picture: its ground filled in, with a dark line where ground meets air
-local function picture(p)
-  local img = love.image.newImageData(PW, PH)
-  local function ground(x, y)
-    local c, r = math.floor(x / CELL), math.floor(y / CELL)
-    return p.cells[math.max(0, math.min(ROWS - 1, r))][math.max(0, math.min(COLS - 1, c))] == "#"
-  end
-  for y = 0, PH - 1 do for x = 0, PW - 1 do
-    local ch = p.cells[math.floor(y / CELL)][math.floor(x / CELL)]
-    local c
-    if ch == "#" then
-      local rim = not (ground(x - 1, y) and ground(x + 1, y) and ground(x, y - 1) and ground(x, y + 1))
-      c = rim and INK or GROUND
-    elseif ch == "=" and y % CELL == 0 then c = INK
-    elseif ch == "^" and (y % CELL == 1 or x % 2 == 0) then c = EMBER end
-    if c then img:setPixel(x, y, c[1], c[2], c[3], 1) end
-  end end
-  return love.graphics.newImage(img)
+function Map:visit(p)
+  if not self.seen[p.id] then self.seen[p.id], self.board = true, nil end -- to be carved again
 end
-
--- the bark itself, with ragged ends and grain
-local function bark(w, h)
-  local img = love.image.newImageData(w, h)
-  local noise = love.math.noise
-  for y = 0, h - 1 do
-    local l, r = 3 + noise(y * 0.13, 1) * 9, w - 4 - noise(y * 0.13, 9) * 9
-    for x = 0, w - 1 do
-      local t, b = 2 + noise(x * 0.05, 4) * 4, h - 3 - noise(x * 0.05, 7) * 4
-      if x > l and x < r and y > t and y < b then
-        local edge = math.min(x - l, r - x, y - t, b - y)
-        local v = 0.93 + (noise(x * 0.018, y * 0.5, 3) - 0.5) * 0.16 + (noise(x * 0.4, y * 0.4, 5) - 0.5) * 0.05
-        if edge < 1.5 then v = v * 0.4 elseif edge < 7 then v = v * (0.7 + edge * 0.04) end
-        if noise(x * 0.06, y * 0.7, 12) > 0.86 then v = v * 0.85 end -- the short dark lines of birch-like bark
-        img:setPixel(x, y, PALE[1] * v, PALE[2] * v, PALE[3] * v, 1)
-      end
-    end
-  end
-  return love.graphics.newImage(img)
-end
-
+function Map:reset() self.seen, self.board, self.open, self.fade = {}, nil, false, 0 end
 function Map:toggle() self.open = not self.open end
 
 function Map:update(dt)
@@ -75,11 +46,16 @@ function Map:update(dt)
   self.fade = math.max(0, math.min(1, self.fade + (self.open and 7 or -7) * dt))
 end
 
--- ways out of a visited pane into one the frog hasn't seen: a dotted trail at the middle of each opening
-function Map:trails(p, ox, oy)
-  local lg = love.graphics
-  local sides = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
-  for _, s in ipairs(sides) do
+-- the layout's character under a point of the level, in art pixels, and the pane; nil where the frog hasn't been
+function Map:at(x, y)
+  local p = self.grid[floor(y / PH) * 100 + floor(x / PW)]
+  if x < 0 or y < 0 or x >= self.w or y >= self.h or not p or not self.seen[p.id] then return nil end
+  return p.cells[floor(y % PH / CELL)][floor(x % PW / CELL)], p
+end
+
+-- ways out of a visited pane into one the frog hasn't seen: a few dots at the middle of each opening
+function Map:trails(p, ox, oy, dot)
+  for _, s in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
     local n = self.room:neighbour(p, s[1], s[2])
     if n and not self.seen[n.id] then
       local first, last
@@ -95,13 +71,12 @@ function Map:trails(p, ox, oy)
         if open then first, last = first or i, i
         elseif first then
           -- at the side of an opening the trail runs along its floor
-          local mid = s[1] ~= 0 and last or (first + last) / 2
-          for d = 0, 2 do
-            local along = (mid + 0.5) * CELL
-            local x = s[1] ~= 0 and ox + (s[1] > 0 and PW + 2 + d * 4 or -3 - d * 4) or ox + along
-            local y = s[1] ~= 0 and oy + along or oy + (s[2] > 0 and PH + 2 + d * 4 or -3 - d * 4)
-            lg.setColor(INK[1], INK[2], INK[3], 0.8 - d * 0.22)
-            lg.rectangle("fill", math.floor(x) * PX, math.floor(y) * PX, 2 * PX, 2 * PX)
+          local mid = ((s[1] ~= 0 and last or (first + last) / 2) + 0.5) * CELL
+          for d = 0, 3 do
+            local out = 3 + d * 5
+            local sway = floor(Carving.hash(mid, d) * 2)
+            if s[1] ~= 0 then dot(ox + (s[1] > 0 and PW + out or -out - 1), oy + mid - 1 - sway)
+            else dot(ox + mid - 1 + sway, oy + (s[2] > 0 and PH + out or -out - 1)) end
           end
           first = nil -- an opening can be split by ground: each part gets its own trail
         end
@@ -110,69 +85,138 @@ function Map:trails(p, ox, oy)
   end
 end
 
+-- carves everything the frog has seen; done again when there is more
+function Map:carve()
+  local w, h = self.w + 2 * SIDE, self.h + TOP + BOTTOM
+  local img, px = Carving.blank(w + 4, h + 4)
+  local ends = {}
+  for y = PH, self.h - 1, PH do ends[#ends + 1] = TOP + y end -- the planks meet between the rows of panes
+  ends[#ends + 1] = h
+  Carving.planks(px, LIFE, w, ends, SEED)
+  local X, Y = SIDE + 2, TOP + 2
+  -- an unsteady claw: every outline strays a little. 1 wood, 0 open, nil not seen
+  local solid = {}
+  for y = 0, self.h - 1 do for x = 0, self.w - 1 do
+    local ch, p = self:at(x, y)
+    if ch then
+      local dx, dy = floor((noise(x * 0.11, y * 0.11, 3) - 0.5) * 3.2 + 0.5), floor((noise(x * 0.09, y * 0.13, 8) - 0.5) * 3.2 + 0.5)
+      ch = self:at(x + dx, y + dy) or ch
+      solid[y * self.w + x] = ch == "#" and 1 or 0
+    end
+  end end
+  local function is(x, y, v) return x >= 0 and x < self.w and solid[y * self.w + x] == v end
+  local cuts = {}
+  local function cut(x, y) cuts[#cuts + 1] = { X + floor(x), Y + floor(y) } end
+  for y = 0, self.h - 1 do for x = 0, self.w - 1 do
+    local v = solid[y * self.w + x]
+    if v == 0 then
+      -- scraped bare, stroke by stroke; under the open sky and towards what isn't known it thins out
+      local _, p = self:at(x, y)
+      local thin = 0
+      if p.openTop then thin = 1 - (y % PH) / 13 end
+      for _, d in ipairs({ { -1, 0, x % PW }, { 1, 0, PW - 1 - x % PW }, { 0, -1, y % PH }, { 0, 1, PH - 1 - y % PH } }) do
+        if d[3] < 5 and not (d[2] < 0 and p.openTop) and not self:at(x + d[1] * 6, y + d[2] * 6) then thin = math.max(thin, 1 - d[3] / 5) end
+      end
+      if noise(x * 0.12, y * 0.8, 15) > thin * 0.9 then
+        local l = noise(x * 0.07, y * 0.55, 21) * 3.4
+        px(X + x, Y + y, RAW[math.max(1, math.min(3, floor(l) + 1))])
+      end
+    elseif v == 1 then
+      if is(x - 1, y, 0) or is(x + 1, y, 0) or is(x, y - 1, 0) or is(x, y + 1, 0) then cut(x, y) end
+    end
+  end end
+  -- logs and thorns
+  for _, p in pairs(self.room.panes) do
+    if self.seen[p.id] then
+      local ox, oy = (p.gx - self.gx) * PW, (p.gy - self.gy) * PH
+      for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
+        local ch, x, y = p.cells[r][c], ox + c * CELL, oy + r * CELL
+        if ch == "=" then
+          local sag = floor(noise(x * 0.12, y, 5) * 2)
+          for q = 0, CELL - 1 do cut(x + q, y + sag) end
+        end
+      end end
+      self:trails(p, ox, oy, function(x, y) for q = 0, 1 do for k = 0, 1 do cut(x + q, y + k) end end end)
+    end
+  end
+  Carving.carve(px, LIFE, cuts)
+  for y = 0, self.h - 1, CELL do for x = 0, self.w - 1, CELL do
+    if self:at(x, y) == "^" then
+      for q = 0, CELL - 1 do for k = -1, CELL - 1 do if k >= 1 or (x + q) % 3 == 0 or (k == 0 and (x + q) % 3 ~= 1) then px(X + x + q, Y + y + k, STAIN) end end end
+    end
+  end end
+  Carving.mark(px, LIFE, w - 24, h - 7, SEED)
+  return Carving.finish(img)
+end
+
+-- the pane's name on a small board of its own
+local function nameBoard(title)
+  local w, h = Carving.widthOf(title:lower()) + 18, 19
+  local img, px = Carving.blank(w + 4, h + 4)
+  Carving.planks(px, LIFE, w, { h }, SEED + #title)
+  local cuts = {}
+  Carving.write(function(x, y) cuts[#cuts + 1] = { x + 2, y + 2 } end, title, 9, 5, SEED, #title)
+  Carving.carve(px, LIFE, cuts)
+  return Carving.finish(img)
+end
+
 local function icon(x, y, rows, colors)
   for j, row in ipairs(rows) do
     for i = 1, #row do
       local c = colors[row:sub(i, i)]
       if c then
-        love.graphics.setColor(c[1], c[2], c[3], c[4] or 1)
-        love.graphics.rectangle("fill", (math.floor(x) + i - 1) * PX, (math.floor(y) + j - 1) * PX, PX, PX)
+        love.graphics.setColor(c)
+        love.graphics.rectangle("fill", (floor(x) + i - 1) * PX, (floor(y) + j - 1) * PX, PX, PX)
       end
     end
   end
 end
 local LANTERN = { ".xxxxx.", "...x...", "..xxx..", ".xooox.", ".xooox.", ".xooox.", "..xxx..", "...x..." }
 local DOOR = { ".xxxx.", "xooxox", "xxooox", "xoxxox", "xoooxx", "xxoxox" }
+local FROG = { "....xxx..", "..xxgwkx.", ".xgggkkgx", "xggggggx.", "xgxgggx..", "xggxggxx.", "xxxxxxxxx" }
+local GREEN = { x = { 0.07, 0.12, 0.05 }, g = { 0.45, 0.85, 0.27 }, k = { 0.8, 0.14, 0.1 }, w = { 1, 0.95, 0.85 } }
 
--- px, py: the frog in its pane; lit: is this shrine lit now; writer(x, y) draws the mark
-function Map:draw(pane, px, py, isLit, font, writer)
+-- px, py: the frog in its pane; lit: is this shrine lit now; glow(x, y, radius, r, g, b, a) draws a light
+function Map:draw(pane, px, py, isLit, glow)
   if self.fade <= 0 then return end
   local lg = love.graphics
-  self.sheet = self.sheet or bark(self.w + 56, self.h + 74)
-  local a = self.fade
-  lg.setColor(0.01, 0.02, 0.03, 0.78 * a)
+  local ink = Carving.WOOD[LIFE].cut
+  self.board = self.board or self:carve()
+  self.names[pane.title] = self.names[pane.title] or nameBoard(pane.title)
+  local a, name = self.fade, self.names[pane.title]
+  lg.setColor(0.01, 0.02, 0.03, 0.74 * a)
   lg.rectangle("fill", 0, 0, 960, 640)
   lg.push()
-  lg.translate(0, math.floor((1 - a) * 5) * 4)
-  lg.setColor(1, 1, 1, a)
-  lg.draw(self.sheet, (self.x - 28) * PX, (self.y - 34) * PX, 0, PX)
+  lg.translate(0, floor((1 - a) * 5) * 4)
+  local bx, by = (self.x - SIDE - 2) * PX, (self.y - TOP - 2) * PX
+  local nx, ny = floor(480 - name:getWidth() * TITLE / 2), by - 46
+  lg.setColor(0, 0, 0, 0.5 * a)
+  lg.draw(self.board, bx + 6, by + 9, 0, PX)
+  lg.setColor(0.94, 0.9, 0.84, a)
+  lg.draw(self.board, bx, by, 0, PX)
+  lg.setColor(0, 0, 0, 0.5 * a)
+  lg.draw(name, nx + 5, ny + 7, 0, TITLE)
+  lg.setColor(0.94, 0.9, 0.84, a)
+  lg.draw(name, nx, ny, 0, TITLE)
   if a < 0.6 then lg.pop() return end
   for _, p in pairs(self.room.panes) do
     if self.seen[p.id] then
-      local ox, oy = self.x + (p.gx - self.gx) * (PW + GAP), self.y + (p.gy - self.gy) * (PH + GAP)
-      self.pictures[p.id] = self.pictures[p.id] or picture(p)
-      if p == pane then
-        lg.setColor(1, 0.9, 0.6, 0.3 + 0.08 * math.sin(self.time * 4))
-        lg.rectangle("fill", ox * PX, oy * PX, PW * PX, PH * PX)
-      end
-      lg.setColor(1, 1, 1)
-      lg.draw(self.pictures[p.id], ox * PX, oy * PX, 0, PX)
-      -- corners of the pane, like scratches
-      lg.setColor(FAINT)
-      for _, c in ipairs({ { 0, 0, 1, 1 }, { PW, 0, -1, 1 }, { 0, PH, 1, -1 }, { PW, PH, -1, -1 } }) do
-        lg.rectangle("fill", (ox + c[1] + math.min(0, c[3] * 4)) * PX, (oy + c[2] - (c[4] < 0 and 1 or 0)) * PX, 4 * PX, PX)
-        lg.rectangle("fill", (ox + c[1] - (c[3] < 0 and 1 or 0)) * PX, (oy + c[2] + math.min(0, c[4] * 4)) * PX, PX, 4 * PX)
-      end
-      self:trails(p, ox, oy)
+      local ox, oy = self.x + (p.gx - self.gx) * PW, self.y + (p.gy - self.gy) * PH
       local function at(q) return ox + q.x / (32 / CELL), oy + q.y / (32 / CELL) end
       for _, sh in ipairs(p.shrines) do
         local x, y = at(sh)
-        icon(x - 3, y - 9, LANTERN, { x = INK, o = isLit(sh) and WARM or { 0.6, 0.5, 0.36 } })
+        local lit = isLit(sh)
+        if lit then glow(x * PX + 1, (y - 4) * PX, 34 + 3 * math.sin(self.time * 3), 1, 0.7, 0.25, 0.7) end
+        icon(x - 3, y - 8, LANTERN, { x = ink, o = lit and WARM or EMPTY })
       end
-      if p.deadLantern then local x, y = at(p.deadLantern) icon(x - 3, y - 9, LANTERN, { x = INK, o = { 0.36, 0.3, 0.26 } }) end
-      if p.wayDown then local x, y = at(p.wayDown) icon(x - 3, y - 6, DOOR, { x = INK, o = { 0.12, 0.09, 0.08 } }) end
+      if p.deadLantern then local x, y = at(p.deadLantern) icon(x - 3, y - 8, LANTERN, { x = ink, o = SHUT }) end
+      if p.wayDown then local x, y = at(p.wayDown) icon(x - 3, y - 6, DOOR, { x = ink, o = SHUT }) end
     end
   end
-  -- the frog: a green dot that breathes
-  local fx = self.x + (pane.gx - self.gx) * (PW + GAP) + math.max(1, math.min(PW - 2, px / (32 / CELL)))
-  local fy = self.y + (pane.gy - self.gy) * (PH + GAP) + math.max(1, math.min(PH - 2, py / (32 / CELL)))
-  local r = 5 + math.sin(self.time * 4) * 1.2
-  lg.setColor(0.1, 0.16, 0.06) lg.circle("fill", fx * PX, fy * PX, r + 2.5)
-  lg.setColor(0.42, 0.86, 0.26) lg.circle("fill", fx * PX, fy * PX, r)
-  lg.setFont(font)
-  lg.setColor(INK)
-  lg.printf(pane.title, 0, (self.y - 26) * PX, 960, "center")
-  writer((self.x + self.w - 8) * PX, (self.y + self.h + 18) * PX)
+  local fx = self.x + (pane.gx - self.gx) * PW + math.max(4, math.min(PW - 4, px / (32 / CELL)))
+  local fy = self.y + (pane.gy - self.gy) * PH + math.max(4, math.min(PH, py / (32 / CELL)))
+  glow(fx * PX, (fy - 2) * PX, 26 + 4 * math.sin(self.time * 4), 0.5, 1, 0.3, 0.6)
+  icon(fx - 4, fy - 5 - (self.time % 1.2 < 0.6 and 0 or 1), FROG, GREEN)
   lg.pop()
   lg.setColor(1, 1, 1)
 end

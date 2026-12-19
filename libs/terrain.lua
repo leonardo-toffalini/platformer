@@ -1,6 +1,6 @@
 -- Paints a pane of swamp from its ASCII cells, with no tiles: the great tree is the cells' shape with
--- the corners worn round, filled with limbs, stems and leaves coloured from noise in world coordinates, so nothing repeats and neighbouring
--- panes flow into each other. Collision stays on the cells (libs/room.lua).
+-- the corners worn round, bark outside and heartwood inside, coloured from noise in world coordinates, so nothing repeats
+-- and neighbouring panes flow into each other. Leaves only grow outside the wood: on the floating shelves, and in tufts. Collision stays on the cells (libs/room.lua).
 -- Runs on threads (libs/terrainThread.lua), so it may only use love.math and love.image.
 local Terrain = {}
 
@@ -25,9 +25,10 @@ end
 local function clamp(v, a, b) return max(a, min(b, v)) end
 
 local STYLE = {
-  -- the top of the great upland tree: warm red-brown limbs, with leaves packed between and under them
+  -- the top of the great upland tree: warm red-brown bark round paler heartwood
   canopy = {
     bark = ramp("#d99a6c #b8734c #935339 #713d2e #532d27 #3a2122 #27181c"),
+    core = ramp("#d3a070 #b5825a #9a6b4c #835a42 #6e4a39 #5a3c31 #47302a"),
     leaves = { ramp("#a9dc62 #79bd4b #4f9a43 #33773d #235836 #193f30 #122c27"), ramp("#d2e06a #a6bf4c #7a9a41 #55783a #3a5a35 #26412e #172d26"),
       ramp("#7fcf7d #4fa862 #348550 #256545 #1c4a3a #15352f #102625") },
     fern = ramp("#c5e874 #93c656 #5f9c48 #3c7440 #275237"),
@@ -35,6 +36,7 @@ local STYLE = {
   -- further down inside the crown: the same tree in its own shade
   boughs = {
     bark = ramp("#b98468 #97624c #774a3d #5a3832 #432a2a #301f23 #21171c"),
+    core = ramp("#b08a6c #947058 #7c5c4b #684c41 #563f38 #46332f #372827"),
     leaves = { ramp("#83bb6c #5b9958 #407a4c #2d5d42 #214638 #19342f #132526"), ramp("#a3b968 #7b9652 #5a7746 #405b3c #2e4535 #20332d #162424"),
       ramp("#6bb08a #48896d #336b5b #26514a #1d3d3b #172e30 #122225") },
     fern = ramp("#a6cf7c #74a862 #4d8254 #346048 #24453b"),
@@ -232,17 +234,18 @@ local function paintWood(cv, job, sh, st)
   end end
 end
 
-local LIMB, STEM = 17, 13   -- how thick the limbs along the tops and the stems up the sides are
-local NARROW = 58           -- solids no wider or higher than this are all wood
+local TOP, SIDE, UNDER = 13, 9, 8 -- how thick the bark is
+local NARROW = 20           -- solids no wider or higher than this are bark all through
+local RINGS = 40            -- how deep the growth rings follow the outline; less than EDGE cells, or panes wouldn't meet
 
--- the living tree: the frog walks on limbs, climbs past stems, and the rest is leaves
+-- the living tree: a skin of bark, then a pale line of young wood, then heartwood with its rings
 local function paintGround(cv, job, sh, st)
   if job.place == "trunk" then return paintWood(cv, job, sh, st) end
   local n = MW * MH
   local function at(x, y) return clamp(floor(y) + B, 0, MH - 1) * MW + clamp(floor(x) + B, 0, MW - 1) end
   local function solid(x, y) return sh.solid[at(x, y)] == 1 end
-  -- how far each pixel is from open air to its left and right, and below; and under a ceiling
-  local left, right, below, ceil = ffi.new("float[?]", n), ffi.new("float[?]", n), ffi.new("float[?]", n), ffi.new("float[?]", n)
+  -- how far each pixel is from open air to its left and right, and below
+  local left, right, below = ffi.new("float[?]", n), ffi.new("float[?]", n), ffi.new("float[?]", n)
   for y = 0, MH - 1 do
     local r = 999
     for x = 0, MW - 1 do local i = y * MW + x r = sh.solid[i] == 1 and r + 1 or 0 left[i] = r end
@@ -250,87 +253,60 @@ local function paintGround(cv, job, sh, st)
     for x = MW - 1, 0, -1 do local i = y * MW + x r = sh.solid[i] == 1 and r + 1 or 0 right[i] = r end
   end
   for x = 0, MW - 1 do
-    local r, c = 999, 999
+    local r = 999
     for y = MH - 1, 0, -1 do local i = y * MW + x r = sh.solid[i] == 1 and r + 1 or 0 below[i] = r end
-    for y = 0, MH - 1 do local i = y * MW + x c = sh.solid[i] == 1 and 0 or c + 1 ceil[i] = c end
   end
-  -- the deep shade inside, then stout branches crossing it, then leaves in overlapping clumps
-  local dark = st.leaves[1][7]
-  for y = 0, H - 1 do for x = 0, W - 1 do if solid(x, y) then cv:px(x, y, dark, 1) end end end
-  local function inside(x, y) return solid(x, y) or (ceil[at(x, y)] <= 8 and ceil[at(x, y)] > 0) end
-  local function leaves(part)
-    for gy = floor((job.wy - 14) / 10), floor((job.wy + H + 14) / 10) do for gx = floor((job.wx - 14) / 13), floor((job.wx + W + 14) / 13) do
-      if (hash(gx, gy + 60) < 0.45) == part then
-        local cx = gx * 13 + (gy % 2) * 6 + hash(gx, gy) * 7 - job.wx
-        local cy = gy * 10 + hash(gy, gx) * 5 - job.wy
-        local i = at(cx, cy)
-        if sh.solid[i] == 1 and (hash(gx, gy + 20) > 0.12) then
-          local deep = min(sh.depth[i], 70)
-          local kind = noise(gx * 0.16, gy * 0.2, 3) + (hash(gx, gy + 7) - 0.5) * 0.25
-          clump(cv, cx, cy, 8 + hash(gx, gy + 11) * 4.5, st.leaves[kind > 0.62 and 2 or kind < 0.36 and 3 or 1],
-            deep * 0.05 + (part and 0.8 or 0), gx * 7 + gy, inside)
-        end
-      end
-    end end
-  end
-  leaves(true)
-  for gy = floor(job.wy / 74) - 1, floor((job.wy + H) / 74) + 1 do for gx = floor(job.wx / 110) - 1, floor((job.wx + W) / 110) + 1 do
-    local x0, y0 = gx * 110 + hash(gx, gy + 91) * 80 - job.wx, gy * 74 + 60 + hash(gx, gy + 92) * 30 - job.wy
-    local dir = hash(gx, gy + 93) > 0.5 and 1 or -1
-    for f = 0, 2 do -- a fork of three, rising
-      for k = 0, 70 do
-        local t = k / 70
-        local x, y = x0 + dir * t * (26 + f * 24) * (f == 1 and -0.8 or 1), y0 - t * (62 - f * 13) + sin(t * 4 + gx + f) * 3
-        local r = (f == 0 and 3.6 or 2.6) * (1 - 0.65 * t)
-        for q = floor(-r), floor(r) do
-          if solid(x + q, y) then
-            local deep = min(sh.depth[at(x + q, y)], 60)
-            cv:px(x + q, y, st.bark[clamp(floor(3.4 + q / r * 1.2 + deep * 0.035 + 0.5), 2, 7)])
-          end
-        end
-      end
-    end
-  end end
-  leaves(false)
-  -- wood: stems along the sides, then limbs along the tops
   for y = 0, H - 1 do for x = 0, W - 1 do
     local i = (y + B) * MW + x + B
     if sh.solid[i] == 1 then
-      local wx, wy, u = job.wx + x, job.wy + y, sh.under[i]
+      local wx, wy, u, d = job.wx + x, job.wy + y, sh.under[i], sh.depth[i]
       local o = max(0, i - 6 * MW) -- looking a little higher too, or a wavering ceiling would count as a side
       local a, b, down = max(left[i], left[o]), max(right[i], right[o]), below[i]
       local grit = hash(wx, wy)
-      local thick = LIMB + (noise(wx * 0.025, 9.5) - 0.5) * 9
-      local slab = u > 0 and u + down <= NARROW
-      if slab then thick = u + down end
+      local sway = (noise(wx * 0.04, wy * 0.04, 9.5) - 0.5) * 6
+      local top, side, under = TOP + sway, SIDE + sway, UNDER + sway
+      local slab, narrow = u > 0 and u + down <= NARROW, a + b <= NARROW
+      if slab then top = u + down end
+      if narrow then side = a + b end
+      local q = narrow and a or min(a, b)
       local l
-      if u > 0 and u <= thick then
-        -- a limb lies across: round, with the bark's grain along it
-        local v = u / thick
+      if u > 0 and u <= top then
+        -- bark lying across, with its grain along it
+        local v = u / top
         local grain = noise(wx * 0.035, u * 0.45 + noise(wx * 0.02, 3) * 3, 6)
-        l = 1.3 + v * v * 5 + (0.5 - grain) * 3.4 + (grit - 0.5) * 0.5
+        l = 1.3 + v * (slab and v * 5 or 3) + (0.5 - grain) * 3.4 + (grit - 0.5) * 0.5
         if grain > 0.49 and grain < 0.53 then l = l + 1.3 end
-        local kx = (wx + 40) % 97 - 48 -- now and then a knot
-        local r = sqrt(kx * kx * 0.5 + (u - thick * 0.5) ^ 2 * 1.6)
-        if r < 5 and hash(floor((wx + 40) / 97), 5) > 0.45 then l = r < 2 and 6 or r < 3.5 and 3 or 5.4 end
-        if u <= 1.5 then l = 1 elseif v > 0.9 then l = 6.6 end
+        if u <= 1.5 then l = 1 elseif slab and v > 0.9 then l = 6.6 end
         if min(a, b) <= 2 then l = l + 1.5 end
-      else
-        local narrow = a + b <= NARROW
-        local w = narrow and a + b or STEM + (noise(wy * 0.03, floor(wx / 64), 4) - 0.5) * 7
-        local q = narrow and a or min(a, b)
-        if q <= w then
-          local v = narrow and q / w or (a < b and q / w or 1 - q / w)
-          local grain = noise(q * 0.5 + noise(wy * 0.02, 8) * 3, wy * 0.035, 12)
-          l = 2 + abs(v - 0.34) * 5 + (0.5 - grain) * 3.4 + (grit - 0.5) * 0.5
-          if grain > 0.49 and grain < 0.53 then l = l + 1.3 end
-          if min(a, b) <= 1.5 then l = 6.4 elseif not narrow and q > w - 1.5 then l = 6.6 end
-        end
+      elseif q <= side then
+        local v = narrow and q / side or (a < b and q / side or 1 - q / side)
+        local grain = noise(q * 0.5 + noise(wy * 0.02, 8) * 3, wy * 0.035, 12)
+        l = 2 + abs(v - 0.34) * (narrow and 5 or 3) + (0.5 - grain) * 3.4 + (grit - 0.5) * 0.5
+        if grain > 0.49 and grain < 0.53 then l = l + 1.3 end
+        if min(a, b) <= 1.5 then l = 6.4 end
+      elseif down <= under then
+        local grain = noise(wx * 0.035, down * 0.45 + noise(wx * 0.02, 13) * 3, 16)
+        l = 4.6 + (0.5 - grain) * 3 + (grit - 0.5) * 0.5
+        if down <= 1.5 then l = 6.6 end
       end
-      if l then cv:px(x, y, st.bark[clamp(floor(l + 0.5), 1, 7)]) end
+      if l then
+        cv:px(x, y, st.bark[clamp(floor(l + 0.5), 1, 7)])
+      else
+        -- how far past the bark: a dark seam, the young wood, then ever darker
+        local past = min(u > 0 and u - top or 99, q - side, down - under)
+        local deep = min(d, RINGS)
+        local warp = noise(wx * 0.007, wy * 0.012, 23) * 9 + noise(wx * 0.03, wy * 0.03, 24) * 0.9
+        local ring = deep * 0.1 + warp
+        local f = ring - floor(ring)
+        local wide = 0.12 + 0.16 * hash(floor(ring), 77)
+        l = 2.7 + deep / RINGS * 1.7 + f * 0.9 + (noise(wx * 0.02, wy * 0.35, 25) - 0.5) * 1.1 + (grit - 0.5) * 0.35
+        if f > 1 - wide then l = l + 0.9 end
+        if past <= 1.5 then l = 7 elseif past <= 4 then l = 1.6 + (grit - 0.5) * 0.8 end
+        cv:px(x, y, st.core[clamp(floor(l + 0.5), 1, 7)])
+      end
     end
   end end
-  -- leaves that spill over the wood, placed by world position so they carry on into the next pane
+  -- leaves that grow on the wood, placed by world position so they carry on into the next pane
   local function thorny(x, y)
     local row = job.rows[clamp(floor((y - 6) / TS) + EDGE + 1, 1, #job.rows)]
     for d = -16, 16, 16 do if row:byte(clamp(floor((x + d) / TS) + EDGE + 1, 1, #row)) == 94 then return true end end
@@ -343,8 +319,7 @@ local function paintGround(cv, job, sh, st)
         local tuft = noise(wx * 0.021, 7.7)
         if wx % 11 == 0 and tuft > 0.5 and hash(wx, 31) > 0.35 then spray(cv, x, y, 10 + hash(wx, 32) * 13, wx, st.leaves[1 + wx % 3]) end
         local edge = (not solid(x - 9, y + 4)) and -1 or (not solid(x + 9, y + 4)) and 1 or 0
-        if edge ~= 0 and wx % 7 == 0 then clump(cv, x + edge * 2, y + 5, 5 + hash(wx, 33) * 2.5, st.leaves[1 + wx % 2], 0, wx)
-        elseif wx % 9 == 0 and tuft < 0.4 and hash(wx, 35) > 0.5 then clump(cv, x, y + 10 + hash(wx, 36) * 6, 5 + hash(wx, 37) * 3, st.leaves[1 + wx % 3], 0.3, wx, solid) end
+        if edge ~= 0 and wx % 7 == 0 then clump(cv, x + edge * 2, y + 5, 5 + hash(wx, 33) * 2.5, st.leaves[1 + wx % 2], 0, wx) end
       end
     end
   end
@@ -596,28 +571,51 @@ Props["Z"] = function(cv, x, y) -- the way down, grown shut
   end
 end
 
--- a branch lying across the gap: crooked, with bark, broken ends and a little moss
-local function paintBranch(cv, c0, c1, r, job, st, hang)
+-- what the frog can stand on in mid-air: a crooked branch, and outside the hollow trunk a pad of leaves grown over it.
+-- The pad is flat and lightest along the top, where the frog stands
+local function paintShelf(cv, c0, c1, r, job, st)
   local x0, x1, y = c0 * TS, (c1 + 1) * TS - 1, r * TS
+  local leafy = st.leaves
+  local drop = leafy and 5 or 0 -- the branch runs through the lower half of the leaves
   for x = x0 - 2, x1 + 2 do
     local wx = job.wx + x
     local edge = min(x - x0 + 2, x1 + 2 - x)
     local thick = 5 + noise(wx * 0.09, r * 3.3) * 4
     if edge < 5 then thick = thick * (0.55 + edge * 0.09) end
-    local y0 = edge < 2 and 1 or 0
-    for k = y0, floor(thick) do
+    for k = edge < 2 and 1 or 0, floor(thick) do
       local l = 1 + k / thick * 3.4 + (noise(wx * 0.11, k * 0.7, r) - 0.5) * 2.4
       if edge < 2 then l = 2 end
-      cv:px(x, y + k, (st.bark or WOODR)[clamp(floor(l + 0.5), 1, 5)])
-    end
-    if st.leaves and wx % 10 == 0 and edge > 2 and hash(wx, r + 2) > 0.45 then
-      clump(hang, x, y + thick + 1, 4.5 + hash(wx, r + 5) * 3, st.leaves[1 + wx % 3], 0.6, wx + r)
+      cv:px(x, y + drop + k, (st.bark or WOODR)[clamp(floor(l + 0.5), 1, 5)])
     end
   end
-  if c1 - c0 >= 1 then -- a twig with a leaf or two
-    local tx = x0 + 6 + floor(hash(c0, r) * (x1 - x0 - 12))
-    cv:stroke(function(t) return tx + 5 * t, y + 5 + 7 * t end, 1, 0.6, WOODR, 10)
-    if job.place ~= "trunk" then cv:ball(tx + 6, y + 13, 2.2, 1.4, GREEN) end
+  if not leafy then return end
+  local function ok(_, py) return py >= y end
+  local kind = st.leaves[1 + floor(hash(floor(job.wx / TS) + c0, floor(job.wy / TS) + r) * 2)] -- the third kind is too dark to make out
+  local count = floor((x1 - x0) / 8 + 0.5)
+  for part = 0, 1 do for k = part, count, 2 do -- every other clump lies in front
+    local s = floor(job.wx / TS) + c0 * 5 + k * 3 + r * 11
+    local last = k == 0 or k == count
+    local size = last and 6 + hash(s, 41) * 1.5 or 7.5 + hash(s, 41) * 3.5
+    clump(cv, x0 + 2 + (x1 - x0 - 4) * k / count, y + 4 + hash(s, 42) * 3, size, kind, part == 0 and 0.4 or -0.9, s, ok)
+  end end
+  for x = x0 - 2, x1 + 2 do
+    local wx = job.wx + x
+    if cv:solid(x, y + 2) then -- the top leaves, lit, with a tip standing up here and there
+      cv:px(x, y, kind[hash(wx, r) > 0.25 and 1 or 2])
+      if hash(wx, r + 1) > 0.4 then cv:px(x, y + 1, kind[hash(wx, r + 2) > 0.5 and 1 or 2]) end
+      if hash(wx, r + 3) > 0.9 then
+        local lean = hash(wx, r + 4) > 0.5 and 1 or -1
+        cv:px(x, y - 1, kind[1]) cv:px(x + lean, y - 1, kind[2]) cv:px(x + lean, y - 2, kind[1])
+      end
+    end
+  end
+  for x = x0 + 3, x1 - 3 do -- single leaves hanging from the underside
+    local wx = job.wx + x
+    if wx % 6 == 0 and hash(wx, r + 6) > 0.4 then
+      local yy = y + 20
+      while yy > y and not cv:solid(x, yy) do yy = yy - 1 end
+      for q = 1, 3 do for w = 0, q < 3 and 1 or 0 do cv:px(x + w, yy + q, kind[w == 0 and 3 or 5]) end end
+    end
   end
 end
 
@@ -660,7 +658,7 @@ local function paintThings(cv, job, st, front)
     end
   end
   for r = 0, 19 do
-    run("=", r, function(a, b) paintBranch(cv, a, b, r, job, st, front) end)
+    run("=", r, function(a, b) paintShelf(cv, a, b, r, job, st) end)
     run("^", r, function(a, b) paintThorns(cv, a, b, r, job) end)
     for c = -1, 30 do -- things on the next pane's edge lean in here too
       local ch = cell(c, r)
