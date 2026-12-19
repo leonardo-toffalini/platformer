@@ -9,6 +9,9 @@ local HUD = require("libs.hud")
 local Death = require("libs.death")
 local Marker = require("libs.marker")
 local Shrine = require("libs.shrine")
+local Tock = require("libs.tock")
+local Memory = require("libs.memory")
+local Map = require("libs.map")
 
 local scale = 2
 local windowWidth, windowHeight = 960, 640
@@ -17,6 +20,7 @@ local room, pane       -- the room, and the pane (screen) the frog is in
 local solids = {}      -- what the frog and enemies collide with in this pane
 local lighting, atmosphere
 local enemies = {}
+local map               -- the map of the panes seen so far
 local hitstop = 0      -- the whole game freezes for a moment when the tongue connects
 local safe             -- last solid ground the frog stood on, for coming back from thorns and water
 local fall             -- falling-into-thorns-or-water sequence: { t = time left, phase = "out"/"in" }
@@ -29,6 +33,12 @@ local marker           -- points at the frog while it is above the screen
 local death            -- the death sequence while it plays, else nil
 local deaths = 0       -- shown only on the death screen
 local checkpoint       -- where dying brings the frog back: the last shrine touched, or the start
+local abilities        -- the moves the frog has now, a list of names
+local tock             -- the Doorkeeper, once his room has been entered
+local soul             -- Tock's light, which teaches the double jump: { pane, x, y, t }, nil once swallowed
+local memory           -- what the frog remembers while swallowing it, while that plays, else nil
+local wake = 0         -- the dead lantern's glow when the frog comes back: it flares once, then goes out
+local woke = false
 local atShrine = false -- touching a shrine right now (it acts once per touch)
 
 -- for test tools: the current pane, its collision, enemies and whether a fall is under way
@@ -37,14 +47,24 @@ function GAMESTATE() return pane, solids, enemies, fall end
 local function enterPane(p)
   pane = p
   solids = room:collisionFor(p)
+  map:visit(p)
   enemies = {}
   for _, sp in ipairs(p.spawns) do
     enemies[#enemies + 1] = (sp.type == "beetle" and Beetle or Fly)(sp.x, sp.y)
   end
   for _, e in ipairs(enemies) do e.appear = 0 end
+  if p.boss and not player.can.doubleJump then -- whoever has his light has already met him
+    tock = tock or Tock(p.boss, p.cages, p.arena.door, p.arena)
+    if not tock:isDead() then tock:reset() end
+  end
+  if p.boss and tock then enemies[1] = tock end
   lighting:clear()
   for _, t in ipairs(p.lightTiles) do lighting:addTile(t.tile, t.x, t.y, scale) end
+  if p.moon then
+    lighting:addLight({ radius = 210, color = { 0.62, 0.72, 0.8 }, flicker = 0, glow = 80, glowColor = { 0.16, 0.2, 0.22 } }, p.moon[1] * scale, p.moon[2] * scale)
+  end
   atmosphere:reset(room:neighbour(p, 0, 1) == nil) -- water only where nothing lies below
+  for _, l in ipairs(p.lights or {}) do lighting:addPlaced(l.kind, l.x, l.y) end
   for _, sign in ipairs(p.signs) do sign.alpha = 0 end
   if not seenPane[p.id] then
     seenPane[p.id] = true
@@ -63,31 +83,42 @@ local startPane, startAt -- where the game (and R) starts: the P marker, or a pa
 
 local function restart()
   local p = startPane
-  if lighting then enterPane(p) end
+  tock, soul, memory = nil, nil, nil
+  map:reset()
   player:placeAt(startAt.x, startAt.y)
   player:restoreHealth()
   safe = { pane = p, x = startAt.x, y = startAt.y }
   checkpoint = safe
+  if room.abilities then
+    abilities = { unpack(p.abilities or room.abilities) }
+    player:setAbilities(abilities)
+  end
+  enterPane(p)
+  wake, woke = 0, false
   fall, fadeAlpha, death = nil, 0, nil
 end
 
--- args[1] names the pane to start in (its id or a word of its title, e.g. "chimney"), or "demo"
+-- args: "intro" first for the old training room, else the Hollow; then the pane to start in (its id or a word
+-- of its title, e.g. "thorns"), or "demo" for the start
 function love.load(args)
   love.graphics.setDefaultFilter("nearest", "nearest")
   love.window.setMode(windowWidth, windowHeight)
   font = love.graphics.newFont(16)
   captionFont = love.graphics.newFont(28)
 
-  room = Room.new("maps/intro/layout.lua")
+  args = args or {}
+  local level = "hollow"
+  if args[1] == "intro" then level = table.remove(args, 1) end
+  room = Room.new("maps/" .. level .. "/layout.lua")
   for _, p in pairs(room.panes) do
     for i, sh in ipairs(p.shrines) do p.shrines[i] = Shrine.new(sh.x, sh.y) end
   end
   lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
   atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)
-  local name = args and args[1]
+  local name = args[1]
   if name and name ~= "" and name ~= "demo" then
     startPane = room:findPane(name)
-    if not startPane then error(("no pane named %q: use a pane id (A-F) or a word of its title"):format(name)) end
+    if not startPane then error(("no pane named %q: use a pane id (a letter) or a word of its title"):format(name)) end
     startAt = room:spawnIn(startPane)
   else
     startPane = room:startPane()
@@ -95,6 +126,7 @@ function love.load(args)
   end
   player = Player(startAt.x - 13, startAt.y - 28)
   hud = HUD.new(lighting)
+  map = Map.new(room)
   marker = Marker.new(player)
   restart()
 end
@@ -165,12 +197,16 @@ local function combat()
         atmosphere:burst(e.x + e.w / 2, e.y + e.h / 2)
         hitstop = player.attackKind == "swipe" and 0.07 or 0.035
       end
-    elseif e:isSolidToPlayer() and overlaps(player.x, player.y, player.w, player.h, e) then
+    elseif e:isSolidToPlayer() and not (e.isHarmless and e:isHarmless()) and overlaps(player.x, player.y, player.w, player.h, e) then
       if player:hurt(e.x + e.w / 2) then
         if e.stung then e:stung(player) end
         if player:loseHealth() then startDeath() return end
       end
     end
+  end
+  if tock and tock == enemies[1] then
+    local cage = tock:cageHits(player.x, player.y, player.w, player.h)
+    if cage and player:hurt(cage.x) and player:loseHealth() then startDeath() return end
   end
   -- a downward poke or swipe bounces off thorns too
   local down = player.attackDir == "down" or player.attackDir == "downForward"
@@ -233,6 +269,40 @@ local function checkShrines()
   atShrine = touching
 end
 
+-- Tock's light rises when he lies still; swallowing it brings his memory, then the double jump, and opens the cages
+local function updateSoul(dt)
+  if tock and tock.justDied then
+    tock.justDied = false
+    soul = { pane = pane, x = tock:middle(), y = tock.y - 26, t = 0 }
+  end
+  if soul then
+    soul.t = soul.t + dt
+    if soul.t > 1.2 and soul.pane == pane and overlaps(player.x, player.y, player.w, player.h, { x = soul.x - 22, y = soul.y - 22, w = 44, h = 80 }) then
+      atmosphere:burst(soul.x, soul.y)
+      player:gulp()
+      player.vx = 0
+      soul, memory = nil, Memory.new()
+    end
+  end
+  -- back at the dead lantern with a light inside: it glows, and goes out
+  local d = pane.deadLantern
+  if d and player.can.doubleJump and not woke and math.abs(player.x - d.x) < 360 then woke, wake = true, 4 end
+  wake = math.max(0, wake - dt)
+end
+
+-- the memory is over: the move that went with it is the frog's again
+local function endMemory()
+  memory = nil
+  player.flash = 0.4
+  abilities[#abilities + 1] = "doubleJump"
+  player:setAbilities(abilities)
+  caption.text, caption.t = "Press jump again in the air", 5
+  tock:release()
+end
+
+-- how brightly the dead lantern glows right now, 0..1
+local function wakeGlow() return math.min(1, (4 - wake) / 1.2, wake / 2) end
+
 -- walking off the screen edge enters the neighbouring pane
 local function checkPaneExit()
   local cx, cy = player.x + player.w / 2, player.y + player.h / 2
@@ -255,6 +325,13 @@ end
 function love.update(dt)
   -- dt is always 1/60 (see love.run below); the clamp only guards other callers
   dt = math.min(dt, 1 / 30)
+  map:update(dt)
+  if map.open then
+    -- the game waits while the map is open
+    Input.update()
+    if Input.pressed("map") then map:toggle() end
+    return
+  end
   caption.t = math.max(0, caption.t - dt)
   hud:update(dt, player.hp, player.maxHp)
   if death then
@@ -265,6 +342,11 @@ function love.update(dt)
     if death:update(dt) then respawnFromDeath() end
     return
   end
+  if memory then
+    Input.update()
+    if memory:update(dt) then endMemory() end
+    return
+  end
   if hitstop > 0 then
     -- frozen frame: input keeps its previous state, so presses made now still count afterwards
     hitstop = hitstop - dt
@@ -272,6 +354,7 @@ function love.update(dt)
     return
   end
   Input.update()
+  if Input.pressed("map") and not fall then map:toggle() return end
   if fall then
     updateFall(dt)
     player.shake = math.max(player.shake - dt, 0)
@@ -284,10 +367,12 @@ function love.update(dt)
     checkPaneExit()
   end
   for _, e in ipairs(enemies) do e:update(solids, dt, player) end
+  if tock and tock.quake then player.shake, tock.quake = math.max(player.shake, tock.quake), nil end
   if not fall then
     combat()
     if not death and not fall then
       checkShrines()
+      updateSoul(dt)
       trackSafeGround()
     end
   end
@@ -301,15 +386,33 @@ function love.update(dt)
   atmosphere:update(dt)
 end
 
+-- the writer's mark: three smudged dots
+local function drawMark(x, y, a, dark)
+  if dark then love.graphics.setColor(0.23, 0.15, 0.1, a) else love.graphics.setColor(0.85, 0.76, 0.58, a) end
+  love.graphics.circle("fill", x, y, 3)
+  love.graphics.circle("fill", x + 12, y - 7, 2.6)
+  love.graphics.circle("fill", x + 20, y, 3.3)
+  love.graphics.ellipse("fill", x + 24, y + 1, 3.5, 2)
+end
+
+-- the sign's words, with its mark in the corner, and under them the plain control hint (after | in the layout)
 local function drawSigns()
   love.graphics.setFont(font)
+  local lh = font:getHeight()
   for _, sign in ipairs(pane.signs) do
     if sign.alpha > 0 then
-      local tw = 0
-      local lines = select(2, font:getWrap(sign.text, 600))
-      for _, l in ipairs(lines) do tw = math.max(tw, font:getWidth(l)) end
-      local th = #lines * font:getHeight()
-      local w, h = tw + 28, th + 18
+      local words, hint = sign.text:match("^(.-)|(.*)$")
+      words = words or sign.text
+      local function size(text)
+        local w, lines = font:getWrap(text, 600)
+        return w, #lines * lh
+      end
+      local ww, wh = size(words)
+      local hw, hh = 0, 0
+      if hint then hw, hh = size(hint) end
+      local mark = room.painted and 44 or 0
+      local tw = math.max(ww + 2 * mark, hw)
+      local w, h = tw + 28, wh + 18 + (hint and hh + 10 or 0)
       local x = math.floor(math.max(8, math.min(windowWidth - w - 8, sign.x - w / 2)))
       local y = math.floor(sign.y - 64 - h)
       love.graphics.setColor(0.04, 0.06, 0.08, 0.82 * sign.alpha)
@@ -317,14 +420,19 @@ local function drawSigns()
       love.graphics.setColor(0.95, 0.78, 0.45, 0.7 * sign.alpha)
       love.graphics.rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1, 6, 6)
       love.graphics.setColor(0.93, 0.95, 0.88, sign.alpha)
-      love.graphics.printf(sign.text, x + 14, y + 9, tw, "center")
+      love.graphics.printf(words, x + 14, y + 9, tw, "center")
+      if mark > 0 then drawMark(x + w - 42, y + wh + 2, 0.75 * sign.alpha) end
+      if hint then
+        love.graphics.setColor(0.62, 0.7, 0.7, sign.alpha)
+        love.graphics.printf(hint, x + 14, y + wh + 19, tw, "center")
+      end
     end
   end
 end
 
 local function drawCaption()
   if caption.t <= 0 then return end
-  local a = math.min(1, caption.t / 0.8, (2.6 - caption.t) / 0.4)
+  local a = math.min(1, caption.t / 0.8)
   love.graphics.setFont(captionFont)
   love.graphics.setColor(0, 0, 0, 0.6 * a)
   love.graphics.printf(caption.text, 2, 58, windowWidth, "center")
@@ -333,6 +441,7 @@ local function drawCaption()
 end
 
 function love.draw()
+  if memory then memory:draw(lighting) return end
   local sx, sy = player:getShake()
   sx, sy = math.floor(sx + 0.5), math.floor(sy + 0.5)
 
@@ -340,11 +449,13 @@ function love.draw()
   love.graphics.push()
   love.graphics.translate(sx, sy)
   -- the background is pushed back: darker and cooler, so the frog and the ground stand out
-  love.graphics.setColor(0.72, 0.8, 0.95)
+  -- (less so in the open canopy, where the haze is the light)
+  if pane.place == "canopy" then love.graphics.setColor(0.88, 0.94, 0.94) else love.graphics.setColor(0.72, 0.8, 0.95) end
   room:drawBack(pane)
   love.graphics.setColor(1, 1, 1)
   if atmosphere.water then atmosphere:drawWater() end
   room:drawFront(pane)
+  if pane.deadLantern then Shrine.drawDead(pane.deadLantern, wakeGlow()) end
   for _, e in ipairs(enemies) do e:draw() end
   for _, sh in ipairs(pane.shrines) do sh:draw() end
   if death then player:drawDead(death:pose())
@@ -358,14 +469,52 @@ function love.draw()
     { x = px, y = py, radius = 100 * (death and 1 - death:darkness() or 1), color = { 0.75, 0.72, 0.62 } },
   }
   for _, sh in ipairs(pane.shrines) do lights[#lights + 1] = sh:lightSource() end
+  if pane.deadLantern and wake > 0 then
+    local k = wakeGlow()
+    lights[#lights + 1] = { x = pane.deadLantern.x + 20, y = pane.deadLantern.y - 68, radius = 60 + 240 * k, color = { 1.5 * k, 0.95 * k, 0.45 * k } }
+  end
+  local soulHere = soul and soul.pane == pane
+  local soulY = soulHere and soul.y + math.sin(soul.t * 2) * 5
+  if soulHere then lights[#lights + 1] = { x = soul.x, y = soulY, radius = 260, color = { 1.2, 1.3, 0.8 } } end
+  if room.painted then -- a faint, still light on the thorns, so they are seen in time
+    for _, hz in ipairs(pane.hazards) do
+      local n = math.max(1, math.floor(hz.w / 90 + 0.5))
+      for i = 1, n do lights[#lights + 1] = { x = hz.x + (i - 0.5) * hz.w / n, y = hz.y + 4, radius = 72, color = { 0.62, 0.36, 0.4 } } end
+    end
+  end
+  for _, e in ipairs(enemies) do
+    if e.addLights then e:addLights(lights)
+    elseif e:isSolidToPlayer() then -- a dimmer light than the frog's, so they stand out from what is behind them
+      lights[#lights + 1] = { x = e.x + e.w / 2, y = e.y + e.h / 2, radius = 66, color = { 0.6, 0.62, 0.54 } }
+    end
+  end
   lighting:endScene(sx, sy, lights)
   lighting:drawGlows(sx, sy)
   love.graphics.setBlendMode("add")
   for _, e in ipairs(enemies) do e:drawGlow(lighting, sx, sy) end
   love.graphics.setBlendMode("alpha")
   for _, sh in ipairs(pane.shrines) do sh:drawGlow(lighting, sx, sy) end
-  love.graphics.setBlendMode("add")
-  love.graphics.setBlendMode("alpha")
+  if pane.moon and room.abilities and player.can.doubleJump then -- the freed souls passed through: the first star
+    local x, y, k = 196 + sx, 118 + sy, 0.8 + 0.2 * math.sin(lighting.time * 2.3)
+    love.graphics.setBlendMode("add")
+    lighting:glowAt(x, y, 26 * k, 0.7, 0.85, 1, 0.55)
+    love.graphics.setColor(0.95, 0.98, 1, k)
+    love.graphics.rectangle("fill", x - 2, y - 2, 4, 4)
+    love.graphics.setColor(0.8, 0.9, 1, 0.55 * k)
+    love.graphics.rectangle("fill", x - 8, y - 1, 16, 2)
+    love.graphics.rectangle("fill", x - 1, y - 8, 2, 16)
+    love.graphics.setBlendMode("alpha")
+  end
+  if soulHere then
+    love.graphics.setBlendMode("add")
+    lighting:glowAt(soul.x + sx, soulY + sy, 46 + 4 * math.sin(soul.t * 3), 0.8, 1, 0.5, 0.6)
+    lighting:glowAt(soul.x + sx, soulY + sy, 16, 1, 1, 0.9, 1)
+    for i = 1, 6 do
+      local a = soul.t * 1.3 + i * math.pi / 3
+      lighting:glowAt(soul.x + sx + math.cos(a) * 34, soulY + sy + math.sin(a * 1.4) * 20, 6, 0.9, 1, 0.5, 0.8)
+    end
+    love.graphics.setBlendMode("alpha")
+  end
   atmosphere:drawGlowing(sx, sy)
 
   if player.showHitbox then
@@ -388,12 +537,15 @@ function love.draw()
   -- over the fade, so a lost firefly is seen going out
   hud:draw(death and 1 - death:darkness() or 1)
   if death then death:draw(windowWidth, windowHeight) end
+  map:draw(pane, player.x + player.w / 2, player.y + player.h / 2,
+    function(sh) return checkpoint and checkpoint.shrine == sh end, captionFont,
+    function(x, y) drawMark(x, y, 0.8, true) end)
   love.graphics.setColor(1, 1, 1, 1)
 end
 
 function love.keypressed(key)
   if key == "escape" then
-    love.event.quit()
+    if map.open then map:toggle() else love.event.quit() end
   elseif key == "f1" then
     player.showHitbox = not player.showHitbox
   elseif key == "r" then

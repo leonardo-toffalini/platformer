@@ -1,8 +1,11 @@
--- A room made of panes (screens) on a 2D grid, built from the ASCII layout in maps/intro/layout.lua.
+-- A room made of panes (screens) on a 2D grid, built from an ASCII layout (maps/hollow, maps/intro).
 -- Walking off an edge of a pane enters the neighbouring pane on that side, wherever both edges are
 -- open. Edges with no open neighbour are invisible walls (top, left, right) or a fall (bottom).
 -- A pane with openTop has no ceiling: the frog can jump above the screen and drop back in.
+-- A layout with painted = true is drawn by libs/terrain.lua, on threads while the game runs; the others use
+-- the tileset.
 local Platform = require("libs.platform")
+local Terrain = require("libs.terrain")
 
 local Room = {}
 Room.__index = Room
@@ -33,8 +36,50 @@ end
 
 ---------------------------------------------------------------- building
 
+local PAINTERS = 4
+
+-- queues every pane for the painter threads, the start pane first
+function Room:startPainting()
+  self.byId, self.done = {}, love.thread.newChannel()
+  local jobs, list = love.thread.newChannel(), {}
+  for _, p in pairs(self.panes) do list[#list + 1] = p self.byId[p.id] = p end
+  table.sort(list, function(a, b) if (a.start ~= nil) ~= (b.start ~= nil) then return a.start ~= nil end return a.id < b.id end)
+  for _, p in ipairs(list) do
+    local rows, E = {}, Terrain.EDGE
+    for r = -E, ROWS + E - 1 do
+      local t = {}
+      for c = -E, COLS + E - 1 do
+        -- past the world's edge the pane's own last cell goes on, but there is no ground above the open sky
+        t[#t + 1] = self:cellAt(p, c, r)
+          or (p.openTop and r < 0 and ".")
+          or (p.cells[math.max(0, math.min(ROWS - 1, r))][math.max(0, math.min(COLS - 1, c))] == "#" and "#" or ".")
+      end
+      rows[#rows + 1] = table.concat(t)
+    end
+    jobs:push({ id = p.id, rows = rows, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.place, deep = p.gy, moon = p.moon, tallies = p.tallies })
+  end
+  self.threads = {}
+  for i = 1, PAINTERS do
+    self.threads[i] = love.thread.newThread("libs/terrainThread.lua")
+    self.threads[i]:start(jobs, self.done)
+  end
+end
+
+-- waits until a pane's pictures are there (only the first one or two are ever waited for)
+function Room:ready(p)
+  while not p.frontImg do
+    local got = self.done:demand(0.25)
+    if got then
+      local q = self.byId[got.id]
+      q.backImg, q.frontImg = love.graphics.newImage(got.back), love.graphics.newImage(got.front)
+    else
+      for _, t in ipairs(self.threads) do if t:getError() then error(t:getError()) end end
+    end
+  end
+end
+
 local function newPane(def)
-  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, signTexts = def.signs or {} }
+  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, abilities = def.abilities, moon = def.moon, enter = def.enter, signTexts = def.signs or {} }
   p.cells = {}
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -50,6 +95,7 @@ function Room.new(path)
   local self = setmetatable({}, Room)
   local layout = love.filesystem.load(path)()
   self.panes = {}
+  self.painted, self.abilities = layout.painted, layout.abilities
   self.tileset = love.graphics.newImage("sprites/tiles/tileset.png")
   self.quads = {}
   for i = 0, 63 do
@@ -60,6 +106,7 @@ function Room.new(path)
     self.panes[key(p.gx, p.gy)] = p
   end
   for _, p in pairs(self.panes) do self:build(p) end
+  if self.painted then self:startPainting() end
   return self
 end
 
@@ -116,6 +163,24 @@ local function mergeRects(cells, test, yOff, h)
   return out
 end
 
+-- the room a boss at (c, r) fights in: its floor and side walls, the opening on the right that he shuts, and the
+-- middle of the way out in the ceiling
+function Room:arenaAround(p, c, r)
+  local T, cells = TS * SCALE, p.cells
+  local c0, c1 = c, c
+  while cells[r][c0 - 1] ~= "#" do c0 = c0 - 1 end
+  while cells[r][c1 + 1] ~= "#" do c1 = c1 + 1 end
+  local r1 = r
+  while cells[r1][c1 + 1] == "#" do r1 = r1 - 1 end
+  local r0 = r1
+  while cells[r0 - 1][COLS - 1] ~= "#" do r0 = r0 - 1 end
+  local e0, e1
+  for e = 0, COLS - 1 do if cells[0][e] ~= "#" then e0, e1 = e0 or e, e end end
+  local x1 = (c1 + 1) * T
+  return { x0 = c0 * T, x1 = x1, floor = (r + 1) * T, wake = x1 - 70, exit = (e0 + e1 + 1) / 2 * T,
+    door = { x = x1, y = r0 * T, w = T, h = (r1 - r0 + 1) * T } }
+end
+
 function Room:build(p)
   local cells = p.cells
   local back, bank, front = {}, {}, {}
@@ -151,6 +216,23 @@ function Room:build(p)
         p.signs[#p.signs + 1] = { x = cx, y = (r + 1) * TS * SCALE, text = p.signTexts[#p.signs + 1] or "", alpha = 0 }
       end
     end
+  end
+
+  if self.painted then
+    p.lightTiles, p.lights, p.cages = {}, {}, {}
+    for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
+      local ch, cx, y = cells[r][c], (c + 0.5) * TS * SCALE, (r + 1) * TS * SCALE
+      if ch == "T" or ch == "L" or ch == "m" or ch == "c" then p.lights[#p.lights + 1] = { kind = ch, x = cx, y = y }
+      elseif ch == "K" then p.boss = { x = cx, y = y } p.arena = self:arenaAround(p, c, r)
+      elseif ch == "C" then
+        local top = r
+        while top > 0 and cells[top - 1][c] ~= "#" do top = top - 1 end
+        p.cages[#p.cages + 1] = { x = cx, y = y, top = top * TS * SCALE }
+      elseif ch == "D" then p.deadLantern = { x = cx, y = y }
+      elseif ch == "Z" then p.wayDown = { x = cx, y = y }
+      elseif ch == "q" then p.tallies = true end
+    end end
+    return
   end
 
   -- where the ground that reaches the bottom of the pane starts, per column (for trunks and mounds)
@@ -358,8 +440,8 @@ end
 -- the pane matching a name: its id ("C") or a word of its title ("chimney"), case ignored
 function Room:findPane(name)
   name = name:lower()
+  for _, p in pairs(self.panes) do if p.id:lower() == name then return p end end
   for _, p in pairs(self.panes) do
-    if p.id:lower() == name then return p end
     for word in p.title:lower():gmatch("%a+") do
       if word ~= "the" and word:sub(1, #name) == name then return p end
     end
@@ -370,6 +452,7 @@ end
 -- the leftmost spot with ground or a log underfoot and two free cells above it
 function Room:spawnIn(p)
   if p.start then return p.start end
+  if p.enter then return { x = (p.enter[1] + 0.5) * TS * SCALE, y = (p.enter[2] + 1) * TS * SCALE } end
   local free = function(ch) return ch ~= "#" and ch ~= "^" and ch ~= "=" end
   for c = 0, COLS - 1 do
     for r = 1, ROWS - 2 do
@@ -382,11 +465,13 @@ function Room:spawnIn(p)
 end
 
 function Room:drawBack(p)
+  if self.painted then self:ready(p) love.graphics.draw(p.backImg, 0, 0, 0, SCALE) return end
   love.graphics.draw(p.backBatch, 0, 0, 0, SCALE)
   love.graphics.draw(p.bankBatch, 0, 0, 0, SCALE)
 end
 
 function Room:drawFront(p)
+  if self.painted then love.graphics.draw(p.frontImg, 0, 0, 0, SCALE) return end
   love.graphics.draw(p.frontBatch, 0, 0, 0, SCALE)
 end
 

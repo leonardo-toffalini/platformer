@@ -14,8 +14,9 @@ The story and world are in [LORE.md](LORE.md).
 ### Running
 Needs [LÖVE](https://love2d.org) 11.5 in `/Applications` and [just](https://github.com/casey/just).
 - `just run` (or `just run demo`) plays from the start.
-- `just run chimney` starts in a pane, named by its id (A-F) or a word of its title. The frog appears at the
+- `just run thorns` starts in a pane, named by its letter or a word of its title. The frog appears at the
   pane's `P` marker, or else on the leftmost ground; R restarts there. `just panes` lists them.
+- `just run intro` (or `just run intro chimney`) is the old training room, with every move unlocked.
 
 ### Controls
 | Action | Keyboard | Gamepad |
@@ -25,6 +26,7 @@ Needs [LÖVE](https://love2d.org) 11.5 in `/Applications` and [just](https://git
 | Jump, double jump, wall jump (down + jump drops through a log) | Space, Z, K or C | A |
 | Dash | Shift, X or J | X, B or right bumper |
 | Tongue: tap to poke, hold and let go to swipe (aim with the direction keys, 8 ways) | Enter, L or V | Y or left bumper |
+| Map (the game waits) | M or Tab | Back |
 | Restart the room (full health) | R | |
 | Show hitboxes | F1 | |
 
@@ -50,8 +52,48 @@ All movement tuning lives in the `T` table at the top of `libs/player.lua`.
 - Pogo: a downward poke or swipe that hits an enemy or thorns in the air bounces the frog up off it, so you
   can hop from fly to fly (and off beetles) without touching the ground.
 
+### The Hollow
+The first level, in the crown of a great hollow tree: 21 panes (screens) in `maps/hollow/layout.lua`, one loop from the
+dead lantern at the top, down to Tock's room and back up beside it. Three shrines, at The First Lantern, The Second
+Lantern and The Doorstep.
+
+```
+[Q Way Down] [A Dead Lantern] [B Swept Path] [C Thorns     ] [D Small Lights]
+             [P Hollow Trunk] [G 1st Lantern] [F Two Knocks ] [E Under Leaves]
+             [O Hollow Trunk] [H Bough Stair] [I Still Air  ] [J Deep Step   ] [R Above Thorns] [S 2nd Lantern]
+             [N Doorkeeper  ] [M Doorstep   ] [L Long Hold  ] [K Leaves Keep ] [U Old Climb   ] [T Dark Fork  ]
+```
+The frog starts with only the single jump and the poke (`Player:setAbilities`); `abilities` in the layout lists what else
+it has. Tock's light gives the double jump, the only way up the trunk and onto the ledge by the dead
+lantern, where the next area will start. A sign's
+text is the poem, then `|`, then the plain control hint.
+
+The level has no tiles. `libs/terrain.lua` paints each pane from its ASCII: it wears the corners of the ground round, then
+fills it as a tree, in one of three styles (`place`: canopy, boughs, trunk). In the first two the tops are limbs, the
+sides are stems, narrow pieces are solid wood and the rest is clumps of leaves; there is no soil. It runs on four threads
+while the game starts. Collision stays on the 32 px grid. The thorns are still and crimson, a color nothing else in the
+level has. Thorns and enemies get a faint steady light, dimmer than the frog's (`draw` in `main.lua`).
+
+### The map
+M, Tab or the gamepad's Back button opens it (`libs/map.lua`); it is drawn from the layout, so it never needs updating by
+hand. It shows the panes the frog has been in, with shrines (the lit one glows), the dead lantern, the sealed door and
+the frog. A dotted trail marks a way out that hasn't been taken yet. Restarting clears it.
+
+### Tock
+The boss of the Hollow (`libs/tock.lua`; every number is in its `T` table). `just tock` starts at his door, skipping the level.
+Roots shut the door when the frog walks in, and he starts over if it dies.
+- He charges. Jump over him and he hits the wall, dazed (specks circle his head) for 2 s; two pokes turn him over.
+  That knocks a bark plate off, then he clicks, shoots up, follows the frog and slams down on his shadow.
+- After three plates he is faster and takes turns between charging and leaping from his feet. He clicks again in the air and
+  throws himself to where the frog is. Crashes and slams shake a cage loose above the frog (all but two).
+- The sixth time he is turned over he doesn't get up. Touching his light plays his memory (`libs/memory.lua`; jump skips
+  it), gives the double jump and opens the door and the cages.
+
+Poking him from above while he is up and armored bounces the frog off him but doesn't hurt him. His clicks and thuds are
+the game's first sounds, made by `libs/sound.lua` when first played, without any sound files.
+
 ### The intro room
-The game is one room of six panes (screens) on a 2D grid. Walking off an edge enters the neighbouring pane
+The old training room is six panes on a 2D grid. Walking off an edge enters the neighbouring pane
 on that side: left, right, up or down, wherever both edges are open; other edges are invisible walls.
 Panes marked `openTop` in the layout (The Canopy and Thorn Chasm, which have nothing above them) have no
 ceiling: the frog can jump off the top of the screen and drops back in. Meanwhile a marker with its portrait
@@ -122,9 +164,10 @@ Everything is pixel art generated by small LÖVE scripts; run them from the repo
 - `love tools/flyGen` writes `sprites/enemies/fly.png`: a 4-frame wing beat and the caught frame.
 - `love tools/beetleGen` writes `sprites/enemies/beetle.png`: an 8-frame crawl, the dazed
   frame, and 2 frames flailing on its back.
+- `love tools/tockGen` writes `sprites/enemies/tock.png`: 22 poses, one row per number of bark plates left.
 - `love tools/fireflyGen` writes `sprites/hud/firefly.png`, the health fireflies: 4 wing positions, with the lit
   lantern as a separate layer, in two sizes (the small ones leave a dead frog).
-- Beetles, flies and health fireflies have the frog's pixel density; `tools/bugKit.lua` holds the drawing helpers
+- Beetles, flies, Tock and health fireflies have the frog's pixel density; `tools/bugKit.lua` holds the drawing helpers
   their generators share.
 - `love tools/shrineGen` writes `sprites/shrine/lantern.png`: the shrine's post, and its lantern empty, dim and lit
   (the game sways the lantern and adds its light and fireflies).

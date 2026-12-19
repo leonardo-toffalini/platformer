@@ -10,6 +10,7 @@ local keys = {
   jump  = { "space", "z", "k", "c" },
   dash  = { "lshift", "rshift", "x", "j" },
   attack = { "return", "kpenter", "l", "v" },
+  map = { "m", "tab" },
 }
 
 local padButtons = {
@@ -20,6 +21,7 @@ local padButtons = {
   jump  = { "a" },
   dash  = { "x", "b", "rightshoulder" },
   attack = { "y", "leftshoulder" },
+  map = { "back" },
 }
 
 local stickDeadzone = 0.4

@@ -12,6 +12,14 @@ local tileLights = {
   [47] = { ox = 8, oy = 8, radius = 70, color = { 0.55, 0.75, 0.25 }, flicker = 0.3, glow = 12, glowColor = { 0.8, 1, 0.4 } },
 }
 
+-- the lights of a painted level (libs/terrain.lua), by their character in the layout. y offsets are screen pixels
+local placeLights = {
+  T = { oy = -40, radius = 210, color = { 1.45, 0.95, 0.45 }, flicker = 0.06, glow = 30, glowColor = { 1, 0.72, 0.32 } },
+  L = { oy = -14, radius = 230, color = { 1.25, 0.95, 0.5 }, flicker = 0.05, glow = 30, glowColor = { 1, 0.75, 0.35 } },
+  m = { oy = -14, radius = 120, color = { 0.35, 1.15, 1.05 }, flicker = 0.03, glow = 20, glowColor = { 0.4, 1, 0.9 } },
+  c = { oy = -22, radius = 170, color = { 0.95, 1.1, 0.4 }, flicker = 0.12, glow = 26, glowColor = { 0.75, 1, 0.35 } },
+}
+
 local function makeGradient(size, power)
   local data = love.image.newImageData(size, size)
   local r = size / 2
@@ -70,6 +78,11 @@ end
 function Lighting:addTile(tile, x, y, scale)
   local def = tileLights[tile]
   if def then self:addLight(def, x + def.ox * scale, y + def.oy * scale) end
+end
+
+function Lighting:addPlaced(kind, x, y)
+  local def = placeLights[kind]
+  self:addLight(def, x, y + def.oy)
 end
 
 -- scans every tile layer of an STI map for light-emitting tiles

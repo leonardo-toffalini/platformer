@@ -21,11 +21,11 @@ change one or the other. Anything not decided yet is under [Open questions](#ope
 
 Every creature that dies in the swamp becomes a firefly, and lamplighters once kept the wicker lanterns that guided
 them up to become stars, until the lanterns went out and the souls were left to the bog. You wake beside a dead
-lantern, a small frog barely able to hop, with no memory and three fireflies that refuse to leave you. The signs
-along the way are in your own handwriting, and the guardians who hoard the stray souls, in armor of bark and thorn,
-seem to know you. Each light you take from them returns a memory and the move that went with it, leaving you
-stronger and a little hungrier, with one more soul that isn't going home. At the bottom waits the first
-lamplighter, and you must decide whether to let your lights go.
+lantern, a small frog barely able to hop, with no memory and three fireflies that refuse to leave you. Someone has
+left signs along the way, always signed with the same three smudged dots, and the guardians who hoard the stray
+souls, in armor of bark and thorn, seem to take you for somebody else. Each light you take from them returns a memory
+and the move that went with it, leaving you stronger and a little hungrier, with one more soul that isn't going home.
+At the bottom waits the first lamplighter, and you must decide whether to let your lights go.
 
 ## Why the lanterns went out
 
@@ -59,12 +59,59 @@ everyone else.
 - **The first lamplighter isn't evil.** They couldn't let go of someone they loved, and you can't let
   go of yourself. They are what you become if you keep going as you are.
 
+## The mystery of the signs (spoilers)
+
+The big question of the game is **who wrote the signs**. The pieces are there from the first minutes; the answer comes
+just before the final area, and the player should get there a heartbeat before the game does.
+
+**The clue: three smudged dots.** Every sign is signed with three uneven dots, one of them dragged. It should look like a
+signature or a stain, never like a foot. They are the pads of a tree frog's hand, which has four toes, with one
+missing. The frog you play wears a strip of reed wrapped around one hand from the first frame. Nobody mentions it,
+and it can be seen in every animation.
+
+**The first false answer: the fireflies.** Three dots, three fireflies. Players will connect them, and they are half right.
+
+**The second false answer: the Writer.** Creatures treat the one who made the signs as someone who went down before you and
+never came back. Everything points to the first lamplighter, so the player expects to meet the Writer at the bottom.
+
+**Clues along the way**, each with an innocent explanation:
+- Tock, half blind, takes you for someone he knew. It could be a mistake.
+- Signs always seem to know what you can't do yet.
+- The carving is always at the height of a small frog.
+- Some signs are old and some almost fresh, yet the hand is the same.
+- Now and then one of your three fireflies drifts over to a sign and stays a moment.
+- Reading a sign pushes the camera in until the mark and your wrapped hand share the picture. Nothing points at them.
+
+**The habit.** All game you light lanterns by pressing your wrapped hand on them. The wrap leaves no mark.
+
+**The reveal**, at the first lamplighter's door, with no text. The door faces the camera, so a mark on it can be seen:
+1. You come out of black water, dripping. The door wants a hand pressed on it, like every lantern before. The camera
+   pushes in, as it does for a sign.
+2. The first lamplighter's own mark is on the wood: **four** dots. They aren't the Writer.
+3. Your wet hand comes up, the reed slips off, and there is an old, healed stump where a toe should be.
+4. You press, and lift your hand. It has left **three dots**.
+5. The camera pulls back. Three older copies of your mark are already on the door. Your fireflies leave you and settle,
+   one on each, exactly in the gap where the missing toe would be.
+
+That one picture answers both questions: you wrote the signs, and the fireflies are you. Every earlier life made it
+this far, pressed its hand here, and turned back. Yours is the fourth mark, and the only one with its gap still empty.
+
+The toe was lost the night your lantern went out: you were still holding on to it.
+
+## The signs' voice
+
+1. Two short lines at most, in plain words, with nothing from outside the swamp.
+2. Every sign is true twice: first as a hint, and again once you know the story.
+3. They never name a button or explain a move. A small carved picture under the words does that.
+4. They speak to "you", calmly, and never say who is speaking.
+
 ## The endings
 
 - **The true ending: let them go.** The souls rise and become stars, your earlier lives among them. You are left a
   small frog with a single jump and one ordinary life, under a bright sky. This is the resolution in the hook.
 - **The corrupted ending: keep them.** You stay as strong as you are and take the first lamplighter's place. Then the
-  bog gives back another you, who wakes beside a dead lantern and finds signs in its own handwriting.
+  bog gives back another you, who wakes beside a dead lantern with one more mark
+  waiting on the door.
 
 ## The world
 
@@ -74,9 +121,34 @@ Their armor, weapons and belongings can be as fantastic as you like, but everyth
 from the swamp**: thorns, bark, reeds, sap, shells, seed pods, fungus, chewed paper. There is no metal, glass or cut
 stone, and nothing looks human-made. A water scorpion may carry a sword, but the sword is a long curved thorn.
 
-The lower you go, the longer the dark has lasted, and the stranger and more desperate the creatures are.
+### The way down
+The world is one long slope, from dry upland to the bottom of a lake. A spirit set free rises: out of the deep water,
+through the reeds and the trees, and up to the sky. You walk that road backwards, always deeper,
+from the highest lantern to the deepest, relighting them in the reverse of the order a soul would pass them.
+
+That is the order of the places, not the direction of travel. Each one is built as a loop: you pass something you can't
+reach, go round, and come back to it with the move that opens it.
+
+| | Place | What grows there |
+|---|---|---|
+| 1 | **Upland** (the Hollow) | The crown of a great tree on dry ground: oaks and spruces, bark and leaves, no soil |
+| 2 | **Swamp forest** | Willows with their feet in the wet, bare drowned trees |
+| 3 | **Shrubs** | Low thickets, red twigs, the last dry footing |
+| 4 | **Wet meadow** | Grasses and irises, open sky |
+| 5 | **Dense reeds** | Cattails taller than anyone, dark water between them |
+| 6 | **Sparse reeds** | More water than reed |
+| 7 | **Underwater plants** | Lily pads seen from below |
+| 8 | **The lake** | Nothing grows. The last lantern |
+
+How many of these become a level of their own is open. The dark climbed from the lake up, so the lower you go, the
+longer it has lasted, and the stranger and more desperate the creatures are.
+
+**Emberthorn:** a crimson bramble with pale hooks, the only red thing in the tree. They say it caught a spark once and
+never let it go; the spark went out long ago and the color stayed. Like everyone else here, it only knows how to hold on.
 
 ## How the game tells it
+
+This is not a text-based story. Whenever something can be shown instead of told, show it.
 
 | In the game | In the story |
 |---|---|
@@ -86,11 +158,77 @@ The lower you go, the longer the dark has lasted, and the stranger and more desp
 | Extra hearts | You find another of your earlier lives, one that got lost on its own |
 | New moves | A guardian's light, and the memory of using that move yourself |
 | Getting stronger | Repeating the first lamplighter's mistake: every light you swallow is a soul that isn't going home |
-| Signs | Plain tips at first, with a second meaning once you know that your earlier lives wrote them |
+| Signs | Cryptic hints by an unknown writer, with a second meaning once you know that your earlier lives wrote them |
 | Death count | How many times your earlier lives have brought you back |
 
 You start with only a single jump and the tongue poke. The double jump, dash, tongue swipe and the rest come back one
 at a time.
+
+## The first area: the Hollow
+
+**Theme: waiting.** The crown of a great hollow tree on the upland, the last place to go dark, so the gentlest. Someone has kept it tidy: the path
+is swept, the signs are straight, the wicker is mended. It feels quiet, a little lonely and safe; then the fight is
+loud and rhythmic, then suddenly sad; then the way back is the reward.
+
+You start with the single jump and the poke, and leave with the double jump.
+
+1. **The dead lantern.** You wake beside it. Touching it does nothing. A high ledge, the way onward, is just out of reach.
+2. **The swept path.** Small gaps, low logs, emberthorn: short and full jumps.
+3. **Flies.** One over safe ground, then one over a gap: poking, aiming, eating light.
+4. **Beetles.** One on a wide ledge, then one on a narrow one: poke once to daze, again to finish.
+5. **The first shrine.** Fireflies rise from the leaves and light it: what a living lantern looks like.
+6. **Down inside the crown.** The boughs close overhead and the light goes. Longer climbs and drops, with a second
+   shrine halfway and a third at Tock's doorstep.
+7. **The hollow trunk.** The boss.
+8. **The way back.** Up the hollow trunk to the dead lantern where you woke. The double jump reaches the high ledge now.
+   One star is out.
+
+| Where | The sign | First reading | Second reading |
+|---|---|---|---|
+| The dead lantern | *Do not wait for it to light. / It is waiting for you.* | Move on | It needs your soul to pass through |
+| The high ledge | *Too high for what you are. / Not for what you were.* | Come back later | You've had these moves before |
+| The first gap | *The branch ends here. / You never liked endings.* | Jump | You refused to die |
+| The thorns | *Thorns only know how to hold on. / See how it hurts.* | Don't touch them | The whole story |
+| The flies | *Small lights are sweet. / You will want another.* | Eat them | The hunger |
+| The beetles | *The first knock wakes him. / The second lets him sleep.* | Poke twice | What you do to Tock |
+| The shrine | *Rest here. / It burns because someone left.* | Checkpoint | How lanterns work |
+| The bough stair | *What is heavy falls. / What is held falls too.* | Drop down | Holding on won't save it |
+| The deep step | *Do not look for the bottom. / It looks for you.* | Don't fall | The first lamplighter is waiting |
+| The old climb | *Too many steps to count. / Count them anyway.* | A long climb | Tock's tally marks |
+| The long hold | *He asked me to stay. / Everyone asks.* | Someone was left | Tock, and you |
+| The doorstep | *Listen for the door. / It has been listening for you.* | Listen for the clicks | Tock has been waiting |
+
+### Tock, the Doorkeeper
+
+An old, half-blind click beetle in bark plates, with a ring of seed-pod keys. He kept the door at your lantern, and caged
+the souls to keep them safe until you came back. Click beetles that land on their backs snap their bodies with a
+click and spring into the air: his attack is the move you win from him.
+
+**The arena:** a round room inside the hollow trunk, lit only by root cages full of fireflies. Roots grow across the door
+behind you. The way out is an opening too high for one jump.
+
+- **The greeting:** he is asleep on his feet. He wakes, looks at you, and raises a claw as if to somebody he knows. Then
+  he clicks.
+- **Phase 1:** he charges. Jump over him and he hits the wall, dazed. Poke him twice to flip him; he clicks, shoots up and
+  slams down where you stand. Each flip knocks off a bark plate.
+- **Phase 2:** without plates he is faster, and clicks a second time in mid-air to change direction. Slams and
+  crashes shake cages loose; they fall where you stand, and the fireflies in them go free. Two stay up until the end.
+- **The end:** he lands on his back and clicks, three times, each weaker, and doesn't rise. His light comes out of him. Every click can be heard before he leaps.
+
+He never speaks. Around the arena are a broom, a small empty stool, far too small for him, and a wall covered in
+tally marks. During the fight they are only odd details.
+
+**What you win:** you swallow his light and get the double jump, and with it his memory, which explains the room:
+1. You sit on the little stool beside him, the lantern lit.
+2. You leave through a dark doorway. The lantern fades, and he scratches one tally mark.
+3. The stool is still empty, the wall is full, and he is old and covered in bark.
+
+The cages open, the freed souls pass through the shrine, and the first star appears. Tock's soul isn't among them, and
+the game doesn't comment on it. On the way back the fireflies drift into the dead lantern; it glows, and goes out.
+
+### The map
+A strip of pale bark with the way scratched into it. It shows only where you have been, as if it had been drawn for you
+by someone who knew. In the corner are three smudged dots.
 
 ## Open questions
 
@@ -98,15 +236,17 @@ at a time.
 The meter could be light gathered by swallowing (killing) enemies, and the EX move a release of that light. What
 the release does is undecided. It could matter to the story: it is the only time before the ending that you let light go.
 
-### The enemies and guardians
+### The other enemies and guardians
 Who they are, how they look and fight, and which light returns which move. Loose ideas that follow the world rules:
 a beetle in polished shell and bark plates, a water scorpion with a thorn sword, a mantis with split-reed blades, a
 snail that is a walking shrine, wasps with stinger spears and chewed-paper masks.
 
 ### The areas
-What they are, how many, and how they connect. Known so far: the story leads downward.
+Which places on the way down become levels of their own, and how they connect.
+
+### How much the signs say
+A carved picture under two lines of words, words on only a few signs, or pictures alone.
 
 ### Smaller ones
 - Who the first lamplighter lost.
 - How the earlier lives differ from each other, and whether each has its own voice on the signs.
-- The intro room teaches every move at once, so it has to change to fit the slow unlocking.

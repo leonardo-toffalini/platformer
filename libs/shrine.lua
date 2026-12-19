@@ -118,6 +118,20 @@ function Shrine:draw()
   lg.setColor(1, 1, 1)
 end
 
+-- the lantern the frog wakes beside: it never lights, only glows for a moment when the frog comes back
+function Shrine.drawDead(at, glow)
+  load()
+  local lg = love.graphics
+  local ox, oy = at.x - CELL_W / 2 * S, at.y - CELL_H * S
+  local px, py = ox + PIVOT_X * S, oy + PIVOT_Y * S
+  lg.setColor(0.8, 0.85, 0.95)
+  lg.draw(sheet, quads[CELL.post], ox, oy, 0, S, S)
+  lg.draw(sheet, quads[CELL.empty], px, py, 0.05, S, S, PIVOT_X, PIVOT_Y)
+  lg.setColor(1, 1, 1, math.max(0, glow))
+  lg.draw(sheet, quads[CELL.lit], px, py, 0.05, S, S, PIVOT_X, PIVOT_Y)
+  lg.setColor(1, 1, 1)
+end
+
 -- glow, fireflies circling it, and fireflies flying in; drawn after the lighting pass
 function Shrine:drawGlow(lighting, ox, oy)
   local lg = love.graphics
