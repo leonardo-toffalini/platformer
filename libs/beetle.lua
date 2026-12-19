@@ -1,7 +1,9 @@
 local Object = require("libs.classic")
 local anim8 = require("libs.anim8")
+local Room = require("libs.room")
 
--- A glowing swamp beetle: crawls back and forth along its ledge, turning at walls and edges.
+-- A glowing swamp beetle: crawls back and forth along its ledge, turning at walls, at edges and before
+-- the side of the screen.
 -- Touching it hurts the frog. A tongue swipe knocks it off its feet, and it crawls back later. A poke
 -- only shoves it back and leaves it dazed; another poke before it recovers knocks it out too.
 local Beetle = Object:extend()
@@ -9,6 +11,7 @@ local Beetle = Object:extend()
 local T = {
   speed = 55,
   gravity = 2300,
+  screenEdge = 18,     -- stays this far inside the screen, so all of it is always in view
   maxFall = 680,
   hitFlash = 0.1,
   shove = 36,          -- a poke slides it back about this far, slowing to a stop...
@@ -128,7 +131,9 @@ function Beetle:update(solids, dt)
     local aheadX = step > 0 and self.x + self.w + step or self.x + step - 1
     local wall = solidAt(solids, self.x + step, self.y - 1, self.w, self.h)
     local floorAhead = solidAt(solids, aheadX, self.y + self.h + 1, 1, 2)
-    if wall or not floorAhead then
+    local offScreen = step < 0 and self.x + step < T.screenEdge
+      or step > 0 and self.x + self.w + step > Room.paneW - T.screenEdge
+    if wall or not floorAhead or offScreen then
       -- a shove stops there too: pokes never push it off its ledge
       if dazed then self.shove = 0 else self.dir = -self.dir end
     else

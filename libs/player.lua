@@ -222,6 +222,14 @@ function Player:solidAt(solids, x, y)
   return nil
 end
 
+-- a wall to cling to: not the invisible walls above a pane with an open top
+function Player:clingAt(solids, x)
+  for _, s in ipairs(solids) do
+    if not s.oneway and not s.slick and overlaps(x, self.y, self.w, self.h, s) then return true end
+  end
+  return false
+end
+
 -- standing only on one-way logs (so down + jump can drop through)
 function Player:onOneWayOnly(solids)
   local any = false
@@ -506,8 +514,8 @@ function Player:update(solids, dt)
   self.grounded = self.vy >= 0 and self:solidAt(solids, self.x, self.y + 1) ~= nil
   self.wallDir = 0
   if not self.grounded then
-    if self:solidAt(solids, self.x + 1, self.y) then self.wallDir = 1
-    elseif self:solidAt(solids, self.x - 1, self.y) then self.wallDir = -1 end
+    if self:clingAt(solids, self.x + 1) then self.wallDir = 1
+    elseif self:clingAt(solids, self.x - 1) then self.wallDir = -1 end
   end
 
   -- refills

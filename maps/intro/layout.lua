@@ -4,6 +4,7 @@
 --          T torch   m glowing mushrooms   o orange mushrooms   r reeds   f fern   w flowers
 --          g tall grass   b berry shrub   k mossy rocks   S shrine (checkpoint: refills health)
 -- Panes next to each other on the grid connect wherever both edges are open.
+-- openTop = true: with no pane above, the frog can jump off the top of the screen and drop back in.
 return {
   panes = {
     {
@@ -85,7 +86,7 @@ return {
       },
     },
     {
-      id = "D", gx = 2, gy = 0, title = "The Canopy",
+      id = "D", gx = 2, gy = 0, title = "The Canopy", openTop = true,
       signs = { "Tap Enter to poke with your tongue.  Hold it until\nyour throat puffs up, then let go to swipe.\nAim with the direction keys.  Flies are tasty!" },
       rows = {
         "..............................", -- 0
@@ -111,7 +112,7 @@ return {
       },
     },
     {
-      id = "E", gx = 3, gy = 0, title = "Thorn Chasm",
+      id = "E", gx = 3, gy = 0, title = "Thorn Chasm", openTop = true,
       signs = { "Shift dashes.  Jump, then dash across!" },
       rows = {
         "...........................###", -- 0

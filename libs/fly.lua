@@ -1,8 +1,9 @@
 local Object = require("libs.classic")
+local Room = require("libs.room")
 
 -- A bog fly: buzzes erratically around its home spot and drifts toward the frog when it comes close.
 -- Touching it hurts the frog. The tongue catches it and reels it into the frog's mouth; it comes
--- back to its home spot after a while.
+-- back to its home spot after a while. It never leaves the screen, nor chases a frog that has.
 local Fly = Object:extend()
 
 local T = {
@@ -10,6 +11,7 @@ local T = {
   leash = 260,          -- never strays further than this from home
   speed = 85,           -- top speed while chasing
   homeSpeed = 70,
+  screenEdge = 16,      -- stays this far inside the screen
   accel = 260,
   buzz = 3,             -- screen pixels of high-frequency jitter (drawn only)
   backoffTime = 0.9,    -- after stinging the frog it flies off for this long
@@ -56,6 +58,11 @@ local function blocked(solids, x, y, w, h)
     if overlaps(x, y, w, h, s) then return true end
   end
   return false
+end
+
+-- moving further out past the screen's edge on one axis
+local function leaving(from, to, size, limit)
+  return to < from and to < T.screenEdge or to > from and to + size > limit - T.screenEdge
 end
 
 -- caught by the tongue
@@ -113,7 +120,7 @@ function Fly:update(solids, dt, player)
     self.timer = self.timer - dt
     if self.timer <= 0 then self.state = "fly" end
     tx, ty = cx + self.vx, cy + self.vy
-  elseif player then
+  elseif player and player.y + player.h > 0 then
     local px, py = player.x + player.w / 2, player.y + player.h / 2 - 10
     local dx, dy = px - cx, py - cy
     local fromHome = math.sqrt((px - self.homeX) ^ 2 + (py - self.homeY) ^ 2)
@@ -132,9 +139,9 @@ function Fly:update(solids, dt, player)
 
   -- slides along the level instead of flying through it
   local nx = self.x + self.vx * dt
-  if blocked(solids, nx, self.y, self.w, self.h) then self.vx = -self.vx * 0.3 else self.x = nx end
+  if blocked(solids, nx, self.y, self.w, self.h) or leaving(self.x, nx, self.w, Room.paneW) then self.vx = -self.vx * 0.3 else self.x = nx end
   local ny = self.y + self.vy * dt
-  if blocked(solids, self.x, ny, self.w, self.h) then self.vy = -self.vy * 0.3 else self.y = ny end
+  if blocked(solids, self.x, ny, self.w, self.h) or leaving(self.y, ny, self.h, Room.paneH) then self.vy = -self.vy * 0.3 else self.y = ny end
 end
 
 function Fly:draw()

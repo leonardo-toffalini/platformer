@@ -7,6 +7,7 @@ local Fly = require("libs.fly")
 local Room = require("libs.room")
 local HUD = require("libs.hud")
 local Death = require("libs.death")
+local Marker = require("libs.marker")
 local Shrine = require("libs.shrine")
 
 local scale = 2
@@ -24,6 +25,7 @@ local caption = { text = "", t = 0 }
 local seenPane = {}
 local font, captionFont
 local hud
+local marker           -- points at the frog while it is above the screen
 local death            -- the death sequence while it plays, else nil
 local deaths = 0       -- shown only on the death screen
 local checkpoint       -- where dying brings the frog back: the last shrine touched, or the start
@@ -93,6 +95,7 @@ function love.load(args)
   end
   player = Player(startAt.x - 13, startAt.y - 28)
   hud = HUD.new(lighting)
+  marker = Marker.new(player)
   restart()
 end
 
@@ -186,13 +189,22 @@ local function combat()
   end
 end
 
--- remember solid ground well away from thorns and pits as the place to come back to
+local LEDGE_ROOM = 48 -- solid ground needed on both sides of the frog for a spot to count as safe
+
+-- remember solid ground well away from thorns and ledges as the place to come back to
 local function trackSafeGround()
   if not player.grounded or player.stun > 0 or player:onOneWayOnly(solids) then return end
   for _, hz in ipairs(pane.hazards) do
     if overlaps(player.x - 40, player.y - 40, player.w + 80, player.h + 80, hz) then return end
   end
   if player.x < 0 or player.x + player.w > windowWidth then return end
+  -- near a ledge the last safe spot stays, so the frog comes back a few steps before where it fell
+  local function ground(x)
+    for _, s in ipairs(solids) do
+      if not s.oneway and overlaps(x, player.y + player.h, 1, 1, s) then return true end
+    end
+  end
+  if not (ground(player.x - LEDGE_ROOM) and ground(player.x + player.w + LEDGE_ROOM)) then return end
   safe = { pane = pane, x = player.x + player.w / 2, y = player.y + player.h }
 end
 
@@ -283,6 +295,7 @@ function love.update(dt)
     local near = math.abs(player.x + player.w / 2 - sign.x) < 70 and math.abs(player.y + player.h - sign.y) < 80
     sign.alpha = math.max(0, math.min(1, sign.alpha + (near and 6 or -4) * dt))
   end
+  marker:update(dt, player, not fall)
   lighting:update(dt)
   for _, sh in ipairs(pane.shrines) do sh:update(dt) end
   atmosphere:update(dt)
@@ -367,6 +380,7 @@ function love.draw()
 
   drawSigns()
   drawCaption()
+  if not death then marker:draw(windowWidth, hud:right()) end
   if fadeAlpha > 0 then
     love.graphics.setColor(0.01, 0.02, 0.03, fadeAlpha)
     love.graphics.rectangle("fill", 0, 0, windowWidth, windowHeight)

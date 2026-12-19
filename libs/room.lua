@@ -1,6 +1,7 @@
 -- A room made of panes (screens) on a 2D grid, built from the ASCII layout in maps/intro/layout.lua.
 -- Walking off an edge of a pane enters the neighbouring pane on that side, wherever both edges are
 -- open. Edges with no open neighbour are invisible walls (top, left, right) or a fall (bottom).
+-- A pane with openTop has no ceiling: the frog can jump above the screen and drop back in.
 local Platform = require("libs.platform")
 
 local Room = {}
@@ -8,6 +9,7 @@ Room.__index = Room
 
 local TS, SCALE = 16, 2        -- tile size in the tileset, and its on-screen scale
 local COLS, ROWS = 30, 20      -- tiles per pane
+local SKY = 4000             -- how far up the walls go above a pane with an open top
 local PW, PH = COLS * TS * SCALE, ROWS * TS * SCALE
 Room.paneW, Room.paneH = PW, PH
 
@@ -32,7 +34,7 @@ end
 ---------------------------------------------------------------- building
 
 local function newPane(def)
-  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, signTexts = def.signs or {} }
+  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, signTexts = def.signs or {} }
   p.cells = {}
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -315,15 +317,28 @@ function Room:edgeWalls(p)
     function(i, n) return Platform(-100, i * T, 100, n * T, { 255, 0, 0 }) end)
   closedRuns(ROWS, function(r) return not openTo(1, 0, COLS - 1, r, 0, r) end,
     function(i, n) return Platform(PW, i * T, 100, n * T, { 255, 0, 0 }) end)
-  closedRuns(COLS, function(c) return not openTo(0, -1, c, 0, c, ROWS - 1) end,
-    function(i, n) return Platform(i * T, -100, n * T, 100, { 255, 0, 0 }) end)
+  -- walls above the screen can't be clung to (slick), or the frog could climb out of sight forever
+  local function above(x, w)
+    local h = p.openTop and SKY or 100
+    local s = Platform(x, -h, w, h, { 255, 0, 0 })
+    s.slick = p.openTop
+    return s
+  end
+  closedRuns(COLS, function(c)
+    if p.openTop and not self:neighbour(p, 0, -1) then return p.cells[0][c] == "#" end
+    return not openTo(0, -1, c, 0, c, ROWS - 1)
+  end, function(i, n) return above(i * T, n * T) end)
   if self:neighbour(p, 0, 1) then
     closedRuns(COLS, function(c) return not openTo(0, 1, c, ROWS - 1, c, 0) end,
       function(i, n) return Platform(i * T, PH, n * T, 100, { 255, 0, 0 }) end)
   end
-  -- extend the side walls past the corners so nothing slips around them
-  walls[#walls + 1] = Platform(-100, -100, 100, 100, { 255, 0, 0 })
-  walls[#walls + 1] = Platform(PW, -100, 100, 100, { 255, 0, 0 })
+  -- extend the side walls past the corners so nothing slips around them, except between two open tops
+  local function openAbove(dx, c, nc)
+    local n = self:neighbour(p, dx, 0)
+    return p.openTop and n and n.openTop and openTo(dx, 0, c, 0, nc, 0)
+  end
+  if not openAbove(-1, 0, COLS - 1) then walls[#walls + 1] = above(-100, 100) end
+  if not openAbove(1, COLS - 1, 0) then walls[#walls + 1] = above(PW, 100) end
   return walls
 end
 

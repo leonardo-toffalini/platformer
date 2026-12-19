@@ -95,6 +95,9 @@ function HUD.drawFirefly(lighting, x, y, size, light, flare, alpha, t, phase)
   lg.setColor(1, 1, 1, 1)
 end
 
+-- where the row ends
+function HUD:right() return X + (#self.slots - 1) * GAP + CELL_W / 2 end
+
 function HUD:draw(alpha)
   alpha = alpha or 1
   for i, s in ipairs(self.slots) do
