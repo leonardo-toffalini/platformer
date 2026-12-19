@@ -29,6 +29,7 @@ local caption = { text = "", t = 0 }
 local seenPane = {}
 local font, captionFont
 local hud
+local reading = { open = false, k = 0, t = 0, visit = 0 } -- the close-up of a carved sign: the game waits while it is open
 local marker           -- points at the frog while it is above the screen
 local death            -- the death sequence while it plays, else nil
 local deaths = 0       -- shown only on the death screen
@@ -66,6 +67,7 @@ local function enterPane(p)
   atmosphere:reset(room:neighbour(p, 0, 1) == nil) -- water only where nothing lies below
   for _, l in ipairs(p.lights or {}) do lighting:addPlaced(l.kind, l.x, l.y) end
   for _, sign in ipairs(p.signs) do sign.alpha = 0 end
+  reading.open, reading.k, reading.visit = false, 0, 0
   if not seenPane[p.id] then
     seenPane[p.id] = true
     caption.text, caption.t = p.title, 2.6
@@ -322,6 +324,19 @@ local function checkPaneExit()
   enterPane(n)
 end
 
+-- the close-up of a carved sign comes up and goes away. Linger over it, and the firefly of the life that carved it
+-- leaves the row to look at the mark
+local function updateReading(dt)
+  reading.t = reading.open and reading.t + dt or 0
+  reading.k = math.max(0, math.min(1, reading.k + (reading.open and 6 or -8) * dt))
+  reading.visit = math.max(0, math.min(1, reading.visit + (reading.t > 1.5 and 0.7 or -1.8) * dt))
+end
+
+-- the carved sign the frog stands by, if any
+local function signInReach()
+  for _, sign in ipairs(pane.signs) do if sign.carving and sign.near then return sign end end
+end
+
 function love.update(dt)
   -- dt is always 1/60 (see love.run below); the clamp only guards other callers
   dt = math.min(dt, 1 / 30)
@@ -332,8 +347,14 @@ function love.update(dt)
     if Input.pressed("map") then map:toggle() end
     return
   end
-  caption.t = math.max(0, caption.t - dt)
   hud:update(dt, player.hp, player.maxHp)
+  updateReading(dt)
+  if reading.open then
+    Input.update()
+    if Input.pressed("interact") or Input.pressed("jump") or Input.pressed("attack") then reading.open = false end
+    return
+  end
+  caption.t = math.max(0, caption.t - dt)
   if death then
     -- the world stays frozen; only the death sequence moves
     Input.update()
@@ -355,6 +376,10 @@ function love.update(dt)
   end
   Input.update()
   if Input.pressed("map") and not fall then map:toggle() return end
+  if Input.pressed("interact") and not fall and signInReach() then
+    reading.sign, reading.open = signInReach(), true
+    return
+  end
   if fall then
     updateFall(dt)
     player.shake = math.max(player.shake - dt, 0)
@@ -377,8 +402,8 @@ function love.update(dt)
     end
   end
   for _, sign in ipairs(pane.signs) do
-    local near = math.abs(player.x + player.w / 2 - sign.x) < 70 and math.abs(player.y + player.h - sign.y) < 80
-    sign.alpha = math.max(0, math.min(1, sign.alpha + (near and 6 or -4) * dt))
+    sign.near = math.abs(player.x + player.w / 2 - sign.x) < 70 and math.abs(player.y + player.h - sign.y) < 80
+    sign.alpha = math.max(0, math.min(1, sign.alpha + (sign.near and 6 or -4) * dt))
   end
   marker:update(dt, player, not fall)
   lighting:update(dt)
@@ -386,33 +411,23 @@ function love.update(dt)
   atmosphere:update(dt)
 end
 
--- the writer's mark: three smudged dots
-local function drawMark(x, y, a, dark)
-  if dark then love.graphics.setColor(0.23, 0.15, 0.1, a) else love.graphics.setColor(0.85, 0.76, 0.58, a) end
+-- the writer's mark on the map: three smudged dots
+local function drawMark(x, y, a)
+  love.graphics.setColor(0.23, 0.15, 0.1, a)
   love.graphics.circle("fill", x, y, 3)
   love.graphics.circle("fill", x + 12, y - 7, 2.6)
   love.graphics.circle("fill", x + 20, y, 3.3)
   love.graphics.ellipse("fill", x + 24, y + 1, 3.5, 2)
 end
 
--- the sign's words, with its mark in the corner, and under them the plain control hint (after | in the layout)
+-- the plain signs of the old training room; the painted level's are carved (libs/carving.lua)
 local function drawSigns()
   love.graphics.setFont(font)
   local lh = font:getHeight()
   for _, sign in ipairs(pane.signs) do
-    if sign.alpha > 0 then
-      local words, hint = sign.text:match("^(.-)|(.*)$")
-      words = words or sign.text
-      local function size(text)
-        local w, lines = font:getWrap(text, 600)
-        return w, #lines * lh
-      end
-      local ww, wh = size(words)
-      local hw, hh = 0, 0
-      if hint then hw, hh = size(hint) end
-      local mark = room.painted and 44 or 0
-      local tw = math.max(ww + 2 * mark, hw)
-      local w, h = tw + 28, wh + 18 + (hint and hh + 10 or 0)
+    if sign.alpha > 0 and not sign.carving then
+      local tw, lines = font:getWrap(sign.text, 600)
+      local w, h = tw + 28, #lines * lh + 18
       local x = math.floor(math.max(8, math.min(windowWidth - w - 8, sign.x - w / 2)))
       local y = math.floor(sign.y - 64 - h)
       love.graphics.setColor(0.04, 0.06, 0.08, 0.82 * sign.alpha)
@@ -420,12 +435,7 @@ local function drawSigns()
       love.graphics.setColor(0.95, 0.78, 0.45, 0.7 * sign.alpha)
       love.graphics.rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1, 6, 6)
       love.graphics.setColor(0.93, 0.95, 0.88, sign.alpha)
-      love.graphics.printf(words, x + 14, y + 9, tw, "center")
-      if mark > 0 then drawMark(x + w - 42, y + wh + 2, 0.75 * sign.alpha) end
-      if hint then
-        love.graphics.setColor(0.62, 0.7, 0.7, sign.alpha)
-        love.graphics.printf(hint, x + 14, y + wh + 19, tw, "center")
-      end
+      love.graphics.printf(sign.text, x + 14, y + 9, tw, "center")
     end
   end
 end
@@ -455,6 +465,7 @@ function love.draw()
   love.graphics.setColor(1, 1, 1)
   if atmosphere.water then atmosphere:drawWater() end
   room:drawFront(pane)
+  for _, sign in ipairs(pane.signs) do if sign.carving then sign.carving:draw() end end
   if pane.deadLantern then Shrine.drawDead(pane.deadLantern, wakeGlow()) end
   for _, e in ipairs(enemies) do e:draw() end
   for _, sh in ipairs(pane.shrines) do sh:draw() end
@@ -486,6 +497,13 @@ function love.draw()
     if e.addLights then e:addLights(lights)
     elseif e:isSolidToPlayer() then -- a dimmer light than the frog's, so they stand out from what is behind them
       lights[#lights + 1] = { x = e.x + e.w / 2, y = e.y + e.h / 2, radius = 66, color = { 0.6, 0.62, 0.54 } }
+    end
+  end
+  for _, sign in ipairs(pane.signs) do
+    local c = sign.carving
+    if c then -- enough light to notice it, more once the frog stands by it
+      local k = 0.3 + 0.35 * sign.alpha
+      lights[#lights + 1] = { x = c.x, y = c.y - 36, radius = 80, color = { 0.95 * k, 0.88 * k, 0.72 * k } }
     end
   end
   lighting:endScene(sx, sy, lights)
@@ -528,24 +546,30 @@ function love.draw()
   end
 
   drawSigns()
+  for _, sign in ipairs(pane.signs) do
+    if sign.carving and sign.alpha > 0 then sign.carving:drawPrompt(sign.alpha * (1 - reading.k), lighting.time) end
+  end
   drawCaption()
   if not death then marker:draw(windowWidth, hud:right()) end
   if fadeAlpha > 0 then
     love.graphics.setColor(0.01, 0.02, 0.03, fadeAlpha)
     love.graphics.rectangle("fill", 0, 0, windowWidth, windowHeight)
   end
+  if reading.k > 0 then reading.x, reading.y = reading.sign.carving:drawClose(reading.k, windowWidth, windowHeight) end
   -- over the fade, so a lost firefly is seen going out
-  hud:draw(death and 1 - death:darkness() or 1)
+  local visit
+  if reading.visit > 0 then visit = { slot = reading.sign.carving.life, x = reading.x, y = reading.y, k = reading.visit } end
+  hud:draw(death and 1 - death:darkness() or 1, visit)
   if death then death:draw(windowWidth, windowHeight) end
   map:draw(pane, player.x + player.w / 2, player.y + player.h / 2,
     function(sh) return checkpoint and checkpoint.shrine == sh end, captionFont,
-    function(x, y) drawMark(x, y, 0.8, true) end)
+    function(x, y) drawMark(x, y, 0.8) end)
   love.graphics.setColor(1, 1, 1, 1)
 end
 
 function love.keypressed(key)
   if key == "escape" then
-    if map.open then map:toggle() else love.event.quit() end
+    if map.open then map:toggle() elseif reading.open then reading.open = false else love.event.quit() end
   elseif key == "f1" then
     player.showHitbox = not player.showHitbox
   elseif key == "r" then

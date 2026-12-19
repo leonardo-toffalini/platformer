@@ -11,6 +11,7 @@ local P = {
   c1 = "#a79f74", c2 = "#d6cf9f", c3 = "#f4f0cc", c4 = "#fffde6",
   b1 = "#22327a", b2 = "#3556bd", b3 = "#5a86e6", y1 = "#e8cf5c",
   r1 = "#7d120f", r2 = "#bb2317", r3 = "#e83a22", r4 = "#ff7a4a", ring = "#141a33",
+  wr1 = "#7d6a3e", wr2 = "#b59c62", wr3 = "#dcc890", wr4 = "#f3e7bd", -- the strip of reed around its hand
   k = "#0c0c0e", w = "#ffffff", m = "#1d4a1a",
   R = "#e65a78", r = "#b03a58", T = "#ffb3c4", q = "#f6c6d2", -- tongue, smear (only used by the tongue)
   o1 = "#9c4412", o2 = "#d96c1a", o3 = "#f58f2a", o4 = "#ffc065",
@@ -221,6 +222,22 @@ function F.render(p, under, overlay)
   arm(p.armB, true) leg(p.legB, true)
   body(b, p)
   leg(p.legF) eye(b, p) arm(p.armF)
+  if not F.bare then
+    -- a strip of reed wound around the wrist and hand, with a loose end
+    local e, h, d = p.armF[2], p.armF[3], p.armF[4]
+    local a = { e[1] + (h[1] - e[1]) * 0.45, e[2] + (h[2] - e[2]) * 0.45 }
+    local l = math.sqrt(d[1] ^ 2 + d[2] ^ 2)
+    local q = { h[1] + d[1] / l * 2.2, h[2] + d[2] / l * 2.2 }
+    local ux, uy = q[1] - a[1], q[2] - a[2]
+    local L = math.sqrt(ux * ux + uy * uy) ux, uy = ux / L, uy / L
+    part(b, function(x, y) return (cone(x, y, a, q, 2.2, 2.9)) end, function(x, y)
+      local s = (x - a[1]) * ux + (y - a[2]) * uy + ((x - a[1]) * -uy + (y - a[2]) * ux) * 0.5
+      local up = (x - a[1]) * -uy + (y - a[2]) * ux
+      if (s + 30) % 3 < 1 then return "wr1" end
+      return up * (ux >= 0 and 1 or -1) < -0.8 and "wr4" or "wr3"
+    end, "s", { a, q }, 5)
+    for i = 0, 5 do set(b, a[1] - i * 0.9, a[2] + 1 + i * 0.75, i % 2 == 0 and "wr3" or "wr2") end
+  end
   if overlay then overlay(b) end
   outline(b, 2)
   return b

@@ -2,7 +2,8 @@
 -- loop of panes on a grid.
 -- Edit the ASCII and restart the game: the tree around it is painted from this (libs/terrain.lua).
 -- Legend:  # tree      = branch, one-way   ^ emberthorn   P start   B beetle (stands here)   F fly (hovers here)
---          s sign (text in order, left to right, top to bottom; after | comes the plain control hint)
+--          s sign (in order, left to right, top to bottom: the words; life: which of the Writer's three
+--            lives left it, 1 the oldest; picture: the carved move, see libs/carving.lua)
 --          D the dead lantern   S shrine (checkpoint: refills health)
 --          T lampwort (warm light)   L hanging seed-pod light   m glowing mushrooms   c root cage full of fireflies
 --          o orange mushrooms   r air plant   f fern   w flowers   g leafy twigs   k broken branches   h mended wicker fence
@@ -20,7 +21,7 @@ return {
   panes = {
     {
       id = "A", gx = 0, gy = 0, title = "The Dead Lantern", place = "canopy", openTop = true, moon = { 372, 92 },
-      signs = { "Do not wait for it to light.\nIt is waiting for you.|Arrow keys or WASD to move.  M for the map" },
+      signs = { { "Do not wait for it to light.\nIt is waiting for you.", life = 1, picture = "walk" } },
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -46,7 +47,7 @@ return {
     },
     {
       id = "B", gx = 1, gy = 0, title = "The Swept Path", place = "canopy", openTop = true,
-      signs = { "The branch ends here.\nYou never liked endings.|Space to jump.  Hold it to jump higher" },
+      signs = { { "The branch ends here.\nYou never liked endings.", life = 2, picture = "jump" } },
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -72,7 +73,7 @@ return {
     },
     {
       id = "C", gx = 2, gy = 0, title = "Thorns", place = "canopy", openTop = true,
-      signs = { "Thorns only know how to hold on.\nSee how it hurts." },
+      signs = { { "Thorns only know how to hold on.\nSee how it hurts.", life = 1 } },
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -98,7 +99,7 @@ return {
     },
     {
       id = "D", gx = 3, gy = 0, title = "Small Lights", place = "canopy", openTop = true,
-      signs = { "Small lights are sweet.\nYou will want another.|Enter to poke with your tongue.  Aim with the direction keys" },
+      signs = { { "Small lights are sweet.\nYou will want another.", life = 3, picture = "poke" } },
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -149,7 +150,7 @@ return {
     },
     {
       id = "F", gx = 2, gy = 1, title = "The Two Knocks", place = "boughs",
-      signs = { "The first knock wakes him.\nThe second lets him sleep.|Poke twice" },
+      signs = { { "The first knock wakes him.\nThe second lets him sleep.", life = 2, picture = "twice" } },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -175,7 +176,7 @@ return {
     },
     {
       id = "G", gx = 1, gy = 1, title = "The First Lantern", place = "boughs",
-      signs = { "Rest here.\nIt burns because someone left." },
+      signs = { { "Rest here.\nIt burns because someone left.", life = 1 } },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -201,7 +202,7 @@ return {
     },
     {
       id = "H", gx = 1, gy = 2, title = "The Bough Stair", place = "boughs",
-      signs = { "What is heavy falls.\nWhat is held falls too." },
+      signs = { { "What is heavy falls.\nWhat is held falls too.", life = 3 } },
       rows = {
         "###....#######################", -- 0
         "###....#######################", -- 1
@@ -252,7 +253,7 @@ return {
     },
     {
       id = "J", gx = 3, gy = 2, title = "The Deep Step", place = "boughs",
-      signs = { "Do not look for the bottom.\nIt looks for you." },
+      signs = { { "Do not look for the bottom.\nIt looks for you.", life = 1 } },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -353,7 +354,7 @@ return {
     },
     {
       id = "U", gx = 4, gy = 3, title = "The Old Climb", place = "boughs",
-      signs = { "Too many steps to count.\nCount them anyway." },
+      signs = { { "Too many steps to count.\nCount them anyway.", life = 2 } },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -404,7 +405,7 @@ return {
     },
     {
       id = "L", gx = 2, gy = 3, title = "The Long Hold", place = "boughs",
-      signs = { "He asked me to stay.\nEveryone asks." },
+      signs = { { "He asked me to stay.\nEveryone asks.", life = 2 } },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -430,7 +431,7 @@ return {
     },
     {
       id = "M", gx = 1, gy = 3, title = "The Doorstep", place = "boughs",
-      signs = { "Listen for the door.\nIt has been listening for you." },
+      signs = { { "Listen for the door.\nIt has been listening for you.", life = 3 } },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -531,7 +532,7 @@ return {
     },
     {
       id = "Q", gx = -1, gy = 0, title = "The Way Down", place = "canopy", openTop = true, abilities = { "doubleJump" },
-      signs = { "Too high for what you are.\nNot for what you were." },
+      signs = { { "Too high for what you are.\nNot for what you were.", life = 3 } },
       rows = {
         "####..........................", -- 0
         "####..........................", -- 1

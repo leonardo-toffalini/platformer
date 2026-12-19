@@ -504,26 +504,8 @@ local GREEN, PALE = ramp("#9cc25c #6e9a46 #4a7339 #30502f"), ramp("#f6efe0 #d8cc
 local REED = ramp("#eddcab #cdb783 #a08c5e #6f6043")
 local EMBER = ramp("#fff2b0 #ffb63e #f0611f #9c2a1a")
 
-local function marks(cv, x, y) -- the Writer's three smudged dots
-  cv:px(x, y, PALE[2]) cv:px(x + 3, y - 2, PALE[3]) cv:px(x + 5, y, PALE[2]) cv:px(x + 6, y, PALE[3])
-end
-
 local Props = {}
 -- x: the middle of the tile, y: the ground under it; s: a number that differs from place to place
-Props["s"] = function(cv, x, y, s)
-  cv:stroke(function(t) return x + 1 - t, y - t * 14 end, 1.6, 1.6, WOODR)
-  local tilt = (s % 3 - 1) * 0.05
-  for yy = -24, -12 do for xx = -11, 11 do
-    local rag = floor(hash(yy, s) * 2)
-    if xx > -11 + rag and xx < 11 - floor(hash(yy, s + 1) * 2) then
-      local l = 2 + sin(yy * 1.3 + xx * 0.1) + (yy == -24 and -1 or 0) + (yy == -18 and 2 or 0) + (hash(xx + s, yy) - 0.5)
-      cv:px(x + xx, y + yy + xx * tilt, WOODR[clamp(floor(l + 0.5), 1, 5)])
-    end
-  end end
-  for k = 0, 8 do if k ~= 4 then cv:px(x - 8 + k, y - 21, WOODR[5]) end end
-  for k = 0, 6 do cv:px(x - 8 + k, y - 16, WOODR[5]) end
-  marks(cv, x + 3, y - 14)
-end
 Props["T"] = function(cv, x, y, s) -- lampwort: a nodding flower with a lamp in it
   local side = s % 2 == 0 and 1 or -1
   cv:stroke(function(t) return x - side * 4 + side * 8 * t * t, y - 24 * sin(t * 2.0) end, 1.3, 0.9, GREEN)

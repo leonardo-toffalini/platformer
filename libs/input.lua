@@ -11,6 +11,7 @@ local keys = {
   dash  = { "lshift", "rshift", "x", "j" },
   attack = { "return", "kpenter", "l", "v" },
   map = { "m", "tab" },
+  interact = { "e" },
 }
 
 local padButtons = {
@@ -22,6 +23,7 @@ local padButtons = {
   dash  = { "x", "b", "rightshoulder" },
   attack = { "y", "leftshoulder" },
   map = { "back" },
+  interact = { "dpup" },
 }
 
 local stickDeadzone = 0.4
@@ -32,6 +34,9 @@ local stickAxis = {
   down  = { "lefty", 1 },
 }
 
+-- true while the last thing pressed was on a gamepad, so the signs can show its buttons
+Input.pad = false
+
 local current, previous = {}, {}
 
 -- Set to a function(action) -> bool to drive the game from a script
@@ -40,14 +45,14 @@ Input.override = nil
 
 local function rawDown(action)
   if Input.override then return Input.override(action) and true or false end
-  if love.keyboard.isDown(unpack(keys[action])) then return true end
+  if love.keyboard.isDown(unpack(keys[action])) then Input.pad = false return true end
   for _, js in ipairs(love.joystick.getJoysticks()) do
     if js:isGamepad() then
       for _, b in ipairs(padButtons[action]) do
-        if js:isGamepadDown(b) then return true end
+        if js:isGamepadDown(b) then Input.pad = true return true end
       end
       local axis = stickAxis[action]
-      if axis and js:getGamepadAxis(axis[1]) * axis[2] > stickDeadzone then return true end
+      if axis and js:getGamepadAxis(axis[1]) * axis[2] > stickDeadzone then Input.pad = true return true end
     end
   end
   return false

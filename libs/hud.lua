@@ -98,12 +98,19 @@ end
 -- where the row ends
 function HUD:right() return X + (#self.slots - 1) * GAP + CELL_W / 2 end
 
-function HUD:draw(alpha)
+-- visit: { slot, x, y, k }: that firefly, if it is lit, has left the row for x, y, k of the way (0..1)
+function HUD:draw(alpha, visit)
   alpha = alpha or 1
   for i, s in ipairs(self.slots) do
     local bob = math.floor(math.sin(self.time * 2.1 + s.phase) * 1.6 + 0.5) -- hovering
     local flare = (s.mode == "in" and s.t > 0) and math.max(0, 1 - s.t / (IN_TIME + 0.35)) or 0
-    HUD.drawFirefly(self.lighting, X + (i - 1) * GAP, Y + bob, "large", s.light, flare, alpha, self.time, s.phase)
+    local x, y = X + (i - 1) * GAP, Y + bob
+    if visit and visit.slot == i and s.lit then
+      local k = visit.k * visit.k * (3 - 2 * visit.k)
+      x = x + (visit.x + math.sin(self.time * 1.3) * 9 - x) * k
+      y = y + (visit.y + math.cos(self.time * 1.9) * 6 - y) * k
+    end
+    HUD.drawFirefly(self.lighting, x, y, "large", s.light, flare, alpha, self.time, s.phase)
   end
 end
 

@@ -5,6 +5,7 @@
 -- A layout with painted = true is drawn by libs/terrain.lua, on threads while the game runs; the others use
 -- the tileset.
 local Platform = require("libs.platform")
+local Carving = require("libs.carving")
 local Terrain = require("libs.terrain")
 
 local Room = {}
@@ -214,6 +215,8 @@ function Room:build(p)
       elseif ch == "F" then p.spawns[#p.spawns + 1] = { type = "fly", x = cx, y = (r + 0.5) * TS * SCALE }
       elseif ch == "s" then
         p.signs[#p.signs + 1] = { x = cx, y = (r + 1) * TS * SCALE, text = p.signTexts[#p.signs + 1] or "", alpha = 0 }
+        local sign = p.signs[#p.signs]
+        if type(sign.text) == "table" then sign.carving = Carving.new(sign.text, sign.x, sign.y) end
       end
     end
   end

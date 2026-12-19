@@ -52,7 +52,7 @@ local function load()
     for _, c in ipairs({ 1, 2, 3 }) do tockQuads[p][c] = love.graphics.newQuad((c - 1) * 240, p * 132, 240, 132, tock:getDimensions()) end
   end
   frogArt = require("sprites.player.frog")
-  frog = love.graphics.newImage("sprites/player/frog.png")
+  frog = love.graphics.newImage("sprites/player/frog_bare.png")
   lantern = love.graphics.newImage("sprites/shrine/lantern.png")
   lanternQuads = {}
   for i = 1, 4 do lanternQuads[i] = love.graphics.newQuad((i - 1) * 48, 0, 48, 64, lantern:getDimensions()) end

@@ -80,13 +80,13 @@ never came back. Everything points to the first lamplighter, so the player expec
 - The carving is always at the height of a small frog.
 - Some signs are old and some almost fresh, yet the hand is the same.
 - Now and then one of your three fireflies drifts over to a sign and stays a moment.
-- Reading a sign pushes the camera in until the mark and your wrapped hand share the picture. Nothing points at them.
+- Reading a sign shows its planks close up, with the mark in the corner. Nothing points at it.
 
 **The habit.** All game you light lanterns by pressing your wrapped hand on them. The wrap leaves no mark.
 
 **The reveal**, at the first lamplighter's door, with no text. The door faces the camera, so a mark on it can be seen:
 1. You come out of black water, dripping. The door wants a hand pressed on it, like every lantern before. The camera
-   pushes in, as it does for a sign.
+   pushes in, close enough to see the grain of the wood.
 2. The first lamplighter's own mark is on the wood: **four** dots. They aren't the Writer.
 3. Your wet hand comes up, the reed slips off, and there is an old, healed stump where a toe should be.
 4. You press, and lift your hand. It has left **three dots**.
@@ -102,8 +102,14 @@ The toe was lost the night your lantern went out: you were still holding on to i
 
 1. Two short lines at most, in plain words, with nothing from outside the swamp.
 2. Every sign is true twice: first as a hint, and again once you know the story.
-3. They never name a button or explain a move. A small carved picture under the words does that.
+3. They never name a button or explain a move. A small carved picture under the words does that, only where a move is new.
 4. They speak to "you", calmly, and never say who is speaking.
+
+**How they look:** scratched into planks, all in small letters, by one shaky hand. The lines wander and the claw slips.
+The wood tells the age, because each of your three earlier lives left its own: grey and mossy, worn brown, or still pale.
+The frog's reed-wrapped hand is on every frame it has; in Tock's memory, from before, there is no reed. The firefly
+that goes to look at a sign is always the one who carved it: the first for the grey, the second for the brown, the third
+for the pale. Nobody points this out.
 
 ## The endings
 
@@ -243,9 +249,6 @@ snail that is a walking shrine, wasps with stinger spears and chewed-paper masks
 
 ### The areas
 Which places on the way down become levels of their own, and how they connect.
-
-### How much the signs say
-A carved picture under two lines of words, words on only a few signs, or pictures alone.
 
 ### Smaller ones
 - Who the first lamplighter lost.
