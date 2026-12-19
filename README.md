@@ -9,6 +9,8 @@
 - [x] Remove bug of collisions not picking up on the correct side
 - [x] Remove bug of holding jump
 
+The story and world are in [LORE.md](LORE.md).
+
 ### Running
 Needs [LÖVE](https://love2d.org) 11.5 in `/Applications` and [just](https://github.com/casey/just).
 - `just run` (or `just run demo`) plays from the start.
