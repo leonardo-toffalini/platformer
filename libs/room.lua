@@ -80,7 +80,7 @@ function Room:ready(p)
 end
 
 local function newPane(def)
-  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, abilities = def.abilities, moon = def.moon, enter = def.enter, signTexts = def.signs or {} }
+  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, hum = def.hum or 0, signTexts = def.signs or {} }
   p.cells = {}
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -96,7 +96,8 @@ function Room.new(path)
   local self = setmetatable({}, Room)
   local layout = love.filesystem.load(path)()
   self.panes = {}
-  self.painted, self.abilities = layout.painted, layout.abilities
+  self.painted, self.abilities, self.next = layout.painted, layout.abilities, layout.next
+  self.waterY = layout.water and layout.water * TS * SCALE + 8 -- where still water stands in the lowest panes
   self.tileset = love.graphics.newImage("sprites/tiles/tileset.png")
   self.quads = {}
   for i = 0, 63 do
@@ -194,6 +195,9 @@ function Room:build(p)
   for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "#" end)) do
     p.solids[#p.solids + 1] = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 0, 0 })
   end
+  for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "|" end)) do -- a curtain of threads: shut
+    p.solids[#p.solids + 1] = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 0, 0 })
+  end
   for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "=" end, 0, 6)) do
     local s = Platform(rc.x, rc.y, rc.w, rc.h, { 0, 255, 255 })
     s.oneway = true
@@ -204,7 +208,12 @@ function Room:build(p)
   end
 
   -- objects -------------------------------------------------------------------
-  p.spawns, p.signs, p.shrines = {}, {}, {}
+  p.spawns, p.signs, p.shrines, p.cradleSpots = {}, {}, {}, {}
+  -- the ceiling above a thing that hangs, on the screen
+  local function hangsFrom(c, r)
+    while r > 0 and cells[r - 1][c] ~= "#" do r = r - 1 end
+    return r * TS * SCALE
+  end
   for r = 0, ROWS - 1 do
     for c = 0, COLS - 1 do
       local ch = cells[r][c]
@@ -212,6 +221,14 @@ function Room:build(p)
       if ch == "P" then p.start = { x = cx, y = (r + 1) * TS * SCALE }
       elseif ch == "B" then p.spawns[#p.spawns + 1] = { type = "beetle", x = cx, y = (r + 1) * TS * SCALE }
       elseif ch == "S" then p.shrines[#p.shrines + 1] = { x = cx, y = (r + 1) * TS * SCALE }
+      elseif ch == "W" then p.spawns[#p.spawns + 1] = { type = "skater", x = cx, y = self.waterY }
+      elseif ch == "A" then p.spawns[#p.spawns + 1] = { type = "bagling", x = cx, y = r * TS * SCALE + 8, top = hangsFrom(c, r) }
+      elseif ch == "y" then -- where an open cradle hangs; the tied one is above it in the same column
+        local up = r - 1
+        while up >= 0 and cells[up][c] ~= "Y" and cells[up][c] ~= "#" do up = up - 1 end
+        local tied = up >= 0 and cells[up][c] == "Y" and up
+        p.cradleSpots[#p.cradleSpots + 1] = { x = cx, tied = tied and tied * TS * SCALE or nil, rest = r * TS * SCALE,
+          top = hangsFrom(c, tied or r), sink = p.sink and p.sink * TS * SCALE }
       elseif ch == "F" then p.spawns[#p.spawns + 1] = { type = "fly", x = cx, y = (r + 0.5) * TS * SCALE }
       elseif ch == "s" then
         p.signs[#p.signs + 1] = { x = cx, y = (r + 1) * TS * SCALE, text = p.signTexts[#p.signs + 1] or "", alpha = 0 }
@@ -223,6 +240,11 @@ function Room:build(p)
 
   if self.painted then
     p.lightTiles, p.lights, p.cages = {}, {}, {}
+    if p.place == "willows" then -- the far cradles painted behind the pane glow a little, unless something stands before them
+      for _, f in ipairs(Terrain.farCradles((p.gx + 50) * COLS * TS, (p.gy + 50) * ROWS * TS)) do
+        if cells[math.floor((f.y + 3) / TS)][math.floor(f.x / TS)] ~= "#" then p.lights[#p.lights + 1] = { kind = "far" .. f.n, x = f.x * SCALE, y = f.y * SCALE } end
+      end
+    end
     for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
       local ch, cx, y = cells[r][c], (c + 0.5) * TS * SCALE, (r + 1) * TS * SCALE
       if ch == "T" or ch == "L" or ch == "m" or ch == "c" then p.lights[#p.lights + 1] = { kind = ch, x = cx, y = y }
@@ -232,7 +254,7 @@ function Room:build(p)
         while top > 0 and cells[top - 1][c] ~= "#" do top = top - 1 end
         p.cages[#p.cages + 1] = { x = cx, y = y, top = top * TS * SCALE }
       elseif ch == "D" then p.deadLantern = { x = cx, y = y }
-      elseif ch == "Z" then p.wayDown = { x = cx, y = y }
+      elseif ch == "Z" or ch == "X" then p.wayDown = { x = cx, y = y, open = ch == "X" }
       elseif ch == "q" then p.tallies = true end
     end end
     return

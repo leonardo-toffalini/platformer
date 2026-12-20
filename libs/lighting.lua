@@ -17,6 +17,10 @@ local placeLights = {
   T = { oy = -40, radius = 210, color = { 1.45, 0.95, 0.45 }, flicker = 0.06, glow = 30, glowColor = { 1, 0.72, 0.32 } },
   L = { oy = -14, radius = 230, color = { 1.25, 0.95, 0.5 }, flicker = 0.05, glow = 30, glowColor = { 1, 0.75, 0.35 } },
   m = { oy = -14, radius = 120, color = { 0.35, 1.15, 1.05 }, flicker = 0.03, glow = 20, glowColor = { 0.4, 1, 0.9 } },
+  -- far cradles among the willows, from the furthest to the nearest
+  far1 = { oy = 6, radius = 50, color = { 0.4, 0.24, 0.1 }, flicker = 0.02, glow = 14, glowColor = { 0.6, 0.38, 0.16 } },
+  far2 = { oy = 8, radius = 64, color = { 0.55, 0.32, 0.13 }, flicker = 0.02, glow = 20, glowColor = { 0.8, 0.5, 0.2 } },
+  far3 = { oy = 11, radius = 80, color = { 0.7, 0.4, 0.16 }, flicker = 0.02, glow = 28, glowColor = { 0.9, 0.58, 0.24 } },
   c = { oy = -22, radius = 170, color = { 0.95, 1.1, 0.4 }, flicker = 0.12, glow = 26, glowColor = { 0.75, 1, 0.35 } },
 }
 
@@ -46,12 +50,30 @@ function Lighting.new(w, h, ambient)
   self.compose = love.graphics.newShader([[
     uniform Image lightmap;
     uniform vec3 ambient;
-    vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
+    uniform vec2 size;
+    uniform float waterY; // still water from here down, wherever the scene was left see-through; past the screen: none
+    uniform float time;
+    vec3 lit(Image tex, vec2 uv) {
       vec4 c = Texel(tex, uv);
       vec3 l = min(Texel(lightmap, uv).rgb * 2.0, vec3(1.45)); // stored at half scale: colours clamp at 1
       // light scattered by the swamp haze, so even near-black areas get a warm pool
       vec3 haze = max(l - ambient, 0.0) * 0.1;
-      return vec4(c.rgb * l + haze, 1.0) * color;
+      return c.rgb * l + haze;
+    }
+    vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
+      vec3 c = lit(tex, uv);
+      float solid = Texel(tex, uv).a;
+      vec2 p = floor(uv * size / 2.0) * 2.0 + 1.0;
+      float d = p.y - waterY;
+      if (d > 0.0 && solid < 0.995) { // what is above, upside down, dimmer, with slow ripples
+        float w = sin(d * 0.36 + time * 1.5 + p.x * 0.011) * min(4.0, d * 0.09) + sin(d * 0.13 - time * 0.8 + p.x * 0.02) * d * 0.03;
+        vec3 m = lit(tex, vec2(clamp(p.x + w, 1.0, size.x - 1.0), waterY - 1.0 - d * 1.05) / size);
+        m = m * (0.78 - 0.0032 * d) * vec3(0.82, 0.94, 1.0) + vec3(0.012, 0.026, 0.034);
+        m += vec3(0.07, 0.1, 0.11) * step(d, 2.0);
+        m += vec3(0.035, 0.05, 0.055) * step(0.985, sin(d * 1.9 + floor(d / 8.0) * 4.0) * sin(p.x * 0.012 + time * 0.22 + floor(d / 8.0) * 2.3));
+        c = mix(m, c, solid);
+      }
+      return vec4(c, 1.0) * color;
     }
   ]])
   self.soft = makeGradient(256, 1.35)  -- light falloff
@@ -145,6 +167,9 @@ function Lighting:endScene(ox, oy, extra)
   lg.setColor(1, 1, 1, 1)
   self.compose:send("lightmap", self.lightmap)
   self.compose:send("ambient", self.ambient)
+  self.compose:send("size", { self.w, self.h })
+  self.compose:send("waterY", self.waterY or 1e6) -- set by main.lua where there is a mirror
+  self.compose:send("time", self.time)
   lg.setShader(self.compose)
   lg.draw(self.scene)
   lg.setShader()

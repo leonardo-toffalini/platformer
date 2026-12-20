@@ -23,8 +23,8 @@ Every creature that dies in the swamp becomes a firefly, and lamplighters once k
 them up to become stars, until the lanterns went out and the souls were left to the bog. You wake beside a dead
 lantern, a small frog barely able to hop, with no memory and three fireflies that refuse to leave you. Someone has
 left signs along the way, always signed with the same three smudged dots, and the guardians who hoard the stray
-souls, in armor of bark and thorn, seem to take you for somebody else. Each light you take from them returns a memory
-and the move that went with it, leaving you stronger and a little hungrier, with one more soul that isn't going home.
+souls, in armor of bark and thorn, seem to take you for somebody else. Each light you take from them brings back a move
+your body already knew, leaving you stronger and a little hungrier, with one more soul that isn't going home.
 At the bottom waits the first lamplighter, and you must decide whether to let your lights go.
 
 ## Why the lanterns went out
@@ -103,10 +103,12 @@ The toe was lost the night your lantern went out: you were still holding on to i
 2. Every sign is true twice: first as a hint, and again once you know the story.
 3. They never name a button or explain a move. A small carved picture under the words does that, only where a move is new.
 4. They speak to "you", calmly, and never say who is speaking.
+5. They are rare: about one pane in five, never two in a row, and the best ones off the path, for players who go looking.
+   A place should be understood without them.
 
 **How they look:** scratched into planks, all in small letters, by one shaky hand. The lines wander and the claw slips.
 The wood tells the age, because each of your three earlier lives left its own: grey and mossy, worn brown, or still pale.
-The frog's reed-wrapped hand is on every frame it has; in Tock's memory, from before, there is no reed. Once, at the sign
+The frog's reed-wrapped hand is on every frame it has. Once, at the sign
 before the first lantern (*It burns because someone left*), one of your fireflies drifts over to the mark and stays a
 moment: the first, the one whose wood is grey. Nobody points this out.
 
@@ -153,7 +155,8 @@ never let it go; the spark went out long ago and the color stayed. Like everyone
 
 ## How the game tells it
 
-This is not a text-based story. Whenever something can be shown instead of told, show it.
+This is not a text-based story. Whenever something can be shown instead of told, show it. But show what is left behind, not
+what happened: **there are no flashbacks.** An empty stool is a question; a scene of who sat on it is an answer.
 
 | In the game | In the story |
 |---|---|
@@ -161,7 +164,7 @@ This is not a text-based story. Whenever something can be shown instead of told,
 | Touching a shrine: fireflies rise from the reeds into it | Souls passing through again, which is what relights a lantern |
 | Coming back at a shrine | A lit lantern calls your earlier lives back, and they bring you with them |
 | Extra hearts | You find another of your earlier lives, one that got lost on its own |
-| New moves | A guardian's light, and the memory of using that move yourself |
+| New moves | A guardian's light. The move comes to you too easily, as if you had done it before |
 | Getting stronger | Repeating the first lamplighter's mistake: every light you swallow is a soul that isn't going home |
 | Signs | Cryptic hints by an unknown writer, with a second meaning once you know that your earlier lives wrote them |
 | Death count | How many times your earlier lives have brought you back |
@@ -192,16 +195,9 @@ You start with the single jump and the poke, and leave with the double jump.
 |---|---|---|---|
 | The dead lantern | *Do not wait for it to light. / It is waiting for you.* | Move on | It needs your soul to pass through |
 | The high ledge | *Too high for what you are. / Not for what you were.* | Come back later | You've had these moves before |
-| The first gap | *The branch ends here. / You never liked endings.* | Jump | You refused to die |
-| The thorns | *Thorns only know how to hold on. / See how it hurts.* | Don't touch them | The whole story |
 | The flies | *Small lights are sweet. / You will want another.* | Eat them | The hunger |
-| The beetles | *The first knock wakes him. / The second lets him sleep.* | Poke twice | What you do to Tock |
 | The shrine | *Rest here. / It burns because someone left.* | Checkpoint | How lanterns work |
-| The bough stair | *What is heavy falls. / What is held falls too.* | Drop down | Holding on won't save it |
-| The deep step | *Do not look for the bottom. / It looks for you.* | Don't fall | The first lamplighter is waiting |
-| The old climb | *Too many steps to count. / Count them anyway.* | A long climb | Tock's tally marks |
 | The long hold | *He asked me to stay. / Everyone asks.* | Someone was left | Tock, and you |
-| The doorstep | *Listen for the door. / It has been listening for you.* | Listen for the clicks | Tock has been waiting |
 
 ### Tock, the Doorkeeper
 
@@ -223,10 +219,8 @@ behind you. The way out is an opening too high for one jump.
 He never speaks. Around the arena are a broom, a small empty stool, far too small for him, and a wall covered in
 tally marks. During the fight they are only odd details.
 
-**What you win:** you swallow his light and get the double jump, and with it his memory, which explains the room:
-1. You sit on the little stool beside him, the lantern lit.
-2. You leave through a dark doorway. The lantern fades, and he scratches one tally mark.
-3. The stool is still empty, the wall is full, and he is old and covered in bark.
+**What you win:** you swallow his light and get the double jump. Nothing explains the stool, the broom or the tally marks:
+someone small used to sit here, and he counted the days since.
 
 The cages open, the freed souls pass through the shrine, and the first star appears. Tock's soul isn't among them, and
 the game doesn't comment on it. On the way back the fireflies drift into the dead lantern; it glows, and goes out.
@@ -234,6 +228,21 @@ the game doesn't comment on it. On the way back the fireflies drift into the dea
 ### The map
 Planks with the way scratched into them, in the same wood and the same hand as the signs. It shows only where you have been, as if it had been drawn for you
 by someone who knew. In the corner are three smudged dots.
+
+## The second area: the Cradlewood
+
+**Theme: holding.** The swamp forest, willows with their feet in black water. The whole design is in
+[maps/cradlewood/DESIGN.md](maps/cradlewood/DESIGN.md); this is the story under it.
+
+**Hush, the Cradlekeeper**, is a bagworm who ties stray souls into hanging cradles so the bog can't have them. She should have
+become a moth, but that means leaving her bag.
+
+**Why she does it (spoilers):** she and the lamplighter worked together. She hauled up the souls too weak to rise alone, and
+the lamplighter opened the cradles at the top. When the lantern here went dark, you were frightened, and you tied the first
+cradle shut and told her to keep it safe, just for the night. With Tock your fault was leaving. Here you taught her this.
+
+**How the game says so:** it doesn't. Every cradle is tied with the same clumsy reed knot as the wrap on your hand, and nobody
+points at it. You beat her by untying one, and win **the cling**: the power to hold on, from someone it has ruined.
 
 ## Open questions
 
@@ -245,6 +254,9 @@ the release does is undecided. It could matter to the story: it is the only time
 Who they are, how they look and fight, and which light returns which move. Loose ideas that follow the world rules:
 a beetle in polished shell and bark plates, a water scorpion with a thorn sword, a mantis with split-reed blades, a
 snail that is a walking shrine, wasps with stinger spears and chewed-paper masks.
+
+**Wanted: a stick bug boss**, in some later area. Which one, and the fight itself, are undecided. One idea: the arena looks like
+an empty thicket until one of the branches you are standing on moves.
 
 ### The areas
 Which places on the way down become levels of their own, and how they connect.

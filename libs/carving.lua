@@ -92,6 +92,7 @@ local function shape(cut, x, y, rows)
   for j, row in ipairs(rows) do for i = 1, #row do if row:sub(i, i) == "#" then cut(x + i - 1, y + j - 1) end end end
 end
 local SYMBOLS = {
+  down = { "..#..", "..#..", "#.#.#", ".###.", "..#.." },
   left = { "..#..", ".#...", "#####", ".#...", "..#.." }, right = { "..#..", "...#.", "#####", "...#.", "..#.." },
   enter = { "....#", "..#.#", ".#..#", "#####", ".#...", "..#.." }, m = { "#...#", "##.##", "#.#.#", "#...#", "#...#" },
   a = { ".##.", "#..#", "####", "#..#", "#..#" }, y = { "#.#", "#.#", ".#.", ".#.", ".#." },
@@ -141,6 +142,14 @@ local PICTURES = {
     shape(cut, x, y + 5, FROG)
     line(cut, x + 9, y + 8, x + 20, y + 4)
     shape(cut, x + 22, y + 1, FLY)
+  end },
+  bounce = { w = 72, draw = function(cut, x, y, pad) -- falling on a skater with the tongue out, and up again
+    if pad then shape(cut, x, y + 2, SYMBOLS.cross) x = x + 10 else x = key(cut, x, y, "down") end
+    x = key(cut, x, y, pad and "y" or "enter", pad)
+    shape(cut, x + 4, y - 2, FROG)
+    line(cut, x + 8, y + 6, x + 8, y + 9)
+    line(cut, x + 2, y + 10, x + 15, y + 10) line(cut, x + 2, y + 10, x, y + 12) line(cut, x + 15, y + 10, x + 17, y + 12)
+    for i = 0, 8, 2 do cut(x + 17 + i, y + 8 - floor(math.sin(i / 8 * 2) * 7 + 0.5)) end
   end },
   twice = { w = 66, draw = function(cut, x, y, pad)
     x = key(cut, x, y, pad and "y" or "enter", pad)

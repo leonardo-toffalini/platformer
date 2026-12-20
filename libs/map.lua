@@ -173,6 +173,7 @@ local function icon(x, y, rows, colors)
 end
 local LANTERN = { ".xxxxx.", "...x...", "..xxx..", ".xooox.", ".xooox.", ".xooox.", "..xxx..", "...x..." }
 local DOOR = { ".xxxx.", "xooxox", "xxooox", "xoxxox", "xoooxx", "xxoxox" }
+local ARCH = { ".xxxx.", "xoooox", "xoooox", "xoooox", "xoooox", "xoooox" }
 local FROG = { "....xxx..", "..xxgwkx.", ".xgggkkgx", "xggggggx.", "xgxgggx..", "xggxggxx.", "xxxxxxxxx" }
 local GREEN = { x = { 0.07, 0.12, 0.05 }, g = { 0.45, 0.85, 0.27 }, k = { 0.8, 0.14, 0.1 }, w = { 1, 0.95, 0.85 } }
 
@@ -210,7 +211,7 @@ function Map:draw(pane, px, py, isLit, glow)
         icon(x - 3, y - 8, LANTERN, { x = ink, o = lit and WARM or EMPTY })
       end
       if p.deadLantern then local x, y = at(p.deadLantern) icon(x - 3, y - 8, LANTERN, { x = ink, o = SHUT }) end
-      if p.wayDown then local x, y = at(p.wayDown) icon(x - 3, y - 6, DOOR, { x = ink, o = SHUT }) end
+      if p.wayDown then local x, y = at(p.wayDown) icon(x - 3, y - 6, p.wayDown.open and ARCH or DOOR, { x = ink, o = SHUT }) end
     end
   end
   local fx = self.x + (pane.gx - self.gx) * PW + math.max(4, math.min(PW - 4, px / (32 / CELL)))

@@ -222,7 +222,7 @@ function F.render(p, under, overlay)
   arm(p.armB, true) leg(p.legB, true)
   body(b, p)
   leg(p.legF) eye(b, p) arm(p.armF)
-  if not F.bare then
+  do
     -- a strip of reed wound around the wrist and hand, with a loose end
     local e, h, d = p.armF[2], p.armF[3], p.armF[4]
     local a = { e[1] + (h[1] - e[1]) * 0.45, e[2] + (h[2] - e[2]) * 0.45 }

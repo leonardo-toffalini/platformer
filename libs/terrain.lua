@@ -46,6 +46,21 @@ local STYLE = {
     root = ramp("#c79c68 #a1764a #7a5735 #573c27 #3d2a1f"),
     stone = ramp("#a67c50 #835f3b #62462d #463120 #302219"),
     moss = ramp("#d6ad74 #b38552 #8c6439 #684829 #4b331f #342418"),
+    inside = ramp("#4a3524 #3e2c1f #33251b #291e17 #1f1814 #161211"),
+  },
+  -- the Cradlewood: silver willow bark, and leaves more yellow than green
+  willows = {
+    bark = ramp("#c9cbbd #a3a79d #7e847f #5f6666 #464d51 #32383f #22272e"),
+    core = ramp("#b3a98f #938a77 #787264 #625f57 #4f4e4b #3f4041 #313436"),
+    leaves = { ramp("#d3d886 #aebb68 #86974f #61763f #455b38 #2f4333 #20302c"), ramp("#bfcf83 #97ad66 #718951 #516b43 #3a523a #283d33 #1d2d2b"),
+      ramp("#dcd58a #bcb368 #948f50 #6d6f41 #4d5638 #353f32 #232e2b") },
+    fern = ramp("#c3d084 #93a862 #677f4a #475d3d #2f4233"),
+  },
+  -- inside the great willow
+  heart = {
+    body = ramp("#aaa899 #87877d #686a66 #4e5252 #3a3f41 #2a2e32 #1d2025 #14161a"),
+    moss = ramp("#d9d7c2 #b4b3a2 #8b8c81 #666963 #484c4b #33373a"),
+    inside = ramp("#4a4c4a #3e4141 #343739 #2a2e31 #212528 #191c20"),
   },
 }
 
@@ -240,7 +255,7 @@ local RINGS = 40            -- how deep the growth rings follow the outline; les
 
 -- the living tree: a skin of bark, then a pale line of young wood, then heartwood with its rings
 local function paintGround(cv, job, sh, st)
-  if job.place == "trunk" then return paintWood(cv, job, sh, st) end
+  if st.body then return paintWood(cv, job, sh, st) end
   local n = MW * MH
   local function at(x, y) return clamp(floor(y) + B, 0, MH - 1) * MW + clamp(floor(x) + B, 0, MW - 1) end
   local function solid(x, y) return sh.solid[at(x, y)] == 1 end
@@ -453,8 +468,132 @@ local function paintBoughs(cv, job)
   end
 end
 
+---------------------------------------------------------------- the Cradlewood: willows standing in still water
+
+-- a trailing willow twig, its narrow leaves in pairs. up: how much lighter than its ramp's middle
+local function strand(cv, x, y, len, rmp, s, up)
+  local sway = (hash(s, 1) - 0.5) * 9
+  for k = 0, len do
+    local t = k / len
+    local xx, yy = x + sway * t * t + sin(k * 0.06 + s), y + k
+    cv:px(xx, yy, rmp[min(#rmp, 5)])
+    if k % 3 == 0 and k > 2 then
+      local d = floor(k / 3) % 2 == 0 and 1 or -1
+      local l = 3 + t * 2 - up + (hash(k, s) - 0.5) * 2.4
+      for q = 1, 4 + (1 - t) * 2 do cv:px(xx + d * q * 0.55, yy + q, rmp[floor(clamp(l + (q > 3 and 1 or 0), 1, #rmp))]) end
+    end
+  end
+end
+
+-- how the trunks and curtains stand in the mist, from the furthest to the nearest. Everything is placed by world
+-- position, so it goes on from pane to pane
+local WILLOWS = {
+  { gap = 46, w = 3, wood = ramp("#84a09e #7b9899 #728f92"), leaf = ramp("#93ab96 #86a08f #7a9589 #6f8a83 #657f7c"), curtain = 0.42, up = 0.4 },
+  { gap = 88, w = 6, wood = ramp("#648086 #587479 #4c676e"), leaf = ramp("#7f9879 #718b71 #647e6b #577165 #4b645f"), curtain = 0.5, up = 0.2 },
+  { gap = 168, w = 12, wood = ramp("#4d656b #41575f #364b54 #2d3f49"), leaf = ramp("#6d8558 #5d7650 #4f674a #425844 #374b40 #2d3f3a"), curtain = 0.55, up = 0 },
+}
+-- the other cradles, far off among the trees: where they are in a pane, in art pixels, and how far back (n, 3 the nearest)
+function Terrain.farCradles(wx, wy)
+  local list = {}
+  for n = 1, 3 do for k = floor(wx / 74), floor((wx + W) / 74) do
+    local x, y = (k + hash(k, n * 41)) * 74 - wx, 50 * H + 40 + hash(k, n * 43) * 2.35 * H - wy
+    if x > 4 and x < W - 4 and y > 4 and y < H - 50 then list[#list + 1] = { x = x, y = y, n = n } end
+  end end
+  return list
+end
+local function paintWillows(cv, job)
+  local mist = ramp("#b3c9ba #93b1ae #78999e #5f818b #4b6b78 #3b5765 #2e4553")
+  local h0 = 50 * H -- the world's first row of panes
+  for y = 0, H - 1 do for x = 0, W - 1 do
+    local wx, wy = job.wx + x, job.wy + y
+    local low = (wy - h0) / (3 * H) -- 0 at the crowns, 1 at the water
+    local l = 5.4 - low * 2.4 + (noise(wx * 0.006, wy * 0.02, 2) - 0.5) * 2.6 + (hash(wx, wy) - 0.5) * 0.5
+    cv:px(x, y, mist[clamp(floor(l + 0.5), 1, 7)])
+  end end
+  if job.moon then
+    local mx, my = unpack(job.moon)
+    for y = 0, min(H - 1, my + 170) do for x = max(0, floor(mx - 170)), min(W - 1, floor(mx + 170)) do
+      local r = sqrt((x - mx) ^ 2 + (y - my) ^ 2)
+      if r < 25 then cv:px(x, y, hex(noise(x * 0.09, y * 0.09, 3) > 0.62 and "#dfe3ca" or "#f3f2da"))
+      elseif r < 170 and hash(x, y) > 0.3 then cv:px(x, y, mist[1], (1 - r / 170) ^ 2 * 0.6) end
+    end end
+  end
+  local foot = h0 + 3 * H - 44 -- where the water is
+  for n, L in ipairs(WILLOWS) do
+    for k = floor((job.wx - 120) / L.gap), floor((job.wx + W + 120) / L.gap) do
+      local x0 = (k + 0.5 + (hash(k, n * 13) - 0.5) * 0.75) * L.gap - job.wx
+      local topW = h0 + (hash(k, n * 17) - 0.35) * 260 -- some are broken off below the crowns
+      for y = max(0, floor(topW - job.wy)), min(H - 1, foot - job.wy) do
+        local wy = job.wy + y
+        local flare = math.exp((wy - foot) / (L.w * 2.2)) * 0.9
+        local hw = L.w * (0.6 + 0.5 * (wy - h0) / (3 * H) + flare) + (noise(wy * 0.035, k * 3.1 + n) - 0.5) * L.w * 0.3
+        local mid = x0 + sin(wy * 0.009 + k) * L.w * 0.5
+        if wy - topW > 10 or hash(floor(mid), k) * 10 < wy - topW then
+          for x = floor(mid - hw), floor(mid + hw) do
+            local u = (x - mid) / hw
+            local l = 1.4 + abs(u + 0.4) * (#L.wood - 1) * 0.75 + (0.5 - noise(u * 3 + k * 9, wy * 0.012, n)) * 2.6
+            cv:px(x, y, L.wood[clamp(floor(l + 0.5), 1, #L.wood)])
+          end
+        end
+      end
+      for b = 0, 8 do -- bare boughs, going up and out
+        local by, dir = topW + 18 + b * 74 + hash(k, b + n) * 40, hash(k * 3 + b, n) > 0.5 and 1 or -1
+        local len = (26 + hash(k, b + 30) * 40) * (0.6 + n * 0.35)
+        if by < foot - 90 and by - job.wy > -30 and by - job.wy < H + 60 then
+          cv:stroke(function(t) return x0 + dir * t * len, by - job.wy - t * len * 0.75 + sin(t * 5 + b) * 3 end, L.w * 0.42, 0.6, L.wood, floor(len))
+          cv:stroke(function(t) return x0 + dir * (0.5 + t * 0.35) * len, by - job.wy - (0.4 + t * 0.1) * len - t * len * 0.35 end, L.w * 0.22, 0.5, L.wood, floor(len * 0.6))
+        end
+      end
+    end
+    local cw, ch = 64 + n * 18, 118 -- curtains of leaves, thickest in the crowns
+    for gy = floor((job.wy - 170) / ch), floor((job.wy + H) / ch) do for gx = floor((job.wx - 40) / cw), floor((job.wx + W + 40) / cw) do
+      local low = ((gy + 0.5) * ch - h0) / (3 * H)
+      if hash(gx * 7 + n, gy) < L.curtain * (1.5 - low * 1.1) then
+        local y0 = gy * ch + hash(gy, gx + n * 9) * 60 - job.wy
+        for k = 0, floor(cw / 4) do
+          local x = gx * cw + k * 4 + hash(k, gx) * 3 - job.wx
+          local u = k / (cw / 4) * 2 - 1
+          strand(cv, x, y0 + u * u * 22 + hash(k, gy) * 6, (16 + 92 * hash(k + gx * 31, n) ^ 1.3) * (1 - 0.6 * u * u), L.leaf, k + gx * 17 + gy * 5, L.up)
+        end
+      end
+    end end
+    for y = max(0, foot - 70 - job.wy), H - 1 do for x = 0, W - 1 do -- mist lying on the water
+      local wx, wy = job.wx + x, job.wy + y
+      local m = (wy - foot + 70) / 70 * (0.5 - n * 0.1) * (0.5 + noise(wx * 0.011, wy * 0.06, n * 5))
+      if m > 0.02 then cv:px(x, y, mist[2], min(m, 0.55)) end
+    end end
+    for _, f in ipairs(Terrain.farCradles(job.wx, job.wy)) do
+      local x, y, r = f.x, f.y, 1 + n
+      if f.n == n then
+        for q = 1, 46 do cv:px(x, y - q, L.wood[#L.wood], 0.6) end
+        for q = 0, floor(r * 2.6) do
+          local w = r * sin(3.14 * (0.1 + 0.9 * q / (r * 2.6)) ^ 0.8)
+          for v = -floor(w), floor(w) do cv:px(x + v, y + q, (q + v) % 3 == 0 and hex("#8a5a2c") or hex(n == 3 and "#ffd27a" or n == 2 and "#f2b860" or "#d9a865")) end
+        end
+      end
+    end
+  end
+end
+
+-- willow twigs trailing from the undersides of things, in front
+local function trail(cv, job, sh, st)
+  for x = 0, W - 1 do
+    local wx = job.wx + x
+    if wx % 4 == 0 and noise(wx * 0.03, job.wy * 0.01 + 4) > 0.46 then
+      for y = 1, H - 12 do
+        local i = (y + B) * MW + x + B
+        if sh.solid[i] == 0 and sh.solid[i - MW] == 1 and hash(wx, job.wy + y) > 0.35 then
+          local room = 0
+          while room < 44 and y + room < H and sh.solid[i + room * MW] == 0 do room = room + 1 end
+          strand(cv, x, y - 1, min(room * 0.6, 9 + hash(wx, 5) * 24), st.leaves[1], wx % 97, 0.3)
+        end
+      end
+    end
+  end
+end
+
 local function paintTrunk(cv, job)
-  local wood = ramp("#4a3524 #3e2c1f #33251b #291e17 #1f1814 #161211")
+  local wood = STYLE[job.place].inside
   for y = 0, H - 1 do for x = 0, W - 1 do
     local wx, wy = job.wx + x, job.wy + y
     local bow = sin(wx * 0.018) * 10 + noise(wx * 0.02, wy * 0.006, 3) * 30
@@ -476,6 +615,7 @@ local OUT = hex("#0b0d11")
 local CORD = ramp("#8f7a55 #6c5a40 #4c3f2f")
 local GLOW, GLOWC = ramp("#fff3c0 #ffd97a #f2ac45 #c67a2c"), ramp("#e9fff6 #a5f5dd #57cdb8 #2c8f8a")
 local GREEN, PALE = ramp("#9cc25c #6e9a46 #4a7339 #30502f"), ramp("#f6efe0 #d8ccb4 #a99c86 #776d60")
+local SILK = ramp("#f4f6ee #c3cccb #8d999d")
 local REED = ramp("#eddcab #cdb783 #a08c5e #6f6043")
 local EMBER = ramp("#fff2b0 #ffb63e #f0611f #9c2a1a")
 
@@ -645,6 +785,22 @@ local function outline(cv)
   for _, i in ipairs(edge) do cv:px(i % W, floor(i / W), OUT) end
 end
 
+Props["X"] = function(cv, x, y) -- the way down, open: steps of root going into the dark
+  for yy = -44, 0 do for xx = -15, 15 do
+    local u = xx / 15
+    if yy > -44 + 17 * (1 - sqrt(max(0, 1 - u * u))) then cv:px(x + xx, y + yy, yy > -14 and floor(yy / 4) % 2 == 0 and abs(xx) < 14 + yy * 0.4 and WOODR[5] or OUT) end
+  end end
+  for k = 0, 1 do cv:stroke(function(t) local a = 3.14 * t return x - cos(a) * (16 + k), y - 45 * min(1, sin(a) * 1.25) - k end, 3, 3, WOODR, 110) end
+  for _, d in ipairs({ -1, 1 }) do cv:stroke(function(t) return x + d * (15 + t * 9), y - 12 + t * 11 end, 3, 1.5, WOODR, 20) end
+end
+Props["x"] = Props["X"] -- the same, behind the frog: where it came from
+Props["|"] = function(cv, x, y, s) -- a curtain of threads, drawn shut
+  for k = -8, 7 do for q = 0, TS - 1 do
+    local thick = hash(floor(x) + k, 3)
+    if thick > 0.42 then cv:px(x + k + (sin((y - q) * 0.1 + (x + k) * 1.7) > 0.4 and 1 or 0), y - 1 - q, SILK[thick > 0.85 and 1 or thick > 0.62 and 2 or 3]) end
+  end end
+end
+
 local HANGING = { L = true, c = true }
 local SOFT = { g = true, f = true } -- no dark outline
 
@@ -690,9 +846,11 @@ end
 function Terrain.paint(job)
   local st = STYLE[job.place]
   local back, front, things = newCanvas(), newCanvas(), newCanvas()
-  ;({ canopy = paintCanopy, boughs = paintBoughs, trunk = paintTrunk })[job.place](back, job)
+  ;({ canopy = paintCanopy, boughs = paintBoughs, trunk = paintTrunk, willows = paintWillows, heart = paintTrunk })[job.place](back, job)
   if job.tallies then paintTallies(back) end
-  paintGround(front, job, buildShape(job), st)
+  local shape = buildShape(job)
+  paintGround(front, job, shape, st)
+  if job.place == "willows" then trail(front, job, shape, st) end
   paintThings(things, job, st, front)
   outline(things)
   for i = 0, W * H - 1 do

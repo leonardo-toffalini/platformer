@@ -38,6 +38,38 @@ local makers = {
 local volume = { click = 0.7, thud = 0.8, tap = 0.4, crack = 0.6, scratch = 0.5 }
 local sources = {}
 
+-- somebody humming a slow tune to herself, over and over: the notes, in half tones, one each beat (false: breath)
+local TUNE = { 0, 3, 7, 5, 3, false, 2, 3, 0, false, -5, -2, 0, 3, 2, -2, 0, false, false, false }
+local BEAT = 0.62
+local hum
+local function makeHum()
+  local n = math.floor(#TUNE * BEAT * 22050)
+  local data = love.sound.newSoundData(n, 22050, 16, 1)
+  local phase, breath = 0, dull(0.2)
+  for i = 0, n - 1 do
+    local t = i / 22050
+    local k = math.floor(t / BEAT) % #TUNE + 1
+    local u, note = (t / BEAT) % 1, TUNE[k]
+    local v = 0
+    if note then
+      phase = phase + 196 * 2 ^ (note / 12) * (1 + 0.006 * math.sin(TAU * 5.1 * t)) / 22050
+      local a = math.min(1, u * 9) * math.min(1, (1 - u) * 5)
+      v = (math.sin(TAU * phase) * 0.6 + math.sin(TAU * 2 * phase) * 0.16 + math.sin(TAU * 3 * phase) * 0.05 + breath() * 0.12) * a * 0.5
+    end
+    data:setSample(i, v)
+  end
+  local s = love.audio.newSource(data)
+  s:setLooping(true)
+  return s
+end
+-- how near the humming is, 0 (not heard) to 1
+function Sound.hum(near)
+  if not (love.audio and love.sound) or near == 0 and not hum then return end
+  hum = hum or makeHum()
+  hum:setVolume(near * 0.55)
+  if near > 0 and not hum:isPlaying() then hum:play() elseif near == 0 then hum:pause() end
+end
+
 function Sound.play(name, pitch)
   if not (love.audio and love.sound) then return end -- test tools run without them
   local s = sources[name]

@@ -9,7 +9,7 @@
 --          T lampwort (warm light)   L hanging seed-pod light   m glowing mushrooms   c root cage full of fireflies
 --          o orange mushrooms   r air plant   f fern   w flowers   g leafy twigs   k broken branches   h mended wicker fence
 --          K Tock (his light gives the double jump)   C a cage he can shake loose   q his broom and stool
---          Z the sealed way down: the end, for now
+--          X the way down, into the Cradlewood
 -- place: how it is painted: "canopy" (the open top of the great tree), "boughs" (down inside its crown) or "trunk"
 -- (inside the hollow trunk).
 -- openTop = true: with no pane above, the frog can jump off the top of the screen and drop back in.
@@ -18,11 +18,12 @@
 -- The frog has only the single jump (3 tiles up, 4 across) and the poke until Tock's light.
 return {
   painted = true,
+  next = "cradlewood", -- where X leads
   abilities = {}, -- what the frog can do at the start, besides jumping and poking
   panes = {
     {
       id = "A", gx = 0, gy = 0, title = "The Dead Lantern", place = "canopy", openTop = true, moon = { 372, 92 },
-      signs = { { "Do not wait for it to light.\nIt is waiting for you.", life = 1, picture = "walk" } },
+      signs = { { "Do not wait for it to light.\nIt is waiting for you.", life = 1, picture = "jump" } },
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -48,7 +49,6 @@ return {
     },
     {
       id = "B", gx = 1, gy = 0, title = "The Swept Path", place = "canopy", openTop = true,
-      signs = { { "The branch ends here.\nYou never liked endings.", life = 2, picture = "jump" } },
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -62,7 +62,7 @@ return {
         "...........===................", -- 9
         "....................fh........", -- 10
         "...................####.......", -- 11
-        "........s......gwT.####....g..", -- 12
+        "...............gwT.####....g..", -- 12
         ".g.T.f#####...#########.o#####", -- 13
         "###########...################", -- 14
         "###########.r.################", -- 15
@@ -74,7 +74,6 @@ return {
     },
     {
       id = "C", gx = 2, gy = 0, title = "Thorns", place = "canopy", openTop = true,
-      signs = { { "Thorns only know how to hold on.\nSee how it hurts.", life = 1 } },
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -88,7 +87,7 @@ return {
         "..............................", -- 9
         "..............................", -- 10
         "........................^.....", -- 11
-        "w.g.s..^^.T.k..==...gT.###.gf.", -- 12
+        "w.g....^^.T.k..==...gT.###.gf.", -- 12
         "#############......###########", -- 13
         "#############......###########", -- 14
         "#############......###########", -- 15
@@ -151,7 +150,6 @@ return {
     },
     {
       id = "F", gx = 2, gy = 1, title = "The Two Knocks", place = "boughs",
-      signs = { { "The first knock wakes him.\nThe second lets him sleep.", life = 2, picture = "twice" } },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -168,7 +166,7 @@ return {
         "........B.....................", -- 12
         ".o....######....T.g...........", -- 13
         "###...######...#####..........", -- 14
-        "###...######...#####.m.B...sgf", -- 15
+        "###...######...#####.m.B....gf", -- 15
         "###...######...###############", -- 16
         "###^^^######^^^###############", -- 17
         "##############################", -- 18
@@ -203,7 +201,6 @@ return {
     },
     {
       id = "H", gx = 1, gy = 2, title = "The Bough Stair", place = "boughs",
-      signs = { { "What is heavy falls.\nWhat is held falls too.", life = 3 } },
       rows = {
         "###....#######################", -- 0
         "###....#######################", -- 1
@@ -220,7 +217,7 @@ return {
         "###........###.............gT.", -- 12
         "###....====###............####", -- 13
         "###........###..........m.####", -- 14
-        "###.skg...o###.m..B.f.########", -- 15
+        "###..kg...o###.m..B.f.########", -- 15
         "##############################", -- 16
         "##############################", -- 17
         "##############################", -- 18
@@ -254,7 +251,6 @@ return {
     },
     {
       id = "J", gx = 3, gy = 2, title = "The Deep Step", place = "boughs",
-      signs = { { "Do not look for the bottom.\nIt looks for you.", life = 1 } },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -267,7 +263,7 @@ return {
         "...........F....###.......####", -- 8
         "................###....==.####", -- 9
         "................###.......####", -- 10
-        ".T.sg...........###===....####", -- 11
+        ".T..g...........###===....####", -- 11
         "######..........###.......####", -- 12
         "######....g.B...###.......####", -- 13
         "######...#####.......====.####", -- 14
@@ -355,7 +351,6 @@ return {
     },
     {
       id = "U", gx = 4, gy = 3, title = "The Old Climb", place = "boughs",
-      signs = { { "Too many steps to count.\nCount them anyway.", life = 2 } },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -373,7 +368,7 @@ return {
         "########..........###.........", -- 13
         "########..........###.===.....", -- 14
         "########.f.....B..###.........", -- 15
-        "#####################..k.g.s..", -- 16
+        "#####################..k.g....", -- 16
         "##############################", -- 17
         "##############################", -- 18
         "##############################", -- 19
@@ -432,7 +427,6 @@ return {
     },
     {
       id = "M", gx = 1, gy = 3, title = "The Doorstep", place = "boughs",
-      signs = { { "Listen for the door.\nIt has been listening for you.", life = 3 } },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -446,7 +440,7 @@ return {
         "##............................", -- 9
         "..............................", -- 10
         "..............................", -- 11
-        "....T..s..h.h.h.wr.S..w.T..gf.", -- 12
+        "....T.....h.h.h.wr.S..w.T..gf.", -- 12
         "##############################", -- 13
         "##############################", -- 14
         "##############################", -- 15
@@ -543,7 +537,7 @@ return {
         "####..........................", -- 5
         "####..........................", -- 6
         "####..........................", -- 7
-        "####..Zf.T..g.r.f...s.h.T.g...", -- 8
+        "####..Xf.T..g.r.f...s.h.T.g...", -- 8
         "##############################", -- 9
         "##############################", -- 10
         "##############################", -- 11

@@ -30,8 +30,11 @@ function Atmosphere.new(w, h, lighting)
 end
 
 -- a new pane: clear passing particles; water is shown only in panes with nothing below them
-function Atmosphere:reset(water)
+-- level: where still, mirroring water stands instead of the murky strip at the bottom
+function Atmosphere:reset(water, level)
   self.water = water
+  self.waterY = level or self.h - 26
+  self.mirror = level ~= nil
   self.embers, self.sparks, self.splashes = {}, {}, {}
 end
 
@@ -102,6 +105,14 @@ end
 function Atmosphere:drawWater()
   local lg = love.graphics
   local y0 = self.waterY
+  if self.mirror then -- a hole in the picture: libs/lighting.lua fills it with the reflection
+    lg.setBlendMode("replace")
+    lg.setColor(0, 0, 0, 0)
+    lg.rectangle("fill", 0, y0, self.w, self.h - y0)
+    lg.setBlendMode("alpha")
+    lg.setColor(1, 1, 1, 1)
+    return
+  end
   lg.setColor(0.05, 0.11, 0.11, 0.92)
   lg.rectangle("fill", 0, y0, self.w, self.h - y0)
   lg.setColor(0.09, 0.2, 0.19, 0.95)

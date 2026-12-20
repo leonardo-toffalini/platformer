@@ -4,13 +4,16 @@ local Lighting = require("libs.lighting")
 local Atmosphere = require("libs.atmosphere")
 local Beetle = require("libs.beetle")
 local Fly = require("libs.fly")
+local Cradle = require("libs.cradle")
+local Skater = require("libs.skater")
+local Bagling = require("libs.bagling")
+local Sound = require("libs.sound")
 local Room = require("libs.room")
 local HUD = require("libs.hud")
 local Death = require("libs.death")
 local Marker = require("libs.marker")
 local Shrine = require("libs.shrine")
 local Tock = require("libs.tock")
-local Memory = require("libs.memory")
 local Map = require("libs.map")
 
 local scale = 2
@@ -37,7 +40,6 @@ local checkpoint       -- where dying brings the frog back: the last shrine touc
 local abilities        -- the moves the frog has now, a list of names
 local tock             -- the Doorkeeper, once his room has been entered
 local soul             -- Tock's light, which teaches the double jump: { pane, x, y, t }, nil once swallowed
-local memory           -- what the frog remembers while swallowing it, while that plays, else nil
 local wake = 0         -- the dead lantern's glow when the frog comes back: it flares once, then goes out
 local woke = false
 local atShrine = false -- touching a shrine right now (it acts once per touch)
@@ -51,7 +53,7 @@ local function enterPane(p)
   map:visit(p)
   enemies = {}
   for _, sp in ipairs(p.spawns) do
-    enemies[#enemies + 1] = (sp.type == "beetle" and Beetle or Fly)(sp.x, sp.y)
+    enemies[#enemies + 1] = ({ beetle = Beetle, fly = Fly, skater = Skater, bagling = Bagling })[sp.type](sp.x, sp.y, sp.top)
   end
   for _, e in ipairs(enemies) do e.appear = 0 end
   if p.boss and not player.can.doubleJump then -- whoever has his light has already met him
@@ -59,12 +61,19 @@ local function enterPane(p)
     if not tock:isDead() then tock:reset() end
   end
   if p.boss and tock then enemies[1] = tock end
+  for _, c in ipairs(p.cradles) do
+    c:settle()
+    enemies[#enemies + 1] = c
+    if c.open then solids[#solids + 1] = c.solid end
+  end
   lighting:clear()
   for _, t in ipairs(p.lightTiles) do lighting:addTile(t.tile, t.x, t.y, scale) end
   if p.moon then
     lighting:addLight({ radius = 210, color = { 0.62, 0.72, 0.8 }, flicker = 0, glow = 80, glowColor = { 0.16, 0.2, 0.22 } }, p.moon[1] * scale, p.moon[2] * scale)
   end
-  atmosphere:reset(room:neighbour(p, 0, 1) == nil) -- water only where nothing lies below
+  atmosphere:reset(room:neighbour(p, 0, 1) == nil and not p.dry, room.waterY) -- water only where nothing lies below
+  lighting.waterY = room.waterY and atmosphere.water and room.waterY or nil
+  Sound.hum(p.hum)
   for _, l in ipairs(p.lights or {}) do lighting:addPlaced(l.kind, l.x, l.y) end
   for _, sign in ipairs(p.signs) do sign.alpha = 0 end
   reading.open, reading.k, reading.visit = false, 0, 0
@@ -81,11 +90,13 @@ function PLACE(id, x, y)
   end
 end
 
+local leaving            -- walking through the way down into the next level: seconds until it is dark
 local startPane, startAt -- where the game (and R) starts: the P marker, or a pane given on the command line
 
 local function restart()
   local p = startPane
-  tock, soul, memory = nil, nil, nil
+  tock, soul, leaving = nil, nil, nil
+  for _, q in pairs(room.panes) do for _, c in ipairs(q.cradles) do c:reset() end end
   map:reset()
   player:placeAt(startAt.x, startAt.y)
   player:restoreHealth()
@@ -100,24 +111,16 @@ local function restart()
   fall, fadeAlpha, death = nil, 0, nil
 end
 
--- args: "intro" first for the old training room, else the Hollow; then the pane to start in (its id or a word
--- of its title, e.g. "thorns"), or "demo" for the start
-function love.load(args)
-  love.graphics.setDefaultFilter("nearest", "nearest")
-  love.window.setMode(windowWidth, windowHeight)
-  font = love.graphics.newFont(16)
-  captionFont = love.graphics.newFont(28)
-
-  args = args or {}
-  local level = "hollow"
-  if args[1] == "intro" then level = table.remove(args, 1) end
+-- reads a level and puts the frog at its start, or in the pane named
+local function loadLevel(level, name)
   room = Room.new("maps/" .. level .. "/layout.lua")
   for _, p in pairs(room.panes) do
     for i, sh in ipairs(p.shrines) do p.shrines[i] = Shrine.new(sh.x, sh.y) end
+    p.cradles = {}
+    for i, c in ipairs(p.cradleSpots) do p.cradles[i] = Cradle(c.x, c.tied, c.rest, c.top, c.sink) end
   end
-  lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
-  atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)
-  local name = args[1]
+  map = Map.new(room)
+  seenPane = {}
   if name and name ~= "" and name ~= "demo" then
     startPane = room:findPane(name)
     if not startPane then error(("no pane named %q: use a pane id (a letter) or a word of its title"):format(name)) end
@@ -126,9 +129,24 @@ function love.load(args)
     startPane = room:startPane()
     startAt = startPane.start
   end
+end
+
+-- args: "intro" first for the old training room, "cradlewood" for the second level, else the Hollow; then the pane to
+-- start in (its id or a word of its title, e.g. "thorns"), or "demo" for the start
+function love.load(args)
+  love.graphics.setDefaultFilter("nearest", "nearest")
+  love.window.setMode(windowWidth, windowHeight)
+  font = love.graphics.newFont(16)
+  captionFont = love.graphics.newFont(28)
+
+  args = args or {}
+  local level = "hollow"
+  if args[1] == "intro" or args[1] == "cradlewood" then level = table.remove(args, 1) end
+  loadLevel(level, args[1])
+  lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
+  atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)
   player = Player(startAt.x - 13, startAt.y - 28)
   hud = HUD.new(lighting)
-  map = Map.new(room)
   marker = Marker.new(player)
   restart()
 end
@@ -198,6 +216,7 @@ local function combat()
         player:tongueHit(e.x + e.w / 2, e.y + e.h / 2)
         atmosphere:burst(e.x + e.w / 2, e.y + e.h / 2)
         hitstop = player.attackKind == "swipe" and 0.07 or 0.035
+        if e.solid then solids[#solids + 1] = e.solid end -- an opened cradle can be stood on
       end
     elseif e:isSolidToPlayer() and not (e.isHarmless and e:isHarmless()) and overlaps(player.x, player.y, player.w, player.h, e) then
       if player:hurt(e.x + e.w / 2) then
@@ -271,7 +290,7 @@ local function checkShrines()
   atShrine = touching
 end
 
--- Tock's light rises when he lies still; swallowing it brings his memory, then the double jump, and opens the cages
+-- Tock's light rises when he lies still; swallowing it gives the double jump and opens the cages
 local function updateSoul(dt)
   if tock and tock.justDied then
     tock.justDied = false
@@ -282,8 +301,12 @@ local function updateSoul(dt)
     if soul.t > 1.2 and soul.pane == pane and overlaps(player.x, player.y, player.w, player.h, { x = soul.x - 22, y = soul.y - 22, w = 44, h = 80 }) then
       atmosphere:burst(soul.x, soul.y)
       player:gulp()
-      player.vx = 0
-      soul, memory = nil, Memory.new()
+      soul = nil
+      player.flash = 0.4
+      abilities[#abilities + 1] = "doubleJump"
+      player:setAbilities(abilities)
+      caption.text, caption.t = "Press jump again in the air", 5
+      tock:release()
     end
   end
   -- back at the dead lantern with a light inside: it glows, and goes out
@@ -292,22 +315,13 @@ local function updateSoul(dt)
   wake = math.max(0, wake - dt)
 end
 
--- the memory is over: the move that went with it is the frog's again
-local function endMemory()
-  memory = nil
-  player.flash = 0.4
-  abilities[#abilities + 1] = "doubleJump"
-  player:setAbilities(abilities)
-  caption.text, caption.t = "Press jump again in the air", 5
-  tock:release()
-end
-
 -- how brightly the dead lantern glows right now, 0..1
 local function wakeGlow() return math.min(1, (4 - wake) / 1.2, wake / 2) end
 
 -- walking off the screen edge enters the neighbouring pane
 local function checkPaneExit()
   local cx, cy = player.x + player.w / 2, player.y + player.h / 2
+  if atmosphere.mirror and atmosphere.water and player.y > atmosphere.waterY - 4 then startFall(cx, atmosphere.waterY) return end
   local dx, dy = 0, 0
   if cx < 0 then dx = -1 elseif cx >= windowWidth then dx = 1
   elseif cy < 0 then dy = -1 elseif cy >= windowHeight then dy = 1 end
@@ -322,6 +336,23 @@ local function checkPaneExit()
   -- going up: a little lift so the frog clears the edge instead of dropping straight back
   if dy == -1 then player.vy = math.min(player.vy, -560) end
   enterPane(n)
+end
+
+-- the way down to the next level: the frog walks in, it gets dark, and it comes out on the other side
+local LEAVE = 0.7
+local function updateLeaving(dt)
+  local d = pane.wayDown
+  if not leaving and d and d.open and room.next and player.grounded and math.abs(player.x + player.w / 2 - d.x) < 14 then leaving = LEAVE end
+  if not leaving then return end
+  leaving = leaving - dt
+  fadeAlpha = math.min(1, 1 - leaving / LEAVE)
+  if leaving <= 0 then
+    local hp = player.hp
+    loadLevel(room.next)
+    restart()
+    player.hp = hp
+    fall, fadeAlpha = { t = 0.3, phase = "in" }, 1
+  end
 end
 
 -- the carved sign the frog stands by, if any
@@ -358,17 +389,14 @@ function love.update(dt)
     if death:update(dt) then respawnFromDeath() end
     return
   end
-  if memory then
-    Input.update()
-    if memory:update(dt) then endMemory() end
-    return
-  end
   if hitstop > 0 then
     -- frozen frame: input keeps its previous state, so presses made now still count afterwards
     hitstop = hitstop - dt
     lighting:update(dt)
     return
   end
+  updateLeaving(dt)
+  if leaving then return end
   Input.update()
   if Input.pressed("map") and not fall then map:toggle() return end
   if Input.pressed("interact") and not fall and signInReach() then
@@ -437,7 +465,6 @@ local function drawCaption()
 end
 
 function love.draw()
-  if memory then memory:draw(lighting) return end
   local sx, sy = player:getShake()
   sx, sy = math.floor(sx + 0.5), math.floor(sy + 0.5)
 
@@ -446,7 +473,8 @@ function love.draw()
   love.graphics.translate(sx, sy)
   -- the background is pushed back: darker and cooler, so the frog and the ground stand out
   -- (less so in the open canopy, where the haze is the light)
-  if pane.place == "canopy" then love.graphics.setColor(0.88, 0.94, 0.94) else love.graphics.setColor(0.72, 0.8, 0.95) end
+  if pane.place == "canopy" then love.graphics.setColor(0.88, 0.94, 0.94) elseif pane.place == "willows" then love.graphics.setColor(0.86, 0.94, 0.95)
+  else love.graphics.setColor(0.72, 0.8, 0.95) end
   room:drawBack(pane)
   love.graphics.setColor(1, 1, 1)
   if atmosphere.water then atmosphere:drawWater() end
@@ -498,7 +526,7 @@ function love.draw()
   for _, e in ipairs(enemies) do e:drawGlow(lighting, sx, sy) end
   love.graphics.setBlendMode("alpha")
   for _, sh in ipairs(pane.shrines) do sh:drawGlow(lighting, sx, sy) end
-  if pane.moon and room.abilities and player.can.doubleJump then -- the freed souls passed through: the first star
+  if pane.moon and room.abilities and player.can.doubleJump and pane.cells[3][6] ~= "#" then -- the freed souls passed through: the first star
     local x, y, k = 196 + sx, 118 + sy, 0.8 + 0.2 * math.sin(lighting.time * 2.3)
     love.graphics.setBlendMode("add")
     lighting:glowAt(x, y, 26 * k, 0.7, 0.85, 1, 0.55)

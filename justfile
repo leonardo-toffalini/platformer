@@ -9,9 +9,13 @@ default:
 run *target="demo":
     {{love}} . {{target}}
 
-# list the panes you can start in
-panes:
-    @grep -o 'id = "[A-Z]".*title = "[^"]*"' maps/hollow/layout.lua | sed -E 's/id = "(.)".*title = "(.*)"/\1  \2/'
+# the second level, from its start or from a pane: "just cradlewood mirror"
+cradlewood *target="demo":
+    {{love}} . cradlewood {{target}}
+
+# list the panes you can start in; "just panes cradlewood" for the second level
+panes level="hollow":
+    @grep -o 'id = "[A-Z]".*title = "[^"]*"' maps/{{level}}/layout.lua | sed -E 's/id = "(.)".*title = "(.*)"/\1  \2/'
 
 # go straight to Tock's fight; dying starts it over
 tock: (run "doorkeeper")
