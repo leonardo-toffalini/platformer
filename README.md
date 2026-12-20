@@ -12,7 +12,7 @@
 The story and world are in [LORE.md](LORE.md). The second area, the Cradlewood, is described in [maps/cradlewood/DESIGN.md](maps/cradlewood/DESIGN.md).
 
 ### Running
-Needs [LÖVE](https://love2d.org) 11.5 in `/Applications` and [just](https://github.com/casey/just).
+Needs [LÖVE](https://love2d.org) 11.5 (in `/Applications` on macOS, on PATH elsewhere) and [just](https://github.com/casey/just); `just run` says how to install LÖVE if it is missing.
 - `just run` (or `just run demo`) plays from the start.
 - `just run thorns` starts in a pane, named by its letter or a word of its title. The frog appears at the
   pane's `P` marker, or else on the leftmost ground; R restarts there. `just panes` lists them.

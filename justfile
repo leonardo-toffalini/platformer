@@ -6,11 +6,11 @@ default:
 
 # run the game; "demo" plays from the start, or name a pane (its letter or a title word like thorns) to start there.
 # "just run intro" (or "just run intro chimney") is the old training room with every move unlocked
-run *target="demo":
+run *target="demo": _check-love
     {{love}} . {{target}}
 
 # the second level, from its start or from a pane: "just cradlewood mirror"
-cradlewood *target="demo":
+cradlewood *target="demo": _check-love
     {{love}} . cradlewood {{target}}
 
 # list the panes you can start in; "just panes cradlewood" for the second level
@@ -19,3 +19,27 @@ panes level="hollow":
 
 # go straight to Tock's fight; dying starts it over
 tock: (run "doorkeeper")
+
+# stop with install steps for this OS when LÖVE is missing
+[private]
+_check-love:
+    #!/bin/sh
+    if [ -x "{{love}}" ] || command -v "{{love}}" >/dev/null 2>&1; then exit 0; fi
+    echo "LÖVE 11.5 is needed but was not found ({{love}})." >&2
+    case "{{os()}}" in
+      macos)
+        echo "Install it with Homebrew:  brew install --cask love" >&2
+        echo "or download love-11.5-macos.zip from https://love2d.org and move love.app into /Applications." >&2 ;;
+      linux)
+        if command -v apt-get >/dev/null 2>&1; then echo "Install it with:  sudo apt-get install love" >&2
+        elif command -v dnf >/dev/null 2>&1; then echo "Install it with:  sudo dnf install love" >&2
+        elif command -v pacman >/dev/null 2>&1; then echo "Install it with:  sudo pacman -S love" >&2
+        elif command -v zypper >/dev/null 2>&1; then echo "Install it with:  sudo zypper install love" >&2
+        else echo "Install it with your package manager, or get the AppImage from https://love2d.org" >&2; fi
+        echo "Without a display (a server or container), run through a virtual one: xvfb-run -a just run" >&2 ;;
+      windows)
+        echo "Download the installer from https://love2d.org, then add its folder (with love.exe) to PATH." >&2 ;;
+      *)
+        echo "Download it from https://love2d.org" >&2 ;;
+    esac
+    exit 1
