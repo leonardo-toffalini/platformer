@@ -1,4 +1,4 @@
-love := "/Applications/love.app/Contents/MacOS/love"
+love := if os() == "macos" { "/Applications/love.app/Contents/MacOS/love" } else { "love" }
 
 # list the recipes
 default:
