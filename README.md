@@ -90,6 +90,11 @@ hand. It is carved into planks with the same tools as the signs
 (`libs/carving.lua`), again each time there is more to show. It shows the panes the frog has been in, with shrines (the lit one glows), the dead lantern, the sealed door and
 the frog. A dotted trail marks a way out that hasn't been taken yet. Restarting clears it.
 
+**Planned, not built yet:** the pages of a level don't have to lie in a row. They can be tiled in all four directions, like the
+panes are, with a small ">" on each side of the map that has a page beyond it (left, right, up, down) to go there. Today
+`libs/map.lua` only leafs left and right, and the Cradlewood's four pages are one row. Its layout stays as it is for now; new
+levels can be planned with pages above and below each other.
+
 ### Tock
 The boss of the Hollow (`libs/tock.lua`; every number is in its `T` table). `just tock` starts at his door, skipping the level.
 Roots shut the door when the frog walks in, and he starts over if it dies.
