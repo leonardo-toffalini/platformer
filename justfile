@@ -15,7 +15,7 @@ cradlewood *target="demo":
 
 # list the panes you can start in; "just panes cradlewood" for the second level
 panes level="hollow":
-    @grep -o 'id = "[A-Z]".*title = "[^"]*"' maps/{{level}}/layout.lua | sed -E 's/id = "(.)".*title = "(.*)"/\1  \2/'
+    @grep -o 'id = "[0-9A-Z]*".*title = "[^"]*"' maps/{{level}}/layout.lua | sed -E 's/id = "([0-9A-Z]*)".*title = "(.*)"/\1  \2/'
 
 # go straight to Tock's fight; dying starts it over
 tock: (run "doorkeeper")

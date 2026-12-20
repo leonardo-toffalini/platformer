@@ -39,12 +39,12 @@ end
 
 local PAINTERS = 4
 
--- queues every pane for the painter threads, the start pane first
+-- queues every pane for the painter threads: the start pane first, then as they come in the layout
 function Room:startPainting()
   self.byId, self.done = {}, love.thread.newChannel()
   local jobs, list = love.thread.newChannel(), {}
   for _, p in pairs(self.panes) do list[#list + 1] = p self.byId[p.id] = p end
-  table.sort(list, function(a, b) if (a.start ~= nil) ~= (b.start ~= nil) then return a.start ~= nil end return a.id < b.id end)
+  table.sort(list, function(a, b) if (a.start ~= nil) ~= (b.start ~= nil) then return a.start ~= nil end return a.order < b.order end)
   for _, p in ipairs(list) do
     local rows, E = {}, Terrain.EDGE
     for r = -E, ROWS + E - 1 do
@@ -80,7 +80,7 @@ function Room:ready(p)
 end
 
 local function newPane(def)
-  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, hum = def.hum or 0, signTexts = def.signs or {} }
+  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, hum = def.hum or 0, page = def.page or 1, signTexts = def.signs or {} }
   p.cells = {}
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -97,14 +97,16 @@ function Room.new(path)
   local layout = love.filesystem.load(path)()
   self.panes = {}
   self.painted, self.abilities, self.next = layout.painted, layout.abilities, layout.next
+  self.pageNames = layout.pages -- what the pages of the map are called
   self.waterY = layout.water and layout.water * TS * SCALE + 8 -- where still water stands in the lowest panes
   self.tileset = love.graphics.newImage("sprites/tiles/tileset.png")
   self.quads = {}
   for i = 0, 63 do
     self.quads[i] = love.graphics.newQuad((i % 8) * TS, math.floor(i / 8) * TS, TS, TS, self.tileset:getDimensions())
   end
-  for _, def in ipairs(layout.panes) do
+  for i, def in ipairs(layout.panes) do
     local p = newPane(def)
+    p.order = i
     self.panes[key(p.gx, p.gy)] = p
   end
   for _, p in pairs(self.panes) do self:build(p) end
@@ -255,6 +257,7 @@ function Room:build(p)
         p.cages[#p.cages + 1] = { x = cx, y = y, top = top * TS * SCALE }
       elseif ch == "D" then p.deadLantern = { x = cx, y = y }
       elseif ch == "Z" or ch == "X" then p.wayDown = { x = cx, y = y, open = ch == "X" }
+      elseif ch == "J" then p.bossDoor = { x = cx, y = y } -- nothing behind it yet
       elseif ch == "q" then p.tallies = true end
     end end
     return

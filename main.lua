@@ -368,6 +368,7 @@ function love.update(dt)
     -- the game waits while the map is open
     Input.update()
     if Input.pressed("map") then map:toggle() end
+    if Input.pressed("left") then map:leaf(-1) elseif Input.pressed("right") then map:leaf(1) end
     return
   end
   hud:update(dt, player.hp, player.maxHp)
@@ -398,7 +399,7 @@ function love.update(dt)
   updateLeaving(dt)
   if leaving then return end
   Input.update()
-  if Input.pressed("map") and not fall then map:toggle() return end
+  if Input.pressed("map") and not fall then map:toggle(pane) return end
   if Input.pressed("interact") and not fall and signInReach() then
     reading.sign, reading.open = signInReach(), true
     return

@@ -85,7 +85,7 @@ one was used last. With `firefly = true`, as on the sign before the first lanter
 at the mark after a second.
 
 ### The map
-M, Tab or the gamepad's Back button opens it (`libs/map.lua`); it is drawn from the layout, so it never needs updating by
+A big level has several boards (`page` in the layout); left and right leaf through them. M, Tab or the gamepad's Back button opens it (`libs/map.lua`); it is drawn from the layout, so it never needs updating by
 hand. It is carved into planks with the same tools as the signs
 (`libs/carving.lua`), again each time there is more to show. It shows the panes the frog has been in, with shrines (the lit one glows), the dead lantern, the sealed door and
 the frog. A dotted trail marks a way out that hasn't been taken yet. Restarting clears it.
@@ -104,14 +104,17 @@ Poking him from above while he is up and armored bounces the frog off him but do
 the game's first sounds, made by `libs/sound.lua` when first played, without any sound files.
 
 ### The Cradlewood
-The second area, willows standing in still water: 18 panes in `maps/cradlewood/layout.lua`. `just cradlewood` starts there with
-the double jump. What isn't built yet (Hush, and what lies behind her) is listed at the top of its
+The second area, willows standing in still water: 67 panes on four pages of the map, in
+`maps/cradlewood/layout.lua`. One big loop: west over the crowns, back along the water to Hush's door. `just cradlewood` starts
+there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet (Hush, and what lies behind her) is listed at the top of its
 [DESIGN.md](maps/cradlewood/DESIGN.md).
 - Cradles (`libs/cradle.lua`): poke the knot and the light goes free for good; the empty cradle drops and can be stood
   on, sinking slowly under the frog.
 - Reed skaters (`libs/skater.lua`) glide on the water and hurt to touch; a downward poke bounces off them. They can't be killed.
 - Baglings (`libs/bagling.lua`) drop when the frog walks under them. They can only be poked while they sit dazed.
 - The water mirrors the pane above it (the shader in `libs/lighting.lua`). Falling in costs a health.
+- Two tied doors (`J` in the layout, panes 2Q and 4Q) lie off the main way. Optional bosses will be behind them; for now they are
+  only doors.
 - `hum` in the layout sets how loud Hush's humming is in a pane (`Sound.hum`).
 
 ### The intro room

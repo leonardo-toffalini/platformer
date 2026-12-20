@@ -793,6 +793,25 @@ Props["X"] = function(cv, x, y) -- the way down, open: steps of root going into 
   for k = 0, 1 do cv:stroke(function(t) local a = 3.14 * t return x - cos(a) * (16 + k), y - 45 * min(1, sin(a) * 1.25) - k end, 3, 3, WOODR, 110) end
   for _, d in ipairs({ -1, 1 }) do cv:stroke(function(t) return x + d * (15 + t * 9), y - 12 + t * 11 end, 3, 1.5, WOODR, 20) end
 end
+Props["J"] = function(cv, x, y) -- the door of somebody who can wait: round, planked, and tied shut across the middle
+  local R, cy = 30, y - 29
+  for yy = -R, R - 1 do for xx = -R, R do
+    local d = sqrt(xx * xx + yy * yy)
+    if d < R and cy + yy < y then
+      local plank = floor((xx + 40) / 8)
+      local seam = (xx + 40) % 8 == 0
+      local l = 2.6 + hash(plank, 3) * 1.1 + noise(xx * 0.5, yy * 0.06, 4) * 1.6 + (d / R) ^ 4 * 1.5 + (yy + R) / R * 0.4
+      cv:px(x + xx, cy + yy, seam and OUT or WOODR[clamp(floor(l + 0.5), 1, 5)])
+    end
+  end end
+  for k = 0, 2 do cv:stroke(function(t) local a = 3.14 * (0.9 - 1.0 + t * 1.2) return x - cos(a) * (R + k), min(y - 1, cy - sin(a) * (R + k)) end, 3.2, 3.2, WOODR, 150) end
+  for _, q in ipairs({ { -18, 14 }, { 12, -17 }, { -5, -2 }, { 4, 6 } }) do -- reeds wound right round it
+    for k = 0, 1 do cv:stroke(function(t) return x - R + 2 * R * t, cy + q[1] + (q[2] - q[1]) * t + k * 2 end, 1.6, 1.6, SILK, 90) end
+  end
+  for _, q in ipairs({ { -7, -4 }, { 7, -4 }, { -5, 6 }, { 5, 6 } }) do
+    cv:stroke(function(t) local a = t * 6.3 return x + q[1] * 0.6 + cos(a) * 5, cy + q[2] * 0.6 + sin(a) * 4 end, 2, 2, SILK, 40)
+  end
+end
 Props["x"] = Props["X"] -- the same, behind the frog: where it came from
 Props["|"] = function(cv, x, y, s) -- a curtain of threads, drawn shut
   for k = -8, 7 do for q = 0, TS - 1 do

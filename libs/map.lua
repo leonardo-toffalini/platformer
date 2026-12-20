@@ -3,6 +3,8 @@ local Carving = require("libs.carving")
 -- The map: planks with the level scratched into them, in the same hand as the signs (libs/carving.lua). The ways
 -- through are scraped down to the pale wood, with a wandering cut around them. Only the panes the frog has been in are
 -- there; an open way that hasn't been followed yet goes on as a few dots. It carries the Writer's mark.
+-- A big level is split over several boards: each pane says which one it is on (page in the layout), and left and right
+-- leaf through those the frog has been to.
 -- M, Tab or the gamepad's Back button opens and closes it, and the game waits meanwhile.
 local Map = {}
 Map.__index = Map
@@ -22,24 +24,50 @@ local STAIN = { 0.72, 0.16, 0.24 }  -- the thorns, rubbed with berry
 local EMPTY, WARM, SHUT = { 0.6, 0.45, 0.3 }, { 1, 0.78, 0.3 }, { 0.2, 0.13, 0.09 }
 
 function Map.new(room)
-  local self = setmetatable({ room = room, seen = {}, names = {}, time = 0, open = false, fade = 0 }, Map)
+  local self = setmetatable({ room = room, seen = {}, names = {}, boards = {}, time = 0, open = false, fade = 0, pages = 1 }, Map)
+  for _, p in pairs(room.panes) do self.pages = math.max(self.pages, p.page) end
+  self:turnTo(1)
+  return self
+end
+
+-- takes out the board of a page
+function Map:turnTo(page)
+  self.page = page
   local x0, x1, y0, y1 = math.huge, -math.huge, math.huge, -math.huge
-  for _, p in pairs(room.panes) do
-    x0, x1, y0, y1 = math.min(x0, p.gx), math.max(x1, p.gx), math.min(y0, p.gy), math.max(y1, p.gy)
+  self.panes = {}
+  for _, p in pairs(self.room.panes) do
+    if p.page == page then
+      self.panes[#self.panes + 1] = p
+      x0, x1, y0, y1 = math.min(x0, p.gx), math.max(x1, p.gx), math.min(y0, p.gy), math.max(y1, p.gy)
+    end
   end
   self.gx, self.gy = x0, y0
   self.w, self.h = (x1 - x0 + 1) * PW, (y1 - y0 + 1) * PH
   self.x, self.y = floor((480 - self.w) / 2), floor((320 - self.h) / 2) + 8
   self.grid = {}
-  for _, p in pairs(room.panes) do self.grid[(p.gy - y0) * 100 + p.gx - x0] = p end
-  return self
+  for _, p in ipairs(self.panes) do self.grid[(p.gy - y0) * 100 + p.gx - x0] = p end
+end
+
+-- the next board that way with anything on it, or nil
+function Map:nextPage(dir)
+  for page = self.page + dir, dir > 0 and self.pages or 1, dir do
+    for _, p in pairs(self.room.panes) do if p.page == page and self.seen[p.id] then return page end end
+  end
+end
+function Map:leaf(dir)
+  local page = self:nextPage(dir)
+  if page then self:turnTo(page) end
 end
 
 function Map:visit(p)
-  if not self.seen[p.id] then self.seen[p.id], self.board = true, nil end -- to be carved again
+  if not self.seen[p.id] then self.seen[p.id], self.boards[p.page] = true, nil end -- to be carved again
 end
-function Map:reset() self.seen, self.board, self.open, self.fade = {}, nil, false, 0 end
-function Map:toggle() self.open = not self.open end
+function Map:reset() self.seen, self.boards, self.open, self.fade = {}, {}, false, 0 end
+-- pane: where the frog is; the map opens at its page
+function Map:toggle(pane)
+  self.open = not self.open
+  if self.open then self:turnTo(pane.page) end
+end
 
 function Map:update(dt)
   self.time = self.time + dt
@@ -57,7 +85,7 @@ end
 function Map:trails(p, ox, oy, dot)
   for _, s in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
     local n = self.room:neighbour(p, s[1], s[2])
-    if n and not self.seen[n.id] then
+    if n and (not self.seen[n.id] or n.page ~= p.page) then
       local first, last
       local count = s[1] ~= 0 and ROWS or COLS
       for i = 0, count do
@@ -126,7 +154,7 @@ function Map:carve()
     end
   end end
   -- logs and thorns
-  for _, p in pairs(self.room.panes) do
+  for _, p in ipairs(self.panes) do
     if self.seen[p.id] then
       local ox, oy = (p.gx - self.gx) * PW, (p.gy - self.gy) * PH
       for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
@@ -174,6 +202,10 @@ end
 local LANTERN = { ".xxxxx.", "...x...", "..xxx..", ".xooox.", ".xooox.", ".xooox.", "..xxx..", "...x..." }
 local DOOR = { ".xxxx.", "xooxox", "xxooox", "xoxxox", "xoooxx", "xxoxox" }
 local ARCH = { ".xxxx.", "xoooox", "xoooox", "xoooox", "xoooox", "xoooox" }
+local KNOT = { "..xxxx..", ".xooxxx.", "xoxooxxx", "xxooooxx", "xxooooxx", "xxxooxox", "xxxxxoox", "xxxxxxxx" } -- a door tied shut
+local LEFT = { "....xx", "..xxox", "xxooox", "xoooox", "xxooox", "..xxox", "....xx" }
+local RIGHT = { "xx....", "xoxx..", "xoooxx", "xoooox", "xoooxx", "xoxx..", "xx...." }
+local NOTCH = { ".xxxx.", "xoooox", ".xxxx." }
 local FROG = { "....xxx..", "..xxgwkx.", ".xgggkkgx", "xggggggx.", "xgxgggx..", "xggxggxx.", "xxxxxxxxx" }
 local GREEN = { x = { 0.07, 0.12, 0.05 }, g = { 0.45, 0.85, 0.27 }, k = { 0.8, 0.14, 0.1 }, w = { 1, 0.95, 0.85 } }
 
@@ -182,9 +214,12 @@ function Map:draw(pane, px, py, isLit, glow)
   if self.fade <= 0 then return end
   local lg = love.graphics
   local ink = Carving.WOOD[LIFE].cut
-  self.board = self.board or self:carve()
-  self.names[pane.title] = self.names[pane.title] or nameBoard(pane.title)
-  local a, name = self.fade, self.names[pane.title]
+  local board = self.boards[self.page] or self:carve()
+  self.boards[self.page] = board
+  local here = pane.page == self.page
+  local title = here and pane.title or self.room.pageNames[self.page]
+  self.names[title] = self.names[title] or nameBoard(title)
+  local a, name = self.fade, self.names[title]
   lg.setColor(0.01, 0.02, 0.03, 0.74 * a)
   lg.rectangle("fill", 0, 0, 960, 640)
   lg.push()
@@ -192,15 +227,26 @@ function Map:draw(pane, px, py, isLit, glow)
   local bx, by = (self.x - SIDE - 2) * PX, (self.y - TOP - 2) * PX
   local nx, ny = floor(480 - name:getWidth() * TITLE / 2), by - 46
   lg.setColor(0, 0, 0, 0.5 * a)
-  lg.draw(self.board, bx + 6, by + 9, 0, PX)
+  lg.draw(board, bx + 6, by + 9, 0, PX)
   lg.setColor(0.94, 0.9, 0.84, a)
-  lg.draw(self.board, bx, by, 0, PX)
+  lg.draw(board, bx, by, 0, PX)
   lg.setColor(0, 0, 0, 0.5 * a)
   lg.draw(name, nx + 5, ny + 7, 0, TITLE)
   lg.setColor(0.94, 0.9, 0.84, a)
   lg.draw(name, nx, ny, 0, TITLE)
   if a < 0.6 then lg.pop() return end
-  for _, p in pairs(self.room.panes) do
+  for _, d in ipairs({ -1, 1 }) do -- there is another board this way
+    if self:nextPage(d) then
+      local x = d < 0 and self.x - SIDE - 14 or self.x + self.w + SIDE + 8
+      icon(x + floor(math.sin(self.time * 4) * 1.5) * d, self.y + self.h / 2 - 5, d < 0 and LEFT or RIGHT, { x = RAW[1], o = ink })
+    end
+  end
+  if self.pages > 1 then -- a notch for every board, the one shown scraped bare
+    for i = 1, self.pages do
+      icon(self.x + self.w / 2 - self.pages * 5 + (i - 1) * 10, self.y + self.h + 9, NOTCH, { x = ink, o = i == self.page and WARM or EMPTY })
+    end
+  end
+  for _, p in ipairs(self.panes) do
     if self.seen[p.id] then
       local ox, oy = self.x + (p.gx - self.gx) * PW, self.y + (p.gy - self.gy) * PH
       local function at(q) return ox + q.x / (32 / CELL), oy + q.y / (32 / CELL) end
@@ -211,9 +257,11 @@ function Map:draw(pane, px, py, isLit, glow)
         icon(x - 3, y - 8, LANTERN, { x = ink, o = lit and WARM or EMPTY })
       end
       if p.deadLantern then local x, y = at(p.deadLantern) icon(x - 3, y - 8, LANTERN, { x = ink, o = SHUT }) end
+      if p.bossDoor then local x, y = at(p.bossDoor) icon(x - 4, y - 8, KNOT, { x = ink, o = STAIN }) end
       if p.wayDown then local x, y = at(p.wayDown) icon(x - 3, y - 6, p.wayDown.open and ARCH or DOOR, { x = ink, o = SHUT }) end
     end
   end
+  if not here then lg.pop() lg.setColor(1, 1, 1) return end
   local fx = self.x + (pane.gx - self.gx) * PW + math.max(4, math.min(PW - 4, px / (32 / CELL)))
   local fy = self.y + (pane.gy - self.gy) * PH + math.max(4, math.min(PH, py / (32 / CELL)))
   glow(fx * PX, (fy - 2) * PX, 26 + 4 * math.sin(self.time * 4), 0.5, 1, 0.3, 0.6)

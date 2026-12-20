@@ -1,6 +1,6 @@
 # The Cradlewood (second area)
 
-Built: the way in from the Hollow, all 18 panes, the cradles, the reed skaters, the baglings, the mirror water and a first version of
+Built: the way in from the Hollow, all 67 panes, the cradles, the reed skaters, the baglings, the mirror water and a first version of
 the humming. Not built yet: Hush and her fight, so the curtain of threads in M stays shut, the cling can't be earned, and
 N, O, R and Q can only be seen by starting in them (`just cradlewood hush`); the way on from Q is sealed. The story under it is in [LORE.md](../../LORE.md).
 
@@ -17,7 +17,7 @@ things. `love tools/conceptGen` paints it.
 | You leave with | **The cling**: wall slide and wall jump (`wall` in the code) |
 | Guardian | **Hush, the Cradlekeeper**, a bagworm who has tied the stray souls into hanging cradles |
 | New things | Open water, cradles with knots, reed skaters, baglings |
-| Size | 18 panes, 3 shrines, one of the panes optional |
+| Size | 67 panes on 4 pages of the map, 59 of them on the way to Hush. 12 shrines, 2 hidden doors. Meant to take 15 to 20 minutes the first time |
 
 The cling is the move of this area because it is the game's whole problem turned into a move. You win the power to hold
 on from someone who is being destroyed by it. It also suits a tree frog among tall bare trunks.
@@ -73,7 +73,30 @@ gy 1 [J Long Curtain]                  [R Empty Cradle] [O The Heart  ] [D Willo
 gy 2 [K Black Mirror] [L Two Knots    ] [M Her Door    ] [N Hush       ] [C 1st Lantern ] [B Wet Feet    ]
 ```
 
-Round: A B C D E F G H I J K L M N, then up O, and back through D to A and Q. R is the side room.
+This is the easternmost page of the map, *The Great Willow*, where the level starts and ends. Between I and J the way goes out over three
+more pages and comes back: A to I, the long loop below, J K L M N, then up O, and back through D to A and Q. R is the side room.
+
+### The long loop
+
+Its panes are named by stretch and letter. On the map the pages lie as they do here, and left and right leaf through them. Out over the crowns, back along the water:
+```
+      4: The Far End                       3: The Thin Crown                    2: The Low Boughs
+gy 0  [4H][4G][4F][4C][4B][4A]    <-   [3H][3G][3D][3C][3B][3A]    <-   [2H][2G][2F][2C][2B][2A]    <- I
+gy 1  [4I]    [4E][4D][4P][4Q*]            [3F][3E][3M][3N]             [2Q*][2P][2E][2D][2N][2O]   -> J
+gy 2  [4J][4K][4L][4M][4N][4O]    ->   [3I][3J][3K][3L][3O][3P]    ->   [2I][2J][2K][2L][2M]
+```
+- **2, out** (2A to 2H): flies, baglings over thorns, down under the boughs and up again, a second cradle row.
+- **3, out** (3A to 3H): first drops with nothing at the bottom, the throat, and a row of cradles that all sink.
+- **4** (4A to 4O): the sleeping hall, the last light as a lift down, then the water: skaters alone, cradles alone, knots.
+- **3, back** (3I to 3P) and **2, back** (2I to 2O): everything mixed, and the hum grows again.
+
+There is a shrine about every five panes. The way out and the way back never meet, so nothing can be skipped.
+
+**The two tied doors** (`*`), for optional bosses that are still to be decided. Each is two panes off the main way:
+- **2Q:** in 2G, The Fly Road, there is a gap in the thorns under the longest log. Dropping into it leads to 2P, thorns and
+  baglings, and the door. The way out is a ladder of logs up into 2H, which can't be entered from above.
+- **4Q:** in 4N a cradle hangs under a hole in the roof. Untie it and it carries you high enough to jump in, to 4P and the
+  door. You drop back out the way you came.
 
 **Going round**
 
@@ -87,8 +110,8 @@ Round: A B C D E F G H I J K L M N, then up O, and back through D to A and Q. R 
 | F Over the Willow | The open crown, with the moon and the widest view in the area. Flies over gaps, and the hum begins | Rest, after the climb |
 | G The Second Lantern | Shrine. Next to it, the first tied cradle, with nothing at stake. Its light rises into the open sky | Poke the knot |
 | H The Cradle Row | Five cradles over emberthorn. You choose which knots to poke to make a path | Knots as a route |
-| I The Last Light | The end of the bough. The last cradle is your lift: it sinks with you through the leaves | Sinking can be useful |
-| J The Long Curtain | A long drop between curtains of leaves, with flies to catch your fall and baglings to dodge | Control in the air |
+| I The West Bough | The great willow ends here. One cradle over thorns, and the way on over the other crowns. (The cradle as a lift is now in 4C and 4H) | There is much more of this |
+| J The Long Curtain | Back at the great willow. A long drop between curtains of leaves, with flies to catch your fall and baglings to dodge | Control in the air |
 | K The Black Mirror | Wide still water, three skaters, no stumps. Cradles above show the rhythm in their reflection | The test of the bounce |
 | L The Two Knots | Cradles and skaters together: drop a cradle, ride it low, bounce off a skater to the next knot | Everything so far |
 | M Her Door | Shrine. No enemies. The hum is loud, and the way in is a curtain of threads | Quiet before the fight |
