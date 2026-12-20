@@ -1,4 +1,5 @@
-love := if os() == "macos" { "/Applications/love.app/Contents/MacOS/love" } else { "love" }
+mac_love := "/Applications/love.app/Contents/MacOS/love"
+love := if path_exists(mac_love) == "true" { mac_love } else { "love" }
 
 # list the recipes
 default:
