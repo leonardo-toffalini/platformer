@@ -45,7 +45,8 @@ All movement tuning lives in the `T` table at the top of `libs/player.lua`.
   shorter hop, so you can climb a single wall; the edges of the world count as walls.
 - Corner correction: head bumps on ledge corners and runs into knee-high steps slide you past them.
 - Tongue poke: pressing attack jabs at once. Short reach (64 px from the frog's middle, with 8 px of leeway all
-  round), over in 0.12 s and almost no cooldown. Downward pokes stay out a little longer.
+  round), over in 0.12 s. Downward pokes stay out a little longer. The next poke waits 0.2 s (`pokeCooldown`), so mashing attack
+  doesn't pay; after one that finishes off a mob the frog swallows it, and the next waits 0.3 s (`swallowCooldown`).
 - Tongue swipe: keep holding attack for 0.2 s until the throat puffs up, then let go. Longer reach (about
   75 px) in a wide arc, and 0.35 s before the next one can be ready; pokes still work meanwhile.
 - Both aim 8 ways with the direction keys (forward, up, diagonally up, and in the air down and diagonally
@@ -177,9 +178,11 @@ R restarts from the start with full health.
 ### Enemies
 Swamp beetles (`libs/beetle.lua`) crawl back and forth on their ledge, turning at walls and edges.
 Touching one knocks the frog back with a moment of no control, then a second of invulnerability (blinking).
-A swipe flips a beetle off the level. A poke shoves it back (never off its ledge, and less from far away, so a held swipe still reaches it) and leaves it dazed for
-1.5 seconds; a second poke in that time flips it too. It crawls back after 4 seconds, blinking and harmless while it
-fades in.
+Mobs have health, never shown (`hp`, from `health` in each enemy's tuning table). A poke takes `player.damage` (1 to
+start; upgrades raise it) and a swipe twice that (`Player:attackDamage`). Beetles have 2, flies and baglings 1, so a
+swipe flips a beetle off the level and so do two pokes. A hit that leaves some health shoves the beetle back (never off its
+ledge, and less from far away, so a held swipe still reaches it) and dazes it for 1.5 seconds. Health stays down until
+it crawls back, after 4 seconds, blinking and harmless while it fades in.
 
 Bog flies (`libs/fly.lua`) buzz around their home spot and drift toward the frog when it comes within reach,
 sliding along the level rather than through it. Touching one stings the frog (same knockback), after which

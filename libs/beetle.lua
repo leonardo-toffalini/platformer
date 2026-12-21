@@ -4,8 +4,8 @@ local Room = require("libs.room")
 
 -- A glowing swamp beetle: crawls back and forth along its ledge, turning at walls, at edges and before
 -- the side of the screen.
--- Touching it hurts the frog. A tongue swipe knocks it off its feet, and it crawls back later. A poke
--- only shoves it back and leaves it dazed; another poke before it recovers knocks it out too.
+-- Touching it hurts the frog. It has 2 health: a hit that leaves some shoves it back and dazes it, and one that
+-- takes the last knocks it off its feet, and it crawls back later. A poke takes 1 and a swipe 2 (Player:attackDamage).
 local Beetle = Object:extend()
 
 local T = {
@@ -19,7 +19,8 @@ local T = {
   shoveTo = 84,        -- ...but not past this far from the frog's middle: a swipe held from the same
                        -- press still reaches it
   shoveDecel = 950,
-  dazeTime = 1.5,      -- dazed, standing still: a poke in this time flips it
+  health = 2,
+  dazeTime = 1.5,      -- dazed, standing still, after a hit that did not knock it over
   knockVX = 260,       -- tumble away from the frog when hit
   knockVY = -520,
   spin = 9,            -- radians per second while tumbling
@@ -61,6 +62,7 @@ function Beetle:respawn()
   self.rot = 0
   self.appear = T.appearTime
   self.daze, self.shove = 0, 0
+  self.hp = T.health
 end
 
 function Beetle:isAlive() return self.state == "crawl" end
@@ -83,7 +85,8 @@ function Beetle:hit(player)
   local fromX = player.x + player.w / 2
   local away = (self.x + self.w / 2 >= fromX) and 1 or -1
   self.flash = T.hitFlash
-  if player.attackKind == "poke" and self.daze <= 0 then
+  self.hp = self.hp - player:attackDamage()
+  if self.hp > 0 then
     local gap = math.abs(self.x + self.w / 2 - fromX)
     local far = math.max(T.shoveMin, math.min(T.shove, T.shoveTo - gap))
     self.daze, self.shove = T.dazeTime, away * math.sqrt(2 * T.shoveDecel * far)

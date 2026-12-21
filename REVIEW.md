@@ -22,17 +22,12 @@ Each point is tagged `[E# P#]`:
 
 ## Combat
 
-- [E3 P4] Mobs should have health and the player should do x amount of damage
-  per attack. Do not show the damage number though. So when the player buys or
-  gets an upgrade that increases the damage of their attack they will feel that
-  for example they kill the 2 hit bugs in 1 hit instead.
-
 - [E3 P4] The bosses (for example Tock, which is the only one currently) should
   have health instead of do this 3 times plus do that 3 times again, because in
   this scenario there is no reason for the player to attack the boss while they
   are waiting for the special thing to happen to do it 3 more times. The bosses
   should have health but dont show the healthbar, that takes away from the
-  immersion. (Builds on the mob health point above.)
+  immersion. (Mob health is in: `hp` per enemy, `Player:attackDamage`.)
 
 - [E2 P3] We need to design the special meter. It should be fluid, not bar by
   bar, the player should not feel like the meter is at 2/5 but feel like the
@@ -52,6 +47,11 @@ Each point is tagged `[E# P#]`:
   floor.)
 
 - [E3 P3] Moving obstacles.
+
+- [E3 P3] There should be more collideable obstacles, so not obstacles that are
+  like thorns that damage you, but some obstacles like a felled log on the road
+  or something like this that adds variety so that the map is not only made up by
+  the wall tiles and the floating leaf tiles.
 
 - [E4 P3] Obstacles that can be disabled by doing something elsewhere, like a
   lever switch or something is hanging over the obstacle and you have to

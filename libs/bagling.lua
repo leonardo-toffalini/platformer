@@ -2,7 +2,8 @@ local Object = require("libs.classic")
 local Sound = require("libs.sound")
 
 -- A bagling: a small bagworm asleep on a thread. It drops when the frog walks under it, sits dazed with its head out,
--- then climbs back up. The tongue does nothing to the shut bag; while the head is out, one poke and it is gone for a while.
+-- then climbs back up. The tongue does nothing to the shut bag; while the head is out it has 1 health, so one poke and
+-- it is gone for a while.
 local Bagling = Object:extend()
 
 local T = {
@@ -14,6 +15,7 @@ local T = {
   climb = 70,
   rest = 0.8,          -- back at the top, before it can drop again
   gone = 6, appearTime = 0.5,
+  health = 1,
 }
 local CELL_W, CELL_H, OX, OY = 120, 130, 60, 40
 local image, quads
@@ -37,6 +39,7 @@ function Bagling:respawn()
   self.vx, self.vy, self.rot = 0, 0, 0
   self.knock = 0
   self.appear = T.appearTime
+  self.hp = T.health
 end
 
 function Bagling:isSolidToPlayer() return self.state ~= "gone" and self.appear <= 0 end
@@ -46,6 +49,11 @@ function Bagling:hit(player)
     self.knock = 0.3 * (self.cx >= player.x + player.w / 2 and 1 or -1)
     Sound.play("tap", 1.3)
     return false
+  end
+  self.hp = self.hp - player:attackDamage()
+  if self.hp > 0 then
+    self.knock = 0.3 * (self.cx >= player.x + player.w / 2 and 1 or -1)
+    return true
   end
   self.state, self.t = "gone", T.gone
   local away = self.cx >= player.x + player.w / 2 and 1 or -1

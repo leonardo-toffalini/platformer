@@ -274,6 +274,7 @@ local function combatIn(n)
       e.lastSwipe = player.swipeId
       if e:hit(player) then
         player:tongueHit(e.x + e.w / 2, e.y + e.h / 2)
+        if e.hp and e.hp <= 0 then player:killed() end
         atmosphere:burst(e.x + e.w / 2 + n.ox, e.y + e.h / 2 + n.oy)
         hitstop = player.attackKind == "swipe" and 0.07 or 0.035
         if e.solid then q.collision[#q.collision + 1] = e.solid end -- an opened cradle can be stood on

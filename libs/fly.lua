@@ -2,8 +2,8 @@ local Object = require("libs.classic")
 local Room = require("libs.room")
 
 -- A bog fly: buzzes erratically around its home spot and drifts toward the frog when it comes close.
--- Touching it hurts the frog. The tongue catches it and reels it into the frog's mouth; it comes
--- back to its home spot after a while. It never leaves the screen, nor chases a frog that has.
+-- Touching it hurts the frog. It has 1 health: the tongue catches it and reels it into the frog's mouth (a hit that
+-- left some would knock it away instead); it comes back to its home spot after a while. It never leaves the screen, nor chases a frog that has.
 local Fly = Object:extend()
 
 local T = {
@@ -18,6 +18,7 @@ local T = {
   reelTime = 0.13,      -- caught: pulled into the mouth over this long
   respawnTime = 5,
   appearTime = 0.5,
+  health = 1,
 }
 
 -- the sheet (tools/flyGen): 1 art pixel is 1 screen pixel, twice the map's density
@@ -46,6 +47,7 @@ function Fly:respawn()
   self.t = self.seed
   self.timer = 0
   self.appear = T.appearTime
+  self.hp = T.health
 end
 
 function Fly:isSolidToPlayer() return self.state == "fly" and self.appear <= 0 end
@@ -68,6 +70,8 @@ end
 -- caught by the tongue
 function Fly:hit(player)
   if self.state ~= "fly" then return false end
+  self.hp = self.hp - player:attackDamage()
+  if self.hp > 0 then self:stung(player) return true end
   self.state = "caught"
   self.player = player
   self.timer = T.reelTime

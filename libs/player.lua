@@ -55,7 +55,8 @@ local T = {
 
   -- tongue
   -- pressing attack pokes at once; holding it puffs the throat up, and letting go then swipes
-  pokeCooldown = 0.03,   -- after the poke ends
+  pokeCooldown = 0.2,    -- after the poke ends: a mistimed poke costs time, so mashing attack doesn't pay
+  swallowCooldown = 0.3, -- instead, after one that finished off a mob: the frog swallows it
   pokePad = 8,           -- the poke hits this far around the drawn tongue, so near misses count
   attackBuffer = 0.1,    -- attack pressed this early before the tongue is free still pokes
   chargeTime = 0.2,      -- hold this long to ready a swipe
@@ -119,7 +120,9 @@ function Player:new(x, y)
       self.anims[kind .. "_" .. dir] = anim8.newAnimation(g("1-" .. #durations, at.row), durations, function(a)
         a:pauseAtEnd() -- hold the last frame, don't wrap to 1
         self.attacking = false
-        if kind == "swipe" then self.swipeCooldown = T.swipeCooldown else self.pokeCooldown = T.pokeCooldown end
+        if kind == "swipe" then self.swipeCooldown = T.swipeCooldown
+        else self.pokeCooldown = self.swallowing and T.swallowCooldown or T.pokeCooldown end
+        self.swallowing = false
       end)
     end
   end
@@ -142,6 +145,7 @@ function Player:new(x, y)
   self.ghosts = {}
   self.showHitbox = false
   self.swipeId = 0 -- never reset: thorns remember the last attack that hit them
+  self.damage = 1 -- what a poke takes off a mob's health; a swipe takes twice that. Upgrades raise it
   self.maxHp = T.startHealth -- kept across respawns: only shrines and death refill it
   self.hp = self.maxHp
   self:respawn()
@@ -435,7 +439,7 @@ end
 
 -- a tongue attack, aimed with the direction held: 8 ways, downward only in the air
 function Player:startAttack(kind, ix, iy)
-  self.attacking, self.attackKind = true, kind
+  self.attacking, self.attackKind, self.swallowing = true, kind, false
   self.swipeId = self.swipeId + 1
   self.attackBuffer = 0
   local dirY = iy
@@ -453,6 +457,12 @@ end
 
 -- the tongue connected: refills dash and double jump. A downward hit in the air bounces the frog
 -- off its target (a pogo); other hits in the air give a little lift.
+-- the attack under way finished off a mob: a poke swallows it, and the next poke waits longer
+function Player:killed() self.swallowing = self.attackKind == "poke" end
+
+-- how much health the attack under way takes off a mob
+function Player:attackDamage() return self.damage * (self.attackKind == "swipe" and 2 or 1) end
+
 function Player:tongueHit(x, y)
   self.canDash = true
   self.airJumps = T.airJumps
