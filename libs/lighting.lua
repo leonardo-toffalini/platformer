@@ -66,7 +66,8 @@ function Lighting.new(w, h, ambient)
       vec2 p = floor(uv * size / 2.0) * 2.0 + 1.0;
       float d = p.y - waterY;
       if (d > 0.0 && solid < 0.995) { // what is above, upside down, dimmer, with slow ripples
-        float w = sin(d * 0.36 + time * 1.5 + p.x * 0.011) * min(4.0, d * 0.09) + sin(d * 0.13 - time * 0.8 + p.x * 0.02) * d * 0.03;
+        // ripples are already a whole art pixel strong at the surface, so what stands on the water (reed skaters) wavers too
+        float w = sin(d * 0.36 + time * 1.5 + p.x * 0.011) * min(4.0, 2.2 + d * 0.06) + sin(d * 0.13 - time * 0.8 + p.x * 0.02) * d * 0.03;
         vec3 m = lit(tex, vec2(clamp(p.x + w, 1.0, size.x - 1.0), waterY - 1.0 - d * 1.05) / size);
         m = m * (0.78 - 0.0032 * d) * vec3(0.82, 0.94, 1.0) + vec3(0.012, 0.026, 0.034);
         m += vec3(0.07, 0.1, 0.11) * step(d, 2.0);

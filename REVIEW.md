@@ -6,9 +6,6 @@ Each point is tagged `[E# P#]`:
 
 ## Enemies
 
-- [E1 P2] The reed strider enemies should also have their reflections in the
-  water be wavy like every other reflection.
-
 - [E3 P3] The reed strider enemies currently dont do much, they have a weapon
   but dont use it. In their current state they are just moving obstacles not
   enemies. They should have some interaction with the player if they are living
