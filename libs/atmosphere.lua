@@ -15,7 +15,9 @@ function Atmosphere.new(w, h, lighting)
   self.embers = {}
   self.splashes = {}
   self.sparks = {}
-  for _ = 1, 22 do
+  -- a few fireflies in the air, in the world: they stay where they are as the view moves, and the ones it leaves
+  -- behind come back in on its other side
+  for _ = 1, 10 do
     table.insert(self.fireflies, {
       x = random() * w, y = 80 + random() * (h - 160),
       phase = random() * 100, speed = 10 + random() * 14, pulse = math.pi, -- one slow pulse every 2 seconds
@@ -36,6 +38,14 @@ function Atmosphere:reset(water, level)
   self.waterY = level or self.h - 26
   self.mirror = level ~= nil
   self.embers, self.sparks, self.splashes = {}, {}, {}
+end
+
+-- the frog walked into the next pane: what is flying about moves with the world
+function Atmosphere:shift(dx, dy)
+  self.drift = (self.drift or 0) + dx -- keeps the mist where it was in the world
+  for _, list in ipairs({ self.fireflies, self.embers, self.sparks, self.splashes }) do
+    for _, p in ipairs(list) do p.x, p.y = p.x + dx, p.y + dy end
+  end
 end
 
 function Atmosphere:splash(x)
@@ -59,13 +69,16 @@ function Atmosphere:burst(x, y)
   end
 end
 
-function Atmosphere:update(dt)
+-- vx, vy: the view's top-left in the world
+function Atmosphere:update(dt, vx, vy)
   self.time = self.time + dt
+  self.viewX = vx
   for _, f in ipairs(self.fireflies) do
     local t = self.time + f.phase
     f.x = f.x + math.cos(t * 0.7) * f.speed * dt + math.sin(t * 1.9) * 6 * dt
     f.y = f.y + math.sin(t * 0.9) * f.speed * 0.6 * dt
-    if f.x < -10 then f.x = self.w + 10 elseif f.x > self.w + 10 then f.x = -10 end
+    f.x = vx - 10 + (f.x - vx + 10) % (self.w + 20)
+    f.y = vy - 10 + (f.y - vy + 10) % (self.h + 20)
   end
 
   -- embers rise from torch flames
@@ -127,13 +140,14 @@ function Atmosphere:drawWater()
   lg.setColor(1, 1, 1, 1)
 end
 
--- soft mist bands, drawn over the world but still inside the lit scene
+-- soft mist bands, drawn over the world but still inside the lit scene. They lie at a height on the screen but drift
+-- through the world, so they pass by as the view moves along
 function Atmosphere:drawMist()
   local lg = love.graphics
   local img = self.lighting.glowImg
   for _, m in ipairs(self.mist) do
     for k = -1, 3 do
-      local x = ((self.time * m.speed + k * 360) % (self.w + 360)) - 180
+      local x = ((self.time * m.speed + k * 360 - (self.viewX or 0) + (self.drift or 0)) % (self.w + 360)) - 180
       lg.setColor(0.6, 0.75, 0.75, m.alpha)
       lg.draw(img, x - 200 * m.scale, m.y - 50 * m.scale, 0, 400 * m.scale / 64, 100 * m.scale / 64)
     end
@@ -141,15 +155,15 @@ function Atmosphere:drawMist()
   lg.setColor(1, 1, 1, 1)
 end
 
--- glowing particles, drawn additively after lighting
+-- glowing particles, drawn additively after lighting. ox, oy: where the world is on screen
 function Atmosphere:drawGlowing(ox, oy)
   local lg = love.graphics
   local L = self.lighting
   lg.setBlendMode("add")
   for _, f in ipairs(self.fireflies) do
     local a = 0.5 + 0.5 * math.sin(self.time * f.pulse + f.phase)
-    a = a * a
-    L:glowAt(f.x + ox, f.y + oy, 10, 0.7, 1, 0.35, 0.5 * a)
+    a = a * a * 0.7
+    L:glowAt(f.x + ox, f.y + oy, 6, 0.7, 1, 0.35, 0.4 * a)
     lg.setColor(0.95, 1, 0.6, a)
     lg.rectangle("fill", math.floor(f.x + ox), math.floor(f.y + oy), 2, 2)
   end

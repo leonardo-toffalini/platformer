@@ -15,14 +15,23 @@ local Marker = require("libs.marker")
 local Shrine = require("libs.shrine")
 local Tock = require("libs.tock")
 local Map = require("libs.map")
+local Platform = require("libs.platform")
 
 local scale = 2
 local windowWidth, windowHeight = 960, 640
 
-local room, pane       -- the room, and the pane (screen) the frog is in
-local solids = {}      -- what the frog and enemies collide with in this pane
+local room, pane       -- the room, and the pane the frog is in
+-- The frog's pane and the up to 8 around it are live: { pane, ox, oy }, where (ox, oy) is that pane's top-left
+-- in the coordinates of the frog's pane. Each pane keeps its own coordinates: its enemies (pane.enemies) and
+-- collision (pane.collision) live in them, and the frog is moved into them while they deal with it (inPane).
+local near = {}
+-- the live panes the camera can show: the frog's, those through an opening in its edges, and the corners between two
+-- such. A pane behind solid wood is live but never drawn or lit, so no place shows that the frog can't see into
+local seen = {}
+local solids = {}      -- what the frog collides with: its pane's collision and the live panes' around it
+local cam = { x = 0, y = 0, snap = true } -- the view's top-left, in the coordinates of the frog's pane
+local PW, PH = Room.paneW, Room.paneH
 local lighting, atmosphere
-local enemies = {}
 local map               -- the map of the panes seen so far
 local hitstop = 0      -- the whole game freezes for a moment when the tongue connects
 local safe             -- last solid ground the frog stood on, for coming back from thorns and water
@@ -44,37 +53,85 @@ local wake = 0         -- the dead lantern's glow when the frog comes back: it f
 local woke = false
 local atShrine = false -- touching a shrine right now (it acts once per touch)
 
--- for test tools: the current pane, its collision, enemies and whether a fall is under way
-function GAMESTATE() return pane, solids, enemies, fall end
+-- for test tools: the current pane, the frog's collision, the pane's enemies and whether a fall is under way
+function GAMESTATE() return pane, solids, pane.enemies, fall end
 
-local function enterPane(p)
-  pane = p
-  solids = room:collisionFor(p)
-  map:visit(p)
-  enemies = {}
-  for _, sp in ipairs(p.spawns) do
-    enemies[#enemies + 1] = ({ beetle = Beetle, fly = Fly, skater = Skater, bagling = Bagling })[sp.type](sp.x, sp.y, sp.top)
+-- runs fn with the frog moved into the coordinates of a live pane n
+local function inPane(n, fn)
+  player:shift(-n.ox, -n.oy)
+  local a, b, c = fn()
+  player:shift(n.ox, n.oy)
+  return a, b, c
+end
+
+-- the frog collides with its own pane (walls included) and the ground and logs of the live panes around it
+local function gatherSolids()
+  local all = {}
+  for _, n in ipairs(near) do
+    for _, s in ipairs(n.pane.collision) do
+      if n.ox == 0 and n.oy == 0 then all[#all + 1] = s
+      elseif not s.edge then
+        local c = Platform(s.x + n.ox, s.y + n.oy, s.w, s.h, s.c or { 0, 255, 255 })
+        c.oneway, c.slick = s.oneway, s.slick
+        all[#all + 1] = c
+      end
+    end
   end
-  for _, e in ipairs(enemies) do e.appear = 0 end
+  return all
+end
+
+-- a pane coming to life: fresh enemies, its cradles as they were left
+local function wakePane(p)
+  p.collision = room:collisionFor(p)
+  p.water = room:neighbour(p, 0, 1) == nil and not p.dry -- water only where nothing lies below
+  p.enemies = {}
+  for _, sp in ipairs(p.spawns) do
+    p.enemies[#p.enemies + 1] = ({ beetle = Beetle, fly = Fly, skater = Skater, bagling = Bagling })[sp.type](sp.x, sp.y, sp.top)
+  end
+  for _, e in ipairs(p.enemies) do e.appear = 0 end
   if p.boss and not player.can.doubleJump then -- whoever has his light has already met him
     tock = tock or Tock(p.boss, p.cages, p.arena.door, p.arena)
     if not tock:isDead() then tock:reset() end
   end
-  if p.boss and tock then enemies[1] = tock end
+  if p.boss and tock then p.enemies[1] = tock end
   for _, c in ipairs(p.cradles) do
     c:settle()
-    enemies[#enemies + 1] = c
-    if c.open then solids[#solids + 1] = c.solid end
+    p.enemies[#p.enemies + 1] = c
+    if c.open then p.collision[#p.collision + 1] = c.solid end
   end
+end
+
+-- the frog is now in pane p. seamless: it walked in, and the panes that stay live keep going as they are;
+-- otherwise (a respawn, a restart) every live pane starts fresh and the camera jumps to the frog
+local function enterPane(p, seamless)
+  pane = p
+  map:visit(p)
+  local old, live = near, {}
+  near, seen = {}, {}
+  for dy = -1, 1 do
+    for dx = -1, 1 do
+      local q = room:neighbour(p, dx, dy) or room:fillAt(p, dx, dy)
+      if q then
+        if not (seamless and q.enemies) then wakePane(q) end
+        near[#near + 1] = { pane = q, ox = dx * PW, oy = dy * PH }
+        live[q] = true
+        if (dx == 0 or room:opensTo(p, dx, 0)) and (dy == 0 or room:opensTo(p, 0, dy)) then seen[#seen + 1] = near[#near] end
+      end
+    end
+  end
+  for _, n in ipairs(old) do if not live[n.pane] then n.pane.enemies = nil end end
+  if not seamless then cam.snap = true end
   lighting:clear()
-  for _, t in ipairs(p.lightTiles) do lighting:addTile(t.tile, t.x, t.y, scale) end
-  if p.moon then
-    lighting:addLight({ radius = 210, color = { 0.62, 0.72, 0.8 }, flicker = 0, glow = 80, glowColor = { 0.16, 0.2, 0.22 } }, p.moon[1] * scale, p.moon[2] * scale)
+  for _, n in ipairs(seen) do
+    local q, ox, oy = n.pane, n.ox, n.oy
+    for _, t in ipairs(q.lightTiles) do lighting:addTile(t.tile, t.x + ox, t.y + oy, scale) end
+    if q.moon then
+      lighting:addLight({ radius = 210, color = { 0.62, 0.72, 0.8 }, flicker = 0, glow = 80, glowColor = { 0.16, 0.2, 0.22 } }, q.moon[1] * scale + ox, q.moon[2] * scale + oy)
+    end
+    for _, l in ipairs(q.lights or {}) do lighting:addPlaced(l.kind, l.x + ox, l.y + oy) end
   end
-  atmosphere:reset(room:neighbour(p, 0, 1) == nil and not p.dry, room.waterY) -- water only where nothing lies below
-  lighting.waterY = room.waterY and atmosphere.water and room.waterY or nil
+  if seamless then atmosphere.water = p.water else atmosphere:reset(p.water, room.waterY) end
   Sound.hum(p.hum)
-  for _, l in ipairs(p.lights or {}) do lighting:addPlaced(l.kind, l.x, l.y) end
   for _, sign in ipairs(p.signs) do sign.alpha = 0 end
   reading.open, reading.k, reading.visit = false, 0, 0
   if not seenPane[p.id] then
@@ -165,7 +222,7 @@ local function startDeath()
     atmosphere:splash(player.x + player.w / 2)
   end
   player.shake = 0.2
-  death = Death.new(player.x + player.w / 2, player.y + player.h / 2, deaths, lighting,
+  death = Death.new(player.x + player.w / 2 - cam.x, player.y + player.h / 2 - cam.y, deaths, lighting,
     { text = font, title = captionFont })
 end
 
@@ -198,6 +255,7 @@ local function updateFall(dt)
       if safe.pane ~= pane then enterPane(safe.pane) end
       player:placeAt(safe.x, safe.y)
       player.invuln = 0.8
+      cam.snap = true
       fall = { t = 0.3, phase = "in" }
     end
   else
@@ -206,32 +264,34 @@ local function updateFall(dt)
   end
 end
 
--- the tongue hits each enemy at most once per attack; touching a live enemy hurts the frog
-local function combat()
+-- the tongue hits each enemy at most once per attack; touching a live enemy hurts the frog.
+-- Runs with the frog in the coordinates of the live pane n; returns "death", or "fall" and where
+local function combatIn(n)
+  local q = n.pane
   local tx, ty, tw, th = player:getTongueHitbox()
-  for _, e in ipairs(enemies) do
+  for _, e in ipairs(q.enemies) do
     if tx and e:isSolidToPlayer() and e.lastSwipe ~= player.swipeId and overlaps(tx, ty, tw, th, e) then
       e.lastSwipe = player.swipeId
       if e:hit(player) then
         player:tongueHit(e.x + e.w / 2, e.y + e.h / 2)
-        atmosphere:burst(e.x + e.w / 2, e.y + e.h / 2)
+        atmosphere:burst(e.x + e.w / 2 + n.ox, e.y + e.h / 2 + n.oy)
         hitstop = player.attackKind == "swipe" and 0.07 or 0.035
-        if e.solid then solids[#solids + 1] = e.solid end -- an opened cradle can be stood on
+        if e.solid then q.collision[#q.collision + 1] = e.solid end -- an opened cradle can be stood on
       end
     elseif e:isSolidToPlayer() and not (e.isHarmless and e:isHarmless()) and overlaps(player.x, player.y, player.w, player.h, e) then
       if player:hurt(e.x + e.w / 2) then
         if e.stung then e:stung(player) end
-        if player:loseHealth() then startDeath() return end
+        if player:loseHealth() then return "death" end
       end
     end
   end
-  if tock and tock == enemies[1] then
+  if tock and tock == q.enemies[1] then
     local cage = tock:cageHits(player.x, player.y, player.w, player.h)
-    if cage and player:hurt(cage.x) and player:loseHealth() then startDeath() return end
+    if cage and player:hurt(cage.x) and player:loseHealth() then return "death" end
   end
   -- a downward poke or swipe bounces off thorns too
   local down = player.attackDir == "down" or player.attackDir == "downForward"
-  for _, hz in ipairs(pane.hazards) do
+  for _, hz in ipairs(q.hazards) do
     if tx and down and not player.grounded and hz.lastSwipe ~= player.swipeId and overlaps(tx, ty, tw, th, hz) then
       hz.lastSwipe = player.swipeId
       local hx = math.max(hz.x, math.min(player.x + player.w / 2, hz.x + hz.w))
@@ -239,10 +299,18 @@ local function combat()
       hitstop = player.attackKind == "swipe" and 0.05 or 0.03
     end
   end
-  for _, hz in ipairs(pane.hazards) do
+  for _, hz in ipairs(q.hazards) do
     if overlaps(player.x, player.y + 4, player.w, player.h - 4, hz) then
-      startFall(player.x + player.w / 2, player.y + player.h)
+      return "fall", player.x + player.w / 2 + n.ox, player.y + player.h + n.oy
     end
+  end
+end
+
+local function combat()
+  for _, n in ipairs(near) do
+    local what, x, y = inPane(n, function() return combatIn(n) end)
+    if what == "death" then startDeath() return end
+    if what == "fall" then startFall(x, y) return end
   end
 end
 
@@ -318,7 +386,7 @@ end
 -- how brightly the dead lantern glows right now, 0..1
 local function wakeGlow() return math.min(1, (4 - wake) / 1.2, wake / 2) end
 
--- walking off the screen edge enters the neighbouring pane
+-- walking over the edge of the pane enters the neighbouring pane
 local function checkPaneExit()
   local cx, cy = player.x + player.w / 2, player.y + player.h / 2
   if atmosphere.mirror and atmosphere.water and player.y > atmosphere.waterY - 4 then startFall(cx, atmosphere.waterY) return end
@@ -332,10 +400,13 @@ local function checkPaneExit()
     if dy == 1 and player.y > windowHeight + 20 then startFall(cx, windowHeight) end
     return
   end
-  player:shift(-dx * windowWidth, -dy * windowHeight)
+  player:shift(-dx * PW, -dy * PH)
+  cam.x, cam.y = cam.x - dx * PW, cam.y - dy * PH
+  atmosphere:shift(-dx * PW, -dy * PH)
   -- going up: a little lift so the frog clears the edge instead of dropping straight back
   if dy == -1 then player.vy = math.min(player.vy, -560) end
-  enterPane(n)
+  enterPane(n, true)
+  solids = gatherSolids() -- the rest of this step works in the new pane's coordinates
 end
 
 -- the way down to the next level: the frog walks in, it gets dark, and it comes out on the other side
@@ -357,7 +428,29 @@ end
 
 -- the carved sign the frog stands by, if any
 local function signInReach()
-  for _, sign in ipairs(pane.signs) do if sign.carving and sign.near then return sign end end
+  for _, n in ipairs(near) do
+    for _, sign in ipairs(n.pane.signs) do if sign.carving and sign.near then return sign end end
+  end
+end
+
+-- how far the camera may look past a side of the frog's pane, 0..1 of a pane: all the way while the frog is level with
+-- an opening in that edge, easing to nothing NEAR pixels away from it, so it never shows what lies behind solid wood
+local NEAR = 240
+local function reach(dx, dy, along)
+  local best = 0
+  for _, o in ipairs(room:openings(pane, dx, dy)) do
+    best = math.max(best, 1 - math.max(o[1] - along, along - o[2], 0) / NEAR)
+  end
+  return best
+end
+
+-- the view follows the frog, but only looks past the sides of its pane where there is a way through, nearby
+local function updateCamera(dt)
+  local cx, cy = player.x + player.w / 2, player.y + player.h / 2
+  local x = math.max(-PW * reach(-1, 0, cy), math.min(PW * reach(1, 0, cy), cx - PW / 2))
+  local y = math.max(-PH * reach(0, -1, cx), math.min(PH * reach(0, 1, cx), cy - PH / 2))
+  local k = cam.snap and 1 or math.min(1, 10 * dt)
+  cam.x, cam.y, cam.snap = cam.x + (x - cam.x) * k, cam.y + (y - cam.y) * k, false
 end
 
 function love.update(dt)
@@ -404,6 +497,7 @@ function love.update(dt)
     reading.sign, reading.open = signInReach(), true
     return
   end
+  solids = gatherSolids()
   if fall then
     updateFall(dt)
     player.shake = math.max(player.shake - dt, 0)
@@ -415,7 +509,9 @@ function love.update(dt)
     end
     checkPaneExit()
   end
-  for _, e in ipairs(enemies) do e:update(solids, dt, player) end
+  for _, n in ipairs(near) do
+    inPane(n, function() for _, e in ipairs(n.pane.enemies) do e:update(n.pane.collision, dt, player) end end)
+  end
   if tock and tock.quake then player.shake, tock.quake = math.max(player.shake, tock.quake), nil end
   if not fall then
     combat()
@@ -425,32 +521,37 @@ function love.update(dt)
       trackSafeGround()
     end
   end
-  for _, sign in ipairs(pane.signs) do
-    sign.near = math.abs(player.x + player.w / 2 - sign.x) < 70 and math.abs(player.y + player.h - sign.y) < 80
-    sign.alpha = math.max(0, math.min(1, sign.alpha + (sign.near and 6 or -4) * dt))
+  for _, n in ipairs(near) do
+    for _, sign in ipairs(n.pane.signs) do
+      sign.near = math.abs(player.x + player.w / 2 - sign.x - n.ox) < 70 and math.abs(player.y + player.h - sign.y - n.oy) < 80
+      sign.alpha = math.max(0, math.min(1, sign.alpha + (sign.near and 6 or -4) * dt))
+    end
+    for _, sh in ipairs(n.pane.shrines) do sh:update(dt) end
   end
-  marker:update(dt, player, not fall)
+  updateCamera(dt)
+  marker:update(dt, player, not fall, -math.floor(cam.x), -math.floor(cam.y))
   lighting:update(dt)
-  for _, sh in ipairs(pane.shrines) do sh:update(dt) end
-  atmosphere:update(dt)
+  atmosphere:update(dt, cam.x, cam.y)
 end
 
--- the plain signs of the old training room; the painted level's are carved (libs/carving.lua)
-local function drawSigns()
+-- the plain signs of the old training room; the painted level's are carved (libs/carving.lua). ox, oy: the world on screen
+local function drawSigns(ox, oy)
   love.graphics.setFont(font)
   local lh = font:getHeight()
-  for _, sign in ipairs(pane.signs) do
-    if sign.alpha > 0 and not sign.carving then
-      local tw, lines = font:getWrap(sign.text, 600)
-      local w, h = tw + 28, #lines * lh + 18
-      local x = math.floor(math.max(8, math.min(windowWidth - w - 8, sign.x - w / 2)))
-      local y = math.floor(sign.y - 64 - h)
-      love.graphics.setColor(0.04, 0.06, 0.08, 0.82 * sign.alpha)
-      love.graphics.rectangle("fill", x, y, w, h, 6, 6)
-      love.graphics.setColor(0.95, 0.78, 0.45, 0.7 * sign.alpha)
-      love.graphics.rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1, 6, 6)
-      love.graphics.setColor(0.93, 0.95, 0.88, sign.alpha)
-      love.graphics.printf(sign.text, x + 14, y + 9, tw, "center")
+  for _, n in ipairs(seen) do
+    for _, sign in ipairs(n.pane.signs) do
+      if sign.alpha > 0 and not sign.carving then
+        local tw, lines = font:getWrap(sign.text, 600)
+        local w, h = tw + 28, #lines * lh + 18
+        local x = math.floor(math.max(8, math.min(windowWidth - w - 8, sign.x + n.ox + ox - w / 2)))
+        local y = math.floor(sign.y + n.oy + oy - 64 - h)
+        love.graphics.setColor(0.04, 0.06, 0.08, 0.82 * sign.alpha)
+        love.graphics.rectangle("fill", x, y, w, h, 6, 6)
+        love.graphics.setColor(0.95, 0.78, 0.45, 0.7 * sign.alpha)
+        love.graphics.rectangle("line", x + 0.5, y + 0.5, w - 1, h - 1, 6, 6)
+        love.graphics.setColor(0.93, 0.95, 0.88, sign.alpha)
+        love.graphics.printf(sign.text, x + 14, y + 9, tw, "center")
+      end
     end
   end
 end
@@ -465,27 +566,54 @@ local function drawCaption()
   love.graphics.printf(caption.text, 0, 56, windowWidth, "center")
 end
 
+-- draws fn(n) for every live pane n, moved to where that pane is
+local function eachPane(fn)
+  for _, n in ipairs(seen) do
+    love.graphics.push()
+    love.graphics.translate(n.ox, n.oy)
+    fn(n)
+    love.graphics.pop()
+  end
+end
+
+-- where a live pane lies, or nil
+local function offsetOf(q)
+  for _, n in ipairs(seen) do if n.pane == q then return n.ox, n.oy end end
+end
+
 function love.draw()
   local sx, sy = player:getShake()
   sx, sy = math.floor(sx + 0.5), math.floor(sy + 0.5)
+  -- the world's offset on screen: the camera, whole pixels, plus the shake
+  local wx, wy = sx - math.floor(cam.x), sy - math.floor(cam.y)
+  for _, n in ipairs(seen) do room:ready(n.pane) end
 
   lighting:beginScene()
   love.graphics.push()
-  love.graphics.translate(sx, sy)
-  -- the background is pushed back: darker and cooler, so the frog and the ground stand out
-  -- (less so in the open canopy, where the haze is the light)
-  if pane.place == "canopy" then love.graphics.setColor(0.88, 0.94, 0.94) elseif pane.place == "willows" then love.graphics.setColor(0.86, 0.94, 0.95)
-  else love.graphics.setColor(0.72, 0.8, 0.95) end
-  room:drawBack(pane)
+  love.graphics.translate(wx, wy)
+  eachPane(function(n)
+    -- the background is pushed back: darker and cooler, so the frog and the ground stand out
+    -- (less so in the open canopy, where the haze is the light)
+    local place = n.pane.place
+    if place == "canopy" then love.graphics.setColor(0.88, 0.94, 0.94) elseif place == "willows" then love.graphics.setColor(0.86, 0.94, 0.95)
+    else love.graphics.setColor(0.72, 0.8, 0.95) end
+    room:drawBack(n.pane)
+  end)
   love.graphics.setColor(1, 1, 1)
-  if atmosphere.water then atmosphere:drawWater() end
-  room:drawFront(pane)
-  for _, sign in ipairs(pane.signs) do if sign.carving then sign.carving:draw() end end
-  if pane.deadLantern then Shrine.drawDead(pane.deadLantern, wakeGlow()) end
-  for _, e in ipairs(enemies) do e:draw() end
-  for _, sh in ipairs(pane.shrines) do sh:draw() end
+  eachPane(function(n) if n.pane.water then atmosphere:drawWater() end end)
+  eachPane(function(n)
+    local q = n.pane
+    room:drawFront(q)
+    for _, sign in ipairs(q.signs) do if sign.carving then sign.carving:draw() end end
+    if q.deadLantern then Shrine.drawDead(q.deadLantern, wakeGlow()) end
+  end)
+  eachPane(function(n) for _, e in ipairs(n.pane.enemies) do e:draw() end end)
+  eachPane(function(n) for _, sh in ipairs(n.pane.shrines) do sh:draw() end end)
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
+  love.graphics.pop()
+  love.graphics.push()
+  love.graphics.translate(sx, sy)
   atmosphere:drawMist()
   love.graphics.pop()
 
@@ -494,76 +622,105 @@ function love.draw()
   local lights = {
     { x = px, y = py, radius = 100 * (death and 1 - death:darkness() or 1), color = { 0.75, 0.72, 0.62 } },
   }
-  for _, sh in ipairs(pane.shrines) do lights[#lights + 1] = sh:lightSource() end
-  if pane.deadLantern and wake > 0 then
-    local k = wakeGlow()
-    lights[#lights + 1] = { x = pane.deadLantern.x + 20, y = pane.deadLantern.y - 68, radius = 60 + 240 * k, color = { 1.5 * k, 0.95 * k, 0.45 * k } }
-  end
-  local soulHere = soul and soul.pane == pane
-  local soulY = soulHere and soul.y + math.sin(soul.t * 2) * 5
-  if soulHere then lights[#lights + 1] = { x = soul.x, y = soulY, radius = 260, color = { 1.2, 1.3, 0.8 } } end
-  if room.painted then -- a faint, still light on the thorns, so they are seen in time
-    for _, hz in ipairs(pane.hazards) do
-      local n = math.max(1, math.floor(hz.w / 90 + 0.5))
-      for i = 1, n do lights[#lights + 1] = { x = hz.x + (i - 0.5) * hz.w / n, y = hz.y + 4, radius = 72, color = { 0.62, 0.36, 0.4 } } end
+  local function add(l, ox, oy) lights[#lights + 1] = { x = l.x + ox, y = l.y + oy, radius = l.radius, color = l.color } end
+  for _, n in ipairs(seen) do
+    local q, ox, oy = n.pane, n.ox, n.oy
+    for _, sh in ipairs(q.shrines) do local l = sh:lightSource() if l then add(l, ox, oy) end end
+    if q.deadLantern and wake > 0 then
+      local k = wakeGlow()
+      lights[#lights + 1] = { x = q.deadLantern.x + 20 + ox, y = q.deadLantern.y - 68 + oy, radius = 60 + 240 * k, color = { 1.5 * k, 0.95 * k, 0.45 * k } }
+    end
+    if room.painted then -- a faint, still light on the thorns, so they are seen in time
+      for _, hz in ipairs(q.hazards) do
+        local m = math.max(1, math.floor(hz.w / 90 + 0.5))
+        for i = 1, m do lights[#lights + 1] = { x = hz.x + (i - 0.5) * hz.w / m + ox, y = hz.y + 4 + oy, radius = 72, color = { 0.62, 0.36, 0.4 } } end
+      end
+    end
+    for _, e in ipairs(q.enemies) do
+      if e.addLights then
+        local own = {}
+        e:addLights(own)
+        for _, l in ipairs(own) do add(l, ox, oy) end
+      elseif e:isSolidToPlayer() then -- a dimmer light than the frog's, so they stand out from what is behind them
+        lights[#lights + 1] = { x = e.x + e.w / 2 + ox, y = e.y + e.h / 2 + oy, radius = 66, color = { 0.6, 0.62, 0.54 } }
+      end
+    end
+    for _, sign in ipairs(q.signs) do
+      local c = sign.carving
+      if c then -- enough light to notice it, more once the frog stands by it
+        local k = 0.3 + 0.35 * sign.alpha
+        lights[#lights + 1] = { x = c.x + ox, y = c.y - 36 + oy, radius = 80, color = { 0.95 * k, 0.88 * k, 0.72 * k } }
+      end
     end
   end
-  for _, e in ipairs(enemies) do
-    if e.addLights then e:addLights(lights)
-    elseif e:isSolidToPlayer() then -- a dimmer light than the frog's, so they stand out from what is behind them
-      lights[#lights + 1] = { x = e.x + e.w / 2, y = e.y + e.h / 2, radius = 66, color = { 0.6, 0.62, 0.54 } }
+  local sox, soy
+  if soul then sox, soy = offsetOf(soul.pane) end
+  local soulY = sox and soul.y + soy + math.sin(soul.t * 2) * 5
+  if sox then lights[#lights + 1] = { x = soul.x + sox, y = soulY, radius = 260, color = { 1.2, 1.3, 0.8 } } end
+  -- the still water's reflection: the frog's pane's water, else the nearest live pane's
+  -- shortcut: one water line for the whole view, while room.waterY is one height for the level; split it if panes
+  -- with water ever show at two heights at once
+  lighting.waterY = nil
+  if room.waterY then
+    for _, n in ipairs(seen) do
+      if n.pane.water and (n.pane == pane or not lighting.waterY) then lighting.waterY = room.waterY + n.oy - math.floor(cam.y) end
     end
   end
-  for _, sign in ipairs(pane.signs) do
-    local c = sign.carving
-    if c then -- enough light to notice it, more once the frog stands by it
-      local k = 0.3 + 0.35 * sign.alpha
-      lights[#lights + 1] = { x = c.x, y = c.y - 36, radius = 80, color = { 0.95 * k, 0.88 * k, 0.72 * k } }
-    end
-  end
-  lighting:endScene(sx, sy, lights)
-  lighting:drawGlows(sx, sy)
+  lighting:endScene(wx, wy, lights)
+  lighting:drawGlows(wx, wy)
   love.graphics.setBlendMode("add")
-  for _, e in ipairs(enemies) do e:drawGlow(lighting, sx, sy) end
+  for _, n in ipairs(seen) do for _, e in ipairs(n.pane.enemies) do e:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
   love.graphics.setBlendMode("alpha")
-  for _, sh in ipairs(pane.shrines) do sh:drawGlow(lighting, sx, sy) end
-  if pane.moon and room.abilities and player.can.doubleJump and pane.cells[3][6] ~= "#" then -- the freed souls passed through: the first star
-    local x, y, k = 196 + sx, 118 + sy, 0.8 + 0.2 * math.sin(lighting.time * 2.3)
-    love.graphics.setBlendMode("add")
-    lighting:glowAt(x, y, 26 * k, 0.7, 0.85, 1, 0.55)
-    love.graphics.setColor(0.95, 0.98, 1, k)
-    love.graphics.rectangle("fill", x - 2, y - 2, 4, 4)
-    love.graphics.setColor(0.8, 0.9, 1, 0.55 * k)
-    love.graphics.rectangle("fill", x - 8, y - 1, 16, 2)
-    love.graphics.rectangle("fill", x - 1, y - 8, 2, 16)
-    love.graphics.setBlendMode("alpha")
+  for _, n in ipairs(seen) do for _, sh in ipairs(n.pane.shrines) do sh:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
+  for _, n in ipairs(seen) do
+    local q = n.pane
+    if q.moon and room.abilities and player.can.doubleJump and q.cells[3][6] ~= "#" then -- the freed souls passed through: the first star
+      local x, y, k = 196 + wx + n.ox, 118 + wy + n.oy, 0.8 + 0.2 * math.sin(lighting.time * 2.3)
+      love.graphics.setBlendMode("add")
+      lighting:glowAt(x, y, 26 * k, 0.7, 0.85, 1, 0.55)
+      love.graphics.setColor(0.95, 0.98, 1, k)
+      love.graphics.rectangle("fill", x - 2, y - 2, 4, 4)
+      love.graphics.setColor(0.8, 0.9, 1, 0.55 * k)
+      love.graphics.rectangle("fill", x - 8, y - 1, 16, 2)
+      love.graphics.rectangle("fill", x - 1, y - 8, 2, 16)
+      love.graphics.setBlendMode("alpha")
+    end
   end
-  if soulHere then
+  if sox then
+    local x = soul.x + sox + wx
+    local y = soulY + wy
     love.graphics.setBlendMode("add")
-    lighting:glowAt(soul.x + sx, soulY + sy, 46 + 4 * math.sin(soul.t * 3), 0.8, 1, 0.5, 0.6)
-    lighting:glowAt(soul.x + sx, soulY + sy, 16, 1, 1, 0.9, 1)
+    lighting:glowAt(x, y, 46 + 4 * math.sin(soul.t * 3), 0.8, 1, 0.5, 0.6)
+    lighting:glowAt(x, y, 16, 1, 1, 0.9, 1)
     for i = 1, 6 do
       local a = soul.t * 1.3 + i * math.pi / 3
-      lighting:glowAt(soul.x + sx + math.cos(a) * 34, soulY + sy + math.sin(a * 1.4) * 20, 6, 0.9, 1, 0.5, 0.8)
+      lighting:glowAt(x + math.cos(a) * 34, y + math.sin(a * 1.4) * 20, 6, 0.9, 1, 0.5, 0.8)
     end
     love.graphics.setBlendMode("alpha")
   end
-  atmosphere:drawGlowing(sx, sy)
+  atmosphere:drawGlowing(wx, wy)
 
   if player.showHitbox then
     love.graphics.push()
-    love.graphics.translate(sx, sy)
+    love.graphics.translate(wx, wy)
     for _, s in ipairs(solids) do s:draw() end
-    for _, hz in ipairs(pane.hazards) do hz:draw() end
-    for _, e in ipairs(enemies) do e:drawDebug() end
+    eachPane(function(n)
+      for _, hz in ipairs(n.pane.hazards) do hz:draw() end
+      for _, e in ipairs(n.pane.enemies) do e:drawDebug() end
+    end)
     player:drawDebug()
     love.graphics.pop()
   end
 
-  drawSigns()
-  for _, sign in ipairs(pane.signs) do
-    if sign.carving and sign.alpha > 0 then sign.carving:drawPrompt(sign.alpha * (1 - reading.k), lighting.time) end
-  end
+  drawSigns(wx - sx, wy - sy)
+  love.graphics.push()
+  love.graphics.translate(wx - sx, wy - sy)
+  eachPane(function(n)
+    for _, sign in ipairs(n.pane.signs) do
+      if sign.carving and sign.alpha > 0 then sign.carving:drawPrompt(sign.alpha * (1 - reading.k), lighting.time) end
+    end
+  end)
+  love.graphics.pop()
   if map.fade == 0 then drawCaption() end
   if not death then marker:draw(windowWidth, hud:right()) end
   if fadeAlpha > 0 then

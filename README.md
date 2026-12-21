@@ -42,7 +42,7 @@ All movement tuning lives in the `T` table at the top of `libs/player.lua`.
 - 8-way dash. It refills on the ground or a wall; the player turns blue while it is used up.
   Jumping out of a dash along the ground keeps its speed.
 - Wall slide (hold toward the wall) and wall jump. Holding toward the wall while wall jumping makes a
-  shorter hop, so you can climb a single wall; closed pane edges count as walls.
+  shorter hop, so you can climb a single wall; the edges of the world count as walls.
 - Corner correction: head bumps on ledge corners and runs into knee-high steps slide you past them.
 - Tongue poke: pressing attack jabs at once. Short reach (64 px from the frog's middle, with 8 px of leeway all
   round), over in 0.12 s and almost no cooldown. Downward pokes stay out a little longer.
@@ -125,8 +125,14 @@ there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet
 - `hum` in the layout sets how loud Hush's humming is in a pane (`Sound.hum`).
 
 ### The intro room
-The old training room is six panes on a 2D grid. Walking off an edge enters the neighbouring pane
-on that side: left, right, up or down, wherever both edges are open; other edges are invisible walls.
+The old training room is six panes on a 2D grid. The panes join up with no edges between them: the
+camera follows the frog (`updateCamera` in `main.lua`), and the panes around the frog's own are drawn and
+running too, each in its own coordinates. Sides with no pane beyond are invisible walls. The camera only
+looks into a neighbour through an opening in the edge between them, never through solid wood. Where two kinds of
+place meet at an opening (the canopy down into the boughs), both panes are painted fading into each other's style
+(`blendStyles` in `libs/terrain.lua`), so there is no line. The camera looks through an opening more the closer the
+frog is to it (`reach` in `main.lua`), and a corner it can see with no pane there is painted as solid wood (`fills` in
+`libs/room.lua`).
 Panes marked `openTop` in the layout (The Canopy and Thorn Chasm, which have nothing above them) have no
 ceiling: the frog can jump off the top of the screen and drops back in. Meanwhile a marker with its portrait
 slides along the top edge right under it (`libs/marker.lua`). Walls above the screen can't be clung to.
@@ -140,7 +146,8 @@ D the tongue (flies and branch logs), E the dash (then drop down the shaft into 
 thorn pit to reach the shrine. Signs explain each move when you stand next to them.
 
 Thorns and water cost one health and send the frog back to the last solid ground it stood on that is
-at least 48 px from any ledge (which may be in another pane), after a short fade. Enemies reset whenever you enter a pane.
+at least 48 px from any ledge (which may be in another pane), after a short fade. A pane's enemies start fresh when it comes
+into reach (it or a pane next to it is the frog's), and keep going until it is out of reach again.
 
 The room is drawn as ASCII in `maps/intro/layout.lua` (legend at the top of the file): `#` ground,
 `=` one-way log, `^` thorns, `P` start, `B` beetle, `F` fly, `s` sign, `S` shrine, `T` torch, `L` lantern,
@@ -179,7 +186,7 @@ sliding along the level rather than through it. Touching one stings the frog (sa
 the fly backs off for a moment. The tongue catches a fly and reels it into the frog's mouth; it comes back
 home after 5 seconds. Flies in mid-air make good targets: each catch refills the dash and double jump.
 
-Enemies never leave the screen: beetles turn around before its edge, and flies stop there and lose interest in a
+Enemies never leave their pane: beetles turn around before its edge, and flies stop there and lose interest in a
 frog that has jumped above it. (A knocked-out beetle still tumbles off.)
 
 F1 shows the walls, logs, thorns, enemy, frog and tongue hitboxes (and each fly's chase range).

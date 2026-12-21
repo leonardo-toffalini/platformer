@@ -41,6 +41,9 @@ Each point is tagged `[E# P#]`:
   resources it does not jump from 40% to 60% but instead it looks like it is
   slowly pumping in more resources fluidly.
 
+- [E3 P4] Remove the current effect of hitting a mob, the little particles that
+  fly off from killing a mob look out of place, instead design a new hit marker.
+
 ## Obstacles
 
 - [E2 P4] Thorn variety: make vertical thorns and thorns that can be placed on
@@ -66,16 +69,12 @@ Each point is tagged `[E# P#]`:
 
 ## World and camera
 
-- [E4 P4] The map should be less like going pane to pane, but rather more
-  immersive by removing the edges between panes, much like hollow knight. The
-  camera should follow the player but only show roughly as much area around the
-  player as currently one pane can show.
-  For the first test we can keep the current map and only redesign the mechanic
-  so that you dont walk offscreen but seemlessly the neighbouring panes are
-  connected, so when you are in a pane the 4 neighbouring panes are already
-  loaded and seamlessly connected to the one you are in.
+- [E3 P3] The pane connections need more work: the seamless camera is in, but
+  how neighbouring panes connect and the transition between them still need
+  polish. The transition between levels, for example going into the
+  Cradlewood, also needs a better transition.
 
-- [E5 P2] Later (after the camera point above): redesign the map to feel less
+- [E5 P2] Later: redesign the map to feel less
   crammed in like the current one is. The world should feel more immersive.
 
 - [E3 P3] Multiple layers of the map in parallax, for example foliage could be a
@@ -89,6 +88,10 @@ Each point is tagged `[E# P#]`:
   player attacks them they are cut down.
   The ideas i listed are not exhaustive, but they should be a starting point on
   what would make the world more immersive.
+
+- [E2 P3] The hanging lanterns should have a slight swing to them to add life
+  to the environment and somehow show that there may some slight breeze inside or
+  something like this to make it feel alive.
 
 ## Text
 

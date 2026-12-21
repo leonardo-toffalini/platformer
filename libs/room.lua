@@ -1,6 +1,7 @@
 -- A room made of panes (screens) on a 2D grid, built from an ASCII layout (maps/hollow, maps/intro).
--- Walking off an edge of a pane enters the neighbouring pane on that side, wherever both edges are
--- open. Edges with no open neighbour are invisible walls (top, left, right) or a fall (bottom).
+-- Walking off an edge of a pane enters the neighbouring pane on that side. Edges with no neighbour are
+-- invisible walls (top, left, right) or a fall (bottom).
+-- The camera follows the frog across them (main.lua): the panes around its own are live too.
 -- A pane with openTop has no ceiling: the frog can jump above the screen and drop back in.
 -- A layout with painted = true is drawn by libs/terrain.lua, on threads while the game runs; the others use
 -- the tileset.
@@ -39,12 +40,16 @@ end
 
 local PAINTERS = 4
 
--- queues every pane for the painter threads: the start pane first, then as they come in the layout
+-- queues every pane for the painter threads: nearest the start pane first, as the camera shows the panes around
+-- the frog's; then as they come in the layout
 function Room:startPainting()
   self.byId, self.done = {}, love.thread.newChannel()
   local jobs, list = love.thread.newChannel(), {}
   for _, p in pairs(self.panes) do list[#list + 1] = p self.byId[p.id] = p end
-  table.sort(list, function(a, b) if (a.start ~= nil) ~= (b.start ~= nil) then return a.start ~= nil end return a.order < b.order end)
+  for _, p in pairs(self.fills) do list[#list + 1] = p self.byId[p.id] = p end
+  local s = self:startPane() or list[1]
+  local function dist(p) return math.max(math.abs(p.gx - s.gx), math.abs(p.gy - s.gy)) end
+  table.sort(list, function(a, b) if dist(a) ~= dist(b) then return dist(a) < dist(b) end return a.order < b.order end)
   for _, p in ipairs(list) do
     local rows, E = {}, Terrain.EDGE
     for r = -E, ROWS + E - 1 do
@@ -57,7 +62,17 @@ function Room:startPainting()
       end
       rows[#rows + 1] = table.concat(t)
     end
-    jobs:push({ id = p.id, rows = rows, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.place, deep = p.gy, moon = p.moon, tallies = p.tallies })
+    local moons = {} -- in this pane's art pixels: its own moon and its neighbours', whose glow reaches over the edge
+    for dy = -1, 1 do for dx = -1, 1 do
+      local q = self:neighbour(p, dx, dy)
+      if q and q.moon then moons[#moons + 1] = { q.moon[1] + dx * COLS * TS, q.moon[2] + dy * ROWS * TS } end
+    end end
+    local around = {} -- the kinds of place around, where their panes lie in this pane's art pixels, to fade into them
+    for dy = -1, 1 do for dx = -1, 1 do
+      local q = self:neighbour(p, dx, dy) or self:fillAt(p, dx, dy)
+      if q then around[#around + 1] = { place = q.place, x = dx * COLS * TS, y = dy * ROWS * TS } end
+    end end
+    jobs:push({ id = p.id, rows = rows, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.place, moons = moons, around = around, tallies = p.tallies })
   end
   self.threads = {}
   for i = 1, PAINTERS do
@@ -66,9 +81,9 @@ function Room:startPainting()
   end
 end
 
--- waits until a pane's pictures are there (only the first one or two are ever waited for)
+-- waits until a pane's pictures are there (only the panes around the start are ever waited for)
 function Room:ready(p)
-  while not p.frontImg do
+  while self.painted and not p.frontImg do
     local got = self.done:demand(0.25)
     if got then
       local q = self.byId[got.id]
@@ -110,11 +125,55 @@ function Room.new(path)
     self.panes[key(p.gx, p.gy)] = p
   end
   for _, p in pairs(self.panes) do self:build(p) end
+  -- A corner the camera can look into (both panes beside it open toward it) with no pane there is solid wood: a
+  -- filler pane, painted like the rest but never entered. Not in self.panes, so to the game the world still ends there
+  self.fills = {}
+  local fullRow = ("#"):rep(COLS)
+  for _, p in pairs(self.panes) do
+    for _, d in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+      local k = key(p.gx + d[1], p.gy + d[2])
+      if not self.panes[k] and not self.fills[k] and self:opensTo(p, d[1], 0) and self:opensTo(p, 0, d[2]) then
+        local rows = {}
+        for r = 1, ROWS do rows[r] = fullRow end
+        local f = newPane({ id = "~" .. k, gx = p.gx + d[1], gy = p.gy + d[2], title = "", rows = rows, dry = true,
+          place = self:neighbour(p, d[1], 0).place })
+        f.order, f.cradles = math.huge, {}
+        self:build(f)
+        self.fills[k] = f
+      end
+    end
+  end
   if self.painted then self:startPainting() end
   return self
 end
 
 function Room:neighbour(p, dx, dy) return self.panes[key(p.gx + dx, p.gy + dy)] end
+
+-- the solid wood filling a corner with no pane, if the camera can see it (see Room.new)
+function Room:fillAt(p, dx, dy) return self.fills[key(p.gx + dx, p.gy + dy)] end
+
+-- where the edge of p toward a side neighbour (dx or dy is 0) is open on both sides: a list of { from, to } in pixels
+-- along the edge (x for the top and bottom, y for the sides)
+function Room:openings(p, dx, dy)
+  local k = dx .. "," .. dy
+  p.openingsTo = p.openingsTo or {}
+  if p.openingsTo[k] then return p.openingsTo[k] end
+  local list, n, T = {}, self:neighbour(p, dx, dy), TS * SCALE
+  for i = 0, n and (dx ~= 0 and ROWS or COLS) - 1 or -1 do
+    local c, r = dx > 0 and COLS - 1 or 0, dy > 0 and ROWS - 1 or 0
+    if dx == 0 then c = i else r = i end
+    local nc, nr = dx == 0 and c or COLS - 1 - c, dy == 0 and r or ROWS - 1 - r
+    if p.cells[r][c] ~= "#" and n.cells[nr][nc] ~= "#" then
+      local last = list[#list]
+      if last and last[2] == i * T then last[2] = (i + 1) * T else list[#list + 1] = { i * T, (i + 1) * T } end
+    end
+  end
+  p.openingsTo[k] = list
+  return list
+end
+
+-- whether the edge of p toward a side neighbour has an opening
+function Room:opensTo(p, dx, dy) return #self:openings(p, dx, dy) > 0 end
 
 -- the character at (c, r), looking into the neighbouring pane past the edges
 function Room:cellAt(p, c, r)
@@ -402,53 +461,39 @@ function Room:build(p)
   p.frontBatch = batch(front)
 end
 
--- Invisible walls around a pane: closed wherever the edge doesn't lead into open space in a neighbour.
--- The bottom edge stays open over pits with nothing below (falling there is handled by the game).
+-- Invisible walls on the sides of a pane that have no neighbour; where there is one, its own ground decides.
+-- The bottom stays open (falling off the world is handled by the game). Walls are flagged .edge.
 function Room:edgeWalls(p)
-  local walls = {}
-  local T = TS * SCALE
-  local function closedRuns(n, closed, make)
-    local i = 0
-    while i < n do
-      if closed(i) then
-        local i0 = i
-        while i < n and closed(i) do i = i + 1 end
-        walls[#walls + 1] = make(i0, i - i0)
-      else
-        i = i + 1
+  local walls, T = {}, TS * SCALE
+  local function wall(x, y, w, h, slick)
+    local s = Platform(x, y, w, h, { 255, 0, 0 })
+    s.edge, s.slick = true, slick
+    walls[#walls + 1] = s
+  end
+  -- walls above the screen can't be clung to (slick), or the frog could climb out of sight forever
+  local h = p.openTop and SKY or 100
+  local up = self:neighbour(p, 0, -1)
+  for _, side in ipairs({ { -1, -100 }, { 1, PW } }) do
+    local n = self:neighbour(p, side[1], 0)
+    if not n then wall(side[2], 0, 100, PH) end
+    -- past the top corners, so nothing slips around them, except between two open tops
+    if not up and not (n and p.openTop and n.openTop) then wall(side[2], -h, 100, h, p.openTop) end
+  end
+  if not up then
+    if not p.openTop then wall(0, -100, PW, 100)
+    else -- an open top: walls only over the ground columns
+      local c = 0
+      while c < COLS do
+        if p.cells[0][c] == "#" then
+          local c0 = c
+          while c < COLS and p.cells[0][c] == "#" do c = c + 1 end
+          wall(c0 * T, -SKY, (c - c0) * T, SKY, true)
+        else
+          c = c + 1
+        end
       end
     end
   end
-  local function openTo(dx, dy, c, r, nc, nr)
-    local n = self:neighbour(p, dx, dy)
-    return n and p.cells[r][c] ~= "#" and n.cells[nr][nc] ~= "#"
-  end
-  closedRuns(ROWS, function(r) return not openTo(-1, 0, 0, r, COLS - 1, r) end,
-    function(i, n) return Platform(-100, i * T, 100, n * T, { 255, 0, 0 }) end)
-  closedRuns(ROWS, function(r) return not openTo(1, 0, COLS - 1, r, 0, r) end,
-    function(i, n) return Platform(PW, i * T, 100, n * T, { 255, 0, 0 }) end)
-  -- walls above the screen can't be clung to (slick), or the frog could climb out of sight forever
-  local function above(x, w)
-    local h = p.openTop and SKY or 100
-    local s = Platform(x, -h, w, h, { 255, 0, 0 })
-    s.slick = p.openTop
-    return s
-  end
-  closedRuns(COLS, function(c)
-    if p.openTop and not self:neighbour(p, 0, -1) then return p.cells[0][c] == "#" end
-    return not openTo(0, -1, c, 0, c, ROWS - 1)
-  end, function(i, n) return above(i * T, n * T) end)
-  if self:neighbour(p, 0, 1) then
-    closedRuns(COLS, function(c) return not openTo(0, 1, c, ROWS - 1, c, 0) end,
-      function(i, n) return Platform(i * T, PH, n * T, 100, { 255, 0, 0 }) end)
-  end
-  -- extend the side walls past the corners so nothing slips around them, except between two open tops
-  local function openAbove(dx, c, nc)
-    local n = self:neighbour(p, dx, 0)
-    return p.openTop and n and n.openTop and openTo(dx, 0, c, 0, nc, 0)
-  end
-  if not openAbove(-1, 0, COLS - 1) then walls[#walls + 1] = above(-100, 100) end
-  if not openAbove(1, COLS - 1, 0) then walls[#walls + 1] = above(PW, 100) end
   return walls
 end
 
@@ -493,7 +538,7 @@ function Room:spawnIn(p)
 end
 
 function Room:drawBack(p)
-  if self.painted then self:ready(p) love.graphics.draw(p.backImg, 0, 0, 0, SCALE) return end
+  if self.painted then love.graphics.draw(p.backImg, 0, 0, 0, SCALE) return end
   love.graphics.draw(p.backBatch, 0, 0, 0, SCALE)
   love.graphics.draw(p.bankBatch, 0, 0, 0, SCALE)
 end

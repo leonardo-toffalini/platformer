@@ -366,13 +366,15 @@ local function paintCanopy(cv, job)
     local l = 1 + y / H * 5 + (noise(wx * 0.005, wy * 0.018, 2) - 0.5) * 3 + (hash(wx, wy) - 0.5) * 0.55
     cv:px(x, y, sky[clamp(floor(l + 0.5), 1, #sky)])
   end end
-  local mx, my = unpack(job.moon or {}) -- behind the haze
-  if mx then for y = 0, 260 do for x = max(0, floor(mx - 190)), min(W - 1, floor(mx + 190)) do
-    local r = sqrt((x - mx) ^ 2 + (y - my) ^ 2)
-    local cloud = noise((x + job.wx) * 0.012, y * 0.06, 61)
-    if r < 23 then cv:px(x, y, sky[7], 0.95 - max(0, cloud - 0.5) * 1.1 - 0.12 * floor(noise(x * 0.09, y * 0.09, 3) * 2.4))
-    elseif r < 190 and hash(x, y) > 0.25 then cv:px(x, y, sky[7], (1 - r / 190) ^ 2 * 0.5 * (1.2 - cloud * 0.6)) end
-  end end end
+  for _, m in ipairs(job.moons) do -- behind the haze; its own pane's and the neighbours', so the glow goes on over the edge
+    local mx, my = m[1], m[2]
+    for y = max(0, floor(my - 190)), min(H - 1, floor(my + 190)) do for x = max(0, floor(mx - 190)), min(W - 1, floor(mx + 190)) do
+      local r, wx, wy = sqrt((x - mx) ^ 2 + (y - my) ^ 2), job.wx + x, job.wy + y
+      local cloud = noise(wx * 0.012, wy * 0.06, 61)
+      if r < 23 then cv:px(x, y, sky[7], 0.95 - max(0, cloud - 0.5) * 1.1 - 0.12 * floor(noise((x - mx) * 0.09, (y - my) * 0.09, 3) * 2.4))
+      elseif r < 190 and hash(wx, wy) > 0.25 then cv:px(x, y, sky[7], (1 - r / 190) ^ 2 * 0.5 * (1.2 - cloud * 0.6)) end
+    end end
+  end
   local rows = { -- the other trees of the upland: round crowns, and here and there a spruce
     { gap = 84, w = 30, top = 128, c = ramp("#86b5a6 #75a69e #669795"), wood = "#5f8a8d", r = 2 },
     { gap = 136, w = 46, top = 158, c = ramp("#65a08a #528c80 #437774"), wood = "#3f676c", r = 4 },
@@ -438,14 +440,26 @@ end
 
 -- inside the crown: bough behind bough, and less haze between them the deeper it goes
 local function paintBoughs(cv, job)
-  local k = clamp((job.deep - 1) / 2, 0, 1)
-  local function down(a, b) local A, Z, t = ramp(a), ramp(b), {} for i = 1, #A do t[i] = mix(A[i], Z[i], k) end return t end
+  -- how deep: by world height, so it goes on smoothly from pane to pane (the middle of the crown's top row is 0)
+  local function depth(y) return clamp(((job.wy + y) / H - 51.5) / 2, 0, 1) end
+  -- a ramp from a (high up) to b (deep down), for a height in the pane
+  local function down(a, b)
+    local A, Z, at = ramp(a), ramp(b), {}
+    return function(y)
+      local q = floor(depth(y) * 32 + 0.5)
+      if not at[q] then at[q] = {} for i = 1, #A do at[q][i] = mix(A[i], Z[i], q / 32) end end
+      return at[q]
+    end
+  end
   local haze = down("#5d8486 #507478 #436369 #375259 #2c434b", "#33424e #2c3944 #25303a #1f2831 #1a222a")
-  for y = 0, H - 1 do for x = 0, W - 1 do
-    local wx, wy = job.wx + x, job.wy + y
-    local l = 2.6 + (noise(wx * 0.009, wy * 0.013, 2) - 0.5) * 6 + (hash(wx, wy) - 0.5) * 0.6
-    cv:px(x, y, haze[clamp(floor(l + 0.5), 1, #haze)])
-  end end
+  for y = 0, H - 1 do
+    local hz = haze(y)
+    for x = 0, W - 1 do
+      local wx, wy = job.wx + x, job.wy + y
+      local l = 2.6 + (noise(wx * 0.009, wy * 0.013, 2) - 0.5) * 6 + (hash(wx, wy) - 0.5) * 0.6
+      cv:px(x, y, hz[clamp(floor(l + 0.5), 1, #hz)])
+    end
+  end
   -- two depths of crown: masses of leaves, and the boughs that carry them
   local depths = {
     { c = 150, leaf = down("#6fa08a #5f9080 #517f76 #46716c #3d6463 #365a5b #305154", "#41584f #394e49 #324543 #2c3d3d #273638 #233033 #1f2b2f"),
@@ -457,12 +471,14 @@ local function paintBoughs(cv, job)
     for gy = floor((job.wy - 200) / L.c), floor((job.wy + H + 200) / L.c) do for gx = floor((job.wx - 340) / L.c), floor((job.wx + W + 340) / L.c) do
       local x0, y0 = (gx + hash(gx, gy + n * 50)) * L.c - job.wx, (gy + hash(gy, gx + n * 60)) * L.c - job.wy
       local dir, len = hash(gx, gy + n * 70) > 0.5 and 1 or -1, 150 + hash(gx, gy + n * 80) * 130
-      limb(cv, function(t) return x0 + dir * t * len, y0 - t * len * 0.35 + sin(t * 5 + gx) * 11 end, L.r, 2, floor(len), L.wood[2], L.wood[1], L.leaf, gx + gy * 3 + n * 0.3, 12 + n * 3, true)
+      local wood = L.wood(y0)
+      limb(cv, function(t) return x0 + dir * t * len, y0 - t * len * 0.35 + sin(t * 5 + gx) * 11 end, L.r, 2, floor(len), wood[2], wood[1], L.leaf(y0), gx + gy * 3 + n * 0.3, 12 + n * 3, true)
     end end
     for gy = floor(job.wy / 15) - 1, floor((job.wy + H) / 15) + 1 do for gx = floor(job.wx / 19) - 1, floor((job.wx + W) / 19) + 1 do
       local m = noise(gx * 0.13, gy * 0.15, n * 21)
       if m > L.cut then
-        clump(cv, gx * 19 + hash(gx, gy + n) * 10 - job.wx, gy * 15 + hash(gy, gx + n) * 7 - job.wy, 11 + hash(gx, gy + n * 9) * 4, L.leaf, 1 + (m - L.cut) * 5, gx * 3 + gy)
+        local cy = gy * 15 + hash(gy, gx + n) * 7 - job.wy
+        clump(cv, gx * 19 + hash(gx, gy + n) * 10 - job.wx, cy, 11 + hash(gx, gy + n * 9) * 4, L.leaf(cy), 1 + (m - L.cut) * 5, gx * 3 + gy)
       end
     end end
   end
@@ -510,12 +526,12 @@ local function paintWillows(cv, job)
     local l = 5.4 - low * 2.4 + (noise(wx * 0.006, wy * 0.02, 2) - 0.5) * 2.6 + (hash(wx, wy) - 0.5) * 0.5
     cv:px(x, y, mist[clamp(floor(l + 0.5), 1, 7)])
   end end
-  if job.moon then
-    local mx, my = unpack(job.moon)
-    for y = 0, min(H - 1, my + 170) do for x = max(0, floor(mx - 170)), min(W - 1, floor(mx + 170)) do
+  for _, m in ipairs(job.moons) do -- its own pane's and the neighbours', so the glow goes on over the edge
+    local mx, my = m[1], m[2]
+    for y = max(0, floor(my - 170)), min(H - 1, floor(my + 170)) do for x = max(0, floor(mx - 170)), min(W - 1, floor(mx + 170)) do
       local r = sqrt((x - mx) ^ 2 + (y - my) ^ 2)
-      if r < 25 then cv:px(x, y, hex(noise(x * 0.09, y * 0.09, 3) > 0.62 and "#dfe3ca" or "#f3f2da"))
-      elseif r < 170 and hash(x, y) > 0.3 then cv:px(x, y, mist[1], (1 - r / 170) ^ 2 * 0.6) end
+      if r < 25 then cv:px(x, y, hex(noise((x - mx) * 0.09, (y - my) * 0.09, 3) > 0.62 and "#dfe3ca" or "#f3f2da"))
+      elseif r < 170 and hash(job.wx + x, job.wy + y) > 0.3 then cv:px(x, y, mist[1], (1 - r / 170) ^ 2 * 0.6) end
     end end
   end
   local foot = h0 + 3 * H - 44 -- where the water is
@@ -861,14 +877,58 @@ local function paintTallies(cv)
   end end
 end
 
--- job: { rows = cell rows with EDGE cells of the neighbours all round, wx, wy = the pane's place in the world, place, tallies }
+local BACKS = { canopy = paintCanopy, boughs = paintBoughs, trunk = paintTrunk, willows = paintWillows, heart = paintTrunk }
+local BLEND = 160 -- art pixels over which one kind of place fades into the next
+
+-- Where kinds of place meet, the ground and the background fade from one style into the other. How much of each a
+-- pixel gets depends only on where it is in the world (1 inside that kind's panes, falling to 0 BLEND pixels away), so
+-- the panes on both sides of an edge paint it the same, and there is never a line. Mixed only where own has something
+local function blendStyles(own, others)
+  local o = own.p
+  for y = 0, H - 1 do for x = 0, W - 1 do
+    local i = (y * W + x) * 4
+    if o[i + 3] > 0 then
+      local px, py, sum, r, g, b = x + 0.5, y + 0.5, 1, o[i], o[i + 1], o[i + 2]
+      for _, s in ipairs(others) do
+        local c = s.canvas.p
+        if c[i + 3] > 0 then
+          local w = 0
+          for _, q in ipairs(s.panes) do
+            local dx, dy = max(q.x - px, 0, px - q.x - W), max(q.y - py, 0, py - q.y - H)
+            w = max(w, 1 - sqrt(dx * dx + dy * dy) / BLEND)
+          end
+          if w > 0 then sum, r, g, b = sum + w, r + c[i] * w, g + c[i + 1] * w, b + c[i + 2] * w end
+        end
+      end
+      if sum > 1 then o[i], o[i + 1], o[i + 2] = r / sum, g / sum, b / sum end
+    end
+  end end
+end
+
+-- job: { rows = cell rows with EDGE cells of the neighbours all round, wx, wy = the pane's place in the world, place,
+-- moons, around = the panes around: { place, x, y }, tallies }
 function Terrain.paint(job)
   local st = STYLE[job.place]
   local back, front, things = newCanvas(), newCanvas(), newCanvas()
-  ;({ canopy = paintCanopy, boughs = paintBoughs, trunk = paintTrunk, willows = paintWillows, heart = paintTrunk })[job.place](back, job)
+  BACKS[job.place](back, job)
   if job.tallies then paintTallies(back) end
   local shape = buildShape(job)
   paintGround(front, job, shape, st)
+  local kinds, backs, fronts = {}, {}, {}
+  for _, q in ipairs(job.around) do
+    if q.place ~= job.place then
+      if not kinds[q.place] then
+        local other, b, f = setmetatable({ place = q.place }, { __index = job }), newCanvas(), newCanvas()
+        BACKS[q.place](b, other)
+        paintGround(f, other, shape, STYLE[q.place])
+        kinds[q.place] = {}
+        backs[#backs + 1] = { canvas = b, panes = kinds[q.place] }
+        fronts[#fronts + 1] = { canvas = f, panes = kinds[q.place] }
+      end
+      table.insert(kinds[q.place], q)
+    end
+  end
+  if #backs > 0 then blendStyles(back, backs) blendStyles(front, fronts) end
   if job.place == "willows" then trail(front, job, shape, st) end
   paintThings(things, job, st, front)
   outline(things)

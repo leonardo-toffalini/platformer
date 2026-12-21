@@ -22,15 +22,15 @@ function Marker.new(player)
   }, Marker)
 end
 
--- shown: whether the frog may be marked at all now (not while dying or fading)
-function Marker:update(dt, player, shown)
+-- shown: whether the frog may be marked at all now (not while dying or fading); ox, oy: where the world is on screen
+function Marker:update(dt, player, shown, ox, oy)
   self.t = self.t + dt
-  if shown and player.y + player.h < 6 then -- only its toes are left on screen
+  if shown and player.y + oy + player.h < 6 then -- only its toes are left on screen
     self.alpha = math.min(1, self.alpha + dt / FADE_IN)
   else
     self.alpha = math.max(0, self.alpha - dt / FADE_OUT)
   end
-  self.x, self.facing = player.x + player.w / 2, player.facing
+  self.x, self.facing = player.x + ox + player.w / 2, player.facing
 end
 
 -- hudRight: where the row of health fireflies ends
