@@ -869,7 +869,7 @@ local function paintThings(cv, job, st, front)
     run("=", r, function(a, b) paintShelf(cv, a, b, r, job, st) end)
     for c = -1, 30 do -- things on the next pane's edge lean in here too
       local ch = cell(c, r)
-      if Props[ch] then
+      if Props[ch] and ch ~= "L" then -- lanterns swing, so the game draws them (libs/lantern.lua)
         local top = 0
         if HANGING[ch] then
           local q = r - 1

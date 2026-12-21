@@ -81,6 +81,10 @@ Each point is tagged `[E# P#]`:
   movement skill and gets harder as it goes, so reaching the next lantern feels
   earned. Jumps should be harder: the current platforms are way too wide, you
   cannot miss a jump.
+  Parked for now. When picked up: start with a section plan for the Hollow
+  (which lantern ends each section, which skill each teaches, how it gets
+  harder), then rework one section and playtest before the next. The new thorn
+  kinds (wall, ceiling, taller) are there to use.
 
 ## World and camera
 
@@ -104,9 +108,6 @@ Each point is tagged `[E# P#]`:
   The ideas i listed are not exhaustive, but they should be a starting point on
   what would make the world more immersive.
 
-- [E2 P3] The hanging lanterns should have a slight swing to them to add life
-  to the environment and somehow show that there may some slight breeze inside or
-  something like this to make it feel alive.
 
 ## Text
 

@@ -2,6 +2,7 @@
 local Atmosphere = {}
 Atmosphere.__index = Atmosphere
 
+local Breeze = require("libs.breeze")
 local random = love.math.random
 
 function Atmosphere.new(w, h, lighting)
@@ -24,6 +25,11 @@ function Atmosphere.new(w, h, lighting)
       phase = random() * 100, speed = 10 + random() * 14, pulse = math.pi, -- one slow pulse every 2 seconds
     })
   end
+  -- motes on the breeze: bits of leaf tumbling along and pale seed fluff floating, in the world like the fireflies
+  self.motes = {}
+  for i = 1, 12 do
+    table.insert(self.motes, { x = random() * w, y = random() * h, phase = random() * 100, leaf = i % 3 ~= 0 })
+  end
   self.mist = {
     { y = h - 120, speed = 9, alpha = 0.10, scale = 1.0 },
     { y = h - 70, speed = -6, alpha = 0.13, scale = 1.3 },
@@ -44,7 +50,7 @@ end
 -- the frog walked into the next pane: what is flying about moves with the world
 function Atmosphere:shift(dx, dy)
   self.drift = (self.drift or 0) + dx -- keeps the mist where it was in the world
-  for _, list in ipairs({ self.fireflies, self.embers, self.sparks, self.splashes, self.marks }) do
+  for _, list in ipairs({ self.fireflies, self.motes, self.embers, self.sparks, self.splashes, self.marks }) do
     for _, p in ipairs(list) do p.x, p.y = p.x + dx, p.y + dy end
   end
 end
@@ -80,9 +86,22 @@ end
 function Atmosphere:update(dt, vx, vy)
   self.time = self.time + dt
   self.viewX = vx
+  self.windShift = (self.windShift or 0) + Breeze.at(vx + self.w / 2) * 12 * dt -- the mist drifts with the breeze
+  for _, m in ipairs(self.motes) do
+    local t, wind = self.time + m.phase, Breeze.at(m.x)
+    if m.leaf then -- carried along, tumbling and sinking slowly
+      m.x = m.x + (wind * 46 + math.sin(t * 1.7) * 10) * dt
+      m.y = m.y + (14 + math.sin(t * 2.3) * 16 - wind * 8) * dt
+    else -- fluff: lighter, it floats and rises in a gust
+      m.x = m.x + (wind * 30 + math.sin(t * 0.9) * 6) * dt
+      m.y = m.y + (4 + math.sin(t * 0.7) * 8 - wind * 10) * dt
+    end
+    m.x = vx - 10 + (m.x - vx + 10) % (self.w + 20)
+    m.y = vy - 10 + (m.y - vy + 10) % (self.h + 20)
+  end
   for _, f in ipairs(self.fireflies) do
     local t = self.time + f.phase
-    f.x = f.x + math.cos(t * 0.7) * f.speed * dt + math.sin(t * 1.9) * 6 * dt
+    f.x = f.x + math.cos(t * 0.7) * f.speed * dt + math.sin(t * 1.9) * 6 * dt + Breeze.at(f.x) * 7 * dt
     f.y = f.y + math.sin(t * 0.9) * f.speed * 0.6 * dt
     f.x = vx - 10 + (f.x - vx + 10) % (self.w + 20)
     f.y = vy - 10 + (f.y - vy + 10) % (self.h + 20)
@@ -100,7 +119,7 @@ function Atmosphere:update(dt, vx, vy)
   for i = #self.embers, 1, -1 do
     local e = self.embers[i]
     e.life = e.life - dt
-    e.x = e.x + (e.vx + math.sin(self.time * 6 + i) * 12) * dt
+    e.x = e.x + (e.vx + math.sin(self.time * 6 + i) * 12 + Breeze.at(e.x) * 22) * dt
     e.y = e.y + e.vy * dt
     if e.life <= 0 then table.remove(self.embers, i) end
   end
@@ -159,12 +178,31 @@ function Atmosphere:drawMist()
   local img = self.lighting.glowImg
   for _, m in ipairs(self.mist) do
     for k = -1, 3 do
-      local x = ((self.time * m.speed + k * 360 - (self.viewX or 0) + (self.drift or 0)) % (self.w + 360)) - 180
+      local x = ((self.time * m.speed + (self.windShift or 0) + k * 360 - (self.viewX or 0) + (self.drift or 0)) % (self.w + 360)) - 180
       lg.setColor(0.6, 0.75, 0.75, m.alpha)
       lg.draw(img, x - 200 * m.scale, m.y - 50 * m.scale, 0, 400 * m.scale / 64, 100 * m.scale / 64)
     end
   end
   lg.setColor(1, 1, 1, 1)
+end
+
+-- the motes on the breeze, in the lit scene. ox, oy: where the world is on screen
+function Atmosphere:drawMotes(ox, oy)
+  local lg = love.graphics
+  for _, m in ipairs(self.motes) do
+    local x, y = math.floor((m.x + ox) / 2) * 2, math.floor((m.y + oy) / 2) * 2
+    if m.leaf then -- a leaf bit, turning: flat, then edge-on
+      local flip = math.sin((self.time + m.phase) * 5) > 0
+      lg.setColor(0.78, 0.74, 0.4)
+      lg.rectangle("fill", x, y, flip and 4 or 2, 2)
+      lg.setColor(0.56, 0.5, 0.26)
+      if flip then lg.rectangle("fill", x + 2, y + 2, 2, 2) else lg.rectangle("fill", x, y + 2, 2, 2) end
+    else
+      lg.setColor(0.95, 0.94, 0.86, 0.8)
+      lg.rectangle("fill", x, y, 2, 2)
+    end
+  end
+  lg.setColor(1, 1, 1)
 end
 
 -- glowing particles, drawn additively after lighting. ox, oy: where the world is on screen

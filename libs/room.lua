@@ -304,7 +304,7 @@ function Room:build(p)
   end
 
   if self.painted then
-    p.lightTiles, p.lights, p.cages = {}, {}, {}
+    p.lightTiles, p.lights, p.cages, p.lanternSpots = {}, {}, {}, {}
     if p.place == "willows" then -- the far cradles painted behind the pane glow a little, unless something stands before them
       for _, f in ipairs(Terrain.farCradles((p.gx + 50) * COLS * TS, (p.gy + 50) * ROWS * TS)) do
         if cells[math.floor((f.y + 3) / TS)][math.floor(f.x / TS)] ~= "#" then p.lights[#p.lights + 1] = { kind = "far" .. f.n, x = f.x * SCALE, y = f.y * SCALE } end
@@ -313,6 +313,11 @@ function Room:build(p)
     for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
       local ch, cx, y = cells[r][c], (c + 0.5) * TS * SCALE, (r + 1) * TS * SCALE
       if ch == "T" or ch == "L" or ch == "m" or ch == "c" then p.lights[#p.lights + 1] = { kind = ch, x = cx, y = y }
+        if ch == "L" then -- drawn live, swinging (libs/lantern.lua): tied 4 art pixels into the ceiling above
+          local top = r
+          while top > 0 and cells[top - 1][c] ~= "#" do top = top - 1 end
+          p.lanternSpots[#p.lanternSpots + 1] = { x = cx, y = y, top = (top * TS - 4) * SCALE, light = #p.lights }
+        end
       elseif ch == "K" then p.boss = { x = cx, y = y } p.arena = self:arenaAround(p, c, r)
       elseif ch == "C" then
         local top = r

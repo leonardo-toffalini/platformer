@@ -5,6 +5,8 @@ local Atmosphere = require("libs.atmosphere")
 local Beetle = require("libs.beetle")
 local Fly = require("libs.fly")
 local Cradle = require("libs.cradle")
+local Lantern = require("libs.lantern")
+local Breeze = require("libs.breeze")
 local Skater = require("libs.skater")
 local Bagling = require("libs.bagling")
 local Sound = require("libs.sound")
@@ -128,7 +130,9 @@ local function enterPane(p, seamless)
     if q.moon then
       lighting:addLight({ radius = 210, color = { 0.62, 0.72, 0.8 }, flicker = 0, glow = 80, glowColor = { 0.16, 0.2, 0.22 } }, q.moon[1] * scale + ox, q.moon[2] * scale + oy)
     end
-    for _, l in ipairs(q.lights or {}) do lighting:addPlaced(l.kind, l.x + ox, l.y + oy) end
+    local placed = {}
+    for i, l in ipairs(q.lights or {}) do placed[i] = lighting:addPlaced(l.kind, l.x + ox, l.y + oy) end
+    for _, lt in ipairs(q.lanterns or {}) do lt:carry(placed[lt.spot.light]) end
   end
   if seamless then atmosphere.water = p.water else atmosphere:reset(p.water, room.waterY) end
   Sound.hum(p.hum)
@@ -175,6 +179,11 @@ local function loadLevel(level, name)
     for i, sh in ipairs(p.shrines) do p.shrines[i] = Shrine.new(sh.x, sh.y) end
     p.cradles = {}
     for i, c in ipairs(p.cradleSpots) do p.cradles[i] = Cradle(c.x, c.tied, c.rest, c.top, c.sink) end
+    p.lanterns = {}
+    for i, l in ipairs(p.lanternSpots or {}) do
+      p.lanterns[i] = Lantern.new(l.x, l.y, l.top, p.gx * PW + l.x)
+      p.lanterns[i].spot = l
+    end
   end
   map = Map.new(room)
   seenPane = {}
@@ -544,6 +553,8 @@ function love.update(dt)
     end
     for _, sh in ipairs(n.pane.shrines) do sh:update(dt) end
   end
+  Breeze.update(dt)
+  for _, n in ipairs(seen) do for _, lt in ipairs(n.pane.lanterns or {}) do lt:update(dt) end end
   updateCamera(dt)
   marker:update(dt, player, not fall, -math.floor(cam.x), -math.floor(cam.y))
   lighting:update(dt)
@@ -620,11 +631,13 @@ function love.draw()
   eachPane(function(n)
     local q = n.pane
     room:drawFront(q)
+    for _, lt in ipairs(q.lanterns or {}) do lt:draw() end
     for _, sign in ipairs(q.signs) do if sign.carving then sign.carving:draw() end end
     if q.deadLantern then Shrine.drawDead(q.deadLantern, wakeGlow()) end
   end)
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do e:draw() end end)
   eachPane(function(n) for _, sh in ipairs(n.pane.shrines) do sh:draw() end end)
+  atmosphere:drawMotes(0, 0) -- inside the world's transform
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
   love.graphics.pop()

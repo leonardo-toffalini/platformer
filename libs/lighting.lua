@@ -105,7 +105,7 @@ end
 
 function Lighting:addPlaced(kind, x, y)
   local def = placeLights[kind]
-  self:addLight(def, x, y + def.oy)
+  return self:addLight(def, x, y + def.oy)
 end
 
 -- scans every tile layer of an STI map for light-emitting tiles
