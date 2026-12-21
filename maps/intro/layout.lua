@@ -1,5 +1,5 @@
 -- The intro room: panes on a grid. Edit the ASCII and run   love tools/levelGen   from the repo root.
--- Legend:  # ground   = one-way log   ^ thorns   P start   B beetle (stands here)   F fly (hovers here)
+-- Legend:  # ground   = one-way log   ^ thorns (v ceiling, > on a wall to the left, < to the right)   P start   B beetle (stands here)   F fly (hovers here)
 --          s sign (text in order, left to right, top to bottom)   L hanging lantern (background)
 --          T torch   m glowing mushrooms   o orange mushrooms   r reeds   f fern   w flowers
 --          g tall grass   b berry shrub   k mossy rocks   S shrine (checkpoint: refills health)

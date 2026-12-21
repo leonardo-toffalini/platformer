@@ -15,6 +15,7 @@ function Atmosphere.new(w, h, lighting)
   self.embers = {}
   self.splashes = {}
   self.sparks = {}
+  self.marks = {}
   -- a few fireflies in the air, in the world: they stay where they are as the view moves, and the ones it leaves
   -- behind come back in on its other side
   for _ = 1, 10 do
@@ -37,13 +38,13 @@ function Atmosphere:reset(water, level)
   self.water = water
   self.waterY = level or self.h - 26
   self.mirror = level ~= nil
-  self.embers, self.sparks, self.splashes = {}, {}, {}
+  self.embers, self.sparks, self.splashes, self.marks = {}, {}, {}, {}
 end
 
 -- the frog walked into the next pane: what is flying about moves with the world
 function Atmosphere:shift(dx, dy)
   self.drift = (self.drift or 0) + dx -- keeps the mist where it was in the world
-  for _, list in ipairs({ self.fireflies, self.embers, self.sparks, self.splashes }) do
+  for _, list in ipairs({ self.fireflies, self.embers, self.sparks, self.splashes, self.marks }) do
     for _, p in ipairs(list) do p.x, p.y = p.x + dx, p.y + dy end
   end
 end
@@ -67,6 +68,12 @@ function Atmosphere:burst(x, y)
       life = 0.35 + random() * 0.35, max = 0.7, glow = i % 3 ~= 0,
     })
   end
+end
+
+-- the hit marker: a sharp star where the tongue lands, opening out from the middle as it fades. A hit that wounds gets
+-- a small white one; one that finishes the mob off (kill) a bigger, warmer one with diagonal points
+function Atmosphere:hitMark(x, y, kill)
+  table.insert(self.marks, { x = x, y = y, kill = kill, t = 0, dur = kill and 0.2 or 0.12 })
 end
 
 -- vx, vy: the view's top-left in the world
@@ -96,6 +103,11 @@ function Atmosphere:update(dt, vx, vy)
     e.x = e.x + (e.vx + math.sin(self.time * 6 + i) * 12) * dt
     e.y = e.y + e.vy * dt
     if e.life <= 0 then table.remove(self.embers, i) end
+  end
+  for i = #self.marks, 1, -1 do
+    local m = self.marks[i]
+    m.t = m.t + dt
+    if m.t >= m.dur then table.remove(self.marks, i) end
   end
   for i = #self.sparks, 1, -1 do
     local p = self.sparks[i]
@@ -171,6 +183,23 @@ function Atmosphere:drawGlowing(ox, oy)
     local a = e.life / e.max
     lg.setColor(1, 0.55 + 0.3 * a, 0.2, a)
     lg.rectangle("fill", math.floor(e.x + ox), math.floor(e.y + oy), 2, 2)
+  end
+  for _, m in ipairs(self.marks) do
+    local k = m.t / m.dur
+    local x, y = math.floor((m.x + ox) / 2) * 2, math.floor((m.y + oy) / 2) * 2 -- on the art's 2 px grid
+    local len = (m.kill and 26 or 14) * (0.6 + 0.4 * k) -- the points shoot out...
+    local gap = len * k * 0.7                            -- ...and the middle empties as it fades
+    local a = 1 - k * k
+    L:glowAt(x, y, m.kill and 28 or 14, 1, 0.95, 0.7, (m.kill and 0.5 or 0.3) * a)
+    if m.kill then lg.setColor(1, 0.9, 0.55, a) else lg.setColor(1, 1, 1, a) end
+    local function spike(dx, dy, l)
+      for r = gap, l, 2 do lg.rectangle("fill", x + math.floor(dx * r / 2) * 2, y + math.floor(dy * r / 2) * 2, 2, 2) end
+    end
+    spike(1, 0, len) spike(-1, 0, len) spike(0, 1, len) spike(0, -1, len)
+    if m.kill then
+      local d = len * 0.5
+      spike(0.7, 0.7, d) spike(-0.7, 0.7, d) spike(0.7, -0.7, d) spike(-0.7, -0.7, d)
+    end
   end
   for _, p in ipairs(self.sparks) do
     local a = math.min(1, p.life / 0.3)

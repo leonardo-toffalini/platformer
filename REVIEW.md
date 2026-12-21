@@ -26,6 +26,11 @@ Each point is tagged `[E# P#]`:
   should have health but dont show the healthbar, that takes away from the
   immersion. (Mob health is in: `hp` per enemy, `Player:attackDamage`.)
 
+- [E5 P3] The boss fight(s) need to be designed and well worked out. The
+  current fight with Tock is way too single dimensional: it needs a lot more
+  work to make it compelling and challenging. Do this before the boss health
+  point above, which becomes part of it.
+
 - [E2 P3] We need to design the special meter. It should be fluid, not bar by
   bar, the player should not feel like the meter is at 2/5 but feel like the
   meter is roughly 40% filled without it actually showing at 40%, only roughly.
@@ -35,13 +40,26 @@ Each point is tagged `[E# P#]`:
 
 - [E3 P4] Remove the current effect of hitting a mob, the little particles that
   fly off from killing a mob look out of place, instead design a new hit marker.
+  Progress (unfinished):
+  - In the game now: the particle burst on mob hits is gone. A procedural pixel
+    star marks the hit (`Atmosphere:hitMark`): small and white when it wounds,
+    bigger and warm with diagonal points when it kills. Better, but not it.
+  - Rejected concepts: a symmetric ring, flying shards, and combinations that
+    layer slash + ring + speed lines + ichor all at once (too much going on).
+  - Liked references: Hollow Knight, Silksong, Blasphemous, Ori and the Will of
+    the Wisps, Nine Sols. What they share: the body reacts first (white flash,
+    jolt); effects follow the attack direction; the effect is made of the
+    creature's own material; front-loaded and gone fast; hand-drawn impact
+    frames rather than generic particles; a kill escalates through the body,
+    not a bigger effect.
+  - Current direction, sketched but not reviewed: white flash on the mob for
+    ~3 frames, a small jolt back, a thin tapered streak through the contact
+    point tilted slightly off the tongue (~100 ms), and 3 drops of ichor in the
+    mob's own glow colour thrown with the blow. A kill adds a 50 ms hitstop, a
+    longer streak, 6 drops, and the beetle's existing flip and tumble.
+  - Next: review the sketch, then draw the streak as real art frames.
 
 ## Obstacles
-
-- [E2 P4] Thorn variety: make vertical thorns and thorns that can be placed on
-  the ceiling, and there can be variation in the height and width of the thorns
-  too. (Currently there are only enemies and static horizontal thorns on the
-  floor.)
 
 - [E3 P3] Moving obstacles.
 

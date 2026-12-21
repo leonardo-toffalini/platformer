@@ -5,6 +5,7 @@
 local Terrain = {}
 
 local ffi = require("ffi")
+local Thorns = require("libs.thorns")
 local bit = require("bit")
 local noise, floor, min, max, abs, sin, cos, sqrt = love.math.noise, math.floor, math.min, math.max, math.abs, math.sin, math.cos, math.sqrt
 
@@ -324,7 +325,7 @@ local function paintGround(cv, job, sh, st)
   -- leaves that grow on the wood, placed by world position so they carry on into the next pane
   local function thorny(x, y)
     local row = job.rows[clamp(floor((y - 6) / TS) + EDGE + 1, 1, #job.rows)]
-    for d = -16, 16, 16 do if row:byte(clamp(floor((x + d) / TS) + EDGE + 1, 1, #row)) == 94 then return true end end
+    for d = -16, 16, 16 do if Thorns.is(row:sub(clamp(floor((x + d) / TS) + EDGE + 1, 1, #row), clamp(floor((x + d) / TS) + EDGE + 1, 1, #row))) then return true end end
   end
   for x = -30, W + 29 do
     local wx = job.wx + x
@@ -775,19 +776,35 @@ local function paintShelf(cv, c0, c1, r, job, st)
   end
 end
 
--- emberthorn: a crimson bramble with pale hooked thorns. Nothing else in the tree is red, and nothing about it moves
-local function paintThorns(cv, c0, c1, r, job)
-  local cane, hook = ramp("#f0546a #c62f52 #8e1f43 #581534"), ramp("#fff1d6 #ffc7a6 #ee7f78")
-  local x0, x1, y = c0 * TS, (c1 + 1) * TS - 1, (r + 1) * TS
+-- emberthorn: a dark brown bramble with pale hooked thorns, growing out of the wood: its canes start inside the ground
+-- and its outline is only drawn against the air (see Terrain.paint), so it is part of the terrain, not set on it. The
+-- pale hooks are what make it read as a danger. Nothing about it moves.
+-- b: a bramble from Thorns.find; it is painted in its own frame (u along its ground, v out from it), so the same
+-- bramble grows up from the floor, down from a ceiling or sideways out of a wall, and taller the more cells it has
+local function paintThorns(cv, b, job)
+  local cane, hook = ramp("#7a5240 #5a3a2d #3f2820 #2a1a16"), ramp("#efe3c8 #c9b493 #94806a")
+  local P, L = Thorns.frame(b), b.len * TS - 1
+  local seed = (b.ch == "^" or b.ch == "v") and job.wx + b.c * TS + (b.ch == "v" and 500 or 0) or job.wy + b.r * TS + (b.ch == ">" and 900 or 1300)
+  -- a taller bramble grows half again as high a base per cell, and longer spikes
+  local tall, hooks = 1 + 0.5 * (b.n - 1), 7 + 10 * (b.n - 1)
   for k = 3, 1, -1 do
-    local function at(x) local e = min(1, (x - x0) / 8, (x1 - x) / 8)
-      return y - (1.5 + k * 1.2 + (3 + k * 1.4) * abs(sin((job.wx + x) * (0.07 + k * 0.017) + k * 2))) * max(0.3, e) end
-    for x = x0, x1 do cv:ball(x + 0.5, at(x) + 0.5, 1.9, 1.8, cane, 0) end
-    for x = x0 + 3 + k * 2, x1 - 3, 9 do
-      local yy, lean = at(x), (floor((job.wx + x) / 9) + k) % 2 == 0 and 0.35 or -0.35
-      for q = 1, 7 do
-        cv:px(x + lean * q, yy - q, hook[q > 4 and 1 or q > 2 and 2 or 3])
-        if q < 4 then cv:px(x + lean * q + 1, yy - q, hook[3]) end
+    local function at(u) local e = min(1, u / 8, (L - u) / 8)
+      return (1.5 + k * 1.2 + (3 + k * 1.4) * abs(sin((seed + u) * (0.07 + k * 0.017) + k * 2))) * max(0.3, e) * tall end
+    for u = 0, L do
+      local x, y = P(u + 0.5, at(u) - 0.5)
+      cv:ball(x, y, 1.9, 1.8, cane, 0)
+      -- the canes run down into the wood like roots, far enough to reach it where its edge dips below the cell's;
+      -- Terrain.paint fades them out inside it
+      if (k == 3 and u % 5 == 2) or (k == 1 and u % 2 == 0) then
+        for v = -6, at(u) - 1, 1.5 do x, y = P(u + 0.5 + sin(v + u) * 0.8, v) cv:ball(x, y, 1.2, 1.2, cane, 0) end
+      end
+    end
+    for u = 3 + k * 2, L - 3, 9 do
+      local vv, lean = at(u), (floor((seed + u) / 9) + k) % 2 == 0 and 0.35 or -0.35
+      for q = 1, hooks do
+        local x, y = P(u + lean * q, vv + q)
+        cv:px(x, y, hook[q > hooks - 3 and 1 or q > hooks - 5 and 2 or 3])
+        if q < hooks - 3 then x, y = P(u + lean * q + 1, vv + q) cv:px(x, y, hook[3]) end
       end
     end
   end
@@ -850,7 +867,6 @@ local function paintThings(cv, job, st, front)
   end
   for r = 0, 19 do
     run("=", r, function(a, b) paintShelf(cv, a, b, r, job, st) end)
-    run("^", r, function(a, b) paintThorns(cv, a, b, r, job) end)
     for c = -1, 30 do -- things on the next pane's edge lean in here too
       local ch = cell(c, r)
       if Props[ch] then
@@ -934,6 +950,35 @@ function Terrain.paint(job)
   outline(things)
   for i = 0, W * H - 1 do
     if things.p[i * 4 + 3] > 0 then ffi.copy(front.p + i * 4, things.p + i * 4, 4) end
+  end
+  -- thorns last, over the ground they grow from. Inside the ground they thin out over a few pixels (dithered), so the
+  -- canes come out of the wood; their dark outline is drawn only where it meets the air
+  local thorns, outX, outY, out = newCanvas(), {}, {}, nil
+  thorns.px = function(self, x, y, c, a) -- remembers which way each pixel's bramble grows
+    Canvas.px(self, x, y, c, a)
+    x, y = floor(x), floor(y)
+    if x >= 0 and y >= 0 and x < W and y < H then outX[y * W + x], outY[y * W + x] = out[1], out[2] end
+  end
+  local function at(c, r) local row = job.rows[r + EDGE + 1] return row and row:sub(c + EDGE + 1, c + EDGE + 1) end
+  for _, b in ipairs(Thorns.find(at, -EDGE, 30 + EDGE - 1, -EDGE, 20 + EDGE - 1)) do
+    local d = Thorns.DIR[b.ch]
+    out = { -d[1], -d[2] }
+    paintThorns(thorns, b, job)
+  end
+  local cane = {}
+  for i = 0, W * H - 1 do cane[i] = thorns.p[i * 4 + 3] > 0 end
+  outline(thorns)
+  local BAYER = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }
+  for i = 0, W * H - 1 do
+    if thorns.p[i * 4 + 3] > 0 then
+      local show = front.p[i * 4 + 3] == 0
+      if cane[i] and not show then -- in the ground: how deep, toward the air the bramble grows into
+        local x, y, depth = i % W, floor(i / W), 7
+        for k = 1, 6 do if not front:solid(x + outX[i] * k, y + outY[i] * k) then depth = k break end end
+        show = (1 - (depth - 1) / 4) * 16 > BAYER[y % 4 * 4 + x % 4 + 1] + 0.5
+      end
+      if show then ffi.copy(front.p + i * 4, thorns.p + i * 4, 4) end
+    end
   end
   return back.d, front.d
 end

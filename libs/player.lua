@@ -457,6 +457,13 @@ end
 
 -- the tongue connected: refills dash and double jump. A downward hit in the air bounces the frog
 -- off its target (a pogo); other hits in the air give a little lift.
+-- bounced off thorns on a wall: pushed away from it (dir) like a wall jump, with the same moment before input
+-- toward the wall counts again
+function Player:kickOff(dir)
+  self.vx = dir * T.wallJumpX
+  self.wallJumpLock = T.wallJumpLock
+end
+
 -- the attack under way finished off a mob: a poke swallows it, and the next poke waits longer
 function Player:killed() self.swallowing = self.attackKind == "poke" end
 

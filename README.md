@@ -17,6 +17,8 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
 - `just run thorns` starts in a pane, named by its letter or a word of its title. The frog appears at the
   pane's `P` marker, or else on the leftmost ground; R restarts there. `just panes` lists them.
 - `just run intro` (or `just run intro chimney`) is the old training room, with every move unlocked.
+- `just thorntest` is a test room with every kind of thorn (`maps/thorntest/layout.lua`): thorns on both walls of a
+  shaft to kick off, floor thorns one, two and three cells tall, and ceiling thorns. Every move is unlocked.
 - `just test` runs the tests in `tests/` (each `*_test.lua` is a script of asserts) with [LuaJIT](https://luajit.org),
   without opening the game.
 
@@ -52,9 +54,13 @@ All movement tuning lives in the `T` table at the top of `libs/player.lua`.
 - Both aim 8 ways with the direction keys (forward, up, diagonally up, and in the air down and diagonally
   down; on the ground a downward attack goes forward); a swipe aims when you let go. Clinging to a wall, the
   frog attacks away from it. A hit freezes the game for a moment (hitstop) and refills the dash and double
-  jump; in the air it also gives a little lift, so hits chain into movement.
+  jump; in the air it also gives a little lift, so hits chain into movement. Where the tongue lands a hit marker
+  flashes (`Atmosphere:hitMark`): a small white star for a hit that wounds, a bigger warm one with diagonal points for
+  the hit that finishes a mob off.
 - Pogo: a downward poke or swipe that hits an enemy or thorns in the air bounces the frog up off it, so you
-  can hop from fly to fly (and off beetles) without touching the ground.
+  can hop from fly to fly (and off beetles) without touching the ground. Thorns on a wall bounce the frog too, off a
+  poke or swipe aimed down and toward them, and push it away from the wall like a wall jump (`Player:kickOff`).
+  Ceiling thorns can't be bounced off.
 
 ### The Hollow
 The first level, in the crown of a great hollow tree: 21 panes (screens) in `maps/hollow/layout.lua`, one loop from the
@@ -75,8 +81,11 @@ The level has no tiles. `libs/terrain.lua` paints each pane from its ASCII: it w
 fills it as a tree, in one of three styles (`place`: canopy, boughs, trunk): bark on the outside, heartwood with its growth
 rings inside, no soil. Leaves grow only outside the wood: in tufts, and as the floating shelves (`=`), which inside the
 hollow trunk are bare branches. It runs on four threads
-while the game starts. Collision stays on the 32 px grid. The thorns are still and crimson, a color nothing else in the
-level has. Thorns and enemies get a faint steady light, dimmer than the frog's (`draw` in `main.lua`).
+while the game starts. Collision stays on the 32 px grid. The thorns are still, dark brown brambles with pale
+hooks, rooted in the wood: their canes fade into the ground (`Terrain.paint`). They grow out of the ground beside them:
+`^` from the floor, `v` from a ceiling, `>` from a wall on their left and `<` from one on their right. Thorn cells
+stacked away from their ground make one bramble with a somewhat higher base and longer spikes (`libs/thorns.lua`, shared by the
+painter and the hit areas). Thorns and enemies get a faint steady light, dimmer than the frog's (`draw` in `main.lua`).
 
 ### The signs
 Five in the whole level, on purpose: they should feel found, not handed out.

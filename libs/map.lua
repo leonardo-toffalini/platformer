@@ -1,4 +1,5 @@
 local Carving = require("libs.carving")
+local Thorns = require("libs.thorns")
 
 -- The map: planks with the level scratched into them, in the same hand as the signs (libs/carving.lua). The ways
 -- through are scraped down to the pale wood, with a wandering cut around them. Only the panes the frog has been in are
@@ -169,7 +170,7 @@ function Map:carve()
   end
   Carving.carve(px, LIFE, cuts)
   for y = 0, self.h - 1, CELL do for x = 0, self.w - 1, CELL do
-    if self:at(x, y) == "^" then
+    if Thorns.is(self:at(x, y)) then
       for q = 0, CELL - 1 do for k = -1, CELL - 1 do if k >= 1 or (x + q) % 3 == 0 or (k == 0 and (x + q) % 3 ~= 1) then px(X + x + q, Y + y + k, STAIN) end end end
     end
   end end

@@ -8,6 +8,7 @@
 local Platform = require("libs.platform")
 local Carving = require("libs.carving")
 local Terrain = require("libs.terrain")
+local Thorns = require("libs.thorns")
 
 local Room = {}
 Room.__index = Room
@@ -264,8 +265,11 @@ function Room:build(p)
     s.oneway = true
     p.oneways[#p.oneways + 1] = s
   end
-  for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "^" end, 7, 9)) do
-    p.hazards[#p.hazards + 1] = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 120, 0 })
+  for _, b in ipairs(Thorns.find(function(c, r) return cells[r] and cells[r][c] end, 0, COLS - 1, 0, ROWS - 1)) do
+    local x, y, w, h = Thorns.box(b)
+    local hz = Platform(x * SCALE, y * SCALE, w * SCALE, h * SCALE, { 255, 120, 0 })
+    hz.grows = b.ch -- which way it points: for the pogo in main.lua
+    p.hazards[#p.hazards + 1] = hz
   end
 
   -- objects -------------------------------------------------------------------
@@ -425,7 +429,7 @@ function Room:build(p)
       elseif ch == "=" then
         local l, rr = cells[r][c - 1] == "=", cells[r][c + 1] == "="
         set(front, c, r, (l and rr) and LOG_M or (rr and LOG_L) or (l and LOG_R) or LOG_M)
-      elseif ch == "^" then set(front, c, r, THORNS)
+      elseif Thorns.is(ch) then set(front, c, r, THORNS)
       elseif ch == "s" then set(front, c, r, SIGN)
       elseif ch == "T" then
         -- a torch on a stake: the flame sits a tile higher
@@ -526,7 +530,7 @@ end
 function Room:spawnIn(p)
   if p.start then return p.start end
   if p.enter then return { x = (p.enter[1] + 0.5) * TS * SCALE, y = (p.enter[2] + 1) * TS * SCALE } end
-  local free = function(ch) return ch ~= "#" and ch ~= "^" and ch ~= "=" end
+  local free = function(ch) return ch ~= "#" and not Thorns.is(ch) and ch ~= "=" end
   for c = 0, COLS - 1 do
     for r = 1, ROWS - 2 do
       local under = p.cells[r + 1][c]

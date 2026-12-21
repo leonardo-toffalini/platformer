@@ -188,7 +188,8 @@ local function loadLevel(level, name)
   end
 end
 
--- args: "intro" first for the old training room, "cradlewood" for the second level, else the Hollow; then the pane to
+-- args: "intro" first for the old training room, "cradlewood" for the second level, "thorntest" for the thorn test
+-- room, else the Hollow; then the pane to
 -- start in (its id or a word of its title, e.g. "thorns"), or "demo" for the start
 function love.load(args)
   love.graphics.setDefaultFilter("nearest", "nearest")
@@ -198,7 +199,7 @@ function love.load(args)
 
   args = args or {}
   local level = "hollow"
-  if args[1] == "intro" or args[1] == "cradlewood" then level = table.remove(args, 1) end
+  if args[1] == "intro" or args[1] == "cradlewood" or args[1] == "thorntest" then level = table.remove(args, 1) end
   loadLevel(level, args[1])
   lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
   atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)
@@ -274,8 +275,12 @@ local function combatIn(n)
       e.lastSwipe = player.swipeId
       if e:hit(player) then
         player:tongueHit(e.x + e.w / 2, e.y + e.h / 2)
-        if e.hp and e.hp <= 0 then player:killed() end
-        atmosphere:burst(e.x + e.w / 2 + n.ox, e.y + e.h / 2 + n.oy)
+        -- the marker goes where the tongue meets the mob: the point of the mob nearest the tongue's middle
+        local mx = math.max(e.x, math.min(tx + tw / 2, e.x + e.w))
+        local my = math.max(e.y, math.min(ty + th / 2, e.y + e.h))
+        local killed = e.hp and e.hp <= 0
+        atmosphere:hitMark(mx + n.ox, my + n.oy, killed)
+        if killed then player:killed() end
         hitstop = player.attackKind == "swipe" and 0.07 or 0.035
         if e.solid then q.collision[#q.collision + 1] = e.solid end -- an opened cradle can be stood on
       end
@@ -290,18 +295,28 @@ local function combatIn(n)
     local cage = tock:cageHits(player.x, player.y, player.w, player.h)
     if cage and player:hurt(cage.x) and player:loseHealth() then return "death" end
   end
-  -- a downward poke or swipe bounces off thorns too
+  -- thorns can be bounced off in the air: floor thorns with a downward poke or swipe, wall thorns with one aimed down
+  -- and toward them, which also pushes the frog off the wall. Ceiling thorns can't
   local down = player.attackDir == "down" or player.attackDir == "downForward"
+  local diagonal = player.attackDir == "downForward" and player.facing
   for _, hz in ipairs(q.hazards) do
-    if tx and down and not player.grounded and hz.lastSwipe ~= player.swipeId and overlaps(tx, ty, tw, th, hz) then
+    local wall = (hz.grows == ">" and -1) or (hz.grows == "<" and 1) -- which side of the frog they are on
+    local bounces = (hz.grows == "^" and down) or (wall and diagonal == wall)
+    if tx and bounces and not player.grounded and hz.lastSwipe ~= player.swipeId and overlaps(tx, ty, tw, th, hz) then
       hz.lastSwipe = player.swipeId
-      local hx = math.max(hz.x, math.min(player.x + player.w / 2, hz.x + hz.w))
-      player:tongueHit(hx, hz.y)
+      local hx = math.max(hz.x, math.min(tx + tw / 2, hz.x + hz.w))
+      local hy = math.max(hz.y, math.min(ty + th / 2, hz.y + hz.h))
+      player:tongueHit(hx, hy)
+      if wall then player:kickOff(-wall) end
+      atmosphere:hitMark(hx + n.ox, hy + n.oy, false)
       hitstop = player.attackKind == "swipe" and 0.05 or 0.03
     end
   end
   for _, hz in ipairs(q.hazards) do
-    if overlaps(player.x, player.y + 4, player.w, player.h - 4, hz) then
+    -- floor thorns hurt from the frog's feet up as before; the others give a 2 px grace all round
+    local hurt = hz.grows == "^" and overlaps(player.x, player.y + 4, player.w, player.h - 4, hz)
+      or hz.grows ~= "^" and overlaps(player.x + 2, player.y + 2, player.w - 4, player.h - 4, hz)
+    if hurt then
       return "fall", player.x + player.w / 2 + n.ox, player.y + player.h + n.oy
     end
   end
@@ -633,8 +648,13 @@ function love.draw()
     end
     if room.painted then -- a faint, still light on the thorns, so they are seen in time
       for _, hz in ipairs(q.hazards) do
-        local m = math.max(1, math.floor(hz.w / 90 + 0.5))
-        for i = 1, m do lights[#lights + 1] = { x = hz.x + (i - 0.5) * hz.w / m + ox, y = hz.y + 4 + oy, radius = 72, color = { 0.62, 0.36, 0.4 } } end
+        local long = math.max(hz.w, hz.h)
+        local m = math.max(1, math.floor(long / 90 + 0.5))
+        for i = 1, m do
+          local t = (i - 0.5) / m
+          local x, y = hz.w >= hz.h and hz.x + t * hz.w or hz.x + hz.w / 2, hz.w >= hz.h and hz.y + hz.h / 2 or hz.y + t * hz.h
+          lights[#lights + 1] = { x = x + ox, y = y + oy, radius = 72, color = { 0.5, 0.42, 0.34 } }
+        end
       end
     end
     for _, e in ipairs(q.enemies) do

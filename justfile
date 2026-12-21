@@ -23,6 +23,10 @@ test:
     @command -v luajit >/dev/null 2>&1 || { echo "LuaJIT is needed: brew install luajit, or your package manager's luajit" >&2; exit 1; }
     luajit tests/run.lua
 
+# a test room with every kind of thorn: on both walls, floor thorns of three heights, and ceiling thorns
+thorntest: _check-love
+    {{love}} . thorntest
+
 # go straight to Tock's fight; dying starts it over
 tock: (run "doorkeeper")
 
