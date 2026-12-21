@@ -218,13 +218,14 @@ local function overlaps(x, y, w, h, s)
   return x + w > s.x and x < s.x + s.w and y + h > s.y and y < s.y + s.h
 end
 
--- One-way logs (s.oneway) only catch the frog from above: they count only when its feet are at or
--- above the log's top now and would go below it. Down + jump drops through them.
+-- One-way logs (s.oneway) only catch the frog from above: they count only when it moves down and its
+-- feet are at or above the log's top now and would go below it. Down + jump drops through them.
+-- Sideways and upward moves ignore them, or feet a hair into a log while rising would snap the frog.
 function Player:solidAt(solids, x, y)
   for _, s in ipairs(solids) do
     if overlaps(x, y, self.w, self.h, s) then
       if not s.oneway then return s end
-      if self.dropTimer <= 0 and self.y + self.h <= s.y + 0.5 and y + self.h > s.y then return s end
+      if self.dropTimer <= 0 and y > self.y and self.y + self.h <= s.y + 0.5 and y + self.h > s.y then return s end
     end
   end
   return nil

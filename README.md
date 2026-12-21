@@ -17,6 +17,8 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
 - `just run thorns` starts in a pane, named by its letter or a word of its title. The frog appears at the
   pane's `P` marker, or else on the leftmost ground; R restarts there. `just panes` lists them.
 - `just run intro` (or `just run intro chimney`) is the old training room, with every move unlocked.
+- `just test` runs the tests in `tests/` (each `*_test.lua` is a script of asserts) with [LuaJIT](https://luajit.org),
+  without opening the game.
 
 ### Controls
 | Action | Keyboard | Gamepad |

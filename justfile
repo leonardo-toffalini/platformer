@@ -18,6 +18,11 @@ cradlewood *target="demo": _check-love
 panes level="hollow":
     @grep -o 'id = "[0-9A-Z]*".*title = "[^"]*"' maps/{{level}}/layout.lua | sed -E 's/id = "([0-9A-Z]*)".*title = "(.*)"/\1  \2/'
 
+# run the tests in tests/ (plain LuaJIT, no LÖVE window)
+test:
+    @command -v luajit >/dev/null 2>&1 || { echo "LuaJIT is needed: brew install luajit, or your package manager's luajit" >&2; exit 1; }
+    luajit tests/run.lua
+
 # go straight to Tock's fight; dying starts it over
 tock: (run "doorkeeper")
 
