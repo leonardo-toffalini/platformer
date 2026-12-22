@@ -10,6 +10,9 @@ Designs for creatures that are not in the game yet: the art and a description of
 The pictures are at the game's own scale, with the frog in each for size. `love tools/mobConceptGen` paints them all, and
 `love tools/mobConceptGen heron` only those with that word in their name.
 
+The creatures in them are sprites drawn with LibreSprite, in [sprites](sprites): a layered file, a sheet and a moving picture of each.
+[tools/spriteGen](../../tools/spriteGen/README.md) tells how they are made. Building one again replaces edits made by hand.
+
 **The rules for a design**
 - It starts from a real animal: its shape, and at least one true habit that becomes how it fights or behaves.
 - Whatever it wears or carries is grown, shed, found or carved from the swamp. No metal, glass or cut stone.
@@ -27,6 +30,10 @@ The pictures are at the game's own scale, with the frog in each for size. `love 
 
 ![The bullfrog afloat, sitting, and with his throat full of lights](1-bullfrog.png)
 
+![The bullfrog moving](sprites/bullfrog.gif)
+
+[Layered file](sprites/bullfrog.ase) · [Before and after](before-after/1-bullfrog.png)
+
 - **In nature:** bullfrogs float with only their eyes above water, swell their throats to call, and eat other frogs.
 - **Look:** a huge, warty, moss-backed frog with heavy lids and a lily pad and its flower for a crown. The souls he has
   swallowed are kept in his throat, which glows when he swells.
@@ -38,6 +45,10 @@ The pictures are at the game's own scale, with the frog in each for size. `love 
 ## 2. Water scorpion
 
 ![The water scorpion hiding, on guard, striking and spent](2-water-scorpion.png)
+
+![The water scorpion moving](sprites/water-scorpion.gif)
+
+[Layered file](sprites/water-scorpion.ase) · [Before and after](before-after/2-water-scorpion.png)
 
 - **In nature:** it looks like a dead leaf, breathes through a long tail tube, folds its front legs like a pocket knife, and has a
   red back under its wings.
@@ -52,6 +63,10 @@ The pictures are at the game's own scale, with the frog in each for size. `love 
 
 ![Dragonflies carrying lights and diving at the frog, with empty shells on the reeds](3-dragonfly.png)
 
+![The dragonfly moving](sprites/dragonfly.gif)
+
+[Layered file](sprites/dragonfly.ase) · [Before and after](before-after/3-dragonfly.png)
+
 - **In nature:** dragonflies catch prey in a basket made of their legs, and leave their empty larval shells on reeds.
 - **Look:** petrol blue with amber rings, a head that is nearly all eye, and the skeletons of leaves for wings.
 - **Behavior:** it doesn't wound you. It dives, takes one of your fireflies in its legs, and carries it off.
@@ -62,6 +77,10 @@ The pictures are at the game's own scale, with the frog in each for size. `love 
 ## 4. The spider pair
 
 ![The big spider at the hub of her web, the small one with his gift, and the frog caught on a sticky thread](4-spider-pair.png)
+
+![The spider pair moving](sprites/spider-pair.gif)
+
+[Layered file](sprites/spider-pair.ase) · [Before and after](before-after/4-spider-pair.png)
 
 Working names: **the Weaver** (her) and **the Suitor** (him).
 
@@ -103,6 +122,10 @@ between them. Cut it, and both lights rise.
 
 ![The heron standing over the frog, one pane tall](5-heron.png)
 ![The heron's bill stuck in a log, with the frog climbing it](6-heron-strike.png)
+
+![The heron moving](sprites/heron.gif)
+
+[Layered file](sprites/heron.ase) · Before and after: [standing](before-after/5-heron.png), [striking](before-after/6-heron-strike.png)
 
 - **In nature:** herons stand still for a very long time, then stab. Old folklore says their breast glows to lure fish.
 - **Look:** slate-blue feathers laid like shingles, a black brow and crest, long pale breast plumes with a light behind them, and

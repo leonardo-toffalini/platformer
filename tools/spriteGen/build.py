@@ -13,10 +13,6 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 # rows: how many files the script saves, one after another in the sheet: Tock with 0 to 3 plates, the frog without and
 # with its throat puffed. wide: this many frames across, instead of all of a file's
 MOBS = {
-    "bombardier-beetle": dict(
-        out="concept/mobs/sprites/bombardier-beetle", size=(240, 100), origin=(160, 88), wide=4, gif=True,
-        layers="jet legsFar pod mouth belly chest shell head feelers legsNear eye",
-        tags=[("walk", 6, 90), ("aim", 5, 120), ("fire", 5, 90)]),
     "fly": dict(
         out="sprites/enemies/fly", size=(44, 44), origin=(22, 25),
         layers="wingFar legsFar legsNear abdomen thorax head eye wingNear",
@@ -93,6 +89,57 @@ for place in PLACES.values():
     place["with"] = "swamp"
 MOBS.update(PLACES)
 
+# mobs that are only concepts so far. The cells are cut for looking at, not packed for the game
+def concept(size, origin, layers, tags, wide=8, gif=4):
+    return dict(out="", size=size, origin=origin, layers=layers, tags=tags, wide=wide, gif=gif, **{"with": "critters"})
+CONCEPTS = {
+    "bombardier-beetle": concept((240, 100), (160, 88), "jet legsFar pod mouth belly chest shell head feelers legsNear eye", wide=4, tags=
+        [("walk", 6, 90), ("aim", 5, 120), ("fire", 5, 90)]),
+    "mole-cricket": concept((230, 160), (115, 128), "earth legsFar tail abdomen wings handFar chest feelers head cap eye lamp legsNear hand clods",
+        [("ridge", 6, 90), ("lamp", 3, 140), ("burst", 4, 80), ("dazzled", 4, 200), ("walk", 6, 80), ("dig", 3, 110)]),
+    "grass-snake": concept((320, 180), (140, 168), "body tongue jaw head eye flowers",
+        [("sway", 6, 150), ("draw back", 2, 160), ("strike", 3, 80), ("play dead", 4, 260), ("slide", 6, 90)]),
+    "water-shrew": concept((200, 90), (100, 78), "tail legsFar body jaw head face whiskers eye legsNear shell fly",
+        [("run", 8, 45), ("sniff", 4, 130), ("bite", 3, 90), ("eat", 4, 120)]),
+    "sundew": concept((190, 130), (95, 122), "back stalks pads hairs drops",
+        [("open", 6, 160), ("fold", 5, 180), ("shut", 2, 400), ("unfold", 3, 200)]),
+    "whirligig-beetle": concept((100, 72), (50, 46), "wake legs under shell head eye",
+        [("circle", 4, 110), ("fast", 4, 50), ("scattered", 4, 90)]),
+    "backswimmer": concept((150, 140), (75, 68), "oarFar hull belly head eye legs oarNear drops",
+        [("hang", 6, 130), ("strike", 4, 80), ("fall", 3, 120)]),
+    "water-tiger": concept((170, 180), (80, 12), "fan legsFar body legsNear head eye jaws",
+        [("hang", 6, 170), ("open", 2, 220), ("swing", 3, 80), ("locked", 4, 160)]),
+    "leech": concept((130, 76), (65, 68), "body suckers",
+        [("loop", 6, 130), ("feel", 4, 160), ("reach", 2, 120), ("drink", 4, 220), ("roll", 4, 110)]),
+    "crayfish": concept((240, 136), (122, 104), "clawFar legsFar tail shell feelers eye legsNear clawNear",
+        [("walk", 6, 100), ("open", 2, 150), ("snip", 2, 90), ("flick", 3, 80), ("on its back", 4, 130)]),
+    "stickleback": concept((150, 140), (75, 70), "nest lights tail spines body fins face eye drops",
+        [("swim", 6, 100), ("leap", 6, 90), ("nest", 4, 200)]),
+    "crested-newt": concept((210, 130), (112, 122), "crest legsFar body head eye legsNear poison",
+        [("strut", 8, 95), ("rear", 3, 110), ("sway", 6, 140), ("poison", 6, 160)]),
+    "horsefly": concept((150, 120), (72, 62), "wingFar abdomen legsFar chest legsNear beak head eye wingNear",
+        [("circle", 4, 30), ("look", 4, 60), ("whine", 2, 60), ("dive", 2, 30), ("stuck", 4, 90)]),
+    "mayfly": concept((130, 110), (70, 60), "tails wingFar body legs head eye wingNear",
+        [("rise", 6, 70), ("bounced", 3, 90), ("drift", 4, 180)]),
+    "caddisfly-larva": concept((160, 66), (68, 58), "door larva head eye hand case goods light bell",
+        [("peek", 6, 200), ("walk", 6, 110), ("hide", 3, 90), ("shut", 2, 300)]),
+    "pond-turtle": concept((240, 180), (118, 112), "legsFar tail neck head eye under shell garden legsNear",
+        [("bask", 4, 300), ("walk", 8, 120), ("tuck", 2, 180), ("swim", 6, 130), ("dive", 3, 140)]),
+    "bullfrog": concept((520, 290), (170, 262), "armFar footFar body sac jaw tongue head haunch eye crown arm", wide=4, gif=2, tags=
+        [("afloat", 4, 350), ("sit", 4, 260), ("swell", 4, 180), ("lash", 3, 70)]),
+    "water-scorpion": concept((400, 260), (160, 206), "armFar legsFar tail back cover chest head eye legsNear thorn arm", wide=4, gif=2, tags=
+        [("hide", 4, 300), ("guard", 4, 160), ("raise", 2, 120), ("stroke", 2, 60), ("spent", 4, 180)]),
+    "dragonfly": concept((330, 200), (185, 118), "wingsFar tail chest light legs head eye wingsNear shell", wide=4, gif=2, tags=
+        [("hover", 4, 40), ("dive", 4, 40), ("carry", 4, 40), ("empty shell", 1, 800)]),
+    "spider-pair": concept((400, 480), (200, 200), "legsFar belly chest eyes thorns legsNear gift", wide=6, gif=2, tags=
+        [("she waits", 4, 260), ("she raises", 2, 160), ("she stabs", 2, 80), ("he runs", 8, 55), ("he pounces", 2, 90), ("he is stuck", 4, 110)]),
+    "heron": concept((760, 620), (240, 600), "wingFar legFar tail body glow legNear neck plumes wing crest bill head eye", wide=4, gif=1, tags=
+        [("stand", 4, 380), ("fold", 2, 260), ("stab", 2, 90), ("step", 4, 220), ("wings", 4, 130), ("bill stuck", 2, 160)]),
+}
+for name, mob in CONCEPTS.items():
+    mob["out"] = "concept/mobs/sprites/" + name
+MOBS.update(CONCEPTS)
+
 def blank(path, w, h, layers, ms, tags):
     text = lambda s: struct.pack("<H", len(s)) + s.encode()
     chunk = lambda kind, d: struct.pack("<IH", len(d) + 6, kind) + d
@@ -111,7 +158,7 @@ def blank(path, w, h, layers, ms, tags):
         out.write(head.ljust(128, b"\0") + body)
 
 def run(cwd, *args):
-    r = subprocess.run([APP, "-b", *args], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    r = subprocess.run([APP, "-b", *args], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
     return r.stdout + r.stderr
 
 def build(name):
@@ -138,9 +185,19 @@ def build(name):
         files = ["less%d.ase" % i for i in range(mob.get("rows", 1) - 1, 0, -1)] + ["sprite.ase"]
         run(tmp, *files, "--sheet", out + ".png", "--sheet-type", "rows", "--sheet-width", str(w * mob.get("wide", len(ms))))
         if mob.get("gif"):
-            run(tmp, "sprite.ase", "--scale", "4", "--save-as", out + ".gif")
+            run(tmp, "sprite.ase", "--scale", str(mob["gif"]), "--save-as", out + ".gif")
     with open(out + ".png", "rb") as png:
         print(name, len(ms), "frames, sheet %dx%d" % struct.unpack(">II", png.read(24)[16:]))
 
+# where each concept's frames are, for tools/mobConceptGen
+with open(os.path.join(ROOT, "concept/mobs/sprites/cells.lua"), "w") as lua:
+    lua.write("-- written by tools/spriteGen/build.py: each sheet's cell, its origin in it, frames across, and the first frame of each tag\nreturn {\n")
+    for name, mob in CONCEPTS.items():
+        first, at = [], 1
+        for tag, n, ms in mob["tags"]:
+            first.append('["%s"] = %d' % (tag, at))
+            at += n
+        lua.write('  ["%s"] = { w = %d, h = %d, ox = %d, oy = %d, wide = %d, tags = { %s } },\n' % (name, *mob["size"], *mob["origin"], mob["wide"], ", ".join(first)))
+    lua.write("}\n")
 for name in sys.argv[1:] or MOBS:
     build(name)

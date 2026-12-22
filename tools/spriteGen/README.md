@@ -143,6 +143,9 @@ Build it from the root of the repository:
 python3 tools/spriteGen/build.py snail
 ```
 
+The concept mobs are in `CONCEPTS` instead, a shorter form of the same list. Their scripts share `critters.js`: legs, eyes, tubes
+that follow a curve, lights and thrown-up mud.
+
 It says `snail 4 frames, sheet 224x36` and writes `snail.ase`, `snail.png` and, because of `gif=True`, a moving
 `snail.gif` at four times the size.
 
