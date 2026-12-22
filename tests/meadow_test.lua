@@ -1,4 +1,4 @@
--- Walks the Flagmead's draft (maps/meadow/layout.lua): everything but the pool and what her light is for can be reached, the three lights
+-- Walks the Flagmead (maps/meadow/layout.lua): everything but the pool and what her light is for can be reached, the three lights
 -- open the pool in any order, what her light is for stays shut, each way in DESIGN.md works, and nowhere is the frog stuck.
 -- shortcut: jumps are counted in cells, 5 up and a gap of 10 (double jump and dash), not played; the hard ways need playtesting.
 local L = require("tests.walk")("maps/meadow/layout.lua", { up = 5, across = 11, air = 2, cling = true })
@@ -6,6 +6,7 @@ local FAR = { up = 9, across = 19 } -- the most the double jump and the dash can
 local LATER = { S1 = true, S2 = true, C = true } -- behind the buds
 
 for _, p in ipairs(L.layout.panes) do -- shut where there is nothing beyond, but for the open sky and the water
+  for r, row in ipairs(p.rows) do assert(not row:find("[12]"), p.id .. ": something only marked in row " .. r - 1) end
   local X, Y = p.gx * 30, p.gy * 20
   local function shut(dx, dy)
     if L.grid[p.gx + dx .. "," .. p.gy + dy] then return end
