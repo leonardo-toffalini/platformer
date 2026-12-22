@@ -555,11 +555,15 @@ pictures["4-spider-pair"] = function(path)
     local d = sqrt(((x - 330) / 330) ^ 2 + ((y - 130) / 190) ^ 2)
     cv:px(x, y, d < 0.85 and hex("#8a7f80") or hex("#0f0e13"), clamp(d < 0.85 and (0.85 - d) * 0.34 or (d - 0.85) * 1.1, 0, 0.8), 0.5)
   end end
-  -- the stems the web is hung from
-  local stem = ramp("#8a7f5c #6a6348 #4d4938 #35332b #232220")
-  for _, t in ipairs({ { 22, 17, 1 }, { 612, 20, 2 }, { 70, 7, 3 }, { 566, 8, 4 } }) do for y = 0, 320 do
-    local mid = t[1] + sin(y * 0.012 + t[3]) * 6
-    for q = -t[2], t[2] do cv:px(mid + q, y, stem[clamp(floor(3 + q / t[2] * 1.6 + (noise((mid + q) * 0.5, y * 0.03, t[3]) - 0.5) * 2 + (y % 74 < 2 and 1 or 0)), 1, 5)]) end
+  -- solid walls: two old trunks, floor to ceiling, to slide down and kick off
+  local bark = ramp("#a39a80 #7f775f #5e5846 #434034 #2f2d28 #201f1f")
+  for y = 0, 359 do for _, side in ipairs({ 0, 1 }) do
+    local w = 48 + (noise(y * 0.02, side * 7 + 2) - 0.5) * 7
+    for q = 0, w do -- q: how deep into the wood, from its face
+      local x = side == 0 and w - q or 639 - w + q
+      local groove = noise(q * 0.22 + side * 9, y * 0.014, 6)
+      cv:px(x, y, bark[clamp(floor(1.6 + q / w * 2.6 + (groove - 0.5) * 5 + (hash(q, floor(y / 3)) - 0.5) * 0.8 + (q < 1 and -1 or 0)), 1, 6)])
+    end
   end end
   cv.s = 1
   local hx, hy, N = 610, 262, 20
@@ -567,7 +571,7 @@ pictures["4-spider-pair"] = function(path)
   for i = 0, N do -- where each spoke is tied: the frame of the web
     local a = (i % N) / N * 2 * pi + (hash(i % N, 5) - 0.5) * 0.12
     local c, q = cos(a), sin(a)
-    ends[i] = { min(c > 0 and (1204 - hx) / max(c, 1e-4) or (62 - hx) / min(c, -1e-4), q > 0 and (592 - hy) / max(q, 1e-4) or (-6 - hy) / min(q, -1e-4)), c, q }
+    ends[i] = { min(c > 0 and (1180 - hx) / max(c, 1e-4) or (100 - hx) / min(c, -1e-4), q > 0 and (592 - hy) / max(q, 1e-4) or (-6 - hy) / min(q, -1e-4)), c, q }
   end
   local dry, wet = hex("#8b8781"), hex("#dfe9e4")
   local function thread(x0, y0, x1, y1, sag, c, a, w, beads)
@@ -597,8 +601,8 @@ pictures["4-spider-pair"] = function(path)
     cv:light(p[1], p[2], 130, { 0.8, 0.5, 0.22 }) shine(cv, p[1], p[2], 44, 0.55)
   end
   -- the floor, a sagging sheet of silk over the water
-  for x = 56, 1212 do
-    local top = 590 + 14 * sin((x - 56) / 1156 * pi) + noise(x * 0.02, 3) * 4
+  for x = 94, 1184 do
+    local top = 590 + 14 * sin((x - 94) / 1090 * pi) + noise(x * 0.02, 3) * 4
     for y = 0, 15 do cv:px(x, top + y, WRAP[1] and hex(y < 2 and "#cfd3c8" or (x + y * 2) % 11 < 2 and "#a3a89f" or (x - y * 3) % 17 < 2 and "#8f958e" or "#5a5e5e"), y < 2 and 1 or 0.85 - y * 0.03, 0.1) end
     if hash(x, 9) > 0.97 then for y = 15, 15 + hash(x, 4) * 30 do cv:px(x, top + y, hex("#a3a89f"), 0.6) end end
   end
@@ -618,6 +622,7 @@ pictures["4-spider-pair"] = function(path)
   for _, e in ipairs({ { 742, 398 }, { 1010, 408 }, { 768, 440 }, { 1002, 452 } }) do thread(e[1], e[2], fx + (e[1] < fx and -14 or 14), fy - 8, 6, wet, 0.95, 2, true) end
   frog(cv, "fall", 2, fx, fy, true)
   for i = -1, 1 do thread(fx + i * 9, fy - 30, fx + i * 34, fy - 74, 0, wet, 0.8, 1, true) end
+  frog(cv, "wall", 1, 1164, 330) -- and on the wall
   cv:light(620, 240, 900, { 0.62, 0.58, 0.56 })
   local out = cv:render({ 0.55, 0.55, 0.62 })
   cv:water(out, WL, 0, 1280, { 0.015, 0.015, 0.025 })

@@ -1,7 +1,9 @@
 # Mob and NPC concepts
 
 Designs for creatures that are not in the game yet: the art and a description of each. The world they have to fit is in
-[LORE.md](../../LORE.md). Everything here is a proposal until its status says otherwise.
+[LORE.md](../../LORE.md). **These are starting points, not final designs**, and the bosses need the most work.
+
+Real animals to draw more regular mobs from, with photos, are in [wetland-creatures.md](wetland-creatures.md).
 
 The pictures are at the game's own scale, with the frog in each for size. `love tools/mobConceptGen` paints them all, and
 `love tools/mobConceptGen heron` only those with that word in their name.
@@ -13,11 +15,11 @@ The pictures are at the game's own scale, with the frog in each for size. `love 
 
 | | Creature | Role | Where | Status |
 |---|---|---|---|---|
-| 1 | [Giant bullfrog](#1-giant-bullfrog) | Guardian (boss) | Open | Proposed |
-| 2 | [Water scorpion](#2-water-scorpion) | Elite enemy | Dense reeds | Proposed |
-| 3 | [Dragonfly](#3-dragonfly) | Flying enemy, thief | Wet meadow | Proposed |
-| 4 | [The spider pair](#4-the-spider-pair) | Guardians (dual boss) | Shrubs or wet meadow | Role decided, fight proposed |
-| 5 | [Blue heron](#5-blue-heron) | Guardian (boss) | Sparse reeds | Role decided, fight proposed |
+| 1 | [Giant bullfrog](#1-giant-bullfrog) | Guardian (boss) | Open | Starting point |
+| 2 | [Water scorpion](#2-water-scorpion) | Elite mob, several of them | Dense reeds | Starting point |
+| 3 | [Dragonfly](#3-dragonfly) | Flying enemy, thief | Wet meadow | Starting point |
+| 4 | [The spider pair](#4-the-spider-pair) | Guardians (dual boss) | Shrubs or wet meadow | Role decided, fight is a starting point |
+| 5 | [Blue heron](#5-blue-heron) | Guardian (boss) | Sparse reeds | Role decided, fight is a starting point |
 
 ## 1. Giant bullfrog
 
@@ -38,7 +40,9 @@ The pictures are at the game's own scale, with the frog in each for size. `love 
 - **In nature:** it looks like a dead leaf, breathes through a long tail tube, folds its front legs like a pocket knife, and has a
   red back under its wings.
 - **Look:** a leaf-brown body with bitten edges, and one long curved thorn, bound with reed, for a sword.
-- **Behavior:** it waits head down under the water with only the tail tube showing, then duels you on land.
+- **Behavior:** it waits head down under the water with only the tail tube showing, then climbs out to fight.
+- **In numbers:** not a boss but an elite mob, and there are several. One alone teaches the fight; later two or three hide in
+  the same stand of reeds. Only one comes out at a time while the others keep to the water, so first count the reeds that don't sway.
 - **Tell and weak spot:** its tube is the one reed that doesn't sway. On guard, its armor turns pokes aside. After a full
   stroke it is spent and its wing covers spring open: hit the red.
 
@@ -64,11 +68,16 @@ Working names: **the Weaver** (her) and **the Suitor** (him).
 - **Look:** warm brown with cream stripes and banded legs. She is huge and slow and weaves with two long thorns. He is a
   third of her size, all leg, and always carries his gift: a soul, wrapped in silk. One golden thread ties them together.
 
-**The arena:** a web as big as the pane, hung between thick stems, over a sagging floor of silk with black water under it.
-Wrapped lights hang along the top.
-- **Dull threads are dry.** Stand on the flat ones and cling to the steep ones.
+**You arrive with** the double jump, the wall slide and the wall jump, so this comes after Hush. These two are never still, and
+neither should you be.
+
+**The arena:** a web as big as the pane, hung between two solid walls of old trunk, over a sagging floor of silk with black water
+under it. Wrapped lights hang along the top.
+- **The walls are bare wood**, floor to ceiling, and never sticky. Slide down them, kick off them, and cross above the Suitor.
+- **Dull threads are dry.** Stand on the flat ones.
 - **Beaded threads stick.** They hold you until you have jumped a few times to tear loose. A poke cuts one.
-- **She feels you through the web.** Every landing and every struggle on it tells her where you are. Stand still and she loses you.
+- **She feels you through the web.** Every landing and every struggle on it tells her where you are. Stand still, or keep to the walls, and she loses you.
+  To stop you waiting there, the Suitor climbs them too.
 
 **Phase 1, together.** He hunts and she weaves.
 - *The Suitor* runs along the dry threads and pounces. The thread he is about to use trembles first.
