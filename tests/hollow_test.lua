@@ -28,3 +28,7 @@ L.way("ledges", "T W6 W5 W4 W3 L M")
 L.way("ground", "T W6 W12 W11 W10 W9 W8 W7")
 L.way("from the low light", "W7 W8 W9 W3 L M")
 L.way("other doorkeeper", "W12 W13")
+
+-- the open crown is one tree: every shelf over the level hangs on it
+local _, bare = require("libs.bigtree").grow(L.layout)
+for _, b in ipairs(bare) do assert(not b[1]:match("^V"), ("the shelf in %s at %d, %d hangs on nothing"):format(b[1], b[2], b[3])) end

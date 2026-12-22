@@ -7,6 +7,7 @@ local Terrain = {}
 
 local ffi = require("ffi")
 local bit = require("bit")
+local BigTree = require("libs.bigtree")
 local noise, floor, min, max, abs, sin, cos, sqrt = love.math.noise, math.floor, math.min, math.max, math.abs, math.sin, math.cos, math.sqrt
 
 local TS = 16
@@ -301,6 +302,58 @@ end
 -- high (job.above, job.below) only the highest has leaves overhead, and only the lowest the crowns and the mist
 local function column(x) return x < 0 and 1 or x >= W and 3 or 2 end
 
+-- the great tree of an open crown (libs/bigtree.lua), standing behind the shelves
+local TREE = ramp("#87685f #735a58 #625052 #54474e #483f4a #3e3846 #353242")
+local function paintTree(cv, job, leaf)
+  local near, light, along, side = ffi.new("float[?]", W * H), ffi.new("float[?]", W * H), ffi.new("float[?]", W * H), ffi.new("float[?]", W * H)
+  for i = 0, W * H - 1 do near[i] = 1 end
+  local ox, oy = 50 * W - job.wx, 50 * H - job.wy
+  local tufts = {}
+  for n, b in ipairs(job.tree.limbs) do
+    local len = (sqrt((b[3] - b[1]) ^ 2 + (b[4] - b[2]) ^ 2) + sqrt((b[5] - b[3]) ^ 2 + (b[6] - b[4]) ^ 2)) * TS
+    local steps = floor(len / max(1, min(b[7], b[8]) * TS * 0.2)) + 1
+    for k = 0, steps do
+      local t = k / steps
+      local x, y, r = BigTree.at(b, t)
+      local tx, ty = (1 - t) * (b[3] - b[1]) + t * (b[5] - b[3]), (1 - t) * (b[4] - b[2]) + t * (b[6] - b[4])
+      local long = sqrt(tx * tx + ty * ty) + 1e-4
+      x, y, r = x * TS + ox, y * TS + oy, r * TS
+      r = r * (1 + (noise(t * len * 0.03, n * 3.7) - 0.5) * 0.3)
+      if x > -r and x < W + r and y > -r and y < H + r then
+        for py = max(0, floor(y - r)), min(H - 1, floor(y + r)) do for px = max(0, floor(x - r)), min(W - 1, floor(x + r)) do
+          local dx, dy, i = (px + 0.5 - x) / r, (py + 0.5 - y) / r, py * W + px
+          local d = sqrt(dx * dx + dy * dy)
+          if d < near[i] then near[i], light[i], along[i], side[i] = d, dx * 0.6 + dy * 0.8, n * 50 + t * len, (dy * tx - dx * ty) / long * r end
+        end end
+      end
+    end
+    -- leaves: thicker toward the end of a bough
+    local big = n <= #job.tree.boughs
+    for k = 1, n == 1 and 0 or floor(len / 26) do
+      local t = (k + hash(k, n + 300) * 0.8) / (len / 26)
+      if t < 1 and hash(k, n + 310) < (big and t * 0.75 or t > 0.6 and 0.45 or 0) then
+        local x, y, r = BigTree.at(b, t)
+        for m = 1, big and 4 or 2 do -- a few clumps together, now over the wood, now under it
+          local a, s = hash(k, n + 330 + m) * 6.28, n * 31 + k * 7 + m
+          tufts[#tufts + 1] = { x * TS + ox + cos(a) * 15, y * TS + oy + sin(a) * 6 + (hash(k, n + 340) < 0.7 and -r or r) * TS * 0.8, 7 + 6 * hash(s, 320), s }
+        end
+      end
+    end
+  end
+  for y = 0, H - 1 do for x = 0, W - 1 do
+    local i = y * W + x
+    if near[i] < 1 then
+      local a = light[i]
+      local grain = noise(along[i] * 0.02, side[i] * 0.22 + noise(along[i] * 0.02, 4) * 3, 31)
+      local l = 3.4 + a * 2 + (0.5 - grain) * 3 + (grain > 0.49 and grain < 0.53 and 1.2 or 0) + (hash(job.wx + x, job.wy + y) - 0.5) * 0.5
+      cv:px(x, y, TREE[clamp(floor(l + 0.5), 1, 7)])
+    end
+  end end
+  for _, q in ipairs(tufts) do
+    if q[1] > -30 and q[1] < W + 30 and q[2] > -30 and q[2] < H + 30 then clump(cv, q[1], q[2], q[3], leaf, 0.7, q[4]) end
+  end
+end
+
 local function paintCanopy(cv, job)
   local sky = ramp("#3f6788 #4d7c98 #6196a4 #7bb0ac #9ac8b4 #bcdcc0 #eaf2d8")
   for y = 0, H - 1 do for x = 0, W - 1 do
@@ -357,12 +410,14 @@ local function paintCanopy(cv, job)
   local leaf = ramp("#4f8a5c #3f7752 #316349 #26503f #1e4137 #18342f #132a29")
   for k = floor((job.wx - 420) / 560), floor((job.wx + W + 420) / 560) do
     local x0 = (k + 0.1 + hash(k, 71) * 0.4) * 560 - job.wx
-    for b = 1, 3 do
+    local cell = (x0 + job.wx) / TS - 50 * W / TS
+    local great = job.tree and cell > job.tree.from and cell < job.tree.to -- the great tree stands here instead
+    for b = 1, great and 0 or 3 do
       local y0, dir = 46 + (b - 1) * 62 + hash(k, b + 72) * 34, (b + k) % 2 == 0 and 1 or -1
       local len = 90 + hash(k, b + 74) * 130
       limb(cv, function(t) return x0 + dir * t * len, y0 + (1 - t) ^ 3 * 18 - t * 40 + sin(t * 6 + k + b) * 7 end, 8, 1.5, floor(len * 1.2), dark, hi, leaf, k + b * 0.31, 13)
     end
-    for y = 0, H - 1 do -- the bole they grow from
+    for y = 0, great and -1 or H - 1 do -- the bole they grow from
       local wy = job.wy + y - 50 * H -- goes on from pane to pane, thinner the higher
       local hw = max(5, 17 + 7 * hash(k, 79) + wy * 0.025 + (noise(wy * 0.03, k * 3.3) - 0.5) * 6)
       local mid = x0 + sin(wy * 0.011 + k) * 7
@@ -373,6 +428,7 @@ local function paintCanopy(cv, job)
       end
     end
   end
+  if job.tree then paintTree(cv, job, leaf) end
   -- leaves overhead
   for row = 0, 4 do for gx = floor(job.wx / 15) - 1, floor((job.wx + W) / 15) + 1 do
     local edge = 10 + noise(gx * 0.2, 4.4) * 44
@@ -591,7 +647,7 @@ local function blendStyles(own, others)
 end
 
 -- job: { rows = cell rows with EDGE cells of the neighbours all round, wx, wy = the pane's place in the world, place,
--- moons, around = the panes around: { place, x, y }, tallies }
+-- moons, tree = the great tree (libs/bigtree.lua) if the level has one, around = the panes around: { place, x, y }, tallies }
 function Terrain.paint(job)
   local st = STYLE[job.place]
   local back, front = newCanvas(), newCanvas()

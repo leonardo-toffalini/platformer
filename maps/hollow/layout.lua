@@ -36,6 +36,21 @@
 -- The frog has only the single jump (3 tiles up, 4 across) and the poke until Tock's light.
 return {
   next = "cradlewood", -- where X leads
+  -- the great tree of the open crown (libs/bigtree.lua), in cells of the world (pane x 30 + column, pane x 20 + row): the trunk first, out
+  -- of the wall between D and V9, then its boughs, each { from x, y, bends toward x, y, to x, y, thick there, and there }. Every leafy
+  -- shelf between from and to gets a branch by itself, so a new shelf needs nothing here.
+  tree = { from = 60, to = 180, boughs = {
+    { 122, 24, 121, -4, 122, -27, 4.8, 2.6 },
+    { 121, 2, 108, -5, 68, -6, 2.0, 0.6 }, -- to No Way On
+    { 123, 0, 136, -5, 176, -6, 2.0, 0.6 }, -- to the lantern in the wind
+    { 121, -18, 109, -26, 66, -28, 1.8, 0.6 }, -- to the lookout
+    { 123, -20, 136, -26, 178, -28, 1.8, 0.6 }, -- to the high light
+    { 122, -26, 119, -33, 108, -41, 2.1, 0.5 }, -- the crown
+    { 122, -26, 126, -34, 137, -42, 2.1, 0.5 },
+    { 88, -5, 78, -7, 74, -23, 0.9, 0.4 }, -- up between the two on each side
+    { 155, -5, 165, -7, 167, -23, 0.9, 0.4 },
+    { 124, 7, 136, 2, 167, 11, 1.2, 0.5 }, -- down toward the next tree
+  } },
   knots = 2, -- how many knots (6) have to be open before the held doors (5) are
   pages = { "The Crown", "Under the Bough" },
   abilities = {}, -- what the frog can do at the start, besides jumping and poking
@@ -697,7 +712,7 @@ return {
       },
     },
     { -- Hidden by being out of the way: the widest view in the level, and a sign
-      id = "V5", gx = 2, gy = -2, title = "The Top of the Tree", place = "canopy", openTop = true, moon = { 110, 90 },
+      id = "V5", gx = 2, gy = -2, title = "The End of the Bough", place = "canopy", openTop = true, moon = { 110, 90 },
       signs = { { "I could see home from here,\nand I went down anyway.", life = 1 } },
       rows = {
         "..............................", -- 0

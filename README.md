@@ -86,7 +86,7 @@ dead lantern at the top, down to Tock's room and back up beside it. Over it is t
 both without walls inside. Five shrines.
 
 ```
-                                             [V5 Tree Top  ] [V6 Two Leaves] [V7 Moths     ] [V8 High Light*]
+                                             [V5 Bough End ] [V6 Two Leaves] [V7 Moths     ] [V8 High Light*]
                                              [V4 No Way On ] [V1 Out of It ] [V2 Boughs    ] [V3 Lantern    ]
 [Q Way Down ] [A Dead Lantern] [B Swept Path] [C Thorns     ] [D Small Lights] [V9 Over Wall ] [V10 Next Tree ]
 [Y1 Bark    ] [P Hollow Trunk] [G 1st Lantern] [F Two Knocks ] [E Under Leaves] [X Nobody Swept] [V11 Inside It ]
@@ -96,6 +96,11 @@ both without walls inside. Five shrines.
               [W7 Low Light* ] [W8 Walks Here] [W9 Way Up    ] [W10 Dry Pool  ] [W11 Thorns    ] [W12 Ground    ] [W13 Doorkeeper!]
 ```
 `*` is a light to set free, `!` a place for an optional boss.
+
+**The open crown is one great tree** (`tree` in the layout, `libs/bigtree.lua`). Its trunk rises out of the wall between D and V9, in the
+middle of the V panes, and its boughs reach out to both sides. The trunk and the big boughs are listed in the layout; every leafy
+shelf then gets its own branch from the nearest of them, so a shelf can be moved or added without touching the tree. All of it is
+painted behind the shelves and none of it is solid: the crown stays open, and the frog jumps past the trunk.
 
 **Two lights hold Tock's door shut** (`knots` in the layout). They hang in root cages in two far corners, and a poke opens a cage for
 good (`libs/knot.lua`). Either can be first:
