@@ -82,7 +82,7 @@ Its panes are named by stretch and letter. On the map the pages lie as they do h
 ```
       4: The Far End                       3: The Thin Crown                    2: The Low Boughs
 gy 0  [4H][4G][4F][4C][4B][4A]    <-   [3H][3G][3D][3C][3B][3A]    <-   [2H][2G][2F][2C][2B][2A]    <- I
-gy 1  [4I]    [4E][4D][4P][4Q*]            [3F][3E][3M][3N]             [2Q*][2P][2E][2D][2N][2O]   -> J
+gy 1  [4I][4R][4E][4D][4P][4Q*]        [3R][3F][3E][3M][3N][3Q]         [2Q*][2P][2E][2D][2N][2O]   -> J
 gy 2  [4J][4K][4L][4M][4N][4O]    ->   [3I][3J][3K][3L][3O][3P]    ->   [2I][2J][2K][2L][2M]
 ```
 - **2, out** (2A to 2H): flies, baglings over thorns, down under the boughs and up again, a second cradle row.
@@ -90,7 +90,14 @@ gy 2  [4J][4K][4L][4M][4N][4O]    ->   [3I][3J][3K][3L][3O][3P]    ->   [2I][2J]
 - **4** (4A to 4O): the sleeping hall, the last light as a lift down, then the water: skaters alone, cradles alone, knots.
 - **3, back** (3I to 3P) and **2, back** (2I to 2O): everything mixed, and the hum grows again.
 
-There is a shrine about every five panes. The way out and the way back never meet, so nothing can be skipped.
+There is a shrine about every five panes.
+
+**The hard ways down:** three rooms join the way out to the way back. Each is under a drop that looks bottomless: step off the
+ledge you came in on, and there is a ledge below. Then west over thorns, down, and east again, with nothing safe to stand on
+but moving things, and out through the roof of a pane by the water. None can be climbed back up.
+- **3Q**, from 3A to 3P: past the rest of stretch 3 and all of 4. Night flowers, a swinging log, rollers.
+- **3R**, from 3H to 3I: past all of 4. A wheel, two folding leaves, a night flower.
+- **4R**, from 4G to 4K: past 4H, 4I and 4J. Rollers, a leaf, and two swinging logs with thorns above.
 
 **The two tied doors** (`*`), for optional bosses that are still to be decided. Each is two panes off the main way:
 - **2Q:** in 2G, The Fly Road, there is a gap in the thorns under the longest log. Dropping into it leads to 2P, thorns and
