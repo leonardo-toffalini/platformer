@@ -7,10 +7,11 @@
 --          | what only the frog that can go under water gets through (what the guardian gives); shut for now
 --          ~ leech (lies here): takes a light, and gives it back if it is poked while it is full
 --          @ the middle of a ring of whirligig beetles (on the water), three cells to either side
+--          & grass snake, an elite (lies here), on a mat about twelve cells wide   R water shrew (stands here)
 -- Places kept for what is still to be made (the game takes them for air): 3 something to see that needs its own picture
 --          4 a guardian or optional boss
 -- The line over each pane says what its one idea is, and after "To come" what will take the place of what stands in for it: canes (H)
--- for the water scorpions, flies, canes and stakes for the masked wasps, a beetle for the shrew.
+-- for the water scorpions, flies, canes and stakes for the masked wasps.
 -- wind: gusts that push the frog in the air, and how strong they are (libs/wind.lua; below 0 they blow left). Only over the heads (H) and in the clearing (C2, C9).
 -- One great stem leans across the nine panes from L3 to L10, a stair on its back: it is the landmark.
 -- hum: how near the nest is. For now that is the humming of the Cradlewood.
@@ -1250,7 +1251,7 @@ return {
         "..........................#...", -- 19
       },
     },
-    { -- Thrown down in a heap: a beetle runs the length of the fallen stem, and rams it to the end. The old water line is marked on everything, higher than you stand. To come: a water shrew for the beetle
+    { -- Thrown down in a heap: a water shrew runs the length of the fallen stem, with a fly over it to lead it to. The old water line is marked on everything, higher than you stand
       id = "L7", gx = 9, gy = 3, page = 3, title = "Thrown Down", place = "willows",
       rows = {
         "......#.......................", -- 0
@@ -1267,7 +1268,7 @@ return {
         "...............ee.............", -- 11
         "..............................", -- 12
         ".....................==.......", -- 13
-        "...B.....g....................", -- 14
+        "...R.....g....................", -- 14
         "############..................", -- 15
         "############.................#", -- 16
         "......#......................#", -- 17
@@ -1300,7 +1301,7 @@ return {
         "#....................##.......", -- 19
       },
     },
-    { -- Something lies on the mat as if it were dead. It isn't: stakes come up where you step, and behind them a cane whips over. To come: the grass snake, on its back with its tongue out
+    { -- Something lies on the mat as if it were dead, on its back with its tongue out. It isn't: the grass snake, an elite, and the only one there is
       id = "L9", gx = 11, gy = 3, page = 3, title = "Playing Dead", place = "willows",
       rows = {
         "..........................#...", -- 0
@@ -1316,7 +1317,7 @@ return {
         "..........................#...", -- 10
         "..........................#...", -- 11
         "..........................#...", -- 12
-        ".........g.VV...H.k.......#...", -- 13
+        ".........g....&...k.......#...", -- 13
         "..==....############......#...", -- 14
         "........############......#...", -- 15
         "..........................#...", -- 16
