@@ -115,6 +115,9 @@ function Fly:hit(player)
   return true
 end
 
+-- by a water shrew (libs/shrew.lua)
+function Fly:eaten() self.state, self.timer = "gone", T.respawnTime end
+
 -- stung the frog: back off for a moment so it doesn't sting again straight away
 function Fly:stung(player)
   self.state = "backoff"

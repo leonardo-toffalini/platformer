@@ -7,6 +7,7 @@
 --            like wood and lets the frog through
 --          Q bombardier beetle, an elite (stands here): on a long floor, as it fires along it
 --          G mole cricket (stands here): on ground it can dig along, with a root or a wall to be safe on
+--          R water shrew (stands here), with a fly near it to lead it to
 --          4 where a guardian or optional boss will be (the game takes it for air)
 -- wind: gusts that push the frog while it is in the air, and how strong they are (libs/wind.lua; below 0 they blow left).
 -- spikes: emberthorn, the red kind, lines what is a shortcut; the burrows have splinters, wild ground has cutgrass.
@@ -205,7 +206,7 @@ return {
         "#############....#############", -- 19
       },
     },
-    { -- The thread, first mobs: a beetle on the ground and a fly over it. The thorny hole drops into the maze (W6), past the lantern
+    { -- The thread, first mobs: a water shrew on the ground and a fly over it, which it would rather eat. The thorny hole drops into the maze (W6), past the lantern
       id = "W2", gx = 4, gy = 3, page = 1, title = "Red Twigs", place = "boughs",
       rows = {
         "####################....######", -- 0
@@ -221,7 +222,7 @@ return {
         "#####......===................", -- 10
         "######........................", -- 11
         "######........................", -- 12
-        "######....^.......B......f....", -- 13
+        "######....^.......R......f....", -- 13
         "######....####################", -- 14
         "######>...####################", -- 15
         "######>...####################", -- 16
@@ -755,7 +756,7 @@ return {
         "######################....####", -- 19
       },
     },
-    { -- A cage hangs on one thread, right over the hole (the bundle's place: cut, it should fall through two panes and break open the Larder). A beetle walks under it
+    { -- A cage hangs on one thread, right over the hole (the bundle's place: cut, it should fall through two panes and break open the Larder). A water shrew runs under it, and sees to it that nobody comes near her stores
       id = "E2", gx = 8, gy = 3, page = 2, title = "The Hanging Bundle", place = "boughs",
       rows = {
         "#############....#############", -- 0
@@ -771,7 +772,7 @@ return {
         "######..................######", -- 10
         "######..................######", -- 11
         "######..................######", -- 12
-        "######....B......^....^.######", -- 13
+        "######....R......^....^.######", -- 13
         "##################....########", -- 14
         "##################....########", -- 15
         "##################....########", -- 16
@@ -2230,7 +2231,7 @@ return {
         "##############################", -- 19
       },
     },
-    { -- Off the thread behind the second lantern. Wild, and it looks it: a log nobody cleared away, a beetle nobody chased off
+    { -- Off the thread behind the second lantern. Wild, and it looks it: a log nobody cleared away, a water shrew nobody chased off, and a fly to lead it to
       id = "N1", gx = 2, gy = 3, page = 1, title = "The Way Nobody Took", place = "boughs",
       rows = {
         "##############################", -- 0
@@ -2241,12 +2242,12 @@ return {
         "##..........................##", -- 5
         "............................##", -- 6
         "...........g................##", -- 7
-        "..........####....===.......##", -- 8
+        ".....F....####....===.......##", -- 8
         "..........####................", -- 9
         "..........####................", -- 10
         "..........####................", -- 11
         "..........####................", -- 12
-        ".k...B....####.k...lll..f.....", -- 13
+        ".k...R....####.k...lll..f.....", -- 13
         "##############################", -- 14
         "##############################", -- 15
         "##############################", -- 16
