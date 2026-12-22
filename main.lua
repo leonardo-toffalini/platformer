@@ -2,9 +2,6 @@ local Player = require("libs.player")
 local Input = require("libs.input")
 local Lighting = require("libs.lighting")
 local Atmosphere = require("libs.atmosphere")
-local Beetle = require("libs.beetle")
-local Bombardier = require("libs.bombardier")
-local Fly = require("libs.fly")
 local Cradle = require("libs.cradle")
 local Knot = require("libs.knot")
 local Lantern = require("libs.lantern")
@@ -13,8 +10,6 @@ local Obstacle = require("libs.obstacle")
 local Blade = require("libs.blade")
 local Breeze = require("libs.breeze")
 local Wind = require("libs.wind")
-local Skater = require("libs.skater")
-local Bagling = require("libs.bagling")
 local Sound = require("libs.sound")
 local Room = require("libs.room")
 local HUD = require("libs.hud")
@@ -121,7 +116,7 @@ local function wakePane(p)
   p.enemies = {}
   for _, q in ipairs(p.perches) do q.by = nil end
   for _, sp in ipairs(p.spawns) do
-    p.enemies[#p.enemies + 1] = ({ beetle = Beetle, bombardier = Bombardier, fly = Fly, skater = Skater, bagling = Bagling })[sp.type](sp.x, sp.y, sp.top)
+    p.enemies[#p.enemies + 1] = require("libs." .. sp.type)(sp.x, sp.y, sp.top)
   end
   for _, e in ipairs(p.enemies) do e.appear = 0 end
   for _, k in ipairs(p.knots or {}) do p.enemies[#p.enemies + 1] = k end
@@ -662,7 +657,7 @@ function love.update(dt)
     checkPaneExit()
   end
   for _, n in ipairs(near) do
-    inPane(n, function() for _, e in ipairs(n.pane.enemies) do e:update(n.pane.collision, dt, player, n.pane.perches) end end)
+    inPane(n, function() for _, e in ipairs(n.pane.enemies) do e:update(n.pane.collision, dt, player, n.pane.perches, n.pane.enemies) end end)
   end
   if boss and boss.quake then player.shake, boss.quake = math.max(player.shake, boss.quake), nil end
   if not fall then

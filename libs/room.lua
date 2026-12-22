@@ -25,6 +25,10 @@ local SKY = 4000             -- how far up the walls go above a pane with an ope
 local PW, PH = COLS * TS * SCALE, ROWS * TS * SCALE
 Room.paneW, Room.paneH = PW, PH
 
+-- the mobs by their letter: each is the name of its file in libs. Those that stand on the ground, and those in the air
+local STANDS = { B = "beetle", Q = "bombardier", G = "cricket" }
+local FLIES = { F = "fly" }
+
 local function key(gx, gy) return gx .. "," .. gy end
 
 ---------------------------------------------------------------- building
@@ -308,8 +312,8 @@ function Room:build(p)
       local ch = cells[r][c]
       local cx = (c + 0.5) * TS * SCALE
       if ch == "P" then p.start = { x = cx, y = (r + 1) * TS * SCALE }
-      elseif ch == "B" then p.spawns[#p.spawns + 1] = { type = "beetle", x = cx, y = (r + 1) * TS * SCALE }
-      elseif ch == "Q" then p.spawns[#p.spawns + 1] = { type = "bombardier", x = cx, y = (r + 1) * TS * SCALE }
+      elseif STANDS[ch] then p.spawns[#p.spawns + 1] = { type = STANDS[ch], x = cx, y = (r + 1) * TS * SCALE }
+      elseif FLIES[ch] then p.spawns[#p.spawns + 1] = { type = FLIES[ch], x = cx, y = (r + 0.5) * TS * SCALE }
       elseif ch == "S" then p.shrines[#p.shrines + 1] = { x = cx, y = (r + 1) * TS * SCALE }
       elseif ch == "W" then p.spawns[#p.spawns + 1] = { type = "skater", x = cx, y = self.waterY }
       elseif ch == "A" then p.spawns[#p.spawns + 1] = { type = "bagling", x = cx, y = r * TS * SCALE + 8, top = hangsFrom(c, r) }
@@ -320,7 +324,6 @@ function Room:build(p)
         p.cradleSpots[#p.cradleSpots + 1] = { x = cx, tied = tied and tied * TS * SCALE or nil, rest = r * TS * SCALE,
           top = hangsFrom(c, tied or r), sink = p.sink and p.sink * TS * SCALE }
       elseif ch == "6" then p.knotSpots[#p.knotSpots + 1] = { x = cx, y = (r + 1) * TS * SCALE, top = hangsFrom(c, r) }
-      elseif ch == "F" then p.spawns[#p.spawns + 1] = { type = "fly", x = cx, y = (r + 0.5) * TS * SCALE }
       elseif ch == "i" then p.perches[#p.perches + 1] = { x = cx, y = (r + 1) * TS * SCALE - 10 } -- the top of the bough
       elseif ch == "s" then
         p.signs[#p.signs + 1] = { x = cx, y = (r + 1) * TS * SCALE, text = p.signTexts[#p.signs + 1] or "", alpha = 0 }

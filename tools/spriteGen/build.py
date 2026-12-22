@@ -3,7 +3,7 @@ Run from the repository root: python3 tools/spriteGen/build.py [name...]; with n
 
 LibreSprite can't add layers or frames without its window, so this first writes an empty .ase that has them, and the
 script fills it in. Redrawing replaces the .ase: once you edit one by hand, stop running this for it."""
-import os, struct, subprocess, sys, tempfile, zlib
+import os, shutil, struct, subprocess, sys, tempfile, zlib
 
 APP = "/Applications/libresprite.app/Contents/MacOS/libresprite"
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
@@ -205,6 +205,8 @@ for move, tags in STOAT.items():
 for name, mob in CONCEPTS.items():
     mob["out"] = "concept/mobs/sprites/" + name
 MOBS.update(CONCEPTS)
+# those of them that are in the game as they are: their sheets are copied to sprites/enemies
+IN_GAME = ["mole-cricket", "water-shrew", "horsefly", "mayfly", "crested-newt", "leech", "whirligig-beetle", "grass-snake"]
 
 def blank(path, w, h, layers, ms, tags):
     text = lambda s: struct.pack("<H", len(s)) + s.encode()
@@ -252,6 +254,8 @@ def build(name):
         run(tmp, *files, "--sheet", out + ".png", "--sheet-type", "rows", "--sheet-width", str(w * mob.get("wide", len(ms))))
         if mob.get("gif"):
             run(tmp, "sprite.ase", "--scale", str(mob["gif"]), "--save-as", out + ".gif")
+    if name in IN_GAME:
+        shutil.copy(out + ".png", os.path.join(ROOT, "sprites/enemies", name + ".png"))
     with open(out + ".png", "rb") as png:
         print(name, len(ms), "frames, sheet %dx%d" % struct.unpack(">II", png.read(24)[16:]))
 
@@ -264,6 +268,16 @@ with open(os.path.join(ROOT, "concept/mobs/sprites/cells.lua"), "w") as lua:
             first.append('["%s"] = %d' % (tag, at))
             at += n
         lua.write('  ["%s"] = { w = %d, h = %d, ox = %d, oy = %d, wide = %d, tags = { %s } },\n' % (name, *mob["size"], *mob["origin"], mob["wide"], ", ".join(first)))
+    lua.write("}\n")
+# and for the game (libs/mob.lua), with how many frames each tag has and how long one lasts, in seconds
+with open(os.path.join(ROOT, "sprites/enemies/cells.lua"), "w") as lua:
+    lua.write("-- written by tools/spriteGen/build.py: each sheet's cell, its origin in it, frames across, and each tag's first frame, how many it has, and the seconds one lasts\nreturn {\n")
+    for name in IN_GAME:
+        mob, at, tags = MOBS[name], 1, []
+        for tag, n, ms in mob["tags"]:
+            tags.append('["%s"] = { %d, %d, %g }' % (tag, at, n, ms / 1000))
+            at += n
+        lua.write('  ["%s"] = { w = %d, h = %d, ox = %d, oy = %d, wide = %d, tags = { %s } },\n' % (name, *mob["size"], *mob["origin"], mob["wide"], ", ".join(tags)))
     lua.write("}\n")
 for name in sys.argv[1:] or MOBS:
     build(name)

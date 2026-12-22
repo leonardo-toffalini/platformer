@@ -103,6 +103,8 @@ local function solidAt(solids, x, y, w, h)
   end
 end
 
+Beetle.solidAt = solidAt
+
 -- what stops a step along its ledge: "wall", "edge" (of the ledge or the screen), or nil
 function Beetle:ahead(solids, step)
   if solidAt(solids, self.x + step, self.y - 1, self.w, self.h) then return "wall" end

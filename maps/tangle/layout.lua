@@ -6,6 +6,7 @@
 --          5 the web's doors, held shut by the three knots (6), one in each far corner   7 a false wall, or floor: it looks
 --            like wood and lets the frog through
 --          Q bombardier beetle, an elite (stands here): on a long floor, as it fires along it
+--          G mole cricket (stands here): on ground it can dig along, with a root or a wall to be safe on
 --          4 where a guardian or optional boss will be (the game takes it for air)
 -- wind: gusts that push the frog while it is in the air, and how strong they are (libs/wind.lua; below 0 they blow left).
 -- spikes: emberthorn, the red kind, lines what is a shortcut; the burrows have splinters, wild ground has cutgrass.
@@ -504,7 +505,7 @@ return {
         "#####################....#####", -- 19
       },
     },
-    { -- The thread, underground. The first stakes in soft earth (the mole crickets' place: what comes up from below), then a beetle. Up at the far left a gap opens on the Great Hollow
+    { -- The thread, underground. The first stakes in soft earth, then what digs in it: the first mole cricket. Up at the far left a gap opens on the Great Hollow
       id = "R3", gx = 3, gy = 7, page = 3, title = "The Long Burrow", place = "trunk", dry = true, spikes = "splinters",
       rows = {
         "#####################....#####", -- 0
@@ -520,7 +521,7 @@ return {
         "#####.........................", -- 10
         "#####.........................", -- 11
         "#####.........................", -- 12
-        "#####..m...VVV.....o..B....m..", -- 13
+        "#####..m...VVV.....o..G....m..", -- 13
         "##############################", -- 14
         "##############################", -- 15
         "##############################", -- 16
@@ -529,7 +530,7 @@ return {
         "##############################", -- 19
       },
     },
-    { -- The thread. Somebody singing: stakes on both sides of the root, so only the root is safe to stand on. A hole in the roof leads up to R2
+    { -- The thread. Somebody singing: a mole cricket on each side of the root, so only the root is safe to stand on. A hole in the roof leads up to R2
       id = "R4", gx = 4, gy = 7, page = 3, title = "Somebody Singing", place = "trunk", dry = true, spikes = "splinters",
       rows = {
         "########....##################", -- 0
@@ -545,7 +546,7 @@ return {
         "..............o...............", -- 10
         ".............####.............", -- 11
         ".............####.............", -- 12
-        "..o...VVV....####...VVV..m.m..", -- 13
+        "..o....G.....####....G...m.m..", -- 13
         "##############################", -- 14
         "##############################", -- 15
         "##############################", -- 16
@@ -2054,7 +2055,7 @@ return {
         "##############....############", -- 19
       },
     },
-    { -- The third knot, round a root in the lowest corner, and the test of the burrows: a beetle, a root to hop, and a field of stakes before it
+    { -- The third knot, round a root in the lowest corner, and the test of the burrows: a mole cricket, a root to hop, and a field of stakes before it
       id = "G7", gx = 0, gy = 8, page = 3, title = "The Deepest Knot", place = "trunk", spikes = "splinters",
       rows = {
         "########....##################", -- 0
@@ -2070,7 +2071,7 @@ return {
         "###.............###...........", -- 10
         "###.............###...........", -- 11
         "###.............###...........", -- 12
-        "###..6.cVVVV.m..###.o...B.....", -- 13
+        "###..6.cVVVV.m..###.o...G.....", -- 13
         "##############################", -- 14
         "##############################", -- 15
         "##############################", -- 16
@@ -2079,7 +2080,7 @@ return {
         "##############################", -- 19
       },
     },
-    { -- The low burrow. Stakes, a beetle in the middle hollow, stakes again, and two roots to stand on between
+    { -- The low burrow. Stakes, a mole cricket in the middle hollow, stakes again, and two roots to stand on between
       id = "G8", gx = 1, gy = 8, page = 3, title = "Soft Again", place = "trunk", spikes = "splinters",
       rows = {
         "##############################", -- 0
@@ -2095,7 +2096,7 @@ return {
         "..........m.........##........", -- 10
         "........#####.......##........", -- 11
         "........#####.......##........", -- 12
-        "...VVV..#####...B...##.VVV..m.", -- 13
+        "...VVV..#####...G...##.VVV..m.", -- 13
         "##############################", -- 14
         "##############################", -- 15
         "##############################", -- 16
