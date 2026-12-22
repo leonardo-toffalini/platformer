@@ -1727,7 +1727,7 @@ return {
         "..............==......########", -- 19
       },
     },
-    { -- The roof of the bullfrog's pool. Nothing here but the dripping, and a light where nobody should be
+    { -- The roof of the pool in U10. Nothing here but the dripping, and a light where nobody should be
       id = "U4", gx = 7, gy = 7, page = 4, title = "The Quiet Pool", place = "trunk",
       rows = {
         "##############################", -- 0
@@ -1752,7 +1752,7 @@ return {
         "#####.......................##", -- 19
       },
     },
-    { -- Optional boss, behind a false wall: the giant bullfrog. An island in a black pool, moss, soft underfoot. Then it blinks
+    { -- Optional boss, behind a false wall, open who. An island in a black pool, moss, soft underfoot. Then it blinks
       id = "U10", gx = 7, gy = 8, page = 4, title = "A Mossy Island", place = "trunk",
       rows = {
         "#####.......................##", -- 0

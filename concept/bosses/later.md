@@ -33,8 +33,8 @@ There are never fewer than three.
 
 ## The stoat
 
-**The Runner,** in her warren. You have met her: she is [Hush](cradlewood.md#hush), who guards the Cradlewood, and this is the rematch. The moves you know from there come faster here, and there are more of them.
- Optional, the hardest fight in the game. All moves but the swipe are expected. The question is all of the others at once, at her speed.
+**The Runner,** in her warren. **Parked:** an easier duel with her is built and tested, but no level has her yet ([below](#the-stoats-duel-as-built)).
+Optional, the hardest fight in the game. All moves but the swipe are expected. The question is all of the others at once, at her speed.
 
 **What changes from that draft**
 - **The dance is no longer beaten by turning your back.** That is a riddle: once solved, there is nothing left in it. It is a rhythm now.
@@ -60,3 +60,31 @@ There are never fewer than three.
 - **Second coat, white:** the same moves in threes: dash → off the walls → claws, pounce → burst, wheel → dance.
 - **Greed:** the second hit. Every opening but two is worth one.
 - **The end** stays. She keeps her light.
+
+## The stoat's duel, as built
+
+She was the Cradlewood's guardian for a while, and this is that fight: `libs/stoat.lua`, played by `tests/stoat_test.lua`, with her sheets in `sprites/enemies/stoat`. It is balanced for the double jump alone,
+56 health and a break every 10, about a minute. A pane gets her with `boss = "stoat"` in its layout and a line in `BOSSES` (`main.lua`).
+**To settle when she gets a place:** which level, how much of the harder fight above goes in, and what she leaves. For now her light still gives the cling.
+
+**The room:** 26 cells of flat floor and two bare walls. Nothing in it. If you lose, you know to what.
+
+**Between moves** she prowls, keeping 100 to 190 px off, quick to back away. **A poke thrown at her while she is free makes her hop back** 150 px, unhurt, and the answer comes at once. Then she can't for
+2.5 s, so a second poke lands. She never does it in an opening, nor with a wall behind her.
+
+| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
+|---|---|---|---|---|---|---|---|
+| **Dash** | any, with room behind her | 0.60 | 0.45 | 0.75 | 2 | Flat to the ground, backing off. Then through you at 760 px/s, and a skid 80 px behind you | Jump over |
+| **Kick off** | far | 0.60 | 0.90 | 0.10 | 0 | She runs to the wall further from you, a little way up it, and looks back over her shoulder. Then across the room at 860, at the height of a jump. She always goes on to a dive | **Don't jump.** She goes over you |
+| **Dive** | any | 0.62 | 0.80 | 0.90 | 2 | From high on the other wall: out over the floor, then down where you were | Toward her, under her |
+| **Claws** | near, with room behind you | 0.72 | 0.92 | 0.80 | 2 | She rears up. One paw, the other, each a step further, 0.36 apart, then the teeth, low and three times as far | Back, back, and jump over the teeth |
+| **Pounce** | mid | 0.60 | 0.55 | 0.85 | 2 | Flat again, but looking up: a high arc onto where you were | Toward her, under it |
+| **Wheel** (second phase) | any, with room behind her | 0.65 | 1.90 | 1.40 | 3 | Rolled up, along the floor at 700 to the wall, up it and down, and back again | Jump, land clear of the wall, and jump again. She unrolls dizzy |
+| **Flurry** (second phase) | any | 0.80 | 2.60 | 2.00 | 5 | She leaps to the middle of the room and hangs there, rolled round her light. Three times down at where you are, each wait shorter than the last | Aside, as soon as she stops turning with you. Three times. Then she is spent |
+
+- **First phase:** dash, walls (kick off → dive), claws and pounce, from the first second.
+- **Second phase, at the second break:** it opens with the flurry, and that comes back after three other moves at the soonest. The wall takes two kicks before the dive.
+  Dash → claws, dive → pounce, pounce → dash.
+  **In a chain** her body does no harm while she winds up the second move: there is no opening to get clear of her in.
+- **Greed:** the third hit. Only the wheel and the flurry pay for more than two.
+- **The end:** she bows, and leaves the light where she stood. Then she runs to the left wall, up it, and out through the hole in the roof. Her light gives the cling, and that is your way out too.

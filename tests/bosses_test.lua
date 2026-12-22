@@ -102,26 +102,19 @@ local MOVES = {
     Rake = { strike(-20, 60, 0, 60, 0.15), "step", 50 },
   },
   ["Hush"] = {
-    Dash = { run(170, 760, 126, 44), "jump" },
-    ["Kick off"] = { run(500, 860, 126, 44, 58), "stay", wrong = "jump" },
-    Dive = { function(t, aim) -- out first, then down
-        local u = math.min(1, t / 0.66)
-        local x, y = 560 + (aim - 560) * u - 30 * math.max(0, math.min(1, (t - 0.66) / 0.1)), 215 * (1 - u ^ 3)
-        return t < 0.76 and { { x - 63, x + 63, y, y + 44 } } or {}
-      end, "toward" },
-    Claws = { function(t) -- a paw, the other, the teeth
-        local n = math.floor(t / 0.36)
-        local since = t - n * 0.36
-        local x = 90 - 50 * n - (n == 2 and 165 or 50) * math.min(1, since / (n == 2 and 0.2 or 0.12))
-        return since < (n == 2 and 0.2 or 0.12) and { { x - (n == 2 and 73 or 65), x + 63, 0, n == 2 and 44 or 90 } } or {}
-      end, "backOver", -165 },
-    Pounce = { arc(250, 126, 44, 170, 0.55), "toward" },
-    Wheel = { function(t) -- to a wall 260 px behind the frog, and back
-        local x = t < 0.71 and 240 - 700 * t or t < 1.16 and -257 or -257 + 700 * (t - 1.16)
-        local y = t > 0.71 and t < 1.16 and 440 * (t - 0.71) / 0.45 * (1 - (t - 0.71) / 0.45) or 0
-        return { { x - 30, x + 30, y, y + 60 } }
-      end, "twice" },
-    Flurry = { free = true, 60 },
+    Lash = { strike(-250, 170, 0, 24, 0.34), "jump", 170 },
+    Swipe = { strike(-47, 263, 0, 150, 0.22), "step", 33 },
+    Leap = { arc(300, 230, 170, 270, 0.95), "follow", at = 0 },
+    Bellow = { function(t, _, x, st) -- four lights, each down where the frog was when it began to glimmer
+        local l = {}
+        for i = 1, 4 do
+          local since = t - (i - 1) * 0.6
+          if since >= 0 then st[i] = st[i] or x end
+          if since > 0.6 and since < 0.82 then local y = 436 * (1 - (since - 0.6) / 0.22) l[#l + 1] = { st[i] - 17, st[i] + 17, y, y + 34 } end
+        end
+        return l
+      end, "flee" },
+    Swallow = { strike(53, 400, 0, 170, 0.12), "flee", 103, pull = 190, lasts = 1.32 },
   },
   ["The shrike"] = {
     Stoop = { function(t) local u = t * 540 return { { 240 - u - 30, 240 - u + 30, math.max(0, 240 - u), math.max(0, 240 - u) + 50 } } end, "toward" }, -- 760 along the slope
@@ -183,17 +176,6 @@ local MOVES = {
     Snap = { strike(-18, 50, 0, 120), "step", 0 },
     ["Out of breath"] = { free = true, 100 },
   },
-  ["The giant bullfrog"] = {
-    Lash = { strike(-250, 170, 4, 34, 0.2), "jump", 170 },
-    Swipe = { strike(-40, 130, 0, 190, 0.3), "step", 130 },
-    Leap = { both(function(t, aim) -- up fast, over, down where the frog was
-        local u = math.min(1, t / 0.75)
-        local x, y = 300 + (aim - 300) * u, 4 * 330 * u * (1 - u)
-        return u < 1 and { { x - 110, x + 110, y, y + 190 } } or {}
-      end, wave(0, 360, 34, 0.75)), "underJump", 110 },
-    Swallow = { strike(-20, 400, 0, 120, 0.1), "flee", 60, pull = 200, lasts = 1.3 },
-    Kick = { strike(-20, 60, 0, 70, 0.15), "step", 50 },
-  },
   ["The mole cricket"] = {
     Burst = { rise(90, 130, 0.35), "toward", 0 },
     Furrow = { run(300, 380, 60, 36), "jump" },
@@ -237,12 +219,9 @@ local MOVES = {
 }
 -- answers with more than one part, timed from the tell's end (T) rather than from when they start
 A.beside = function(t, h, t0, T) if t < 0.5 then h.x = 1 end h.jump = t + t0 > T + 0.33 and t + t0 < T + 0.63 end
-A.backOver = function(t, h, t0, T) local at = t + t0 - T if at < 0.68 then h.x = -1 end h.jump = at > 0.7 and at < 1 end
-A.twice = function(t, h, t0, T) local at = t + t0 - T h.jump = t < 0.3 or at > 1.1 and at < 1.4 end
 A.stepJump = function(t, h, t0, T) if t < 0.3 then h.x = -1 end h.jump = t + t0 > T + 0.02 and t + t0 < T + 0.32 end
 A.aside = function(t, h) if t < 0.22 then h.x = -1 end end
 A.wall = function(t, h, _, _, p) h.x = -1 h.jump = t < 0.3 or p.wallSliding and p.vy > 100 end
-A.underJump = function(t, h, t0, T) if t + t0 < T + 0.55 then h.x = 1 end h.jump = t + t0 > T + 0.78 and t + t0 < T + 1.08 end
 A.columns = function(t, h, t0, T, p) local x = p.x + 13 local want = t + t0 < T + 0.12 and 80 or 160 if math.abs(x - want) > 6 then h.x = x < want and 1 or -1 end end
 A.column = function(_, h, _, _, p) if p.x + 13 < 116 then h.x = 1 end end
 
@@ -298,7 +277,7 @@ for line in io.lines("concept/bosses/README.md") do
     order[#order + 1], pages[page] = name, true
   end
 end
-assert(#order == 16, "bosses in the list: " .. #order)
+assert(#order == 15, "bosses in the list: " .. #order)
 for page in pairs(pages) do
   local boss
   for line in io.lines("concept/bosses/" .. page) do

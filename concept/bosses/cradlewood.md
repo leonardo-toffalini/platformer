@@ -5,37 +5,30 @@ The frog has the double jump, and only against the moth the cling as well.
 
 ## Hush
 
-**The Runner.** Required. A stoat with a stray light in a wicker cage at her throat, which she won't put down. The question is height, at speed: she comes along the
-floor, through the air at the height of a jump, and down from above, and each asks for something else. Who she is and what she looks like is in
-[concept/mobs](../mobs/README.md#6-the-stoat); her story here is in [the Cradlewood's DESIGN.md](../../maps/cradlewood/DESIGN.md#hush-the-runner).
+**The Keeper.** Required. A bullfrog as big as a room, with a throat full of stray lights and his mouth shut on them. The question is where to stand: he has your own moves,
+each ten times as large, and every one of them leaves some place free. Who he is and what he looks like is in [concept/mobs](../mobs/README.md#1-giant-bullfrog); his story here is in
+[the Cradlewood's DESIGN.md](../../maps/cradlewood/DESIGN.md#hush-the-keeper).
 
 **Built,** in `libs/hush.lua`. `tests/hush_test.lua` plays whole fights with the real frog: the answers below win without losing a light, and
-standing still, only jumping, only backing off or only chasing her all lose.
+standing still, only jumping, only backing off or only chasing him all lose.
 
-**She was a bagworm before,** hung on threads, with holes in the floor and cradles to stand on. That fight is gone: a small mob made big, and a room that did the fighting for her.
+**He is the third Hush.** The first was a bagworm: a small mob made big. The second was [the stoat](later.md#the-stoats-duel-as-built), who is an optional boss again.
 
-**The room:** 26 cells of flat floor and two bare walls. Nothing in it. If you lose, you know to what.
-
-**Between moves** she prowls, keeping 100 to 190 px off, quick to back away. **A poke thrown at her while she is free makes her hop back** 150 px, unhurt, and the answer comes at once. Then she can't for
-2.5 s, so a second poke lands. She never does it in an opening, nor with a wall behind her.
+**The room:** 26 cells of flat floor and two bare walls. He takes up seven of them, and never walks: he sits, and turns, and leaps. So he is easy to reach, and hard to get past.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Dash** | any, with room behind her | 0.60 | 0.45 | 0.75 | 2 | Flat to the ground, backing off. Then through you at 760 px/s, and a skid 80 px behind you | Jump over |
-| **Kick off** | far | 0.60 | 0.90 | 0.10 | 0 | She runs to the wall further from you, a little way up it, and looks back over her shoulder. Then across the room at 860, at the height of a jump. She always goes on to a dive | **Don't jump.** She goes over you |
-| **Dive** | any | 0.62 | 0.80 | 0.90 | 2 | From high on the other wall: out over the floor, then down where you were | Toward her, under her |
-| **Claws** | near, with room behind you | 0.72 | 0.92 | 0.80 | 2 | She rears up. One paw, the other, each a step further, 0.36 apart, then the teeth, low and three times as far | Back, back, and jump over the teeth |
-| **Pounce** | mid | 0.60 | 0.55 | 0.85 | 2 | Flat again, but looking up: a high arc onto where you were | Toward her, under it |
-| **Wheel** (second phase) | any, with room behind her | 0.65 | 1.90 | 1.40 | 3 | Rolled up, along the floor at 700 to the wall, up it and down, and back again | Jump, land clear of the wall, and jump again. She unrolls dizzy |
-| **Flurry** (second phase) | any | 0.80 | 2.60 | 2.00 | 5 | She leaps to the middle of the room and hangs there, rolled round her light. Three times down at where you are, each wait shorter than the last | Aside, as soon as she stops turning with you. Three times. Then she is spent |
+| **Lash** | mid, far | 0.70 | 0.34 | 0.90 | 2 | He sinks onto his elbows. The tongue, along the floor, 480 px out and back | Jump over |
+| **Swipe** | near, with room behind you | 0.90 | 0.22 | 0.85 | 2 | He rears up. The tongue, over his head and down in front of him, 80 px out and higher than you jump | Step back |
+| **Leap** | any | 0.70 | 0.95 | 1.10 | 2 | He flattens. Up, and down on where you were. Always, if you are still inside him when his opening ends | Toward him, under him, and on |
+| **Bellow** | any | 1.00 | 2.62 | 0.10 | 0 | His throat swells, and four lights go up. They come down again 0.6 apart, each where you were when it began to glimmer. He sits there spent all the while | Walk, one way, and don't stop. Under him too: he is harmless |
+| **Swallow** (second phase) | mid, far | 0.70 | 1.32 | 1.30 | 2 | Mouth open, he draws the air in, and you with it at 190 px/s. Then it shuts | Run. You are faster than the pull, not by much |
 
-- **First phase:** dash, walls (kick off → dive), claws and pounce, from the first second.
-- **Second phase, at the second break:** it opens with the flurry, and that comes back after three other moves at the soonest. The wall takes two kicks before the dive.
-  Dash → claws, dive → pounce, pounce → dash.
-  **In a chain** her body does no harm while she winds up the second move: there is no opening to get clear of her in.
-- **Greed:** the third hit. Only the wheel and the flurry pay for more than two.
-- **The end:** she bows, and leaves the light where she stood. Then she runs to the left wall, up it, and out through the hole in the roof. Her light gives the cling, and that is your way out too.
-- **She comes back,** white and on two bars, in [the Warren](later.md#the-stoat).
+- **First phase:** single moves, slow and heavy.
+- **Second phase, at the second break:** it opens with the swallow. Lash → leap, leap → swipe, swipe → lash. When he lands the floor runs away from him both ways, 26 px high: jump that.
+  **In a chain** his body does no harm while he winds up the second move: there is no opening to get clear of him in.
+- **Greed:** the throat. It counts twice while it swells, and whoever stands there has the lights coming down on them next.
+- **The end:** he swells, and doesn't stop, and opens his mouth. All of them go up. His own is left, and it gives the cling.
 
 ## The shrike
 

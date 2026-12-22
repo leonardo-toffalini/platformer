@@ -21,12 +21,12 @@ The creatures in them are sprites drawn with LibreSprite, in [sprites](sprites):
 
 | | Creature | Role | Where | Status |
 |---|---|---|---|---|
-| 1 | [Giant bullfrog](#1-giant-bullfrog) | Guardian (boss) | Open | Starting point |
+| 1 | [Giant bullfrog](#1-giant-bullfrog) | Guardian (boss) | The Cradlewood | Built: he is [Hush](../bosses/cradlewood.md#hush) |
 | 2 | [Water scorpion](#2-water-scorpion) | Elite mob, several of them | Dense reeds | Starting point |
 | 3 | [Dragonfly](#3-dragonfly) | Flying enemy, thief | Wet meadow | Starting point |
 | 4 | [The spider pair](#4-the-spider-pair) | Guardians (dual boss) | Shrubs or wet meadow | Role decided, fight is a starting point |
 | 5 | [Blue heron](#5-blue-heron) | Guardian (boss) | Sparse reeds | Role decided, fight is a starting point |
-| 6 | [The stoat](#6-the-stoat) | Optional boss, the hardest fight in the game | Under the wet meadow | Starting point |
+| 6 | [The stoat](#6-the-stoat) | Optional boss, the hardest fight in the game | Under the wet meadow | Parked: an easier duel is [built](../bosses/later.md#the-stoats-duel-as-built) and not placed |
 
 ## 1. Giant bullfrog
 
@@ -40,8 +40,8 @@ The creatures in them are sprites drawn with LibreSprite, in [sprites](sprites):
 - **Look:** a huge, warty, moss-backed frog with heavy lids and a lily pad and its flower for a crown. The souls he has
   swallowed are kept in his throat, which glows when he swells.
 - **Behavior:** afloat he passes for a mossy island. You can stand on him, until he blinks.
-- **Tell and weak spot:** he swells before each big tongue lash. The swollen throat is where he can be hurt.
-- **What he gives:** the tongue swipe. The frog already puffs up its throat to charge it.
+- **Tell and weak spot:** he swells before each big tongue lash. The swollen throat is where he can be hurt. (As built he can be hurt anywhere, and there twice.)
+- **What he gives:** the cling, as Hush. In the first idea it was the tongue swipe, which nobody gives now.
 - **In the story:** he swallows lights to keep them, as the first lamplighter did and as you are doing.
 
 ## 2. Water scorpion
@@ -196,8 +196,7 @@ New moves come one or two at a time, and she never starts a second attack before
 
 [Layered file](sprites/stoat.ase)
 
-Working name: **the Runner**. **Optional, and the hardest fight in the game.** Nobody has to meet her here, and nothing behind her is needed.
-She is also **Hush**, the guardian of the Cradlewood, in an easier fight that comes long before this one ([both](../bosses/README.md)).
+Working name: **the Runner**. **Optional, and the hardest fight in the game.** Nobody has to meet her, and nothing behind her is needed.
 She is the heron turned round: the heron waited until she could not move, and this one cannot stop.
 
 - **In nature:** stoats hunt in tunnels, turn round in a space no wider than themselves, and climb straight up. They dance in front of

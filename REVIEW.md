@@ -24,7 +24,7 @@ Each point is tagged `[E# P#]`:
   current fight with Tock is way too single dimensional: it needs a lot more
   work to make it compelling and challenging. Do this before the boss health
   point above, which becomes part of it.
-  Designed: all sixteen, in `concept/bosses`. Tock and Hush are built, health included,
+  Designed: all fifteen, in `concept/bosses`. Tock and Hush are built, health included,
   and `just test` plays whole fights with them. To do: playtest them, build the others.
 
 - [E2 P3] We need to design the special meter. It should be fluid, not bar by

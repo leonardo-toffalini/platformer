@@ -217,17 +217,19 @@ there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet
   music volume turns it; every other sound follows the effects volume.
 
 ### Hush
-The boss of the Cradlewood, a stoat (`libs/hush.lua`; every number is in its `T` table). `just hush` starts at her, skipping the level.
-What she shares with Tock (hidden health, breaks, the loose light, chains, the door) is in `libs/boss.lua`; a pane names its
+The boss of the Cradlewood, a giant bullfrog (`libs/hush.lua`; every number is in its `T` table). `just hush` starts at him, skipping the level.
+What he shares with Tock (hidden health, breaks, the loose light, chains, the door) is in `libs/boss.lua`; a pane names its
 guardian with `boss` in the layout.
-- An empty room. Every 10 hits throw her over, and she stands there panting for 2.2 s.
-- She **dashes** (jump), **kicks off** a wall and across the room (don't jump), then **dives** from the other one (go under her),
-  **claws** twice and bites (back, back, jump over) and **pounces** (go toward her, under it).
-- A poke thrown at her while she is free makes her hop back, and the answer comes at once. In an opening she never does.
-- From the second break on she is faster and joins her moves in twos. She also **wheels** to the wall and back (jump, and jump again)
-  and hangs in the air and comes down three times (the **flurry**: step aside each time).
-- Beaten, she bows, leaves her light, which gives the cling, and runs up the left wall and out.
-- Her sheets in `sprites/cradlewood/hush` are copies of the stoat's in `concept/mobs/sprites` (`tools/spriteGen/stoat.js`).
+- An empty room, and he fills a quarter of it. Every 10 hits throw him over for 2.2 s.
+- He **lashes** along the floor (jump), **swipes** over his head and down (step back), **leaps** onto you (go toward him, under
+  him) and **bellows**: four lights go up and come down where you are, one after another (keep walking, one way).
+- His throat counts twice while it swells. Stay inside him after an opening and he leaps.
+- From the second break on he is faster, joins his moves in twos, sends waves along the floor when he lands (jump), and
+  **swallows**: he draws the air in, and you with it (run).
+- Beaten, he opens his mouth and the lights go up. His own is left, and gives the cling.
+- His sheet, `sprites/cradlewood/hush.png`, is a copy of `concept/mobs/sprites/bullfrog.png` (`tools/spriteGen/bullfrog.js`).
+
+**The stoat** (`libs/stoat.lua`) is an optional boss, finished and parked: no level has her yet.
 
 While a boss's door is shut the camera holds on its room, so that no warning is out of sight.
 

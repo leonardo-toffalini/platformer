@@ -127,7 +127,7 @@ The idea, the room, the tell, the opening and the end. **The fight itself is for
   afraid: she gives it all back. One light after another goes up from her mouth, and with each she gets thinner. The skin stays behind, enormous and empty,
   and out of it comes a snake no longer than your arm. She keeps nothing. She goes under the roots, as small as she was when you met her.
 
-**Your fault here (never told).** With Tock you left, and you taught Hush to tie. **Her you fed.** She was a hatchling, the last egg of a cold heap, and always hungry. You had
+**Your fault here (never told).** With Tock you left, and you taught Hush to hold on. **Her you fed.** She was a hatchling, the last egg of a cold heap, and always hungry. You had
 lights with you, more than you could carry up that night, and you gave her one so that she would stop crying. It worked. It has the same shape as what you do all game: one light for a good reason,
 and then the next.
 
@@ -141,13 +141,13 @@ and then the next.
 act done by you: every other move so far came from keeping a light, this one is made of giving one up. In the layout, what waits for it is `|`: **iris buds, shut and
 knitted across the way.** They open when light falls on them.
 
-**Nothing here needs the tongue swipe,** which the bullfrog of the Tangle gives and which can be missed.
+**Nothing here needs the tongue swipe,** which nobody gives yet (it was the bullfrog's, who is Hush now).
 
 ## Optional bosses
 
 | Where | Who | How you find them |
 |---|---|---|
-| **N, The Warren** | **The stoat,** whom you know as Hush from the Cradlewood: the hardest fight in the game ([her fight](../../concept/bosses/later.md#the-stoat)). The room is as it is asked for there: 20 cells wide, 11 high, bare walls, eight mouths, nothing in it | A hole like any other in D8, off the way. At the bottom something bright goes past, then again the other way. The shrine is in N1, right beside her door. Claw marks lead there from the other side: U6, R10, R7 |
+| **N, The Warren** | **The stoat,** the hardest fight in the game ([her fight](../../concept/bosses/later.md#the-stoat)). The room is as it is asked for there: 20 cells wide, 11 high, bare walls, eight mouths, nothing in it | A hole like any other in D8, off the way. At the bottom something bright goes past, then again the other way. The shrine is in N1, right beside her door. Claw marks lead there from the other side: U6, R10, R7 |
 | **Y1, The Gatherer** | **The old dragonfly,** who takes lights and can't eat them. In nature they catch in a basket made of their legs. Everything it took hangs under the iris heads | It is above the edge of the screen at the quiet west end. Empty larva shells show the way, one on each head, each a little bigger (M2, Y2) |
 | **Q, The Last Dancer** | **The crested newt.** In nature he dances for a mate, fanning his tail. He does the same steps every night for a partner who doesn't come, and thinks it is you | A false wall at the end of Black Lane, or a false floor in W5. Orange light comes through both |
 | **K, Too Big to Swallow** | **The old toad** (new). In nature toads blow themselves up and stand on tiptoe when a grass snake comes. It worked, and he has never dared to let the air out. He is the other side of her: eaten by nothing, and shut in by his own size | At the end of her shed skin in R11, where the scales point, a false wall. Something breathes in behind it and doesn't breathe out |

@@ -1,8 +1,8 @@
 -- The Cradlewood: the second area, willows standing in still black water, on four pages of the map (page, from
 -- the west: the great willow is on the fourth). One loop: from the landing
 -- down to the water, up the great willow and west over the crowns to the far end, and back along the water to the door at
--- the willow's foot. Over the way out lies the high crown (5A to 5Y), where nothing has walls, and in the middle P joins her door to
--- the crowns again. Three of four great cages have to be open before her door is. What it is meant to be is in DESIGN.md; the legend is the Hollow's (maps/hollow/layout.lua), and:
+-- the willow's foot. Over the way out lies the high crown (5A to 5Y), where nothing has walls, and in the middle P joins his door to
+-- the crowns again. Three of four great cages have to be open before his door is. What it is meant to be is in DESIGN.md; the legend is the Hollow's (maps/hollow/layout.lua), and:
 --          W reed skater (on the water)   A bagling (hangs here)   | a curtain of threads, shut
 --          Y a tied cradle, and below it in the same column y, where it hangs once its knot is undone
 --            (a y with no Y above it is open from the start); sink: how many rows it goes down under the frog, if not 5
@@ -17,7 +17,7 @@
 return {
   abilities = { "doubleJump" },
   water = 17,
-  knots = 3, -- how many of the four knots (6) have to be open before her door (5) is
+  knots = 3, -- how many of the four knots (6) have to be open before his door (5) is
   pages = { "The Far End", "The Thin Crown", "The Low Boughs", "The Great Willow" },
   panes = {
     {
@@ -323,8 +323,8 @@ return {
       },
     },
     {
-      id = "M", gx = 2, gy = 2, page = 4, title = "Her Door", place = "willows", hum = 0.9,
-      signs = { { "She will not open her door\nuntil three have been let go.", life = 2 } },
+      id = "M", gx = 2, gy = 2, page = 4, title = "His Door", place = "willows", hum = 0.9,
+      signs = { { "He will not open his door\nuntil three have been let go.", life = 2 } },
       rows = {
         "####.....#####################", -- 0
         "####.....#####################", -- 1
@@ -1774,7 +1774,7 @@ return {
         "#########################...##", -- 19
       },
     },
-    { -- Joins her door to the crowns: found early, it shows where the way ends; later it is the way back up
+    { -- Joins his door to the crowns: found early, it shows where the way ends; later it is the way back up
       id = "P", gx = 1, gy = 1, title = "The Way Back Up", place = "willows", page = 4, hum = 0.5,
       rows = {
         "###.===.######################", -- 0

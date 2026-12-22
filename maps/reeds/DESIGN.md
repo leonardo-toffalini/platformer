@@ -12,7 +12,7 @@ Everything here is a **proposal**: the names, the theme, the guardian, the bosse
 |---|---|
 | Place | The dense reeds: cattails taller than anyone, dark water between them |
 | Theme | **Hiding.** The creatures hid themselves and the souls, from the dark and from you |
-| You arrive with | Double jump, cling, dash, and whatever the meadow gives (the spit, a proposal). The swipe only if you beat the bullfrog in the Tangle, so nothing here needs it |
+| You arrive with | Double jump, cling, dash, and whatever the meadow gives (the spit, a proposal). The swipe has nobody to give it yet, so nothing here needs it |
 | You leave with | **The breath**: black water no longer hurts, you can go under |
 | Guardian | **The Papermaker**, queen of the paper wasps |
 | Optional bosses | Five: four behind false stems, one only after the guardian |
@@ -136,7 +136,7 @@ with water, the lily buds all open at once and only one has a light in it, the w
 of the sparse reeds strikes from above, and under the lily pads nothing works without it. It turns this level round: what was the danger is now the way, and the
 shut places (`|`) are all under water. *It needs swimming in the engine, which isn't there.* Until then `|` stands for it.
 
-**Your fault here (never told).** With Tock you left; you taught Hush to tie; **her you asked to hide you.** When your own soul came to your lantern and
+**Your fault here (never told).** With Tock you left; you taught Hush to hold on; **her you asked to hide you.** When your own soul came to your lantern and
 you turned back, you came here, and she wrapped you up so nobody would find you. She was good at it, and never stopped.
 
 **How the game shows it:** an old wrapping hangs in the middle of her room, empty, exactly the size of a frog. In R, under the bank, is the first thing she ever

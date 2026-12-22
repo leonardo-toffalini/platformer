@@ -1,9 +1,9 @@
 # The Cradlewood (second area)
 
 Built: the way in from the Hollow, all 98 panes, the cradles, the four lights and the door they hold, the reed skaters, the baglings, the mirror water, a first version of
-the humming, and Hush, who gives the cling (`just hush` starts at her). Not built yet: the way on from Q, which is sealed. The story under it is in [LORE.md](../../LORE.md).
+the humming, and Hush, who gives the cling (`just hush` starts at him). Not built yet: the way on from Q, which is sealed. The story under it is in [LORE.md](../../LORE.md).
 
-Concept art is in [concept/cradlewood](../../concept/cradlewood): the water, Hush, her room, the end of her fight, and the small
+Concept art is in [concept/cradlewood](../../concept/cradlewood): the water, Hush, the room, the end of the fight (all of an older Hush, a bagworm: out of date), and the small
 things. `love tools/conceptGen` paints it.
 
 ## In short
@@ -14,7 +14,7 @@ things. `love tools/conceptGen` paints it.
 | Theme | **Holding.** In the Hollow someone waited. Here someone won't put down what they carry |
 | You arrive with | Jump, poke, double jump |
 | You leave with | **The cling**: wall slide and wall jump (`wall` in the code) |
-| Guardian | **Hush, the Runner**, a stoat who carries a stray soul and won't put it down |
+| Guardian | **Hush, the Keeper**, a giant bullfrog who holds the stray souls in his throat and won't open his mouth |
 | New things | Open water, cradles with knots, reed skaters, baglings |
 | Size | 98 panes on 4 pages of the map. 18 shrines, 4 places for optional bosses. The quickest way to Hush's door is 45 panes |
 | Time (estimated, not measured) | 10 to 40 minutes to finish, 25 to 70 for everything: 8 seconds a pane for someone who knows the way, 20 for a first visit, 1.5 to 5 minutes for Hush and for each optional boss |
@@ -24,12 +24,12 @@ on from someone who is being destroyed by it. It also suits a tree frog among ta
 
 ## The story here
 
-Hush is a stoat. When a new soul came down somewhere, she took it up in the wicker cage at her throat and ran it to the nearest lantern.
-The ones too weak to rise alone she hung in cradles at the top of the willows, and there the lamplighter opened them. Then the lantern
+Hush is a bullfrog, old enough to have grown as big as a room. The souls too weak to rise alone he took into his throat, where it is warm, and hummed to them.
+When they were ready the lamplighter hung them in cradles at the top of the willows, and opened them. Then the lantern
 here went dark. A soul let out now would only sink into the bog, so the cradles were tied shut, just for the night.
 
-**You tied the first knot.** You were frightened, and you told her not to stop until it was safe. She has done exactly that ever since, and believes
-a light lives only as long as she carries it. With Tock your fault was that you left. Here it is worse: you taught her this. It also prepares the
+**You tied the first knot.** You were frightened, and you told him not to open his mouth until it was safe. He has done exactly that ever since, and taken in
+every light that came by. With Tock your fault was that you left. Here it is worse: you taught him this. It also prepares the
 last secret, that you put out your own lantern. The game never says any of this.
 
 **A clue nobody points at:** every cradle is tied with the same clumsy reed knot, and so is the wrap on your hand.
@@ -41,7 +41,7 @@ last secret, that you put out your own lantern. The game never says any of this.
 - **The water is a mirror.** Every cradle hangs twice, once in the air and once upside down below. That is the picture of the area.
 - **The great willow** stands in the middle of the level and shows in the background from the first pane, always from another
   side. The route goes round it before it goes in. Twice, something large moves behind its leaves.
-- **Sound:** Hush hums. It is faint from the first crown pane and grows as you come closer. At her door it fills the pane.
+- **Sound:** Hush hums. It is faint from the first crown pane and grows as you come closer. At his door it fills the pane.
 
 ## The new pieces
 
@@ -69,15 +69,15 @@ Flies stay. Beetles appear only on the dry ground at the start. Emberthorn grows
       gx 0              1                 2                 3               4                5
 gy 0 [I Last Light ] [H Cradle Row   ] [G 2nd Lantern ] [F Over Willow] [E Baglings    ] [Q Dry Bank    ] [S] -> next area
 gy 1 [J Long Curtain] [P Way Back Up ] [R Empty Cradle] [O The Heart  ] [D Willow's Side] [A Landing     ] [T] <- the Hollow
-gy 2 [K Black Mirror] [L Two Knots    ] [M Her Door    ] [N Hush       ] [C 1st Lantern ] [B Wet Feet    ]
+gy 2 [K Black Mirror] [L Two Knots    ] [M His Door    ] [N Hush       ] [C 1st Lantern ] [B Wet Feet    ]
 ```
 
 This is the easternmost page of the map, *The Great Willow*, where the level starts and ends. Between I and J the way goes out over three
 more pages and comes back: A to I, the long loop below, J K L M N, then up O, and back through D to A and Q. R is the side room.
 
-### Her door, and the four lights
+### His door, and the four lights
 
-**Her door is held shut until three of four lights are free** (`knots` in the layout). They sit in great cages, opened with a poke, in any order:
+**His door is held shut until three of four lights are free** (`knots` in the layout). They sit in great cages, opened with a poke, in any order:
 
 | Light | Pane | How to get there |
 |---|---|---|
@@ -186,7 +186,7 @@ glowing mushrooms before it). 5B has its roof, 5Y its seat, and P a place where 
 | J The Long Curtain | Back at the great willow. A long drop between curtains of leaves, with flies to catch your fall and baglings to dodge | Control in the air |
 | K The Black Mirror | Wide still water, three skaters, no stumps, and a bagling over the middle. Cradles above show the rhythm in their reflection | The test of the bounce |
 | L The Two Knots | Cradles and skaters together: drop a cradle, ride it low, bounce off a skater to the next knot | Everything so far |
-| M Her Door | Shrine. No enemies. The hum is loud. Roots hold the way in until three lights are free, and she draws her threads shut behind you | Quiet before the fight |
+| M His Door | Shrine. No enemies. The hum is loud. Roots hold the way in until three lights are free, and threads draw shut behind you | Quiet before the fight |
 | N Hush | The boss. An empty room | |
 
 **Coming back with the cling**
@@ -198,22 +198,20 @@ glowing mushrooms before it). 5B has its roof, 5Y its seat, and P a place where 
 | D, then A | You come out of the hole you saw in D, and through a gap into the middle of A's chimney |
 | Q The Dry Bank | The chimney's top. Stars, dry ground, and the first red twigs of the thickets below. The end, for now |
 
-## Hush, the Runner
+## Hush, the Keeper
 
-Her fight is worked out, with numbers, in [concept/bosses](../../concept/bosses/cradlewood.md#hush), and so are the four optional ones. Where they differ from this page, they are newer.
+His fight is worked out, with numbers, in [concept/bosses](../../concept/bosses/cradlewood.md#hush), and so are the four optional ones. Where they differ from this page, they are newer.
 
-A stoat, long and low, chestnut over cream, with a light in a cage at her throat. Her drawings and moves are those of [concept/mobs](../../concept/mobs/README.md#6-the-stoat).
-She was a bagworm in the first design, and in the pictures of [concept/cradlewood](../../concept/cradlewood); those are out of date.
+A bullfrog seven cells wide, green and warty, with moss on his back, a lily pad for a crown and a throat full of lights. Drawings: [concept/mobs](../../concept/mobs/README.md#1-giant-bullfrog).
 
-**The arena:** the hollow foot of the willow. A flat floor, two bare walls, and nothing in it. Threads draw shut behind you.
+**The arena:** the hollow foot of the willow. A flat floor, two bare walls, and nothing in it but what looks like a mossy mound. Threads draw shut behind you.
 
-- **The greeting:** she stands up, looks at you, and bows.
-- **The fight:** off the floor, off both walls and through the air between them. She shows you the cling long before you have it.
-- **The end:** the last blow doesn't knock her down. She bows, lower than before, and leaves the light she was carrying where she stood. Then she runs up the
-  wall and out. You swallow the light, it is **the cling**, and hers is the way you go.
-- **You meet her again,** white, in the Warren of the Flagmead, with another light in the cage.
+- **The greeting:** the mound opens an eye, and gets up. He is a frog, like you.
+- **The fight:** your own moves, each ten times as large, and once in a while the lights in his throat, which he lets up and can't keep up there.
+- **The end:** he swells, and doesn't stop, and opens his mouth. They all go up. His own stays behind, you swallow it, and it is **the cling**. He doesn't die. He sits there with
+  his mouth open, and it is quiet.
 
-You win by getting someone to put down what she carries. She picks up the next one.
+You win by getting someone to let go. Then you do what he did: you swallow a light, to keep it.
 
 ## The signs
 
@@ -221,7 +219,7 @@ You win by getting someone to put down what she carries. She picks up the next o
 |---|---|---|---|
 | A, by the chimney | *You would have to hold on. / You were always good at that.* | You lack the move | You refused to let go |
 | C | *What is under you can carry you. / It has before.* | Bounce off the skater | Your earlier lives |
-| M | *She will not open her door / until three have been let go.* | Free three lights | Letting go is what she can't do |
+| M | *He will not open his door / until three have been let go.* | Free three lights | Letting go is what he can't do |
 | 5Y | *From up here they look like stars. / They should be.* | A view | What the souls in the cradles were meant to become |
 | R | *I slept well here. / Do not.* | Someone rested here | An earlier life let itself be kept |
 

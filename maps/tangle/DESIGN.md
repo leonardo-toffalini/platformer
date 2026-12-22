@@ -111,7 +111,7 @@ How all of them fight, and the guardians, is in [concept/bosses](../../concept/b
 |---|---|---|
 | **P, The Dead End** | **The stick bug** wanted in LORE.md | You get lost, and end up in an empty thicket with one light at the far end. Then one of the branches you stand on moves. No door, no warning |
 | **L, The Larder** | **The old shrew** who hoards food she never gets round to eating (a proposal) | A bundle of stolen things hangs on one thread in E2. Cut it: it falls into E3 and breaks the lid in the floor. The "do something elsewhere" obstacle of REVIEW.md |
-| **U10, A Mossy Island** | **The giant bullfrog** of concept/mobs | Behind a **false wall** at the dead west end of the flooded hall (U11), where water runs out of the wood. You stand on the island in the pool. It blinks. He gives the tongue swipe, so nothing on any way may need the swipe |
+| **U10, A Mossy Island** | **Open.** It was the giant bullfrog, who is Hush in the Cradlewood now | Behind a **false wall** at the dead west end of the flooded hall (U11), where water runs out of the wood. You stand on the island in the pool. It blinks. So it wants somebody who can pass for an island |
 | **G13, The Choir** | **The old mole cricket** who leads the singing (a proposal) | Under a **false floor** in G11, the one burrow where nobody sings |
 | **M, A Table for One** | **The mantis** with split-reed blades from LORE.md's loose ideas | **Only after the guardians:** the silk in E6 needs the dash. Past the bench for two in E10 is a table for one. She ate hers. The hardest fight of the level, and its theme turned round: someone who is tied to nobody |
 
@@ -315,13 +315,13 @@ The one idea of each pane, as it is written over it in `layout.lua`.
 | U1 | Where the Ground Gives Up | The ground stops. The last beetle on the last of it (a newt's place). Below and ahead is one flooded hall, twelve panes without a wall between them |
 | U2 | One Root to the Next | The flooded hall, up under its roof. A swinging root in the middle, a fly over the landing after it |
 | U3 | The Lantern at the Water's Edge | Shrine. Where the Long Fall comes down and the way over the roots arrives |
-| U4 | The Quiet Pool | The roof of the bullfrog's pool. Nothing here but the dripping, and a light where nobody should be |
+| U4 | The Quiet Pool | The roof of the pool in U10. Nothing here but the dripping, and a light where nobody should be |
 | U5 | Under the Slack Threads | The flooded hall. Right under E9: whoever slips off her threads comes down here, on leaves, with a fly to see it |
 | U6 | Hanging Roots | The flooded hall. Roots that swing: one has hooks, one carries you |
 | U7 | The Middle of Nothing | The flooded hall. No wall in sight on any side, and a wheel of logs turning for nobody |
 | U8 | Slow Drops | The flooded hall. Boles that sink onto their roots and are pulled up again: ride one up |
 | U9 | The Foot of the Stem | The flooded hall. The great stem goes down into the water. Flowers in turn along it, the only light, and a fly that likes them |
-| U10 | A Mossy Island | Optional boss, behind a false wall: the giant bullfrog. An island in a black pool, moss, soft underfoot. Then it blinks |
+| U10 | A Mossy Island | Optional boss, behind a false wall, open who. An island in a black pool, moss, soft underfoot. Then it blinks |
 | U11 | The Wall That Drips | The flooded hall's west end, with a shrine nobody seems to need: it looks like the end. Water runs out of the wood, though, and the moss glows. The first skater, and two landings to watch it from |
 | U12 | Black Water | The flooded hall, low over the black water: logs that drift, between landings that don't |
 | U13 | The Lantern on the Island | Shrine, on the only dry ground in the hall |
@@ -366,6 +366,6 @@ What stands in for them now is in the pane; each wants its own creature once tha
 
 - **The dash** as the spider pair's light.
 - **What the optional bosses and hidden places give.** No extra hearts until the question in the Cradlewood's DESIGN.md is settled.
-- **Your fault here.** With Tock you left, and you taught Hush to tie. A suggestion, which the sign in D1 already leans on: you tied these two together, so
+- **Your fault here.** With Tock you left, and you taught Hush to hold on. A suggestion, which the sign in D1 already leans on: you tied these two together, so
   neither would get lost in the dark.
 - **The names**: the Tangle, the Weaver, the Suitor.

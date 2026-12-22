@@ -21,7 +21,7 @@ local SWALLOW = 0.26      -- the light on its way to the mouth...
 local ECHO = 0.016        -- ...each of the copies behind it this much later
 local REFILL = 0.9        -- the darkness on what is left fades over this long
 local LIFE = 1.6
-local SIZE = 300          -- of the canvases: every creature's picture fits, turned any way
+local SIZE = 440          -- of the canvases: every creature's picture fits, turned any way
 local shader, scratch     -- made when first needed: tests load this file without graphics
 
 local function random(a, b) return a + (b - a) * love.math.random() end
@@ -259,7 +259,7 @@ function Impact:draw(lighting, ox, oy, offsetOf)
           outline(h, h.light)
           h.lightX, h.lightY = h.e.x + h.e.w / 2 + px, h.e.y + h.e.h / 2 + py
         else tint(h, HOLLOW, 0.9 * max(0, 1 - t / REFILL)) end
-      elseif h.t < h.freeze * 0.7 then tint(h, WHITE, 1)
+      elseif h.t < h.freeze * 0.7 then tint(h, WHITE, h.e.flash or 1)
       elseif t < 0.02 then tint(h, INK, 0.85)
       elseif t < 0.06 then tint(h, AMBER, 0.6) end
       lg.pop()

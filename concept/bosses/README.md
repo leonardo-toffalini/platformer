@@ -76,7 +76,7 @@ mistake, in seconds. A first win takes two to three times that.
 | [Tock](hollow.md#tock) | N | single jump | 56 | 8 | 0.85 | 0.35 | 68 | Over, under, and when to hit |
 | [Latch](hollow.md#latch) | W13, optional | single jump | 36 | 9 | 0.85 | 0.30 | 37 | How to get behind someone |
 | [The maybug](hollow.md#the-maybug) | Y3, optional | double jump | 40 | 10 | 0.85 | 0.30 | 41 | The double jump, and fighting from the air |
-| [Hush](cradlewood.md#hush) | N | double jump | 56 | 10 | 0.85 | 0.35 | 67 | Which height, at speed |
+| [Hush](cradlewood.md#hush) | N | double jump | 60 | 10 | 0.85 | 0.35 | 96 | Where to stand next to something that size |
 | [The shrike](cradlewood.md#the-shrike) | 2Q, optional | double jump | 36 | 9 | 0.85 | 0.30 | 46 | Standing off the line |
 | [The musk beetle](cradlewood.md#the-musk-beetle) | 4Q, optional | double jump | 40 | 10 | 0.85 | 0.30 | 46 | High or low, and coming close |
 | [The ant queen](cradlewood.md#the-ant-queen) | 5P, optional | double jump | 44 | 11 | 0.85 | 0.30 | 54 | When to take which half of a fight |
@@ -84,19 +84,18 @@ mistake, in seconds. A first win takes two to three times that.
 | [The Weaver and the Suitor](tangle.md#the-weaver-and-the-suitor) | B | + cling | 56 | 8 | 0.85 | 0.35 | 51 | Two at once |
 | [The stick bug](tangle.md#the-stick-bug) | P, optional | + cling | 48 | 6 | 0.85 | 0.30 | 45 | Where to stand |
 | [The old shrew](tangle.md#the-old-shrew) | L, optional | + cling | 48 | 8 | 0.85 | 0.30 | 57 | Patience within a chain |
-| [The giant bullfrog](tangle.md#the-giant-bullfrog) | U10, optional | + cling | 52 | 13 | 0.85 | 0.30 | 58 | Your own moves, against you |
 | [The mole cricket](tangle.md#the-mole-cricket) | G13, optional | + cling | 44 | 11 | 0.85 | 0.30 | 49 | Rhythm |
 | [The mantis](tangle.md#the-mantis) | M, optional | + dash | 48 | 12 | 0.85 | 0.30 | 61 | Restraint |
 | [The heron](later.md#the-heron) | sparse reeds | + dash | 72 | 10 | 0.85 | 0.35 | 83 | The ground under you |
 | [The stoat](later.md#the-stoat) | wet meadow, optional | + dash | 48 | 24 | 0.80 | 0.25 | 65 | Everything, at speed |
 
-The clean times are for someone who never misses, and leave out the soft spots. (A bot that plays the built Tock takes about 57 s: it gets more hits in than the table promises.) The first lamplighter is not here: nothing about that fight is decided, and there is no art. Neither are the
+The clean times are for someone who never misses, and leave out the soft spots. (A bot that plays the built Tock takes about 57 s, and Hush about 53: it gets more hits in than the table promises, and Hush can be hit all through his bellow.) The first lamplighter is not here: nothing about that fight is decided, and there is no art. Neither are the
 guardians of the wet meadow, the dense reeds, the water plants and the lake.
 
-**How the order teaches.** Tock: over, under, when. Hush: which height, at speed. The pair: two of them. The heron: the ground itself. The optional ones each take one of those further, and
+**How the order teaches.** Tock: over, under, when. Hush: where to stand. The pair: two of them. The heron: the ground itself. The optional ones each take one of those further, and
 Latch, the mantis and the stoat are one line of duels: whoever learned the clash from Latch has a better time with the other two.
 
-**Soft spots.** Three bosses are so big that where you hit them matters: the bullfrog's swollen throat, the stick bug's head, the heron's brow and light. A hit there counts twice, toward
+**Soft spots.** Three bosses are so big that where you hit them matters: Hush's swollen throat, the stick bug's head, the heron's brow and light. A hit there counts twice, toward
 the break as well. It is a reward for going where it is dangerous, and none of those fights needs it.
 
 **Aim.** Every attack that comes down on "where you stand" picks the spot when 60% of its tell is over. From then on it doesn't follow. (Tock's slam: when his shadow stops.)
@@ -121,13 +120,14 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 
 1. **What they share:** health, the break, the loose light, mercy, choosing moves, chains, and the door: built, in `libs/boss.lua`. A pane names its guardian in the layout (`boss`), and `main.lua` takes any of them.
 2. **Tock:** built. The toss and the hop still borrow other drawings of his (`Tock:pose`). To do: a person playing him.
-3. **Hush:** built, a second time: she is the stoat now, with the stoat's drawings. To do: a person playing her.
+3. **Hush:** built, a third time: the giant bullfrog, with the bullfrog's drawings. The leap, the swipe and the open mouth borrow his sitting ones (`Hush:pose`). To do: a person playing him.
+   The stoat, who was Hush before, is built and parked (`libs/stoat.lua`).
 4. Next the optional ones of the Hollow, which are small. The pair last: they need everything.
 
 **The levels need, for this:**
-- **Shrines nearer the optional bosses.** Counted in panes from the boss: Y3 6, T 5, W13 4, and 2Q, 4Q, 5P, U10, G13 and M 3 each. Two at most is the rule above.
+- **Shrines nearer the optional bosses.** Counted in panes from the boss: Y3 6, T 5, W13 4, and 2Q, 4Q, 5P, G13 and M 3 each. Two at most is the rule above.
 - **A room behind each tied door** (`J`), of the size its page gives.
-- **U10:** a floor of mud under the pool, bare once the bullfrog has got up.
+- **U10,** in the Tangle: another boss. The bullfrog was meant to be there, and is Hush now.
 
 ## Assumed, and easy to change
 
@@ -135,8 +135,8 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 2. **The clash is new,** for three bosses only.
 3. **Four bosses had no name for their place:** the shrike (2Q) and the musk beetle (4Q) are mine, the ant queen and the moth were proposals in the Cradlewood's DESIGN.md. Another animal with the same reach and size can take over
    the moves.
-4. **The bullfrog stays optional and gives the swipe,** so nothing on the way may need the swipe. The pair give the dash. What the heron gives is still open.
+4. **The bullfrog is Hush, and gives the cling.** The pair give the dash. The swipe was going to be his and has nobody to give it now, so nothing may need it yet. What the heron gives is still open.
 5. **Optional bosses otherwise give one small number** from the `T` table in `libs/player.lua` (a shorter `pokeCooldown`, a longer `invulnTime`), never a move, a higher jump or a heart: those would open gates, or give away the three fireflies. Which
    one from whom is open. The stoat gives nothing, as in her concept.
-6. **Taken out of the concepts,** as gimmicks: luring the Suitor onto threads as the way to win, turning your back on the stoat, the heron's lure, hiding under water, and being unable to hurt the heron or the bullfrog except at certain moments.
+6. **Taken out of the concepts,** as gimmicks: luring the Suitor onto threads as the way to win, turning your back on the stoat, the heron's lure, hiding under water, and being unable to hurt Hush or the heron except at certain moments.
 7. **Names:** Latch and the maybug are working names.

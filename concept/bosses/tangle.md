@@ -1,4 +1,4 @@
-# The Tangle: six fights
+# The Tangle: five fights
 
 The rules they share and the full list are in [README.md](README.md). Times are in seconds, distances in pixels (a cell is 32).
 The frog has the double jump and the cling, and only against the mantis the dash as well.
@@ -77,26 +77,6 @@ among legs.
 - **Second phase, at half:** faster. That is all.
 - **Greed:** a poke at the end of a chain that had one more in it.
 - **The end:** she takes something from the wall and eats it, and falls asleep.
-
-## The giant bullfrog
-
-**A mossy island,** U10. Optional. He has your moves: the poke, the swipe, the jump and the swallow, each ten times as large. The question is whether you know what beats you.
-
-**The room:** when he gets up off the bottom the pool sinks, and leaves 22 cells of mud with water at one end. He is seven cells wide and six high. **His throat counts twice while it is swollen,** and
-it swells in the tell of every tongue move.
-
-| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
-|---|---|---|---|---|---|---|---|
-| **Lash** | mid, far | 0.65 | 0.20 | 0.90 | 2 | The tongue, straight at you along the ground, 420 px. It lies there a moment, and it can be hit too | Jump over |
-| **Swipe** | near, mid | 0.75 | 0.30 | 1.00 | 2 | The tongue over his head and down in front of him, a wide arc, out to 260 px | Out past the tip. Or in, against his chest, where it doesn't reach |
-| **Leap** | mid, far | 0.75 | 1.10 | 1.10 | 3 | Up, and down on you, and the mud runs out both ways | Under him as he goes up, then jump the mud |
-| **Swallow** | mid | 0.70 | 1.30 | 1.45 | 3 | Mouth open, he draws the air in, and you with it at 200 px/s. At the end his mouth shuts | Run. You are faster than the pull, not by much, so you are still close when it ends |
-| **Kick** | near, behind him | 0.65 | 0.15 | 0.60 | 1 | You have been behind him too long | Step away |
-
-- **First phase:** single moves, slow and heavy. The first swallow comes early, from far away, where it can't hurt.
-- **Second phase, at half:** lash → lash → swipe, leap → leap, swallow → lash.
-- **Greed:** the throat. Hitting it in the tell pays double, and leaves you standing where the tongue goes.
-- **The end:** he swells, and doesn't stop, and lets them go. All of them but his own. **His is the swipe.** Nothing on the way may need it.
 
 ## The mole cricket
 
