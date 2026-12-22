@@ -48,7 +48,11 @@ platformtest: _check-love
     {{love}} . platformtest
 
 # go straight to Tock's fight; dying starts it over
-tock: (run "doorkeeper")
+tock: (run "N")
+
+# go straight to Hush's fight
+hush: _check-love
+    {{love}} . cradlewood hush
 
 # stop with install steps for this OS when LÖVE is missing
 [private]

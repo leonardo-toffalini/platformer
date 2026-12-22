@@ -103,7 +103,7 @@ local MOVES = {
   },
   ["Hush"] = {
     ["High crossing"] = { run(400, 560, 220, 110, 90), "stay", wrong = "double" },
-    ["Low crossing"] = { run(400, 560, 220, 90), "double" },
+    ["Low crossing"] = { run(400, 560, 180, 76), "double" },
     Haul = { run(300, 700, 200, 50), "over" },
     Swing = { function(t) -- the bottom of her bag, on 448 px of thread, twice through the middle
         local a = t < 2 and math.rad(50) * math.cos(math.pi * t / 0.8) or 0 -- and comes to rest there

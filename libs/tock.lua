@@ -1,5 +1,4 @@
-local Object = require("libs.classic")
-local Platform = require("libs.platform")
+local Boss = require("libs.boss")
 local Sound = require("libs.sound")
 local Decor = require("libs.decor")
 
@@ -8,22 +7,19 @@ local Decor = require("libs.decor")
 -- He can be hurt at any time. Every 8 hits he is turned over (the break): a bark plate comes off, he lies there for a
 -- while, and shakes a light loose if the frog is hurt. Then he clicks, shoots up and comes down where the frog stands.
 -- With no plates left he is faster, joins his moves in twos, clicks a second time in the air, and shakes the cages loose.
-local Tock = Object:extend()
-Tock.elite = true -- his final blow gets the big effect (libs/impact.lua)
+local Tock = Boss:extend()
+Tock.gives, Tock.learn = "doubleJump", "Press jump again in the air"
 
 local T = {
   wakeTime = 2.7, metTime = 0.7,           -- the greeting, and how long he takes once he knows you
   health = 56, breakEvery = 8, plates = 3,
   faster = 0.85,                           -- without plates, tells and attacks take this much of their time. Openings don't
-  aimed = 0.6,                             -- where an attack goes is settled after this much of its tell
   -- each move: how long its tell and its opening are, and the distances between the two bodies it starts from
   charge = { tell = 0.7, open = 0.7, from = 30, to = 1000 },
   toss = { tell = 0.7, open = 0.75, from = -200, to = 120 },
   hop = { tell = 0.6, open = 0.8, from = 30, to = 320 },
   slam = { tell = 0.5, open = 0.85, from = -200, to = 1000 },
-  chained = 0.3,                           -- the opening after a chain is this much longer
-  gap = 0.35, walk = 120, near = 100, nearest = 45, -- between moves he walks to this far from the frog
-  mercy = 0.6,                             -- after hurting the frog he waits this much longer
+  walk = 120, near = 100, nearest = 45, -- between moves he walks to this far from the frog
   chargeSpeed = 440, chargeAccel = 5000, brake = 3000,
   past = 144,                              -- the middle of him stops this far behind the frog
   dazed = 1.5,                             -- when there was a wall there instead
@@ -36,13 +32,13 @@ local T = {
   lock = 0.22,                             -- ...until this long before he drops
   dart = 1500,                             -- the second click: sideways this fast to where the frog is now
   slamSpeed = 1250,
-  flipTime = 0.4, broken = 2.2, coilTime = 0.5,
-  lightAway = 150, lightBack = 0.3,        -- the loose light: how far from him, and how long it takes to go back in
+  flipTime = 0.4, coilTime = 0.5,
   gravity = 2300,
   cagesKept = 2,                           -- these stay up, to open when it is over
   cageWarn = 0.7, cageFall = 900,
 }
-local CHAIN = { charge = "hop", hop = "slam", slam = "slam" } -- what follows what without plates
+Tock.T = T
+Tock.CHAIN = { charge = "hop", hop = "slam", slam = "slam" } -- what follows what without plates
 
 local W, H = 104, 46                       -- his body; a little smaller than he looks
 local CELL_W, CELL_H, FOOT_X, FOOT_Y = 240, 132, 114, 112
@@ -88,10 +84,7 @@ function Tock:reset()
   self.vx, self.vy = 0, 0
   self.dir = 1
   self.plates = T.plates
-  self.hp, self.toBreak = T.health, T.breakEvery
-  self.last, self.unseen = {}, { charge = 0, toss = 0, hop = 0, slam = 0 }
-  self.after, self.chained, self.mercy, self.light = nil, false, false, nil
-  self.quake = nil
+  self:resetRules()
   self.spin = 0
   self.shut = 0                            -- how far the roots have closed the door, 0..1
   self.bits, self.freed, self.rings = {}, {}, {}
@@ -101,21 +94,15 @@ function Tock:reset()
   self.wall = nil
 end
 
-function Tock:go(state) self.state, self.t = state, 0 end
-function Tock:pace() return self.plates == 0 and T.faster or 1 end
-function Tock:beaten() return self.hp <= 0 end
-function Tock:isDead() return self.state == "dead" end
-function Tock:middle() return self.x + W / 2 end
+function Tock:fast() return self.plates == 0 end
 
 -- the interface the game uses for every enemy
-local SOFT = { sleep = true, wake = true, open = true, dazed = true, flip = true, back = true, bent = true, rise = true, dying = true, dead = true }
-local ATTACK = { charge = true, toss = true, hop = true, slam = true }
-local UNHURT = { sleep = true, wake = true, dying = true, dead = true }
+Tock.SOFT = { sleep = true, wake = true, open = true, dazed = true, flip = true, back = true, bent = true, rise = true, dying = true, dead = true }
+Tock.ATTACK = { charge = true, toss = true, hop = true, slam = true }
+Tock.UNHURT = { sleep = true, wake = true, dying = true, dead = true }
+Tock.DOWN = { flip = true, back = true }
 function Tock:isSolidToPlayer() return self.state ~= "dead" and self.state ~= "sleep" end
--- an opening doesn't end on top of the frog: he stays harmless until it is clear of him or he attacks
-function Tock:isHarmless() return SOFT[self.state] or (self.close and not ATTACK[self.state]) end
-
-local function touching(p, x, y, w, h) return p.x < x + w and p.x + p.w > x and p.y < y + h and p.y + p.h > y end
+local touching = Boss.touching
 
 -- what a toss hits: from his middle to well in front of him, as high as a jump
 function Tock:tossBox()
@@ -124,12 +111,8 @@ function Tock:tossBox()
 end
 
 function Tock:hurts(p)
-  if touching(p, self.x, self.y, W, H) then return true end
-  return self.state == "toss" and touching(p, self:tossBox())
+  return Boss.hurts(self, p) or self.state == "toss" and touching(p, self:tossBox())
 end
-
--- he hurt the frog: he ends what he is doing, and then lets it get up
-function Tock:stung() self.mercy, self.after = true, nil end
 
 function Tock:ring(x, y) self.rings[#self.rings + 1] = { x = x, y = y, t = 0 } end
 function Tock:click(pitch)
@@ -144,21 +127,8 @@ function Tock:dust(x, n, speed)
   end
 end
 
--- "heavy" for the blow that turns him over. The last one is seen by his health (main.lua)
-function Tock:hit(player)
-  if UNHURT[self.state] or self:beaten() then return false end
-  local damage = player:attackDamage()
-  self.hp = math.max(0, self.hp - damage)
-  if self.state ~= "flip" and self.state ~= "back" then self.toBreak = self.toBreak - damage end -- a break doesn't lead to the next
-  if self.toBreak > 0 and self.hp > 0 then return true end
-  self.toBreak = T.breakEvery
-  self:turnOver(player)
-  return "heavy"
-end
-
 function Tock:turnOver(player)
-  local away = self:middle() >= player.x + player.w / 2 and 1 or -1
-  if self:middle() < self.arena.x0 + 110 then away = 1 elseif self:middle() > self.arena.x1 - 110 then away = -1 end
+  local away = self:thrown(player)
   if self.plates > 0 then
     self.plates = self.plates - 1
     Sound.play("crack")
@@ -169,33 +139,8 @@ function Tock:turnOver(player)
   end
   self.vx, self.vy = away * 130, -420
   self.quake = 0.1
-  self.after, self.goal, self.light = nil, nil, nil
+  self.goal = nil
   self:go("flip")
-end
-
--- on his back: a light comes out of him if the frog is hurt, on his far side unless the wall is there
-function Tock:loosenLight(player)
-  if player.hp >= player.maxHp then return end
-  local a, side = self.arena, self:middle() >= player.x + player.w / 2 and 1 or -1
-  local x = self:middle() + side * T.lightAway
-  if x < a.x0 + 20 or x > a.x1 - 20 then x = self:middle() - side * T.lightAway end
-  self.light = { x = x, y = a.floor - 34, homeX = x, t = 0 }
-end
-
-function Tock:updateLight(dt, player)
-  local l = self.light
-  if not l then return end
-  l.t = l.t + dt
-  local back = (l.t - T.broken + T.lightBack) / T.lightBack
-  if back >= 1 or self.state ~= "back" then self.light = nil return end
-  l.x = l.homeX + (self:middle() - l.homeX) * math.max(0, back)
-  local x, y, w, h = player:getTongueHitbox()
-  if touching(player, l.x - 15, l.y - 15, 30, 30) or x and touching({ x = x, y = y, w = w, h = h }, l.x - 15, l.y - 15, 30, 30) then
-    self.light = nil
-    player.hp = math.min(player.maxHp, player.hp + 1)
-    player:gulp()
-    Sound.play("snuff", 1.3)
-  end
 end
 
 -- shakes the cage nearest to the frog loose
@@ -219,83 +164,47 @@ function Tock:free(c)
   end
 end
 
+function Tock:soulAt() return self:middle(), self.y - 26 end
+
 -- his light has been swallowed: the cages open and so does the door
 function Tock:release()
   for _, c in ipairs(self.cages) do if c.state == "hang" or c.state == "shake" then self:free(c) end end
   self.opening = true
 end
 
-function Tock:face(player) self.dir = player.x + player.w / 2 >= self:middle() and 1 or -1 end
-
----------------------------------------------------------------- choosing what to do
-
 -- a hop needs room to land behind the frog. A charge doesn't: that is how he hits the wall
 function Tock:fits(move, player)
-  local px, m = player.x + player.w / 2, T[move]
-  local gap = math.abs(px - self:middle()) - W / 2 - player.w / 2
-  if gap < m.from or gap > m.to then return false end
+  if not Boss.fits(self, move, player) then return false end
+  local px = player.x + player.w / 2
   local land = px + (px >= self:middle() and 1 or -1) * T.hopPast
   return move ~= "hop" or land - W / 2 >= self.arena.x0 and land + W / 2 <= self.arena.x1
 end
 
--- at random among the moves that fit: never the same three times running, and one unseen for five turns goes first
-function Tock:choose(player)
-  local fit, best = {}, nil
-  for _, m in ipairs({ "charge", "toss", "hop", "slam" }) do
-    if self:fits(m, player) and not (self.last[1] == m and self.last[2] == m) then
-      fit[#fit + 1] = m
-      if self.unseen[m] >= 5 and (not best or self.unseen[m] > self.unseen[best]) then best = m end
-    end
-  end
-  return best or fit[love.math.random(#fit)] or "slam"
-end
-
-function Tock:start(move, chained)
-  for m, n in pairs(self.unseen) do self.unseen[m] = m == move and 0 or n + 1 end
-  self.last = { move, self.last[1] }
-  self.move, self.chained = move, chained
-  self.after = self.plates == 0 and not chained and CHAIN[move] or nil
-  self.aim, self.darted = nil, false
+function Tock:begin(move)
+  self.darted = false
   self:go(move == "slam" and "coil" or move .. "Tell")
 end
 
--- an attack is over: the next one of a chain, or the opening
-function Tock:finish(player, open)
-  local nextMove = self.after
-  self.after = nil
-  if nextMove and self:fits(nextMove, player) then self:start(nextMove, true) return end
-  self:go(open or "open")
-end
+function Tock:openFor() return Boss.openFor(self) + (self.state == "dazed" and T.dazed - T[self.move].open or 0) end
 
-function Tock:openFor()
-  return (self.state == "dazed" and T.dazed or T[self.move].open) + (self.chained and T.chained or 0)
-end
-
--- winding up: he turns with the frog until the spot is settled. True when it is time
-function Tock:tell(player, time)
-  time = time * self:pace()
-  if self.t < time * T.aimed or not self.aim then self:face(player) self.aim = player.x + player.w / 2 end
-  return self.t >= time
-end
-
+local MOVES = { "charge", "toss", "hop", "slam" }
 function Tock:update(solids, dt, player)
   self.t = self.t + dt
   local st, pace = self.state, self:pace()
   local t = self.t
-  local bare = self.plates == 0
+  local bare = self:fast()
   local a = self.arena
   local ground = a.floor - H
   local px = player.x + player.w / 2
   local function within(x) return math.max(a.x0, math.min(a.x1 - W, x)) end
   -- the frog stands in him as an opening ends: see isHarmless
-  self.close = SOFT[st] and touching(player, self.x, self.y, W, H) or self.close and touching(player, self.x, self.y, W, H)
+  self.close = self.SOFT[st] and touching(player, self.x, self.y, W, H) or self.close and touching(player, self.x, self.y, W, H)
 
   if st == "sleep" then
     if px < a.wake then
       self:go("wake")
       Sound.play("thud", 1.4)
-      self.wall = Platform(self.door.x, self.door.y, self.door.w, self.door.h, { 255, 0, 0 })
-      table.insert(solids, self.wall)
+      self:shutDoor(solids)
     end
   elseif st == "wake" then
     self:face(player)
@@ -306,7 +215,7 @@ function Tock:update(solids, dt, player)
     local apart = math.abs(px - self:middle()) - W / 2 - player.w / 2
     local way = apart > T.near and 1 or apart < T.nearest and -1 or 0
     self.x = within(self.x + self.dir * way * T.walk * dt)
-    if t > T.gap + (self.mercy and T.mercy or 0) then self.mercy = false self:start(self:choose(player)) end
+    if t > Boss.R.gap + (self.mercy and Boss.R.mercy or 0) then self.mercy = false self:start(self:choose(player, MOVES)) end
   elseif st == "chargeTell" then
     if self:tell(player, T.charge.tell) then self.vx = 0 self:go("charge") end
   elseif st == "charge" then
@@ -322,7 +231,7 @@ function Tock:update(solids, dt, player)
       self:finish(player, "dazed")
     elseif (self:middle() - self.aim) * self.dir >= T.past then self:finish(player) end
   elseif st == "tossTell" then
-    if math.abs(px - self:middle()) - W / 2 > T.sidleTo and t < T.toss.tell * pace * T.aimed then self.x = within(self.x + self.dir * T.sidle * dt) end
+    if math.abs(px - self:middle()) - W / 2 > T.sidleTo and t < T.toss.tell * pace * Boss.R.aimed then self.x = within(self.x + self.dir * T.sidle * dt) end
     if self:tell(player, T.toss.tell) then self:go("toss") end
   elseif st == "toss" then
     if t > T.tossTime then self:finish(player) end
@@ -359,7 +268,7 @@ function Tock:update(solids, dt, player)
       if self:beaten() then self:go("dying") else self:go("back") self:loosenLight(player) end
     end
   elseif st == "back" then
-    if t > T.broken then self:start("slam") self.after = nil self:go("bent") end
+    if t > Boss.R.broken then self:start("slam") self.after = nil self:go("bent") end
   elseif st == "bent" or st == "coil" then
     if st == "coil" then self:face(player) end
     if t > T.coilTime * pace then self:click() self:dust(self:middle(), 10, 140) self:go("rise") end
@@ -418,11 +327,7 @@ function Tock:update(solids, dt, player)
     end
   end
 
-  self.shut = math.max(0, math.min(1, self.shut + ((self.wall and not self.opening) and 2.5 or -1) * dt))
-  if self.opening and self.wall and self.shut == 0 then
-    for i, s in ipairs(solids) do if s == self.wall then table.remove(solids, i) break end end
-    self.wall = nil
-  end
+  self:updateDoor(solids, dt)
   for i = #self.bits, 1, -1 do
     local b = self.bits[i]
     b.t = b.t + dt
@@ -555,11 +460,7 @@ function Tock:drawGlow(lighting, ox, oy)
     lighting:glowAt(f.x + ox, f.y + oy, 13, 0.75, 1, 0.4, 0.8 * a)
     lighting:glowAt(f.x + ox, f.y + oy, 4, 1, 1, 0.8, a)
   end
-  if self.light then
-    local l = self.light
-    lighting:glowAt(l.x + ox, l.y + math.sin(l.t * 5) * 4 + oy, 26, 0.75, 1, 0.4, 0.8)
-    lighting:glowAt(l.x + ox, l.y + math.sin(l.t * 5) * 4 + oy, 9, 1, 1, 0.8, 1)
-  end
+  self:drawLight(lighting, ox, oy)
   for _, r in ipairs(self.rings) do
     local u = r.t / 0.35
     lg.setColor(1, 0.95, 0.75, 0.5 * (1 - u))

@@ -8,7 +8,7 @@
 --            (a y with no Y above it is open from the start); sink: how many rows it goes down under the frog, if not 5
 --          x where the frog came from   Z the sealed way down: the end, for now
 --          6 a knot, 5 a held door, 7 a false wall: as in the Hollow
---          J a tied door, where an optional boss will be. Off the main way, and nothing behind it yet
+--          K the guardian of the area (boss: which one, in libs)   J a tied door, where an optional boss will be. Off the main way, and nothing behind it yet
 -- Panes past the great willow are named by stretch and letter (2A to 4R; 3Q, 3R and 4R are hard ways that cut the loop short), about in the order they are walked.
 -- water: the row the water stands in, in panes with nothing below them (unless dry = true). It mirrors what is above it.
 -- hum: how near Hush's humming is, 0 to 1. wind: how hard it blows there, minus to the left (libs/wind.lua): against the frog is to the right.
@@ -336,11 +336,11 @@ return {
         "...........................###", -- 7
         "....................L......###", -- 8
         "...........................###", -- 9
-        "...........................5|.", -- 10
-        "...........................5|.", -- 11
-        ".g.h.h.s.w..S...T.f........5|.", -- 12
-        "###################........5|.", -- 13
-        "###################...g.T..5|.", -- 14
+        "...........................5..", -- 10
+        "...........................5..", -- 11
+        ".g.h.h.s.w..S...T.f........5..", -- 12
+        "###################........5..", -- 13
+        "###################...g.T..5..", -- 14
         "##############################", -- 15
         "##############################", -- 16
         "##############################", -- 17
@@ -349,23 +349,23 @@ return {
       },
     },
     {
-      id = "N", gx = 3, gy = 2, page = 4, title = "Hush", place = "heart", dry = true, hum = 0.5, enter = { 24, 14 }, abilities = { "doubleJump", "wall" },
+      id = "N", gx = 3, gy = 2, page = 4, title = "Hush", place = "heart", dry = true, hum = 0.5, enter = { 3, 14 }, boss = "hush", sink = 2,
       rows = {
         "##.....#######################", -- 0
         "##..........................##", -- 1
         "##..........................##", -- 2
         "##............L.........L...##", -- 3
-        "##.......L..................##", -- 4
+        "##..........................##", -- 4
         "##.................L........##", -- 5
         "##..........................##", -- 6
-        "##..........L...............##", -- 7
-        "##....................L.....##", -- 8
+        "##......Y...L........Y......##", -- 7
+        "##.......................L..##", -- 8
         "##..........................##", -- 9
         "............................##", -- 10
         "............................##", -- 11
-        "............................##", -- 12
+        "........y............y......##", -- 12
         "............................##", -- 13
-        "............................##", -- 14
+        "...............K............##", -- 14
         "##############################", -- 15
         "##############################", -- 16
         "##############################", -- 17

@@ -11,7 +11,7 @@
 
 The story and world are in [LORE.md](LORE.md). The second area, the Cradlewood, is described in [maps/cradlewood/DESIGN.md](maps/cradlewood/DESIGN.md),
 and the third, the Tangle, in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md).
-How the bosses fight, required and optional, is designed in [concept/bosses](concept/bosses/README.md); only Tock is built.
+How the bosses fight, required and optional, is designed in [concept/bosses](concept/bosses/README.md); Tock and Hush are built.
 
 ### Running
 Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `love` on PATH) and [just](https://github.com/casey/just); `just run` says how to install LÖVE if it is missing.
@@ -199,7 +199,7 @@ the game's first sounds, made by `libs/sound.lua` when first played, without any
 The second area, willows standing in still water: 98 panes on four pages of the map, in
 `maps/cradlewood/layout.lua`. West over the crowns, by the boughs or by the open high crown above them, and back along the water to
 Hush's door, which opens when three of four lights are free. Three hard rooms cut it short (3Q, 3R and 4R, in its DESIGN.md). `just cradlewood` starts
-there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet (Hush, and what lies behind her) is listed at the top of its
+there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet (what lies behind Hush) is listed at the top of its
 [DESIGN.md](maps/cradlewood/DESIGN.md).
 - Cradles (`libs/cradle.lua`): poke the knot and the light goes free for good; the empty cradle drops and can be stood
   on, sinking slowly under the frog.
@@ -215,6 +215,19 @@ there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet
   only doors.
 - `hum` in the layout sets how loud Hush's humming is in a pane (`Sound.hum`). It is the game's only music, so the
   music volume turns it; every other sound follows the effects volume.
+
+### Hush
+The boss of the Cradlewood (`libs/hush.lua`; every number is in its `T` table). `just hush` starts at her, skipping the level.
+What she shares with Tock (hidden health, breaks, the loose light, chains, the door) is in `libs/boss.lua`; a pane names its
+guardian with `boss` in the layout.
+- Every 6 hits a layer comes off her bag and she lies there for 2.2 s. After each break her next low crossing tears a hole in the
+  floor, with a warning. Falling in costs a light and puts the frog back beside it.
+- Moves: she **crosses** high, then low (don't jump, then double jump over her), **hauls** herself along a thread (jump), **swings**
+  (leave the middle) and **claws** (step back).
+- After three breaks she is out of the bag: smaller, faster, and she also **scuttles** (jump) and **lets go** of the ceiling (move
+  when she stops).
+- She ties shut the cradles you let down. At the end she holds the last one: untie it. Her light gives the cling.
+- Her drawings are a stand-in, rendered from the concept art by `tools/hushGen` into `sprites/cradlewood/hush.png`.
 
 ### The intro room
 The old training room is six panes on a 2D grid. The panes join up with no edges between them: the

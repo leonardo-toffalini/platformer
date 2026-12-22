@@ -20,7 +20,7 @@ local HUD = require("libs.hud")
 local Death = require("libs.death")
 local Marker = require("libs.marker")
 local Shrine = require("libs.shrine")
-local Tock = require("libs.tock")
+local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush") } -- by the name in the layout (boss)
 local Map = require("libs.map")
 local Settings = require("libs.settings")
 local Platform = require("libs.platform")
@@ -57,8 +57,8 @@ local death            -- the death sequence while it plays, else nil
 local deaths = 0       -- shown only on the death screen
 local checkpoint       -- where dying brings the frog back: the last shrine touched, or the start
 local abilities        -- the moves the frog has now, a list of names
-local tock             -- the Doorkeeper, once his room has been entered
-local soul             -- Tock's light, which teaches the double jump: { pane, x, y, t }, nil once swallowed
+local boss             -- the level's guardian, once its room has been entered (libs/boss.lua)
+local soul             -- the guardian's light, which teaches a move: { pane, x, y, t }, nil once swallowed
 local wake = 0         -- the dead lantern's glow when the frog comes back: it flares once, then goes out
 local woke = false
 local atShrine = false -- touching a shrine right now (it acts once per touch)
@@ -130,11 +130,12 @@ local function wakePane(p)
       p.collision[#p.collision + 1] = s
     end
   end
-  if p.boss and not player.can.doubleJump then -- whoever has his light has already met him
-    tock = tock or Tock(p.boss, p.cages, p.arena.door, p.arena)
-    if not tock:isDead() then tock:reset() end
+  local Guardian = p.boss and BOSSES[p.guardian]
+  if Guardian and not player.can[Guardian.gives] then -- whoever has its light has already met it
+    boss = boss or Guardian(p.boss, p.cages, p.arena.door, p.arena, p.cradles)
+    if not boss:isDead() then boss:reset() end
   end
-  if p.boss and tock then p.enemies[1] = tock end
+  if Guardian and boss then p.enemies[1] = boss end
   for _, c in ipairs(p.cradles) do
     c:settle()
     p.enemies[#p.enemies + 1] = c
@@ -173,7 +174,7 @@ local function enterPane(p, seamless)
     for _, lt in ipairs(q.lanterns or {}) do lt:carry(placed[lt.spot.light]) end
   end
   if seamless then atmosphere.water = p.water else atmosphere:reset(p.water, room.waterY) end
-  Sound.hum(p.hum)
+  Sound.hum(boss and boss:isDead() and 0 or p.hum)
   for _, sign in ipairs(p.signs) do sign.alpha = 0 end
   reading.open, reading.k, reading.visit = false, 0, 0
   if not seenPane[p.id] then
@@ -194,7 +195,7 @@ local startPane, startAt -- where the game (and R) starts: the P marker, or a pa
 
 local function restart()
   local p = startPane
-  tock, soul, leaving = nil, nil, nil
+  boss, soul, leaving = nil, nil, nil
   for _, q in pairs(room.panes) do for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end end
   map:reset()
   player:placeAt(startAt.x, startAt.y)
@@ -299,7 +300,8 @@ end
 -- It costs a health; the last one is a death instead
 local function startFall(x, y)
   if fall or death then return end
-  if player:loseHealth() then startDeath() return end
+  local over = boss and boss == pane.enemies[1] and boss:beaten() -- past the last blow nothing costs a light
+  if not over and player:loseHealth() then startDeath() return end
   fall = { t = 0.45, phase = "out" }
   player.shake = 0.16
   player.vx, player.vy = 0, 0
@@ -312,7 +314,7 @@ local function updateFall(dt)
     fadeAlpha = math.min(1, math.max(0, 1 - (fall.t - 0.1) / 0.3))
     if fall.t <= 0 then
       if safe.pane ~= pane then enterPane(safe.pane) end
-      player:placeAt(safe.x, safe.y)
+      player:placeAt(boss and boss == pane.enemies[1] and boss:safeX(safe.x) or safe.x, safe.y)
       player.invuln = 0.8
       cam.snap = true
       fall = { t = 0.3, phase = "in" }
@@ -384,11 +386,15 @@ local function combatIn(n)
       end
     end
   end
-  if tock and tock == q.enemies[1] then
-    local cage = tock:cageHits(player.x, player.y, player.w, player.h)
+  if boss and boss == q.enemies[1] then
+    local cage = boss:cageHits(player.x, player.y, player.w, player.h)
     if cage and player:hurt(cage.x) then
-      tock:stung()
+      boss:stung()
       if player:loseHealth() then return "death" end
+    end
+    if boss:holeUnder(player) then
+      boss:stung()
+      return "fall", player.x + player.w / 2 + n.ox, player.y + player.h + n.oy
     end
   end
   -- thorns can be bounced off in the air: floor thorns with a downward poke or swipe, wall thorns with one aimed down
@@ -483,11 +489,13 @@ local function checkShrines()
   atShrine = touching
 end
 
--- Tock's light rises when he lies still; swallowing it gives the double jump and opens the cages
+-- a beaten guardian's light rises; swallowing it gives its move, and opens the room
 local function updateSoul(dt)
-  if tock and tock.justDied then
-    tock.justDied = false
-    soul = { pane = pane, x = tock:middle(), y = tock.y - 26, t = 0 }
+  if boss and boss.justDied then
+    boss.justDied = false
+    local x, y = boss:soulAt()
+    soul = { pane = pane, x = x, y = y, t = 0 }
+    Sound.hum(0)
   end
   if soul then
     soul.t = soul.t + dt
@@ -496,10 +504,10 @@ local function updateSoul(dt)
       player:gulp()
       soul = nil
       player.flash = 0.4
-      abilities[#abilities + 1] = "doubleJump"
+      abilities[#abilities + 1] = boss.gives
       player:setAbilities(abilities)
-      caption.text, caption.t = "Press jump again in the air", 5
-      tock:release()
+      caption.text, caption.t = boss.learn, 5
+      boss:release()
     end
   end
   -- back at the dead lantern with a light inside: it glows, and goes out
@@ -650,7 +658,7 @@ function love.update(dt)
   for _, n in ipairs(near) do
     inPane(n, function() for _, e in ipairs(n.pane.enemies) do e:update(n.pane.collision, dt, player, n.pane.perches) end end)
   end
-  if tock and tock.quake then player.shake, tock.quake = math.max(player.shake, tock.quake), nil end
+  if boss and boss.quake then player.shake, boss.quake = math.max(player.shake, boss.quake), nil end
   if not fall then
     combat()
     if not death and not fall then

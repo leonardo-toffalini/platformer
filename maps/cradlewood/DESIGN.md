@@ -1,8 +1,7 @@
 # The Cradlewood (second area)
 
-Built: the way in from the Hollow, all 98 panes, the cradles, the four lights and the door they hold, the reed skaters, the baglings, the mirror water and a first version of
-the humming. Not built yet: Hush and her fight, so the curtain of threads in M stays shut, the cling can't be earned, and
-N, O, R, Q, S and T can only be seen by starting in them (`just cradlewood hush`); the way on from Q is sealed. The story under it is in [LORE.md](../../LORE.md).
+Built: the way in from the Hollow, all 98 panes, the cradles, the four lights and the door they hold, the reed skaters, the baglings, the mirror water, a first version of
+the humming, and Hush, who gives the cling (`just hush` starts at her). Not built yet: the way on from Q, which is sealed. The story under it is in [LORE.md](../../LORE.md).
 
 Concept art is in [concept/cradlewood](../../concept/cradlewood): the water, Hush, her room, the end of her fight, and the small
 things. `love tools/conceptGen` paints it.
@@ -190,8 +189,8 @@ glowing mushrooms before it). 5B has its roof, 5Y its seat, and P a place where 
 | J The Long Curtain | Back at the great willow. A long drop between curtains of leaves, with flies to catch your fall and baglings to dodge | Control in the air |
 | K The Black Mirror | Wide still water, three skaters, no stumps, and a bagling over the middle. Cradles above show the rhythm in their reflection | The test of the bounce |
 | L The Two Knots | Cradles and skaters together: drop a cradle, ride it low, bounce off a skater to the next knot | Everything so far |
-| M Her Door | Shrine. No enemies. The hum is loud. Roots hold the way in until three lights are free, and behind them is a curtain of threads | Quiet before the fight |
-| N Hush | The boss | |
+| M Her Door | Shrine. No enemies. The hum is loud. Roots hold the way in until three lights are free, and she draws her threads shut behind you | Quiet before the fight |
+| N Hush | The boss, and two cradles to stand on | |
 
 **Coming back with the cling**
 
@@ -269,8 +268,7 @@ Roughly in this order:
 1. (done) A way from one level to the next, keeping moves and health.
 2. (done) Two painted styles: the willows, and the water's mirror.
 3. (done) Cradles and knots, skaters, baglings, and the panes.
-4. Hush. The humming is in, but nobody is there to stop it. The boss, his light and the new move are written for Tock alone in `main.lua` and need to take
-   any guardian.
+4. (done) Hush, in `libs/hush.lua`. Still to be made: drawings of her own instead of the concept art's, and the hundreds of cradles above her.
 
 ## To decide
 

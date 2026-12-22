@@ -1,7 +1,7 @@
 # Boss fights: the mechanics
 
 How every boss of the three levels fights, required and optional, and the two from [concept/mobs](../mobs/README.md) that have no level yet.
-Mechanics only: looks, effects, sound and music are made elsewhere. **Only Tock is built** (`libs/tock.lua`), and no person has playtested him yet. The rest is a design.
+Mechanics only: looks, effects, sound and music are made elsewhere. **Tock and Hush are built** (`libs/tock.lua`, `libs/hush.lua`), and no person has playtested them yet. The rest is a design.
 
 - **This page:** the rules all of them share, and the list.
 - **[hollow.md](hollow.md):** Tock, Latch, the maybug.
@@ -119,9 +119,10 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 
 ## To build it
 
-1. **What they share:** health, the break, the loose light, mercy, choosing moves, chains. All of it works in `libs/tock.lua`; take it out from there when the second boss needs it. The boss, his light and the new move are still written for Tock alone in `main.lua`.
+1. **What they share:** health, the break, the loose light, mercy, choosing moves, chains, and the door: built, in `libs/boss.lua`. A pane names its guardian in the layout (`boss`), and `main.lua` takes any of them.
 2. **Tock:** built. The toss and the hop still borrow other drawings of his (`Tock:pose`). To do: a person playing him.
-3. **Hush,** who holds up the Cradlewood. Then the optional ones of the Hollow, which are small. The pair last: they need everything.
+3. **Hush:** built. She borrows her concept drawings (`tools/hushGen`), and needs a sheet of her own. To do: a person playing her.
+4. Next the optional ones of the Hollow, which are small. The pair last: they need everything.
 
 **The levels need, for this:**
 - **Shrines nearer the optional bosses.** Counted in panes from the boss: Y3 6, T 5, W13 4, and 2Q, 4Q, 5P, U10, G13 and M 3 each. Two at most is the rule above.

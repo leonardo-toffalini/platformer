@@ -7,7 +7,7 @@ something, open it without focus and without sound:
 - `just quiet`, with the same arguments as `just run`: `just quiet cradlewood mirror`.
 - `tools/quiet.sh DIR [arguments]` for a copy of the game with a test script added to it. What it prints comes when it closes.
 
-Don't use `just run`, `just cradlewood`, `just tock` or the other recipes that open the game, `love` itself, or `open` without
+Don't use `just run`, `just cradlewood`, `just tock`, `just hush` or the other recipes that open the game, `love` itself, or `open` without
 `-g`: those take the focus and play sound. They are for the user, or for when the user asks you to open the game for them.
 
 - Always give it an end: `perl -e 'alarm 50; exec @ARGV' tools/quiet.sh DIR`, or `love.event.quit()` in the test script. Stopping

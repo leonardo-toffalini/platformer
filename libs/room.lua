@@ -92,7 +92,7 @@ function Room:ready(p)
 end
 
 local function newPane(def)
-  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, signTexts = def.signs or {} }
+  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, guardian = def.boss or "tock", signTexts = def.signs or {} }
   p.cells, p.raw = {}, {} -- raw: as in the layout
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -234,10 +234,18 @@ local function mergeRects(cells, test, yOff, h)
   return out
 end
 
--- the room a boss at (c, r) fights in: its floor and side walls, the opening on the right that he shuts, and the
--- middle of the way out in the ceiling
+-- the room a boss at (c, r) fights in: its floor and side walls, the opening that it shuts, and the middle of the way
+-- out in the ceiling. The opening is on the right above a ledge, or on the left level with the floor
 function Room:arenaAround(p, c, r)
   local T, cells = TS * SCALE, p.cells
+  if cells[r][0] ~= "#" then
+    local r0, c0, c1 = r, 0, c
+    while cells[r0 - 1][0] ~= "#" do r0 = r0 - 1 end
+    while cells[r0 - 1][c0] == "#" do c0 = c0 + 1 end
+    while cells[r][c1] ~= "#" do c1 = c1 + 1 end
+    return { x0 = c0 * T, x1 = c1 * T, floor = (r + 1) * T, wake = c0 * T + 110,
+      door = { x = (c0 - 1) * T, y = r0 * T, w = T, h = (r - r0 + 1) * T } }
+  end
   local c0, c1 = c, c
   while cells[r][c0 - 1] ~= "#" do c0 = c0 - 1 end
   while cells[r][c1 + 1] ~= "#" do c1 = c1 + 1 end
