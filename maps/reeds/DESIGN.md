@@ -167,17 +167,15 @@ wrapped, so badly that it is mostly knot, and the knot is the one on your wrist.
 
 ## What lives here
 
-Real already: skaters (W3 W4 W6 W8 W10 W11 W12), flies nearly everywhere, baglings (K3 T1 C3 N2 L6 L12) and beetles (W2 L2 L7). What still has to be
+Real already: skaters (W3 W4 W6 W10 W11 W12), flies nearly everywhere, baglings (K3 T1 C3 N2 L6), beetles (W2 L2), a water shrew from the
+Tangle on the fallen stem (L7), and three that live only here: leeches (K3, two in L12), whirligig beetles in rings (W8 W12) and the grass snake, an elite (L9). What still has to be
 made has something in its place that asks the same question:
 
 | | To come | Panes | Until then |
 |---|---|---|---|
 | **Elite** | Water scorpion (concept/mobs) | T7 alone; two in T9; three in O6; T4, T6 | Canes (H), each on its own time. "First count the reeds that don't sway": the canes are the only ones that move |
 | Mob | Masked wasp (new): sees only what moves, stand still and it flies on; its spear sticks if it meets wood | H6, C2, C7, C10, N1, N2, N4 | Flies outside; in the nest a cane, stakes and baglings |
-| Mob | Leech: under shelves and on the ground, takes a light and rolls off full | K3, L12 | Baglings |
-| Mob | Water shrew: runs the length of a fallen stem | L7 | A beetle |
-| Elite | Grass snake, plays dead; its skin in L8 | L9 | Stakes in the mat and a cane |
-| Mob | Whirligigs: turn where you want to land | W8, W12 | A sinking bole in W8, night flowers in W12 |
+| | The skin the grass snake shed | L8 | Nothing |
 
 **The wind** blows over the heads (H2 to H7) and in the clearing (C2, C9), and nowhere else: from the left in H2, H4, H5, H6, C2 and C9, from
 the right at the two lights, H3 and H7. It comes in gusts with a lull between, does nothing to a frog that holds on, and is met first in H2, over a fall that
@@ -266,7 +264,7 @@ The one idea of each pane, as it is written over it in `layout.lua`. The breathe
 | A | Where the Grass Ends | The way in from the meadow, the last wide ground. No danger. Right the first stems, down through the hole the shrine. The wall of reeds stands across the whole view |
 | K1 | The First Stem | Teaches the level's language: a stem across the path, with leaves moving in front of it and nothing behind them. You can climb over it, or lean on it and walk through |
 | K2 | Under the Bank | Shrine. A rest, and somebody's bed of reed down, flattened, still the shape of a small body |
-| K3 | Wet Edge | The ground gives out. First shafts between stems: down is slow with the cling, up is a kick from side to side. A bagling sleeps over the way across. To come: a leech on the ground |
+| K3 | Wet Edge | The ground gives out. First shafts between stems: down is slow with the cling, up is a kick from side to side. A bagling sleeps over the way across, and the first leech feels your steps on the ground |
 | K4 | Between the Stems | OPTIONAL BOSS: the rail, thin as a leaf from the front. Fourteen thin stems stand in here in the painting; she squeals long before you find her. Behind the false wall in K5 |
 | K5 | The Squeal | Somebody squeals behind the wall on the left (the false wall), and stops when you land. Two thin stems hang before it and a cane whips over between them: the way in is as narrow as the one who lives there. Then stem shafts, with a fly in the second |
 | K6 | The Dry Cellar | Looks like the end. A shelf of things put away: seeds in rows, a rolled leaf. One piece of the floor (false) has grey light under it |
@@ -337,12 +335,12 @@ The one idea of each pane, as it is written over it in `layout.lua`. The breathe
 | L4 | Snapped | Short stumps standing in the air on their own leaves: single landings, two cells, half of them fold, no way to rest. A teasel stands in the last gap: poke it from above and it throws you on |
 | L5 | Under Its Back | Beside the great stem. A ram swings before its back and shoves off whoever stands on the stair. Lean on it where the bark has split: it is hollow, and it lets you pass |
 | L6 | The Belly of It | Up along the underside: holding on, baglings hanging in the way, and one more over the only walk |
-| L7 | Thrown Down | Thrown down in a heap: a beetle runs the length of the fallen stem, and rams it to the end. The old water line is marked on everything, higher than you stand. To come: a water shrew for the beetle |
+| L7 | Thrown Down | Thrown down in a heap: a water shrew runs the length of the fallen stem, with a fly over it to lead it to. The old water line is marked on everything, higher than you stand |
 | L8 | The Shed Skin | Shrine where the great stem broke. To come: a snake's skin drawn over the break like a curtain; what shed it is in the next pane |
-| L9 | Playing Dead | Something lies on the mat as if it were dead. It isn't: stakes come up where you step, and behind them a cane whips over. To come: the grass snake, on its back with its tongue out |
+| L9 | Playing Dead | Something lies on the mat as if it were dead, on its back with its tongue out. It isn't: the grass snake, an elite, and the only one there is |
 | L10 | Where It Went In | The foot of the leaning stem, and the one gap in its back: a piece of it still swings there on two vines. Its roots stand up out of the water like a hand. Beside it a heavy bole sinks and rises, the lift for whoever comes from below |
 | L11 | Catch and Let Go | Short broken stems hanging in the air, to hold on to and nothing else: a rest is a wall, a wall is a slide. A cane whips down from under the mat over the first of them |
-| L12 | Leech Shallows | Low, slow and wet. Two rollers turn over the shallows, one after the other, and something hangs over the shelf between them. To come: leeches on the underside of the shelves |
+| L12 | Leech Shallows | Low, slow and wet. Two rollers turn over the shallows, one after the other, and a leech lives on the shelf between them, and another where you set out |
 
 **The old reeds**
 
@@ -368,11 +366,11 @@ The one idea of each pane, as it is written over it in `layout.lua`. The breathe
 | W5 | Dry for Now | Shrine on an island of matted roots. Rest. Pale rings in the water where something breathes |
 | W6 | Nothing to Hold | Big open water without a stem. Floating stems and skaters from here to the nest. The quick way is to use the skaters |
 | W7 | The Black Eye | Under the neck of the nest, a round pool, perfectly still, and never a ripple, and shut until you can dive. A rest, with nothing that moves. After the fight you fall into it, and it takes you in. To come: the rubbish of the nest, drifting |
-| W8 | What Fell Out | What fell out of the nest, afloat. A heavy bole comes down on a sunken stump and is pulled up again, the only firm thing in the middle: ride it up. To come: torn wrappings, and whirligigs that ring one of them |
+| W8 | What Fell Out | What fell out of the nest, afloat. A heavy bole comes down on a sunken stump and is pulled up again, the only firm thing in the middle: ride it up. Whirligigs turn in a ring before it. To come: torn wrappings |
 | W9 | The Far Landing | Shrine. Ground at last, a lamp, and a fence somebody mended with reed |
 | W10 | Drifting | Between the roots of the leaning stem: a log that drifts to and fro, a skater on each side of it, and a leaf over them for whoever comes from above |
 | W11 | In Plain Sight | WRAPPED LIGHT, hung low over the water between two skaters, grey among grey buds that look just like it. Its test: the lily buds before it open in turn and carry you only while they are open; then see which one of the three is not like the others. Slow to see, easy to reach |
-| W12 | Ring of Eyes | Skaters in a chain, and where you want to land the buds open and shut. Or climb along the last stem. To come: whirligigs that turn in rings |
+| W12 | Ring of Eyes | A ring of whirligigs between two skaters, turning where you want to land, and over it buds that open and shut. Or climb along the last stem |
 | W13 | Nobody Skates Here | Still water, and not one skater on it. Only leaves that fold, and a log that drifts before the far wall and never quite comes to rest. Lean on that wall (false) and you are in somebody's mouth, nearly |
 | W14 | The Quiet Pool | OPTIONAL BOSS: the pike, who has stood in this pool so long that weed grows on him. Floating stems and four landings; what you see of him is two eyes and a line on the water |
 

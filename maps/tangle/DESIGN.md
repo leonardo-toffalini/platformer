@@ -243,7 +243,7 @@ The one idea of each pane, as it is written over it in `layout.lua`.
 |---|---|---|
 | H | The Lantern With Two Doors | Crossroads and shrine, no mobs. Both ways out for the dash are here and shut: the floor (gold light under it) and the right wall |
 | W1 | The Fork | The first fork. Left the thread, down the Red Throat, the short way to his doorstep. The first bagling, over safe ground |
-| W2 | Red Twigs | The thread, first mobs: a beetle on the ground and a fly over it. The thorny hole drops into the maze (W6), past the lantern |
+| W2 | Red Twigs | The thread, first mobs: a water shrew on the ground and a fly over it, which it would rather eat. The thorny hole drops into the maze (W6), past the lantern |
 | W3 | The Lantern in the Twigs | The thread. Shrine, then a gentle way down |
 | W4 | The Low Way | The thread goes down the hole. Straight on, wider and lighter, is the maze, and the first stakes in the ground before it. High on the left, behind the leaves, a light and a bell |
 | W5 | The Pedlar | Hidden: the pedlar's camp. The caddisfly larva of this area belongs here, in a case of red twigs. For now only its lamp, its fence and its mushrooms |
@@ -259,7 +259,7 @@ The one idea of each pane, as it is written over it in `layout.lua`.
 
 | | | |
 |---|---|---|
-| N1 | The Way Nobody Took | Off the thread behind the second lantern. Wild, and it looks it: a log nobody cleared away, a beetle nobody chased off |
+| N1 | The Way Nobody Took | Off the thread behind the second lantern. Wild, and it looks it: a log nobody cleared away, a water shrew nobody chased off, and a fly to lead it to |
 | N2 | Inside the Bush | A hollow bush, six panes big, open from top to bottom. A bagling hangs over the shelf everybody takes |
 | N3 | The Bush's Roof | The hollow bush. Small landings up into the corner, the last one a leaf, and a fly over it. Hidden up there: a fence, a lamp and flowers, for one |
 | N4 | Twigs and Air | The hollow bush. A bough on vines swings in the middle of the way up, and a fly knows it |
@@ -272,7 +272,7 @@ The one idea of each pane, as it is written over it in `layout.lua`.
 | | | |
 |---|---|---|
 | E1 | The Lee Side | Out of the wind. Teasels over safe ground, to learn the bounce on (the sundews' place). Left, a ledge into E2 |
-| E2 | The Hanging Bundle | A cage hangs on one thread, right over the hole (the bundle's place: cut, it should fall through two panes and break open the Larder). A beetle walks under it |
+| E2 | The Hanging Bundle | A cage hangs on one thread, right over the hole (the bundle's place: cut, it should fall through two panes and break open the Larder). A water shrew runs under it, and sees to it that nobody comes near her stores |
 | E3 | The Lantern in the Lee | Shrine. Left is short and hard, right long and easier. The lid in the floor is the Larder's: it should be shut until the bundle falls on it (open for now) |
 | E4 | Between Two Thorns | Hard. A cane on the stem in the middle guards both sides of it, over thorns. Over it are two small landings, behind it a bombardier beetle |
 | E5 | The Last Drop | Hard. A hooked bough swings over the thorny bend: walk under it, don't jump early. Then down to her doorstep |
@@ -291,8 +291,8 @@ The one idea of each pane, as it is written over it in `layout.lua`.
 |---|---|---|
 | R1 | The Lantern in the Roots | The thread. Shrine; the ground turns soft |
 | R2 | Soft Ground | Where the short way out of the maze lands, next to the doorstep. A beetle. The hole on the left goes down to the thread; hidden across it, in the dark: a lamp and a fence, for one |
-| R3 | The Long Burrow | The thread, underground. The first stakes in soft earth (the mole crickets' place: what comes up from below), then a beetle. Up at the far left a gap opens on the Great Hollow |
-| R4 | Somebody Singing | The thread. Somebody singing: stakes on both sides of the root, so only the root is safe to stand on. A hole in the roof leads up to R2 |
+| R3 | The Long Burrow | The thread, underground. The first stakes in soft earth, then what digs in it: the first mole cricket. Up at the far left a gap opens on the Great Hollow |
+| R4 | Somebody Singing | The thread. Somebody singing: a mole cricket on each side of the root, so only the root is safe to stand on. A hole in the roof leads up to R2 |
 | R5 | Up Through the Roots | The thread. A last beetle, and light. Up is his doorstep, down the low burrow and the third knot |
 | G1 | The Great Hollow | Six panes and no wall between them: a hall under the roots. One cage of light far off, one fly, no floor to be seen |
 | G2 | Where the Roots Let Go | The Great Hollow. Roots that let go: a hooked one swings across the way, a smooth one carries you |
@@ -300,8 +300,8 @@ The one idea of each pane, as it is written over it in `layout.lua`.
 | G4 | The Far Bank | The Great Hollow. The far bank, a beetle on it. The hole goes down to the knot |
 | G5 | No Floor to Speak Of | Hard. The Great Hollow, over a floor of splinters: two leaves that fold, two small roots, and a bagling over the one in the middle |
 | G6 | The Balcony | The Great Hollow, seen first from a fenced balcony at its edge. Down here a cap throws you back up to it |
-| G7 | The Deepest Knot | The third knot, round a root in the lowest corner, and the test of the burrows: a beetle, a root to hop, and a field of stakes before it |
-| G8 | Soft Again | The low burrow. Stakes, a beetle in the middle hollow, stakes again, and two roots to stand on between |
+| G7 | The Deepest Knot | The third knot, round a root in the lowest corner, and the test of the burrows: a mole cricket, a root to hop, and a field of stakes before it |
+| G8 | Soft Again | The low burrow. Stakes, a mole cricket in the middle hollow, stakes again, and two roots to stand on between |
 | G9 | The Lantern Nobody Dug For | Shrine. A hole in the roof goes up into the Great Hollow |
 | G10 | Something Dug Here | The low burrow. Fresh earth, and claw marks bigger than they should be. A beetle under a horned chestnut: let it fall on him |
 | G11 | The Song Stops | The low burrow. Everywhere else something moves. Here nothing does, and the ground sounds hollow: a false floor, with a glow coming through |
@@ -343,10 +343,9 @@ What stands in for them now is in the pane; each wants its own creature once tha
 
 | Creature | Panes | Until then |
 |---|---|---|
-| **Mole cricket** | R3, R4, R5, G4, G7, G8, G10 | Stakes in the soft ground (V) and beetles |
-| **Water shrew** | W2, E2, N1 | A beetle, with a fly near it to lead it to in W2 |
+| **Mole cricket**, more of them | R5, G4, G10 | Beetles. It is in R3, R4, G7 and G8 already |
 | **Sundew** | E1, E6, E7, U5 | Teasels (E); a fly in U5 |
-| **Crested newt** | E8, U1 | Chestnuts (E8), a beetle (U1) |
+| **Crested newt**, met in the Flagmead now | E8, U1 | Chestnuts (E8), a beetle (U1) |
 | **Caddisfly larva** (friendly) | W5 | Its camp, empty |
 
 ## What has to be made

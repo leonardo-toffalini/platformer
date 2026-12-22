@@ -309,6 +309,19 @@ along the ground, which a jump clears. Its shell turns away pokes from behind an
 face, or any of it in the 1.4 seconds it is out of breath after a shot. Hits don't stop or shove it. A beaten one stays away
 until its pane comes to life again.
 
+The mobs below share a base, `libs/mob.lua`: health, being flung, coming back, and a table that says what to do in each mode.
+
+| Mob | Where (letter in the layouts) | What it does | When to hit it |
+|---|---|---|---|
+| Mole cricket (`cricket.lua`) | Tangle, Flagmead (`G`) | Follows the frog's steps underground, its lamp shines up (the warning), bursts out | Dazzled, after it burst out. Roots and jumps are safe |
+| Water shrew (`shrew.lua`) | Tangle, Rushes (`R`) | Never stops running; sniffs, then bites | From the side (its shell turns away pokes from above), best while it eats a fly it was led to: then it is harmless |
+| Horsefly (`horsefly.lua`) | Flagmead (`U`) | Sees only what moves: whines, then dives at where the frog is heading | Stand still until it is close, or once its thorn is stuck in the ground |
+| Mayfly (`mayfly.lua`) | Flagmead (`*`) | Harmless. A swarm rises for a few seconds; each throws the frog up once | Never |
+| Crested newt (`newt.lua`) | Flagmead (`%`) | Rears up and poisons the ground where the frog stood | From the front, while he is up; 3 health |
+| Leech (`leech.lua`) | Rushes (`~`) | Loops closer, stands up (the warning), reaches, and drinks a light | Any time. While it is full and glowing, a poke gives the light back |
+| Whirligig beetles (`whirligig.lua`) | Rushes (`@`: a ring of six) | Turn faster the nearer the frog is | From the side; from above the frog bounces off and it ducks under |
+| Grass snake (`snake.lua`) | Rushes (`&`), an elite, only one | Plays dead, rears up, draws back (the warning), strikes in a line | Its head, right after a strike, and while it plays dead; 5 health |
+
 Bog flies (`libs/fly.lua`) buzz around their home spot. When the frog comes within reach one hovers just out of the
 tongue's range, pulls back buzzing hard (the warning), then darts at where the frog was and a little past it, and hangs
 tired for a second: the time to catch it. A tongue attack that hits nothing close by makes it dart aside, at most once
@@ -326,7 +339,7 @@ F1 shows the walls, logs, thorns, enemy, frog and tongue hitboxes (and each fly'
 ### Art
 Everything is pixel art drawn by scripts; run them from the repo root.
 - `python3 tools/spriteGen/build.py` draws the frog and the mobs with [LibreSprite](https://libresprite.github.io): the frog in
-  `sprites/player`, the fly, beetle, bombardier beetle and Tock in `sprites/enemies`, the reed skater and bagling in `sprites/cradlewood`.
+  `sprites/player`, Tock and the mobs in `sprites/enemies`, the reed skater and bagling in `sprites/cradlewood`.
   Name one to draw only that one. They have twice the map's pixel density: 1 art pixel is 1 screen pixel.
   - Each gets the sheet the game loads and an `.ase` beside it, with a layer per body part and the animations tagged, to
     open and edit in LibreSprite. Drawing it again replaces hand edits.

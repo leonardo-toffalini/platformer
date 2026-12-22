@@ -3,7 +3,8 @@
 Designs for the sixteen creatures in [wetland-creatures.md](wetland-creatures.md), where each has its photo and its true habits. The rules for a
 design, and the bosses, are in [README.md](README.md).
 
-**All of these are starting points, not final designs**, and none is in the game or has been playtested. The hit counts are in pokes, set
+**All of these are starting points, not final designs.** Nine are in the game, which may differ from what is written here (README.md, Enemies): the
+bombardier beetle, mole cricket, water shrew, horsefly, mayfly, crested newt, leech, whirligig beetles and grass snake. None has been playtested. The hit counts are in pokes, set
 beside today's mobs: a fly or bagling takes 1, a beetle or skater 2.
 
 The pictures are drawn at the game's scale and shown twice as large, with the frog in each for size. `love tools/mobConceptGen small` paints them.

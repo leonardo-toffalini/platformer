@@ -172,22 +172,22 @@ stakes to run across without stopping before the stoat (N1), something that brea
 
 | | What | Where | Until it is made |
 |---|---|---|---|
-| Mob, to come | Horsefly: sees only what moves, and in the wind you have to move | V4, M8 | Flies |
+| Mob | Horsefly: sees only what moves, and in the wind you have to move | V4, M6, M8 | |
 | Mob, to come | Dragonfly, small: takes a light and flies off with it | M1, V2, M13, Y2 | Flies |
-| A way up, to come | Mayflies: a stair for a few seconds. They hold on to nothing | M2, M5 | Night flowers on two beats; a cap |
+| A way up | Mayflies: a stair for a few seconds. They hold on to nothing | M2, M5 | |
 | Harmless, to come | A lark: sings on one spot, and the air under it rises | L2 | A cap |
-| Mob, to come | Mole cricket: can't dig where wood is | R1, R8 | Stakes in the soft ground, none on the roots |
-| Mob, to come | Newt: can't be hurried. In U3 he has the middle of the only bridge | D3, U3 | Beetles |
+| Mob | Mole cricket, from the Tangle: can't dig where wood is | R1, R8 (two) | |
+| Mob | Crested newt: can't be hurried. In U3 he has the middle of the only bridge | D3, U3 | |
 | Hazard, to come | Sundew: the only lights here that want you back | R6 | Teasels to bounce on |
 | Hazard, to come | A ridge of her that slides away when you land on it | F5 | Rollers |
 
 | Built | Where |
 |---|---|
-| 27 flies, 15 beetles, 9 skaters, 8 baglings | Flies in the middle of the long flights, where a hit gives the dash back (M4, M5, M6, M10, L3, V1, V2, W7), and one in the well to stop a fall on (R2). The first bagling is over safe ground (D1) |
+| 24 flies, 13 beetles, 9 skaters, 8 baglings | Flies in the middle of the long flights, where a hit gives the dash back (M4, M5, M6, M10, L3, V1, V2, W7), and one in the well to stop a fall on (R2). The first bagling is over safe ground (D1) |
 | 17 folding leaves | The first over the lid, where a fall costs nothing (O) |
 | Swinging logs | Y2, V4, M6, M11 (two), W3, U1 |
 | Wheels, boles, rollers, a ram | V3, M12; M1, D5; M8, F5; R11 |
-| Night flowers on two beats | M2, L6 |
+| Night flowers on two beats | L6 |
 | Caps | L2, M5, F7 |
 | Drifting logs | D6 (two), W6, U9 |
 | Stakes | F4 first, where they only catch who stands still; then W5, R1, R8, R9, D8, N1, U5, U10 |
@@ -212,7 +212,7 @@ What is built. Breathers and views, on purpose without anything that hurts: A, H
 | V1 | No More Heads | The thin way begins: the last tall flags. Calm air. Low, a flight of eight past a fly. High, for whoever comes along the lark's road, two of nine |
 | V2 | Seeds | Folding leaves as seed heads, and a firm one after each: go before they do. The upper line flies nine at a time over them. The fly is there for the small dragonfly, which is to cross once and take nothing |
 | V3 | The Long One | The longest flight in the level, twice ten cells with the wind behind you. Under it, for those who won't, a wheel of logs that takes its time |
-| V4 | Against It | The wind turns. Short gaps feel long: leaves above, a swinging log below, and flies for the horsefly that is to come, which only sees what moves |
+| V4 | Against It | The wind turns. Short gaps feel long: leaves above, a swinging log below, and a horsefly, which only sees what moves |
 | V5 | A Rest in the Wind | Breather: a big old seed head, wide enough to sit on. The whole meadow below, and her pool shining in it |
 | V6 | The Light on the Tallest Flag | The first light, and the test of the wind: off a leaf, past a hooked bough that swings just before the landing. From the foot of the stem there is a quieter way up. Still to come: the wind rises when it is cut loose, and you watch it fly all the way back to the pool. Then something under the lid closes on it |
 | L6 | The Highest Hook | The end of the sky. Two night flowers on two beats, or the long way under them, to the last stalk. On it a lantern hook of root, tied with a clumsy knot. No lantern: it was never hung |
@@ -222,13 +222,13 @@ What is built. Breathers and views, on purpose without anything that hurts: A, H
 | Pane | Name | What it is |
 |---|---|---|
 | M1 | The Last Tree | The quiet end. A bole of the dead willow the meadow drowned still sinks and is pulled up again: ride it, up past the edge of the screen. A fly on the way back. To come: a small dragonfly |
-| M2 | Someone Lived Here Once | A stair of night flowers, open for a moment each: the place kept for the mayflies. Or the long way round on the left, with a dash. Empty larva shells on the last two heads: the trail to Y1 |
+| M2 | Someone Lived Here Once | A stair of mayflies, there for a few seconds and then gone for a few. Or the long way round on the left, with a dash. Empty larva shells on the last two heads: the trail to Y1 |
 | M3 | Above the Heads | Straight up from the start: how far the meadow goes. Low heads close together, high ones far apart. You choose |
 | M4 | Head to Head | Low: six at a time. High: nine at a time, with a fly to give the dash back in the middle |
-| M5 | Mayflies | A cap in the low line throws the frog so far up that the high one is only a jump away; the high one is a flight of ten past a fly. To come: a swarm of mayflies |
-| M6 | Lean Into It | The first wind over the heads, and it helps you. Low a log swings in it, high is one long gap with a fly |
+| M5 | Mayflies | A cap in the low line throws the frog so far up that the high one is only a jump away; the high one is a flight of ten past a fly. Between the two a swarm of mayflies rises, another way up |
+| M6 | Lean Into It | The first wind over the heads, and it helps you. Low a log swings in it, high is one long gap with a horsefly |
 | M7 | The Eye of the Meadow | Straight over the pool. Everything stops for a look down: the lid of lily pads, and under it a row of lights as long as three panes, going slowly round. No wind, no mobs |
-| M8 | A Way Up | Up into the thin way, or on over the heads. The way up starts on rollers: wait until they turn, and jump with them. A tuft below to catch your breath. The fly is there for the horsefly |
+| M8 | A Way Up | Up into the thin way, or on over the heads. The way up starts on rollers: wait until they turn, and jump with them. A tuft below to catch your breath. A horsefly hunts here: it sees only what moves |
 | M9 | Broken Heads | Someone heavy has sat on these. Every second one folds |
 | M10 | Two Flies and Nothing | Two gaps of ten and nothing else. A fly in the middle of each gives the dash back: eat on the way. Falling lands you in F6 |
 | M11 | Against the Grass | The wind comes at you, and two of the heads are logs that swing in it: jump when they come, not when you are ready |
@@ -266,7 +266,7 @@ What is built. Breathers and views, on purpose without anything that hurts: A, H
 | W7 | Black Lane | A flooded lane with a low roof: too low to jump high, so the dash carries you flat. Skaters below. At the end the wall lets orange light through |
 | D1 | Under the First Hole | The first look below: the hole's light on the ditch floor like a coin. Three ways out in the dark, and the first bagling, over safe ground on the way to the left |
 | D2 | The Soft Landing | Under The First Flight. Dead leaves, a lamp, a ladder of roots up both sides. Nothing hurts here |
-| D3 | Two Lights Down | Two holes, two coins of light, and between them a fly you hear before you see it, and a beetle. To come: a newt, who will not be hurried |
+| D3 | Two Lights Down | Two holes, two coins of light, and between them a fly you hear before you see it, and a crested newt, who will not be hurried |
 | D4 | Her Side Door | The doorstep. Shrine, no mobs. The door is roots of the lilies, and behind it scales go by, and by, and by. A row of small bowls, all licked clean |
 | D5 | The Flood | The turf is a roof with holes, and below it black water, wall to wall. A bole sinks into it and is pulled up again: ride it, but not down. Skaters on both sides. The holes are the way out for whoever fell |
 | D6 | Root Rafts | Two drifting mats, a skater between them and a fly over it. Slow is safe, a dash is quicker |
@@ -284,13 +284,13 @@ What is built. Breathers and views, on purpose without anything that hurts: A, H
 | W4 | Low Beams | A burrow so low that a jump is half a jump. A broken bough swings across the rest of it |
 | W5 | The Warm Corner | A false floor: orange light through the cracks. The steps before it are two and two, like a dance: stakes, and room for one foot between |
 | Q | The Last Dancer | To come: optional boss, the crested newt. He dances the same steps every night for a partner who doesn't come. He thinks it is you. Hidden: from W7, or through the floor of W5 |
-| R1 | The Fork in the Roots | The white roots of the irises come down like pillars. The first soft ground: stakes come up where nothing is rooted, and stop where wood begins. A bagling over the hole. To come: mole crickets |
+| R1 | The Fork in the Roots | The white roots of the irises come down like pillars. The first soft ground: a mole cricket comes up where nothing is rooted, and stops where wood begins. A bagling over the hole |
 | R2 | The Well Shaft | The fast way down: three panes of falling (R2 R9 U8), wide enough to fly in. Cutting wood on one wall and a bare one opposite, and a fly in the middle to stop the fall on. Kick across, or fall and trust it |
 | R3 | You Can Hear Her From Here | Against the wall of her pool. The wood is wet, and something slides along the other side of it for a long time. No mobs |
 | R5 | The Other Side of Her | The far wall of the pool, and just as wet. A shrine for whoever came up from the deep. Up are only shut buds, and pads |
 | R6 | Teeth | A nursery over thorns. Teasels to bounce on, a leaf and a root. To come: sundews, bright as lights, the only lights here that want you back |
 | R7 | Too Many Doors | A warren, dry and swept by running feet. Six holes, one of them real. Beetles have moved in where they dared |
-| R8 | Mole Alley | Low, long, and busy: soft ground on both sides of a root, and the root is the only safe place to stand. To come: two mole crickets |
+| R8 | Mole Alley | Low, long, and busy: soft ground on both sides of a root, and the root is the only safe place to stand: a mole cricket on each side |
 | R9 | Where the Well Bends | The middle of the well. A ledge with moss and a lamp, half out in the air, and stakes in the one opposite: land and go. The hole goes on below, to the other side |
 | R10 | Bones and Feathers | The larder of somebody quick. Nothing in it was eaten. One cane still whips over when it is passed |
 | R11 | The Skin | A tunnel with a shed skin in it: dry, clear, and as wide as the walls. It is not her newest. The scales point right, and there something breathes in and out and shoves you back: a ram, for now. The end of it is not a wall |
@@ -304,7 +304,7 @@ What is built. Breathers and views, on purpose without anything that hurts: A, H
 |---|---|---|
 | U1 | The Iris Cellar | The great roots: white, fat, as thick as you, and full of last year's sun. One of them swings. The first of six panes that are one hall (U1 U2 U3 U9 U10 U11) |
 | U2 | Under Her Belly | Right below the pool, the roof of the hall. When she turns over it comes down a hand's breadth, and all the small lights go out. Then they come back. No mobs |
-| U3 | The Root That Broke | One of the white pillars lies across the hall, from wall to wall: walk along it, over the water far below. A beetle has the middle. To come: a newt, who can't be hurried off it |
+| U3 | The Root That Broke | One of the white pillars lies across the hall, from wall to wall: walk along it, over the water far below. A crested newt has the middle, and can't be hurried off it |
 | U4 | Drip | A shaft of wet air. Chestnuts of clay let go when you pass below: three of them now, one for each stretch |
 | U5 | Under the Flood | Black water overhead, held up by roots. It leaks in threads, and each thread is a clock: go between |
 | U6 | The Straight Run | Flat, long and empty, for once. Halfway you notice the claw marks, on the floor, on the walls, on the roof |

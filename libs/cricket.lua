@@ -33,12 +33,14 @@ Cricket.DO = {
     if not self:fall(solids, dt) then return end
     local gap = player and self:gap(player)
     local feels = player and player.grounded and self:shares(player) and self:sees(solids, player, gap >= 0 and 1 or -1, T.feel)
-    if feels and math.abs(gap) < T.under and self.since > T.rest then self:go("lamp") Sound.play("scratch", 0.6) return end
     local to = feels and gap or self.spawnX - self.x
     local step = math.min(math.abs(to), (feels and T.speed or T.homeSpeed) * dt)
+    local stopped = self:ahead(solids, (to > 0 and 1 or -1) * step)
+    -- it is wider than the frog: near the end of its ground it comes out as close as it can get
+    if feels and math.abs(gap) < (stopped and (T.burstW + player.w) / 2 - 2 or T.under) and self.since > T.rest then self:go("lamp") Sound.play("scratch", 0.6) return end
     if step < 0.1 then return end
     self.dir = to > 0 and 1 or -1
-    if not self:ahead(solids, self.dir * step) then self.x = self.x + self.dir * step end
+    if not stopped then self.x = self.x + self.dir * step end
   end,
   lamp = function(self) if self.since >= T.lampTime then self:go("burst") Sound.play("crack", 0.7) end end,
   burst = function(self) if self.since >= T.burstTime then self:go("dazzled") end end,

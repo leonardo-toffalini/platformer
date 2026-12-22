@@ -18,3 +18,9 @@ assert(c.mode == "ridge" and c:middle() == 400, "a frog on a root should not be 
 local wall = { x = 500, y = 340, w = 60, h = 60 }
 kit.run(c, 2, kit.frog(620), nil, { kit.FLOOR, wall })
 assert(c.x + c.w <= 500, "it should not dig through a root")
+
+-- a frog at the very end of its ground isn't safe either
+c = Cricket(400, 400)
+local patch = { { x = 320, y = 400, w = 160, h = 40 } }
+f = kit.frog(332)
+assert(kit.run(c, 3, f, "burst", patch) and kit.hurts(c, f) and c.x >= 320, "it should reach a frog at the end of its ground")
