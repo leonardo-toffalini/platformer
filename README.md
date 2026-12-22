@@ -101,6 +101,8 @@ both without walls inside. Five shrines.
 middle of the V panes, and its boughs reach out to both sides. The trunk and the big boughs are listed in the layout; every leafy
 shelf then gets its own branch from the nearest of them, so a shelf can be moved or added without touching the tree. All of it is
 painted behind the shelves and none of it is solid: the crown stays open, and the frog jumps past the trunk.
+The shelves up there are two cells wide, up to four apart, and two in five are a leaf that folds under the frog; there are
+never more than two folding leaves in a row. Thirteen flies keep watch over them.
 
 **Two lights hold Tock's door shut** (`knots` in the layout). They hang in root cages in two far corners, and a poke opens a cage for
 good (`libs/knot.lua`). Either can be first:

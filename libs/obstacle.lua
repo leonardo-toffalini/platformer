@@ -34,7 +34,7 @@ local LOG_H = 22 -- the swinging and drifting logs are thinner than a cell
 
 -- the obstacles in a pane's cells: { still = {...}, moving = {...} }, each { ch, frame, x, y, w, h } in screen pixels, and
 -- for the moving ones what they need to know about the room around them. waterY: where the water stands, if there is any
-function Obstacle.find(cells, willow, waterY)
+function Obstacle.find(cells, willow, waterY, inTree)
   local found = { still = {}, moving = {} }
   local function at(c, r) return cells[r] and cells[r][c] end
   local function solid(c, r) local ch = at(c, r) return ch == nil or ch == "#" end
@@ -72,6 +72,7 @@ function Obstacle.find(cells, willow, waterY)
       elseif ch == "e" or ch == "n" or ch == "N" then -- its stalk grows from the ground below, or from below the pane
         local n = r + 1
         while n < ROWS and not solid(c, n) and not solid(c + 1, n) do n = n + 1 end
+        if inTree then n = r + 2 end -- a branch of the great tree holds it (libs/bigtree.lua)
         o.h, o.foot, o.stalk = 6, n * CELL + 6, willow and { 0.25, 0.32, 0.235 } or { 0.12, 0.275, 0.22 }
       elseif ch == "M" then o.h = 12
       elseif ch == "O" then -- the logs, and the frog on the top one, need this much room
