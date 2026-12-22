@@ -1,6 +1,6 @@
 # The Cradlewood (second area)
 
-Built: the way in from the Hollow, all 97 panes, the cradles, the four lights and the door they hold, the reed skaters, the baglings, the mirror water and a first version of
+Built: the way in from the Hollow, all 98 panes, the cradles, the four lights and the door they hold, the reed skaters, the baglings, the mirror water and a first version of
 the humming. Not built yet: Hush and her fight, so the curtain of threads in M stays shut, the cling can't be earned, and
 N, O, R, Q, S and T can only be seen by starting in them (`just cradlewood hush`); the way on from Q is sealed. The story under it is in [LORE.md](../../LORE.md).
 
@@ -17,7 +17,7 @@ things. `love tools/conceptGen` paints it.
 | You leave with | **The cling**: wall slide and wall jump (`wall` in the code) |
 | Guardian | **Hush, the Cradlekeeper**, a bagworm who has tied the stray souls into hanging cradles |
 | New things | Open water, cradles with knots, reed skaters, baglings |
-| Size | 97 panes on 4 pages of the map. 13 shrines, 4 places for optional bosses. The quickest way to Hush's door is 45 panes |
+| Size | 98 panes on 4 pages of the map. 18 shrines, 4 places for optional bosses. The quickest way to Hush's door is 45 panes |
 | Time (estimated, not measured) | 10 to 40 minutes to finish, 25 to 70 for everything: 8 seconds a pane for someone who knows the way, 20 for a first visit, 1.5 to 5 minutes for Hush and for each optional boss |
 
 The cling is the move of this area because it is the game's whole problem turned into a move. You win the power to hold
@@ -95,13 +95,48 @@ early, before you know what holds it, and from it the crowns are close again for
 
 ### The high crown
 
-Everything over the old crowns is open: 24 panes, 5A to 5X, with no walls and nothing underneath but the way below, so a fall costs time.
+Everything over the old crowns is open: 25 panes, 5A to 5Y, with no walls and nothing underneath but the way below.
 ```
-gy -2                                      [5X*][5W][5V]                       [5U*][5T][5S]
+gy -2             [5Y]                     [5X*][5W][5V]                       [5U*][5T][5S]
 gy -1  [5R*][5Q][5P!][5O][5N][5M]    <-    [5L][5K][5J][5I][5H][5G]    <-    [5F][5E][5D][5C][5B][5A]
 gy 0   the crowns of stretch 4             the crowns of stretch 3             the crowns of stretch 2
 ```
-It starts at 2A and rejoins the low way at 4H. It is no longer than the crowns below, without their thorns but with little to stand on.
+It starts at 2A and rejoins the low way at 4H. It is no longer than the crowns below, but harder: most perches are two cells wide and most
+gaps ask for the double jump. Falling lands in the pane below (or in its thorns, which cost a light), and **the ways back up** are in 2C, 2F, 2H, 3B, 3D, 4B and
+4C, so a fall costs about two panes. Wood stands only at 5C and 5D, 5J and 5K, 5O and 5R: those are the rests and the landmarks.
+
+| Pane | Its one idea |
+|---|---|
+| 5A The Loose Bough | Folding leaves for the first time, in a hook: out to the right, and back over your own head |
+| 5B Two Nests Up | Land and go: a perch and a leaf right under two baglings. On top of their bough it is quiet |
+| 5C The Broken Head | Two night flowers that take turns, then wood to stand on. A breather |
+| 5D The Lantern Over Everything | Shrine and crossing. One knot opens the way west, one makes the climb to 5S easier |
+| 5E The Slack Row | Two rollers in a row, a fly between them |
+| 5F Leaning Out | Two swinging logs over nothing |
+| 5G Where the Wood Stops | Three flowers on two beats: up and down again without a rest |
+| 5H A Bough of Nests | Between two boughs: thorns in the middle, a bagling over each place to land |
+| 5I Stairs of Nothing | A crossing: level on to the west, or a stair of leaves up to 5V |
+| 5J The Top of the Fork | A hooked bough swings across the only perch: wait, then cross. After it, wood |
+| 5K The Head of the Moonlit Willow | Shrine, the first wind. Then the long leap down from the high perch, or the leaf below it |
+| 5L Over the Drop | One knot out of reach: jump at it, untie it in the air, and land on what comes down |
+| 5M The Crown Beyond | Somebody's fence on a last small bough. Many go down here |
+| 5N The Long Bough | Ground at last, with stakes in it: keep running |
+| 5O The Bough Before the Head | Three leaves with nothing between them, then a shrine |
+| 5P Too Thick for a Willow | Over the head on its roof, or in through the bark. A shelf that leads into the wood gives it away |
+| 5Y Where the Cradles Look Small | Off the path, up from that roof: a seat, a fence, the fifth sign and one tied cradle |
+| 5Q Two More, Still Tied | 5L twice, with no perch in between |
+| 5R The Light Nobody Sees | The wind blows against you, and stops. The third light |
+
+**The two side climbs** are the hardest of all, and have the most sky.
+
+| Pane | Its one idea |
+|---|---|
+| 5S Over the Crown | A climb past the moon, perch and leaf in turn, and a leap down from the top |
+| 5T Cradles in the Moon | Two knots untied from the air, the second higher than the first |
+| 5U The Highest Light | Two flowers on two beats, as the last thing before the light |
+| 5V Thin as Breath | Three leaves up without a stop, in a light wind |
+| 5W Two Cells of Bark | A log, a leaf, a log. Two cells of wood at each end |
+| 5X The Light by the Moon | A wheel of logs, and the light behind it |
 
 ### The long loop
 
@@ -126,14 +161,18 @@ but moving things, and out through the roof of a pane by the water. None can be 
 - **3R**, from 3H to 3I: past all of 4. A wheel, two folding leaves, a night flower.
 - **4R**, from 4G to 4K: past 4H, 4I and 4J. Rollers, a teasel to bounce off, and two swinging logs with thorns above.
 
-**The four tied doors,** for optional bosses that are still to be made:
-- **2Q:** in 2G, The Fly Road, there is a gap in the thorns under the longest log. Dropping into it leads to 2P, thorns and
-  baglings, and the door. The way out is a ladder of logs up into 2H, which can't be entered from above.
-- **4Q:** in 4N a cradle hangs under a hole in the roof. Untie it and it carries you high enough to jump in, to 4P and the
+**The four tied doors,** for optional bosses ([the fights](../../concept/bosses/cradlewood.md)). Each has a small test before it, and a shrine within two panes.
+- **2Q, the shrike:** in 2G, The Fly Road, there is a gap in the thorns under the middle perch. Dropping into it leads to 2P, where nobody sweeps: thorns,
+  a cane, a bagling, a shrine, and the door. The way out is a ladder of logs up into 2H, which can't be entered from above.
+- **4Q, the musk beetle:** in 4N a cradle hangs under a hole in the roof. Untie it and it carries you high enough to jump in, to 4P, another cradle, a shrine and the
   door. You drop back out the way you came.
-- **5P:** in the high crown one willow's head is too thick. Its bark lets the frog through. A proposal: a wood ant queen who carries everything home.
-- **T,** One Who Let Go: from Q through a false wall to S and down, so only with the cling, after Hush. A proposal: a grown bagworm moth,
-  one who did leave her bag. What Hush could have been.
+- **5P, the ant queen,** who carries everything home: in the high crown one willow's head is too thick. Its bark lets the frog through. Inside, thorns and a bagling
+  before the ledge with the door, and things she has carried in. The shrine is in 5O.
+- **T, the moth,** one who let go: from Q through a false wall to S and down, so only with the cling, after Hush. S has a pillar across it, too high to jump, and
+  the shrine behind it. T itself stays bare, as her fight needs its walls. What Hush could have been.
+
+**Off the path:** behind the wood at the bottom of G there is a hollow where somebody slept, with one cage of light still burning (the first false wall, with
+glowing mushrooms before it). 5B has its roof, 5Y its seat, and P a place where a cradle was never finished.
 
 **Going round**
 
@@ -145,11 +184,11 @@ but moving things, and out through the roof of a pane by the water. None can be 
 | D The Willow's Side | Up the outside of the great willow on broken branches. High on the trunk is a hole with light in it, out of reach | Looking up; the second promise |
 | E The Baglings | A low bough with three threads: one over safe ground, one over a narrow branch, two together | Wait for the drop, then poke |
 | F Over the Willow | The open crown, with the moon and the widest view in the area. Flies over gaps, and the hum begins | Rest, after the climb |
-| G The Second Lantern | Shrine. Next to it, the first tied cradle, with nothing at stake. Its light rises into the open sky | Poke the knot |
+| G The Second Lantern | Shrine. Next to it, the first tied cradle, with nothing at stake. Its light rises into the open sky. In the hole under it, the wood on the right isn't wood | Poke the knot |
 | H The Cradle Row | Five cradles over emberthorn. You choose which knots to poke to make a path | Knots as a route |
 | I The West Bough | The great willow ends here. One cradle over thorns, and the way on over the other crowns. (The cradle as a lift is now in 4C and 4H) | There is much more of this |
 | J The Long Curtain | Back at the great willow. A long drop between curtains of leaves, with flies to catch your fall and baglings to dodge | Control in the air |
-| K The Black Mirror | Wide still water, three skaters, no stumps. Cradles above show the rhythm in their reflection | The test of the bounce |
+| K The Black Mirror | Wide still water, three skaters, no stumps, and a bagling over the middle. Cradles above show the rhythm in their reflection | The test of the bounce |
 | L The Two Knots | Cradles and skaters together: drop a cradle, ride it low, bounce off a skater to the next knot | Everything so far |
 | M Her Door | Shrine. No enemies. The hum is loud. Roots hold the way in until three lights are free, and behind them is a curtain of threads | Quiet before the fight |
 | N Hush | The boss | |
@@ -158,8 +197,8 @@ but moving things, and out through the roof of a pane by the water. None can be 
 
 | Pane | What happens |
 |---|---|
-| O The Heart | The inside of the willow, smooth and without a single branch. The freed lights climb beside you. This is the reward: the first long wall climb, with no danger |
-| R The Empty Cradle | Optional, through a hole on the left of O, higher than the way out. One open cradle, exactly the size of a small frog, with the area's only hidden sign |
+| O The Heart | The inside of the willow, smooth and without a single branch, and full of lights at every height. Up from N, then ten cells of bare wall to the way out; a heavy root hangs in the middle to kick off from. This is the reward: the first long wall climb, with no danger |
+| R The Empty Cradle | Optional, through a hole on the left of O, higher than the way out. One open cradle, exactly the size of a small frog, with the best hidden sign |
 | D, then A | You come out of the hole you saw in D, and through a gap into the middle of A's chimney |
 | Q The Dry Bank | The chimney's top. Stars, dry ground, and the first red twigs of the thickets below. The end, for now |
 
@@ -205,9 +244,10 @@ swallowed it.
 | A, by the chimney | *You would have to hold on. / You were always good at that.* | You lack the move | You refused to let go |
 | C | *What is under you can carry you. / It has before.* | Bounce off the skater | Your earlier lives |
 | M | *She will not open her door / until three have been let go.* | Free three lights | Letting go is what she can't do |
+| 5Y | *From up here they look like stars. / They should be.* | A view | What the souls in the cradles were meant to become |
 | R | *I slept well here. / Do not.* | Someone rested here | An earlier life let itself be kept |
 
-Four in 97 panes. The one at the bounce needs a new carved picture, because nothing else can teach that move. The knots explain
+Five in 98 panes. The one at the bounce needs a new carved picture, because nothing else can teach that move. The knots explain
 themselves: the first cradle hangs at tongue height beside the second shrine, with nothing else in the pane to poke.
 
 ## Numbers to build by

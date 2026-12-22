@@ -194,7 +194,7 @@ His clicks and thuds are
 the game's first sounds, made by `libs/sound.lua` when first played, without any sound files.
 
 ### The Cradlewood
-The second area, willows standing in still water: 97 panes on four pages of the map, in
+The second area, willows standing in still water: 98 panes on four pages of the map, in
 `maps/cradlewood/layout.lua`. West over the crowns, by the boughs or by the open high crown above them, and back along the water to
 Hush's door, which opens when three of four lights are free. Three hard rooms cut it short (3Q, 3R and 4R, in its DESIGN.md). `just cradlewood` starts
 there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet (Hush, and what lies behind her) is listed at the top of its
@@ -209,7 +209,7 @@ there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet
   under; two hits kill one, it sinks, and a new one glides out where it lived 6 seconds later.
 - Baglings (`libs/bagling.lua`) drop when the frog walks under them. They can only be poked while they sit dazed.
 - The water mirrors the pane above it (the shader in `libs/lighting.lua`). Falling in costs a health.
-- Two tied doors (`J` in the layout, panes 2Q and 4Q) lie off the main way. Optional bosses will be behind them; for now they are
+- Four tied doors (`J` in the layout, panes 2Q, 4Q, 5P and T) lie off the main way. Optional bosses will be behind them; for now they are
   only doors.
 - `hum` in the layout sets how loud Hush's humming is in a pane (`Sound.hum`). It is the game's only music, so the
   music volume turns it; every other sound follows the effects volume.
