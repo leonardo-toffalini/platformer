@@ -9,6 +9,7 @@ local Platform = require("libs.platform")
 local Carving = require("libs.carving")
 local Terrain = require("libs.terrain")
 local BigTree = require("libs.bigtree")
+local Thread = require("libs.thread")
 local Thorns = require("libs.thorns")
 local Blade = require("libs.blade")
 local Decor = require("libs.decor")
@@ -91,7 +92,7 @@ function Room:ready(p)
 end
 
 local function newPane(def)
-  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, signTexts = def.signs or {} }
+  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, signTexts = def.signs or {} }
   p.cells, p.raw = {}, {} -- raw: as in the layout
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -139,6 +140,14 @@ function Room.new(path)
         self.fills[k] = f
       end
     end
+  end
+  self.golden = {}
+  for i, def in ipairs(layout.threads or {}) do
+    self.golden[i] = Thread.new(def, function(x, y) -- the wood it is tied up to
+      x, y = math.floor(x), math.floor(y)
+      local p = self.panes[key(math.floor(x / COLS), math.floor(y / ROWS))]
+      for r = 1, 9 do if p and self:cellAt(p, x % COLS, y % ROWS - r) == "#" then return y - r + 1 end end
+    end)
   end
   self:startPainting()
   return self

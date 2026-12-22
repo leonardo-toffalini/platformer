@@ -11,6 +11,7 @@ local Decor = require("libs.decor")
 local Obstacle = require("libs.obstacle")
 local Blade = require("libs.blade")
 local Breeze = require("libs.breeze")
+local Wind = require("libs.wind")
 local Skater = require("libs.skater")
 local Bagling = require("libs.bagling")
 local Sound = require("libs.sound")
@@ -96,6 +97,12 @@ local function knotsOpen()
   local n = 0
   for _, q in pairs(room.panes) do for _, k in ipairs(q.knots) do if k.open then n = n + 1 end end end
   return n, n >= room.knots
+end
+
+-- whether the knot in the pane with this id is
+local function knotOpen(id)
+  for _, k in ipairs(room.byId[id].knots) do if not k.open then return false end end
+  return true
 end
 
 -- a pane coming to life: fresh enemies, its cradles as they were left
@@ -230,7 +237,7 @@ local function loadLevel(level, name)
   end
 end
 
--- args: "intro" first for the old training room, "cradlewood" for the second level, "tangle" for the third, "thorntest" and "platformtest" for the
+-- args: "intro" first for the old training room, "cradlewood" for the second level, "tangle" for the third, "meadow" and "reeds" for the drafts of the fourth and fifth, "thorntest" and "platformtest" for the
 -- test rooms, else the Hollow; then the pane to
 -- start in (its id or a word of its title, e.g. "thorns"), or "demo" for the start
 function love.load(args)
@@ -244,7 +251,7 @@ function love.load(args)
 
   args = args or {}
   local level = "hollow"
-  if args[1] == "intro" or args[1] == "cradlewood" or args[1] == "tangle" or args[1] == "thorntest" or args[1] == "platformtest" then level = table.remove(args, 1) end
+  if args[1] == "intro" or args[1] == "cradlewood" or args[1] == "tangle" or args[1] == "meadow" or args[1] == "reeds" or args[1] == "thorntest" or args[1] == "platformtest" then level = table.remove(args, 1) end
   loadLevel(level, args[1])
   lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
   atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)
@@ -623,6 +630,7 @@ function love.update(dt)
     local still = gatherSolids(true)
     for _, n in ipairs(near) do for _, o in ipairs(n.pane.movers) do o:update(dt, player, still, n.ox, n.oy) end end
     for _, n in ipairs(near) do inPane(n, function() for _, b in ipairs(n.pane.blades) do b:update(dt, player) end end) end
+    Wind.update(dt, pane.wind, player, still)
   end
   solids = gatherSolids()
   if fall then
@@ -734,6 +742,7 @@ function love.draw()
   eachPane(function(n) if n.pane.water then atmosphere:drawWater() end end)
   -- all the plants before any ground, and what lies over it after all of it: they reach into the panes beside theirs
   eachPane(function(n)
+    for _, th in ipairs(room.golden) do th:draw(n.pane.gx * PW, n.pane.gy * PH, PW, PH, knotOpen(th.knot)) end
     Decor.draw(n.pane.decor, "under")
     for _, o in ipairs(n.pane.movers) do o:draw() end
     for _, b in ipairs(n.pane.blades) do b:draw() end
@@ -828,6 +837,10 @@ function love.draw()
   for _, n in ipairs(seen) do for _, e in ipairs(n.pane.enemies) do e:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
   local open, enough = knotsOpen()
   for _, n in ipairs(seen) do
+    local x, y = n.pane.gx * PW, n.pane.gy * PH
+    for _, th in ipairs(room.golden) do
+      if not knotOpen(th.knot) then th:drawGlow(x, y, PW, PH, lighting.time, lighting, wx + n.ox - x, wy + n.oy - y) end
+    end
     if not enough then for _, d in ipairs(n.pane.doors) do Knot.drawDoorGlow(d, open, lighting, wx + n.ox, wy + n.oy) end end
   end
   love.graphics.setBlendMode("alpha")
@@ -859,6 +872,7 @@ function love.draw()
     love.graphics.setBlendMode("alpha")
   end
   atmosphere:drawGlowing(wx, wy)
+  Wind.draw(windowWidth, windowHeight, cam.x, cam.y)
   if not death then
     atmosphere.impact:draw(lighting, wx, wy, offsetOf)
     player:drawPokeLight(wx, wy)
