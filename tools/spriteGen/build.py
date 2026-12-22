@@ -1,17 +1,42 @@
-"""Draws a mob with LibreSprite from its script here, into concept/mobs/sprites: the layered .ase, a sheet and a 4x gif.
-Run from the repository root: python3 tools/spriteGen/build.py bombardier-beetle
+"""Draws a mob with LibreSprite from its script here: a layered .ase to open and edit there, and the sheet it makes.
+Run from the repository root: python3 tools/spriteGen/build.py [name...]; with no name, all of them.
 
 LibreSprite can't add layers or frames without its window, so this first writes an empty .ase that has them, and the
 script fills it in. Redrawing replaces the .ase: once you edit one by hand, stop running this for it."""
 import os, struct, subprocess, sys, tempfile, zlib
 
 APP = "/Applications/libresprite.app/Contents/MacOS/libresprite"
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
+
+# out: where the .ase and .png go. size: the cell; origin: in it, as the game's code has it. layers: bottom first.
+# tags: each animation's frames and how long one lasts (ms). The game counts frames from 1, in this order.
+# rows: the sheet has one row for each file the script saves; otherwise it is a single row, or "wide" frames across
 MOBS = {
     "bombardier-beetle": dict(
-        w=240, h=100,
-        layers="jet legsFar pod mouth belly chest shell head feelers legsNear eye".split(),  # the same as "order" in the script
-        ms=[90] * 6 + [120, 120, 160, 60, 140] + [70, 80, 80, 110, 140],
-        tags=[("walk", 0, 5), ("aim", 6, 10), ("fire", 11, 15)]),
+        out="concept/mobs/sprites/bombardier-beetle", size=(240, 100), origin=(160, 88), wide=4, gif=True,
+        layers="jet legsFar pod mouth belly chest shell head feelers legsNear eye",
+        tags=[("walk", 6, 90), ("aim", 5, 120), ("fire", 5, 90)]),
+    "fly": dict(
+        out="sprites/enemies/fly", size=(44, 44), origin=(22, 25),
+        layers="wingFar legsFar legsNear abdomen thorax head eye wingNear",
+        tags=[("fly", 4, 22), ("aim", 4, 22), ("tired", 4, 22), ("caught", 1, 130), ("dart", 2, 40), ("sit", 2, 400), ("rub", 4, 80), ("wary", 2, 90)]),
+    "beetle": dict(
+        out="sprites/enemies/beetle", size=(80, 60), origin=(40, 54),
+        layers="legsFar belly wings feelers head eye neck shell spots legsNear",
+        tags=[("crawl", 8, 45), ("dazed", 4, 150), ("back", 4, 70), ("raise", 3, 40), ("scrape", 4, 75), ("charge", 6, 45), ("skid", 1, 500)]),
+    "skater": dict(
+        out="sprites/cradlewood/skater", size=(260, 90), origin=(120, 70),
+        layers="legsFar abdomen chest cape feelers head eye lance arm legsNear",
+        tags=[("glide", 8, 100), ("rest", 2, 400), ("dip", 1, 450), ("windup", 2, 60), ("lunge", 1, 300), ("lance", 1, 100)]),
+    "bagling": dict(
+        out="sprites/cradlewood/bagling", size=(120, 130), origin=(60, 40),
+        layers="bag silk body feelers head eyes arm",
+        tags=[("hang", 4, 260), ("drop", 1, 300), ("dazed", 6, 120)]),
+    "tock": dict(
+        out="sprites/enemies/tock", size=(240, 132), origin=(114, 112), rows=4,
+        layers="legsFar belly shell neck feelers head eye plate1 plate2 plate3 legsNear keys",
+        tags=[("stand", 4, 170), ("sleep", 1, 500), ("claw", 2, 200), ("brace", 2, 80), ("run", 8, 45), ("dazed", 4, 200), ("back", 4, 80),
+              ("bent", 1, 500), ("air", 1, 300), ("land", 1, 500), ("coil", 1, 400), ("dead", 1, 800)]),
 }
 
 def blank(path, w, h, layers, ms, tags):
@@ -35,17 +60,31 @@ def run(cwd, *args):
     r = subprocess.run([APP, "-b", *args], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
     return r.stdout + r.stderr
 
-name = sys.argv[1]
-mob, here = MOBS[name], os.path.dirname(os.path.abspath(__file__))
-out = os.path.join(here, "../../concept/mobs/sprites", name)
-with tempfile.TemporaryDirectory() as tmp:
-    blank(os.path.join(tmp, "blank.ase"), **mob)
-    log = run(tmp, "blank.ase", "--script", os.path.join(here, name + ".js"))
-    made = os.path.join(tmp, "sprite.ase")
-    if not os.path.exists(made):
-        sys.exit("the script drew nothing:\n" + log)
-    with open(made, "rb") as a, open(out + ".ase", "wb") as b:
-        b.write(a.read())
-run(None, out + ".ase", "--sheet", out + ".png", "--sheet-type", "rows", "--sheet-width", str(mob["w"] * 4))
-run(None, out + ".ase", "--scale", "4", "--save-as", out + ".gif")
-print("wrote", os.path.normpath(out) + ".ase, .png and .gif")
+def build(name):
+    mob, here = MOBS[name], os.path.dirname(os.path.abspath(__file__))
+    (w, h), layers, out = mob["size"], mob["layers"].split(), os.path.join(ROOT, mob["out"])
+    ms, tags = [], []
+    for tag, n, each in mob["tags"]:
+        tags.append((tag, len(ms), len(ms) + n - 1))
+        ms += [each] * n
+    with tempfile.TemporaryDirectory() as tmp:
+        blank(os.path.join(tmp, "blank.ase"), w, h, layers, ms, tags)
+        with open(os.path.join(tmp, "draw.js"), "w") as js:
+            js.write("var W = %d, H = %d, OX = %d, OY = %d, LAYERS = %s;\n" % (w, h, *mob["origin"], layers))
+            for part in ("kit.js", name + ".js"):
+                with open(os.path.join(here, part)) as f:
+                    js.write(f.read())
+        log = run(tmp, "blank.ase", "--script", "draw.js")
+        if "drew %d" % len(ms) not in log:
+            sys.exit(name + ": the script did not draw its %d frames:\n%s" % (len(ms), log))
+        with open(os.path.join(tmp, "sprite.ase"), "rb") as a, open(out + ".ase", "wb") as b:
+            b.write(a.read())
+        files = ["less%d.ase" % i for i in range(mob.get("rows", 1) - 1, 0, -1)] + ["sprite.ase"]
+        run(tmp, *files, "--sheet", out + ".png", "--sheet-type", "rows", "--sheet-width", str(w * mob.get("wide", len(ms))))
+        if mob.get("gif"):
+            run(tmp, "sprite.ase", "--scale", "4", "--save-as", out + ".gif")
+    with open(out + ".png", "rb") as png:
+        print(name, len(ms), "frames, sheet %dx%d" % struct.unpack(">II", png.read(24)[16:]))
+
+for name in sys.argv[1:] or MOBS:
+    build(name)

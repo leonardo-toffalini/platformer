@@ -1,6 +1,7 @@
+-- The beetle's old look, no longer used by the game: tools/spriteGen draws it now. This writes only to concept/.
 -- Generates the swamp beetle enemy. Run from the repository root:   love tools/beetleGen
 --
--- sprites/enemies/beetle.png  80x60 cells, 1 art pixel = 1 screen pixel; origin (40, 54): the middle
+-- concept/mobs/before-after/old-beetle.png  80x60 cells, 1 art pixel = 1 screen pixel; origin (40, 54): the middle
 -- of the beetle, on the ground
 --   1-8 crawl cycle, 9 dazed by a poke, 10-11 on its back, legs flailing (knocked out),
 --   12 raising its wing cases, 13-14 behind them, scraping the ground, 15-18 charging behind them
@@ -221,6 +222,6 @@ function love.load()
   row[12] = shield(0.6)
   row[13], row[14] = shield(1.0), shield(1.0, { rake = true })
   for i = 0, 3 do row[15 + i] = shield(1.0, { phase = i / 4 }) end
-  Kit.write("sprites/enemies/beetle.png", { row })
+  Kit.write("concept/mobs/before-after/old-beetle.png", { row })
   love.event.quit()
 end

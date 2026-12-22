@@ -1,7 +1,8 @@
+-- The tock's old look, no longer used by the game: tools/spriteGen draws it now. This writes only to concept/.
 -- Generates Tock's sheet: one row per number of bark plates left (0 to 3), one column per pose in the order
 -- of poses() below, which libs/tock.lua relies on. Run from the repository root: love tools/tockGen
 --
--- sprites/enemies/tock.png  240x132 cells, 1 art pixel = 1 screen pixel; origin (114, 112): his middle, on the ground
+-- concept/mobs/before-after/old-tock.png  240x132 cells, 1 art pixel = 1 screen pixel; origin (114, 112): his middle, on the ground
 -- He faces right, but on his back (turned over) his head is on the left.
 package.path = "tools/?.lua;tools/tockGen/?.lua;" .. package.path
 local Kit, Tock = require("bugKit"), require("tock")
@@ -35,6 +36,6 @@ function love.load()
     for i, o in ipairs(poses()) do o.plates = plates row[i] = Tock(o) end
     rows[#rows + 1] = row
   end
-  Kit.write("sprites/enemies/tock.png", rows)
+  Kit.write("concept/mobs/before-after/old-tock.png", rows)
   love.event.quit()
 end

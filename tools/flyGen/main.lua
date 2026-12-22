@@ -1,6 +1,7 @@
+-- The fly's old look, no longer used by the game: tools/spriteGen draws it now. This writes only to concept/.
 -- Generates the bog fly enemy. Run from the repository root:   love tools/flyGen
 --
--- sprites/enemies/fly.png  44x44 cells, 1 art pixel = 1 screen pixel; origin (22, 25): the body's middle
+-- concept/mobs/before-after/old-fly.png  44x44 cells, 1 art pixel = 1 screen pixel; origin (22, 25): the body's middle
 --   1-4 wing beat (up, half, down, half), 5 caught on the tongue (wings crumpled, legs curled),
 --   6 wings swept back (its swoop), 7-9 settled with its feet 12 px below the origin: still, then rubbing its front
 --   legs; 10 settled but wary, wings lifted
@@ -98,6 +99,6 @@ function love.load()
   local wary = body(false, "still")
   wary:wing({ 0, -4 }, { -15, -15 }, 3.6, WING)
   wary:wing({ 3, -4 }, { -8, -19 }, 3, FAR_WING)
-  Kit.write("sprites/enemies/fly.png", { { up, half, down, half2, caught, swept, settled("still"), settled("rub1"), settled("rub2"), wary } })
+  Kit.write("concept/mobs/before-after/old-fly.png", { { up, half, down, half2, caught, swept, settled("still"), settled("rub1"), settled("rub2"), wary } })
   love.event.quit()
 end

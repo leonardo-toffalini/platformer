@@ -31,8 +31,8 @@ local T = {
   appearTime = 0.5,  -- fades back in, harmless, for this long
 }
 local CELL_W, CELL_H, OX, OY = 260, 90, 120, 70
-local GLIDE, DIP, WINDUP, LUNGE, LANCE = 4, 5, 6, 7, 8
-local HELD = { [WINDUP] = { 8, -7 }, [LUNGE] = { 52, -14 } } -- where the lance is held in those frames (tools/cradlewoodGen)
+local GLIDE, REST, DIP, WINDUP, LUNGE, LANCE = 8, 9, 11, 12, 14, 15 -- GLIDE: how many; REST and WINDUP: two frames each
+local HELD = { [WINDUP] = { 8, -7 }, [WINDUP + 1] = { 8, -7 }, [LUNGE] = { 52, -14 } } -- where the lance is held in those frames (tools/spriteGen)
 local image, quads, clip
 
 -- x: its middle; y: the water's surface
@@ -169,12 +169,12 @@ end
 
 function Skater:draw()
   if self.state == "gone" then return end
-  local frame = math.floor(self.time * 5) % GLIDE + 1
+  local frame = math.floor(self.time * 10) % GLIDE + 1
   local x, sink = math.floor(self.x + self.w / 2 + 0.5), 0
   if self.dipT > 0 then frame = DIP
-  elseif self.state == "windup" then frame, x = WINDUP, x + (math.floor(self.time * 30) % 2) * 2 - 1 -- trembling, ready
+  elseif self.state == "windup" then frame, x = WINDUP + math.floor(self.time * 15) % 2, x + (math.floor(self.time * 30) % 2) * 2 - 1 -- trembling, ready
   elseif self.state == "lunge" then frame = LUNGE
-  elseif self.state == "rest" then frame = 1
+  elseif self.state == "rest" then frame = REST + math.floor(self.time * 2.5) % 2
   elseif self.state == "sink" then frame, sink = DIP, math.floor((1 - self.timer / T.sinkTime) * 40) end
   local quad = quads[frame]
   if sink > 0 then -- going under: only what is still above the water shows

@@ -43,27 +43,29 @@ local T = {
   appearTime = 0.5,    -- fades back in, harmless, for this long
 }
 
--- the sheet (tools/beetleGen): 1 art pixel is 1 screen pixel, twice the map's density
+-- the sheet (tools/spriteGen): 1 art pixel is 1 screen pixel, twice the map's density
 local CELL_W, CELL_H = 80, 60
 local FOOT_X, FOOT_Y = 40, 54 -- the middle of the beetle, on the ground
 local BODY_Y = 39             -- the middle of the body on its back, which it spins around
 local FLAIL = 0.07            -- seconds per flailing frame
 
-local SCRAPE = 0.1            -- seconds per scrape of its foot
+local SWAY = 0.15             -- seconds per dazed frame
+local SCRAPE = 0.075          -- seconds per frame of scraping its foot
 local STRIDE = 0.05           -- seconds per charging frame
 
-local image, crawlQuads, dazedQuad, flippedQuads, raiseQuad, scrapeQuads, chargeQuads
+local image, crawlQuads, dazedQuads, flippedQuads, raiseQuads, scrapeQuads, chargeQuads, skidQuad
 
 function Beetle:new(x, y)
   if not image then
     image = love.graphics.newImage("sprites/enemies/beetle.png")
     local g = anim8.newGrid(CELL_W, CELL_H, image:getWidth(), image:getHeight())
     crawlQuads = g("1-8", 1)
-    dazedQuad = g(9, 1)[1]
-    flippedQuads = g("10-11", 1)
-    raiseQuad = g(12, 1)[1]
-    scrapeQuads = g("13-14", 1)
-    chargeQuads = g("15-18", 1)
+    dazedQuads = g("9-12", 1)
+    flippedQuads = g("13-16", 1)
+    raiseQuads = g("17-19", 1)
+    scrapeQuads = g("20-23", 1)
+    chargeQuads = g("24-29", 1)
+    skidQuad = g(30, 1)[1]
   end
   self.crawl = anim8.newAnimation(crawlQuads, 0.045)
   self.w, self.h = 30, 20
@@ -229,12 +231,12 @@ function Beetle:draw()
   if self.state == "tumble" and self.y > 800 then return end
   local tumbling = self.state == "tumble"
   local quad = self.crawl.frames[self.crawl.position]
-  if tumbling then quad = flippedQuads[math.floor(self.timer / FLAIL) % 2 + 1]
-  elseif self.daze > 0 then quad = dazedQuad
-  elseif self.mode == "raise" then quad = raiseQuad
-  elseif self.mode == "scrape" then quad = scrapeQuads[math.floor(self.timer / SCRAPE) % 2 + 1]
-  elseif self.mode == "charge" then quad = chargeQuads[math.floor(self.timer / STRIDE) % 4 + 1]
-  elseif self.mode == "skid" then quad = scrapeQuads[1] end
+  if tumbling then quad = flippedQuads[math.floor(self.timer / FLAIL) % 4 + 1]
+  elseif self.daze > 0 then quad = dazedQuads[math.floor(self.daze / SWAY) % 4 + 1]
+  elseif self.mode == "raise" then quad = raiseQuads[math.min(3, 1 + math.floor((1 - self.timer / T.raiseTime) * 3))]
+  elseif self.mode == "scrape" then quad = scrapeQuads[3 - math.floor(self.timer / SCRAPE) % 4 + 1]
+  elseif self.mode == "charge" then quad = chargeQuads[5 - math.floor(self.timer / STRIDE) % 6 + 1]
+  elseif self.mode == "skid" then quad = skidQuad end
   local alpha = 1 - self.appear / T.appearTime
   -- blink while fading back in so it reads as "not dangerous yet"
   if self.appear > 0 and math.floor(self.appear * 20) % 2 == 0 then alpha = alpha * 0.4 end

@@ -34,8 +34,8 @@ local CELL_W, CELL_H, FOOT_X, FOOT_Y = 240, 132, 114, 112
 local BODY = 34                            -- the middle of his body above his feet, which he spins around
 local S = 2
 
--- columns of the sheet (tools/tockGen)
-local STAND, SLEEP, CLAW, BRACE, RUN, DAZED, BACK, BENT, AIR, LAND, COIL, DEAD = 1, 3, 4, 6, 8, 14, 16, 18, 19, 20, 21, 22
+-- columns of the sheet (tools/spriteGen)
+local STAND, SLEEP, CLAW, BRACE, RUN, DAZED, BACK, BENT, AIR, LAND, COIL, DEAD = 1, 5, 6, 8, 10, 18, 22, 26, 27, 28, 29, 30
 
 local sheet, quads, cageImg, barkImg
 
@@ -322,34 +322,34 @@ end
 
 ---------------------------------------------------------------- drawing
 
-local function wave(t, speed) return math.floor(t * speed) % 2 end
+local function wave(t, speed, n) return math.floor(t * speed) % (n or 2) end -- 0 to n - 1, over and over
 
 function Tock:pose()
   local st, t = self.state, self.t
   if st == "sleep" then return SLEEP
   elseif st == "wake" then
-    if t < 0.5 then return STAND + wave(t, 6) end
+    if t < 0.5 then return STAND + wave(t, 8, 4) end
     if t < 0.7 or (t > 1.7 and t < 1.85) then return CLAW end
     if t < 1.7 then return CLAW + 1 end
     return t < 2.1 and STAND or COIL
   elseif st == "brace" then return BRACE + wave(t, 12)
-  elseif st == "charge" then return RUN + math.floor(t * (self.plates == 0 and 22 or 17)) % 6
-  elseif st == "dazed" then return DAZED + wave(t, 5)
+  elseif st == "charge" then return RUN + wave(t, self.plates == 0 and 29 or 23, 8)
+  elseif st == "dazed" then return DAZED + wave(t, 5, 4)
   elseif st == "flip" then return AIR
-  elseif st == "back" then return BACK + wave(t, 11)
+  elseif st == "back" then return BACK + wave(t, 13, 4)
   elseif st == "bent" then return BENT
   elseif st == "coil" then return COIL
   elseif st == "landed" then return LAND
   elseif st == "dying" then
-    if t < 0.55 or (t > 1.35 and t < 1.7) then return BACK + wave(t, 7) end
+    if t < 0.55 or (t > 1.35 and t < 1.7) then return BACK + wave(t, 9, 4) end
     if (t < 1.0) or (t > 1.7 and t < 2.1) or (t > 2.8 and t < 3.4) then return BENT end
-    if t > 2.1 and t < 2.8 then return BACK + wave(t, 3) end
+    if t > 2.1 and t < 2.8 then return BACK + wave(t, 4, 4) end
     return DEAD
   elseif st == "dead" then return DEAD end
   return AIR -- rise, hang, slam
 end
 
-local ON_BACK = { [BACK] = true, [BACK + 1] = true, [BENT] = true, [DEAD] = true }
+local ON_BACK = { [BACK] = true, [BACK + 1] = true, [BACK + 2] = true, [BACK + 3] = true, [BENT] = true, [DEAD] = true }
 
 function Tock:drawDoor()
   if self.shut <= 0 then return end

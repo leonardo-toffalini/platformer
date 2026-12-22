@@ -1,69 +1,10 @@
-// The bombardier beetle, drawn and animated inside LibreSprite: one layer per part, one small palette.
-// A blank 240x100 .ase with these layers is open when this runs. Faces right; it fires to the left, behind it. Origin: OX, OY at its feet.
-var W = 240, H = 100, OX = 160, OY = 88, PI = Math.PI;
-var R = { // dark to light, drifting from violet shadows to warm lights
-  blue: ["#141430", "#1f2a52", "#2f4a78", "#4a789a", "#7fb3b8", "#d3f0dc"],
-  rust: ["#3a1230", "#742430", "#b0402a", "#de7030", "#f6a850", "#ffe09a"],
-  wood: ["#2e1c2c", "#5a3a34", "#8a6040", "#ba9058", "#e2c48a", "#f8ecc0"],
-  glow: ["#b0402a", "#f08030", "#ffb040", "#ffd868", "#fff4c0", "#ffffff"],
-  steam: ["#5a5a70", "#80808e", "#a8a6a8", "#cccac0", "#e8e6d8", "#ffffff"]
-};
-var INK = "#0c0a18";
-function rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
-function hash(a, b) { var v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }
-function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-
-// a part: colors by ramp and step, so it can be outlined in its own darkest color
-function Part() { this.r = new Array(W * H); this.s = new Int8Array(W * H); this.T = [1, 0, 0, 1, 0, 0]; }
-Part.prototype.turn = function (a, px, py) { this.a = a; this.px = px; this.py = py; return this; };
-Part.prototype.at = function (x, y) { if (!this.a) return [x, y]; var c = Math.cos(this.a), s = Math.sin(this.a), dx = x - this.px, dy = y - this.py; return [this.px + dx * c - dy * s, this.py + dx * s + dy * c]; };
-Part.prototype.set = function (x, y, ramp, step) { x += OX; y += OY; if (x < 0 || y < 0 || x >= W || y >= H) return; this.r[y * W + x] = ramp; this.s[y * W + x] = clamp(step, 0, 5); };
-Part.prototype.has = function (x, y) { x += OX; y += OY; return x >= 0 && y >= 0 && x < W && y < H && !!this.r[y * W + x]; };
-function light(nx, ny) { // the step a round surface gets: key light from up and left, a little bounce from below
-  var nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), v = -0.38 * nx - 0.72 * ny + 0.58 * nz;
-  var k = v > 0.93 ? 4 : v > 0.66 ? 3 : v > 0.28 ? 2 : v > -0.25 ? 1 : 0;
-  return (k === 0 && ny > 0.8 && nz < 0.5) ? 1 : k;
-}
-// a rounded body. egg: > 0 makes the right end narrower. mark(u, v, step, nx, ny) may change the step
-Part.prototype.body = function (cx, cy, rx, ry, rot, ramp, egg, mark) {
-  var c0 = this.at(cx, cy), a = (rot || 0) + (this.a || 0), c = Math.cos(a), s = Math.sin(a), m = Math.ceil(Math.max(rx, ry)) + 2;
-  for (var y = Math.floor(c0[1] - m); y <= c0[1] + m; y++) for (var x = Math.floor(c0[0] - m); x <= c0[0] + m; x++) {
-    var dx = x - c0[0], dy = y - c0[1], u = (dx * c + dy * s) / rx, v = (-dx * s + dy * c) / (ry * (1 - (egg || 0) * u));
-    if (u * u + v * v > 1) continue;
-    var nx = u * c - v * s, ny = u * s + v * c, k = light(nx, ny);
-    if (mark) k = mark(u, v, k, nx, ny);
-    if (k !== null) this.set(x, y, ramp, k);
-  }
-};
-// a limb through points [x, y, r]; fixed: the points are already in place, not turned with the body
-Part.prototype.limb = function (p, ramp, dim, fixed) {
-  for (var i = 0; i < p.length - 1; i++) {
-    var a = fixed ? p[i] : this.at(p[i][0], p[i][1]), b = fixed ? p[i + 1] : this.at(p[i + 1][0], p[i + 1][1]), ra = p[i][2], rb = p[i + 1][2];
-    var vx = b[0] - a[0], vy = b[1] - a[1], l = vx * vx + vy * vy || 1e-6, m = Math.max(ra, rb) + 1;
-    for (var y = Math.floor(Math.min(a[1], b[1]) - m); y <= Math.max(a[1], b[1]) + m; y++) for (var x = Math.floor(Math.min(a[0], b[0]) - m); x <= Math.max(a[0], b[0]) + m; x++) {
-      var t = clamp(((x - a[0]) * vx + (y - a[1]) * vy) / l, 0, 1), qx = x - a[0] - vx * t, qy = y - a[1] - vy * t, r = ra + (rb - ra) * t;
-      if (qx * qx + qy * qy > r * r + 0.15) continue;
-      this.set(x, y, ramp, r < 1.2 ? 2 - (dim || 0) : light(qx / r, qy / r) - (dim || 0));
-    }
-  }
-};
-// clean-up, then the outline: the part's own dark where the light falls, ink underneath
-Part.prototype.ink = function () {
-  var x, y, i, add = [];
-  for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { i = y * W + x; // a pixel unlike all its neighbors is noise
-    if (!this.r[i] || this.keep) continue; var n = [i - 1, i + 1, i - W, i + W], same = 0, k = -1; for (var q = 0; q < 4; q++) if (this.r[n[q]]) { if (this.s[n[q]] === this.s[i]) same++; else k = this.s[n[q]]; } if (!same && k >= 0) this.s[i] = k; }
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { i = y * W + x; if (this.r[i]) continue;
-    var up = y > 0 && this.r[i - W], dn = y < H - 1 && this.r[i + W], lf = x > 0 && this.r[i - 1], rt = x < W - 1 && this.r[i + 1];
-    if (up || dn || lf || rt) add.push([i, (dn || rt) && !up ? R[dn || rt][0] : INK]); }
-  this.out = add; return this;
-};
-Part.prototype.data = function () {
-  var d = new Uint8Array(W * H * 4), i, c;
-  function put(i, c) { d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
-  for (i = 0; i < W * H; i++) if (this.r[i]) put(i, rgb(R[this.r[i]][this.s[i]]));
-  for (i = 0; this.out && i < this.out.length; i++) put(this.out[i][0], rgb(this.out[i][1]));
-  return d;
-};
+// The bombardier beetle, one layer per part. Faces right; it fires to the left, behind it. Its feet are on the origin.
+// dark to light, drifting from violet shadows to warm lights
+R.blue = ["#141430", "#1f2a52", "#2f4a78", "#4a789a", "#7fb3b8", "#d3f0dc"];
+R.rust = ["#3a1230", "#742430", "#b0402a", "#de7030", "#f6a850", "#ffe09a"];
+R.wood = ["#2e1c2c", "#5a3a34", "#8a6040", "#ba9058", "#e2c48a", "#f8ecc0"];
+R.glow = ["#b0402a", "#f08030", "#ffb040", "#ffd868", "#fff4c0", "#ffffff"];
+R.steam = ["#5a5a70", "#80808e", "#a8a6a8", "#cccac0", "#e8e6d8", "#ffffff"];
 
 // walk: 0..1 or null; lift: how far its tail is up; heat 0..1; jet 0..1; kick: pushed forward by the shot
 function pose(o) {
@@ -125,11 +66,4 @@ var frames = [], i;
 for (i = 0; i < 6; i++) frames.push({ walk: i / 6 });
 frames.push({ lift: 0.25, heat: 0.2 }, { lift: 0.7, heat: 0.5 }, { lift: 1, heat: 0.8 }, { lift: 1, heat: 0.6, kick: -1 }, { lift: 1.05, heat: 1, kick: -2 });
 frames.push({ lift: 0.8, heat: 1, kick: 5, jet: 0.45, seed: 1 }, { lift: 0.75, heat: 1, kick: 7, jet: 1, seed: 2 }, { lift: 0.75, heat: 0.9, kick: 7, jet: 1, seed: 5 }, { lift: 0.7, heat: 0.4, kick: 5, jet: 1, fade: true, seed: 5 }, { lift: 0.3, heat: 0.1, kick: 2 });
-var order = ["jet", "legsFar", "pod", "mouth", "belly", "chest", "shell", "head", "feelers", "legsNear", "eye"];
-var spr = app.activeSprite;
-for (i = 0; i < frames.length; i++) {
-  var parts = pose(frames[i]);
-  for (var l = 0; l < order.length; l++) spr.layer(l).cel(i).image.putImageData(parts[order[l]].data());
-}
-spr.saveAs("sprite.ase", true);
-console.log("layers " + spr.layerCount + " frames " + spr.layer(0).celCount);
+draw(frames, pose);

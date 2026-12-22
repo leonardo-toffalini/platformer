@@ -29,7 +29,7 @@ local T = {
   sitTime = { 5, 9 },   -- then it sits for this long
   landReach = 200,      -- on a dead bough this near its home
   landTry = 5,          -- gives up on a spot it can't get to
-  feet = 12,            -- from its middle to its feet (tools/flyGen)
+  feet = 12,            -- from its middle to its feet (tools/spriteGen)
   nerveRange = 170,     -- settled, the frog moving this near takes its nerve...
   nerve = 85,           -- ...and this many pixels take all of it
   calmTime = 1.2,       -- it gets it all back in this long while the frog is still
@@ -46,10 +46,11 @@ local T = {
   health = 1,
 }
 
--- the sheet (tools/flyGen): 1 art pixel is 1 screen pixel, twice the map's density
+-- the sheet (tools/spriteGen): 1 art pixel is 1 screen pixel, twice the map's density
 local CELL, BODY_X, BODY_Y = 44, 22, 25 -- the body's middle in its cell
-local BEATS = 4                         -- wing positions
-local CAUGHT, SWEPT, SETTLED, RUB, WARY = 5, 6, 7, 8, 10 -- RUB and the frame after it: rubbing its front legs
+local BEATS = 4                         -- wing positions, in each of the first three
+local FLY, AIM, TIRED, CAUGHT, DART, SETTLED, RUB, WARY = 1, 5, 9, 13, 14, 16, 18, 22 -- the first frame of each
+local FRAMES = 23
 
 local function dist(x, y) return math.sqrt(x * x + y * y) end
 local function between(t) return t[1] + (t[2] - t[1]) * love.math.random() end
@@ -60,7 +61,7 @@ function Fly:new(x, y)
   if not image then
     image = love.graphics.newImage("sprites/enemies/fly.png")
     quads = {}
-    for i = 0, WARY - 1 do quads[i + 1] = love.graphics.newQuad(i * CELL, 0, CELL, CELL, image:getDimensions()) end
+    for i = 0, FRAMES - 1 do quads[i + 1] = love.graphics.newQuad(i * CELL, 0, CELL, CELL, image:getDimensions()) end
   end
   self.w, self.h = 22, 16
   self.homeX, self.homeY = x, y -- centre of its hover area, as placed in Tiled
@@ -324,11 +325,14 @@ function Fly:draw()
   if self.state == "caught" then quad, jitter = quads[CAUGHT], 0
   elseif self.state == "landed" then
     -- still, then a bout of rubbing its legs; wings up when it is losing its nerve
-    quad, jitter = quads[SETTLED], 0
-    if self.nerve < 0.6 then quad = quads[WARY]
-    elseif self.t % 4 > 3 then quad = quads[RUB + math.floor(self.t * 12) % 2] end
-  elseif self.state == "dart" then quad, jitter = quads[SWEPT], 0
-  else quad = quads[math.floor(self.t * 45) % BEATS + 1] end -- fast wing beat
+    quad, jitter = quads[SETTLED + math.floor(self.t * 2.5) % 2], 0
+    if self.nerve < 0.6 then quad = quads[WARY + math.floor(self.t * 11) % 2]
+    elseif self.t % 4 > 3 then quad = quads[RUB + math.floor(self.t * 14) % 4] end
+  elseif self.state == "dart" then quad, jitter = quads[DART + math.floor(self.t * 25) % 2], 0
+  else -- fast wing beat
+    local first = self.state == "aim" and AIM or self.state == "tired" and TIRED or FLY
+    quad = quads[first + math.floor(self.t * 45) % BEATS]
+  end
   -- buzzing jitter, drawn only, so the hitbox stays steady
   if self.state == "aim" then jitter = T.buzz * 2 end
   local jx = (love.math.noise(self.t * 14, self.seed) - 0.5) * 2 * jitter

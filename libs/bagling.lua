@@ -18,6 +18,8 @@ local T = {
   health = 1,
 }
 local CELL_W, CELL_H, OX, OY = 120, 130, 60, 40
+-- the first frame of each (tools/spriteGen): breathing in its bag, falling, dazed
+local HANG, DROP, DAZED, FRAMES = 1, 5, 6, 11
 local image, quads
 
 -- x: its middle, y: its neck while it hangs; threadY: what it hangs from
@@ -25,7 +27,7 @@ function Bagling:new(x, y, threadY)
   if not image then
     image = love.graphics.newImage("sprites/cradlewood/bagling.png")
     quads = {}
-    for i = 1, 4 do quads[i] = love.graphics.newQuad((i - 1) * CELL_W, 0, CELL_W, CELL_H, image:getDimensions()) end
+    for i = 1, FRAMES do quads[i] = love.graphics.newQuad((i - 1) * CELL_W, 0, CELL_W, CELL_H, image:getDimensions()) end
   end
   self.w, self.h = 34, 56
   self.cx, self.homeY, self.threadY = x, y, threadY
@@ -111,7 +113,7 @@ function Bagling:draw()
     lg.setLineWidth(1)
     lg.line(math.floor(x) + 0.5, self.threadY, math.floor(x) + 0.5, y - 4)
   end
-  local frame = (s == "dazed" or s == "gone") and 3 + math.floor(self.time * 5) % 2 or s == "drop" and 2 or 1
+  local frame = (s == "dazed" or s == "gone") and DAZED + math.floor(self.time * 8) % 6 or s == "drop" and DROP or HANG + math.floor(self.time * 3) % 4
   local rot = self.rot + self.knock * math.cos(self.time * 14) + math.sin(self.time * 1.3) * 0.03
   if s == "shiver" then x = x + math.sin(self.time * 70) * 2 end
   lg.setColor(1, 1, 1, 1 - self.appear / T.appearTime)
