@@ -17,11 +17,12 @@ local Marker = require("libs.marker")
 local Shrine = require("libs.shrine")
 local Tock = require("libs.tock")
 local Map = require("libs.map")
+local Settings = require("libs.settings")
 local Platform = require("libs.platform")
 
 local scale = 2
 local windowWidth, windowHeight = 960, 640
-local frame -- the finished picture, always windowWidth x windowHeight; love.run stretches it over the screen
+local frame -- the finished picture, always windowWidth x windowHeight; love.run scales it to the window
 
 local room, pane       -- the room, and the pane the frog is in
 -- The frog's pane and the up to 8 around it are live: { pane, ox, oy }, where (ox, oy) is that pane's top-left
@@ -36,6 +37,7 @@ local cam = { x = 0, y = 0, snap = true } -- the view's top-left, in the coordin
 local PW, PH = Room.paneW, Room.paneH
 local lighting, atmosphere
 local map               -- the map of the panes seen so far
+local settings = Settings.new()
 local hitstop = 0      -- the whole game freezes for a moment when the tongue connects
 local safe             -- last solid ground the frog stood on, for coming back from thorns and water
 local fall             -- falling-into-thorns-or-water sequence: { t = time left, phase = "out"/"in" }
@@ -204,9 +206,9 @@ end
 -- start in (its id or a word of its title, e.g. "thorns"), or "demo" for the start
 function love.load(args)
   love.graphics.setDefaultFilter("nearest", "nearest")
-  love.window.setMode(windowWidth, windowHeight)
+  love.window.setMode(windowWidth, windowHeight, { resizable = true, minwidth = windowWidth / 2, minheight = windowHeight / 2 })
   frame = love.graphics.newCanvas(windowWidth, windowHeight)
-  frame:setFilter("linear", "linear") -- full screen is rarely a whole multiple, and nearest would make the text uneven
+  frame:setFilter("linear", "linear") -- the window is rarely a whole multiple, and nearest would make the text uneven
   font = love.graphics.newFont(16)
   captionFont = love.graphics.newFont(28)
 
@@ -496,6 +498,9 @@ end
 function love.update(dt)
   -- dt is always 1/60 (see love.run below); the clamp only guards other callers
   dt = math.min(dt, 1 / 30)
+  if settings.open then Input.update() end -- the game waits while the settings are open
+  settings:update(dt)
+  if settings.open then return end
   map:update(dt)
   if map.open then
     -- the game waits while the map is open
@@ -789,18 +794,26 @@ function love.draw()
       lighting:glowAt(...)
       love.graphics.setBlendMode("alpha")
     end)
+  settings:draw(windowWidth, windowHeight)
   love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- closes what is open, else opens the settings
+local function back()
+  if map.open then map:toggle() elseif reading.open then reading.open = false else settings:toggle() end
+end
+
+function love.gamepadpressed(_, button)
+  if button == "start" then back() end
 end
 
 function love.keypressed(key)
   if key == "escape" then
-    if map.open then map:toggle() elseif reading.open then reading.open = false else love.event.quit() end
+    back()
   elseif key == "f1" then
     player.showHitbox = not player.showHitbox
-  elseif key == "r" then
+  elseif key == "r" and not settings.open then
     restart()
-  elseif key == "f" then
-    love.window.setFullscreen(not love.window.getFullscreen())
   end
 end
 
