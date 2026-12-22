@@ -27,6 +27,8 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
   fast they go is in `T` at the top of the file. A frog that falls never comes back on one that moves.
 - `just thorntest` is a test room with every kind of thorn (`maps/thorntest/layout.lua`): thorns on both walls of a
   shaft to kick off, floor thorns one, two and three cells tall, and ceiling thorns. Every move is unlocked.
+- `just quiet` takes the same names as `just run` but opens the game without focus or sound, for testing while you do
+  something else (`tools/quiet.sh`). It leaves your saved settings alone.
 - `just test` runs the tests in `tests/` (each `*_test.lua` is a script of asserts) with [LuaJIT](https://luajit.org),
   without opening the game.
 

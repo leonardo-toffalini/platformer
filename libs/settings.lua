@@ -4,9 +4,12 @@ local Sound = require("libs.sound")
 
 -- The settings: a carved board like the signs and the map. Esc or the gamepad's Start button opens and closes it, and
 -- the game waits meanwhile. Up and down choose a row, jump or attack uses it, left
--- and right move a slider.
+-- and right move a slider. They are kept between runs in FILE, in LÖVE's save folder.
 local Settings = {}
 Settings.__index = Settings
+
+local FILE = "settings.txt" -- a line for each: its name and a number
+local QUIET = os.getenv("QUIET") -- a test window (tools/quiet.sh) leaves the player's settings alone
 
 local S = 3 -- screen pixels per art pixel
 local LIFE, SEED = 2, 17
@@ -41,7 +44,25 @@ local H = TOP + #ROWS * ROW + 6
 
 function Settings.new() return setmetatable({ open = false, fade = 0, row = 1, wait = 0 }, Settings) end
 
-function Settings:toggle() self.open, self.row = not self.open, 1 end
+function Settings:toggle()
+  self.open, self.row = not self.open, 1
+  if not self.open then self:save() end
+end
+
+function Settings:load()
+  if QUIET then return end
+  for name, value in (love.filesystem.read(FILE) or ""):gmatch("(%a+) (%d+)") do
+    if Sound.levels[name] then Sound.setLevel(name, tonumber(value))
+    elseif name == "full" and value == "1" then love.window.setFullscreen(true) end
+  end
+end
+
+function Settings:save()
+  if QUIET then return end
+  local lines = { "full " .. (isFull() and 1 or 0) }
+  for name, level in pairs(Sound.levels) do lines[#lines + 1] = name .. " " .. level end
+  love.filesystem.write(FILE, table.concat(lines, "\n"))
+end
 
 function Settings:update(dt)
   self.fade = math.max(0, math.min(1, self.fade + (self.open and 7 or -7) * dt))

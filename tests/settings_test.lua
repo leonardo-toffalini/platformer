@@ -54,4 +54,21 @@ Sound.setLevel("main", 3) assert(near(main, 0.3))
 love.sound, love.audio = nil, nil
 for kind in pairs(Sound.levels) do Sound.levels[kind] = 10 end
 
+-- they are kept between runs
+local disk
+full = false
+love.filesystem.read = function() return disk end
+love.filesystem.write = function(_, text) disk = text end
+Settings.new():load() assert(Sound.levels.main == 10 and not full, "nothing saved yet: as it was")
+Sound.setLevel("main", 0) Sound.setLevel("music", 4) full = true
+s.open = true s:toggle() assert(disk, "closing the menu saves")
+Sound.setLevel("main", 10) Sound.setLevel("music", 10) full = false
+Settings.new():load()
+assert(Sound.levels.main == 0 and Sound.levels.music == 4 and Sound.levels.effects == 10 and full, "and all of it comes back")
+full = false
+disk = "main 99\nbogus 3\nmusic x\nfull 0" Settings.new():load()
+assert(Sound.levels.main == 10 and Sound.levels.music == 4 and Sound.levels.bogus == nil and not full, "a damaged file does no harm")
+love.filesystem.read, love.filesystem.write = nil, nil
+for kind in pairs(Sound.levels) do Sound.levels[kind] = 10 end
+
 Input.override = nil

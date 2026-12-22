@@ -10,6 +10,10 @@ default:
 run *target="demo": _check-love
     {{love}} . {{target}}
 
+# the same without focus or sound, for testing while someone uses the machine: "just quiet cradlewood mirror"
+quiet *target="demo": _check-love
+    tools/quiet.sh . {{target}}
+
 # the second level, from its start or from a pane: "just cradlewood mirror"
 cradlewood *target="demo": _check-love
     {{love}} . cradlewood {{target}}

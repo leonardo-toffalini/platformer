@@ -215,6 +215,7 @@ end
 function love.load(args)
   love.graphics.setDefaultFilter("nearest", "nearest")
   love.window.setMode(windowWidth, windowHeight, { resizable = true, minwidth = windowWidth / 2, minheight = windowHeight / 2 })
+  settings:load()
   frame = love.graphics.newCanvas(windowWidth, windowHeight)
   frame:setFilter("linear", "linear") -- the window is rarely a whole multiple, and nearest would make the text uneven
   font = love.graphics.newFont(16)
@@ -819,6 +820,9 @@ end
 local function back()
   if map.open then map:toggle() elseif reading.open then reading.open = false else settings:toggle() end
 end
+
+-- also when the window is closed, or full screen was changed with the window's own button
+function love.quit() settings:save() end
 
 function love.gamepadpressed(_, button)
   if button == "start" then back() end
