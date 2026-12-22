@@ -17,6 +17,7 @@
 return {
   abilities = { "doubleJump", "wall" },
   water = 17,
+  looks = { canopy = "tops", boughs = "thicket", trunk = "burrow", U = "drowned" }, -- how its regions are dressed (libs/looks.lua)
   -- the golden threads (libs/thread.lua): { knot, then points in cells of the world }, laid along the safe ways, from the web outwards
   threads = {
     { knot = "K14", { 218, 132 }, { 228.7, 109.7 }, { 217.7, 102.7 }, { 218.7, 91.7 }, { 232.7, 87.7 }, { 241.7, 90.7 }, { 258.7, 81.7 }, { 256.7, 65.7 }, { 251.7, 50.7 }, { 234.7, 47.7 }, { 212.7, 43.7 }, { 225.7, 31.7 }, { 247.7, 26.7 }, { 269.7, 26.7 }, { 291.7, 23.7 }, { 313.7, 23.7 }, { 335.7, 23.7 }, { 357.7, 23.7 }, { 377.7, 8.7 }, { 380, 10 } },

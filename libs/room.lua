@@ -7,6 +7,7 @@
 -- things on it.
 local Platform = require("libs.platform")
 local Carving = require("libs.carving")
+local Looks = require("libs.looks")
 local Terrain = require("libs.terrain")
 local BigTree = require("libs.bigtree")
 local Thread = require("libs.thread")
@@ -60,7 +61,7 @@ function Room:startPainting()
     local around = {} -- the kinds of place around, where their panes lie in this pane's art pixels, to fade into them
     for dy = -1, 1 do for dx = -1, 1 do
       local q = self:neighbour(p, dx, dy) or self:fillAt(p, dx, dy)
-      if q then around[#around + 1] = { place = q.place, x = dx * COLS * TS, y = dy * ROWS * TS } end
+      if q then around[#around + 1] = { place = q.look, open = q.place == "canopy", x = dx * COLS * TS, y = dy * ROWS * TS } end
     end end
     -- where the open top goes on above and below, in the columns of panes from the left to the right of this one
     local above, below = {}, {}
@@ -69,7 +70,7 @@ function Room:startPainting()
       local function open(dy) local q = self:neighbour(p, own, dy) return q ~= nil and q.place == "canopy" end
       above[dx + 2], below[dx + 2] = open(-1), open(1)
     end
-    jobs:push({ above = above, below = below, id = p.id, rows = rows, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.place, moons = moons, tree = self.tree, woods = self.woods, treeless = self.treeless, around = around, tallies = p.tallies })
+    jobs:push({ above = above, below = below, id = p.id, rows = rows, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.look, moons = moons, tree = self.tree, woods = self.woods, treeless = self.treeless, around = around, tallies = p.tallies })
   end
   self.threads = {}
   for i = 1, PAINTERS do
@@ -92,7 +93,7 @@ function Room:ready(p)
 end
 
 local function newPane(def)
-  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, guardian = def.boss or "tock", signTexts = def.signs or {} }
+  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, look = def.look, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, guardian = def.boss or "tock", signTexts = def.signs or {} }
   p.cells, p.raw = {}, {} -- raw: as in the layout
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -112,6 +113,7 @@ function Room.new(path)
   local self = setmetatable({}, Room)
   local layout = love.filesystem.load(path)()
   self.panes = {}
+  for _, def in ipairs(layout.panes) do def.look = Looks.of(layout, def) end
   self.abilities, self.next = layout.abilities, layout.next
   self.knots = layout.knots or 0 -- how many knots (6) have to be open before the held doors (5) are
   self.pageNames = layout.pages -- what the pages of the map are called
@@ -136,7 +138,7 @@ function Room.new(path)
         local rows = {}
         for r = 1, ROWS do rows[r] = fullRow end
         local f = newPane({ id = "~" .. k, gx = p.gx + d[1], gy = p.gy + d[2], title = "", rows = rows, dry = true,
-          place = self:neighbour(p, d[1], 0).place })
+          place = self:neighbour(p, d[1], 0).place, look = self:neighbour(p, d[1], 0).look })
         f.order, f.cradles = math.huge, {}
         self:build(f)
         self.fills[k] = f
@@ -288,11 +290,11 @@ function Room:build(p)
     p.hazards[#p.hazards + 1] = hz
   end
 
-  local obstacles = Obstacle.find(cells, p.place == "willows", self.waterY, self.tree and p.place == "canopy" and p.gx * COLS >= self.tree.from and p.gx * COLS < self.tree.to, self.treeless and p.place == "canopy")
+  local obstacles = Obstacle.find(cells, Looks[p.look], self.waterY, self.tree and p.place == "canopy" and p.gx * COLS >= self.tree.from and p.gx * COLS < self.tree.to, self.treeless and p.place == "canopy")
   p.obstacles, p.moverSpots = obstacles.still, obstacles.moving
   for _, o in ipairs(p.obstacles) do p.solids[#p.solids + 1] = Platform(o.x, o.y, o.w, o.h, { 255, 0, 0 }) end
 
-  p.bladeSpots = Blade.find(cells, p.place == "willows", self.waterY)
+  p.bladeSpots = Blade.find(cells, Looks[p.look], self.waterY)
 
   -- objects -------------------------------------------------------------------
   p.spawns, p.signs, p.shrines, p.cradleSpots, p.perches, p.knotSpots = {}, {}, {}, {}, {}, {}

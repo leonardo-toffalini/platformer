@@ -1,5 +1,6 @@
 -- The obstacles that don't hurt carry the frog, wait for it instead of crushing it, and stay inside their room
 local Obstacle = require("libs.obstacle")
+local Looks = require("libs.looks")
 local Player = require("libs.player")
 
 local function cellsOf(rows)
@@ -143,12 +144,13 @@ o:update(DT, p, {}, 0, 0) o:update(DT, p, {}, 0, 0)
 assert(thrown == 1)
 
 -- every layout asks only for obstacles there is art for
-for _, level in ipairs({ "hollow", "cradlewood", "platformtest" }) do
+for _, level in ipairs({ "hollow", "cradlewood", "platformtest", "tangle", "meadow", "reeds" }) do
   local layout = dofile("maps/" .. level .. "/layout.lua")
   for _, pane in ipairs(layout.panes) do
     local rows = {}
     for r = 0, 19 do rows[r] = pane.rows[r + 1] end
-    local ok, err = pcall(Obstacle.find, cellsOf(rows), pane.place == "willows", layout.water and layout.water * 32 + 8)
+    local ok, err = pcall(Obstacle.find, cellsOf(rows), Looks[Looks.of(layout, pane)], layout.water and layout.water * 32 + 8)
+    for _, o in ipairs(ok and err.moving or {}) do if o.sheet == "obstacles-wilds" then assert(o.frame >= 0 and o.frame < 72) end end
     assert(ok, level .. " " .. pane.id .. ": " .. tostring(err))
   end
 end

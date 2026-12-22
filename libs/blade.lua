@@ -22,15 +22,17 @@ local T = {
 }
 -- the first frame of each in sprites/places/blades.png
 local LASH, REAPER, GREY, STAKES, NUT, TEASEL = 0, 18, 28, 38, 46, 51
+local WILDS = { STAKES = 28, NUT = 36, TEASEL = 41, all = 42 } -- in blades-wilds.png, for each kit of libs/looks.lua
 local LASH_FRAMES, REAPER_STEP = 9, math.rad(6)
 
 -- the blades in a pane's cells, in screen pixels. waterY: where the water stands, if there is any
-function Blade.find(cells, willow, waterY)
+function Blade.find(cells, look, waterY)
+  look = look or {}
   local found = {}
   local function at(c, r) return cells[r] and cells[r][c] end
   for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
     local ch = at(c, r)
-    local o = { ch = ch, x = c * CELL + CELL / 2, y = r * CELL + CELL / 2, willow = willow }
+    local o = { ch = ch, x = c * CELL + CELL / 2, y = r * CELL + CELL / 2, grey = look.grey, kit = look.kit }
     local top, n = r, r + 1 -- the ceiling over it, and what is below it
     while top > 0 and at(c, top - 1) ~= "#" do top = top - 1 end
     while n < ROWS and at(c, n) ~= "#" and not (ch == "I" and at(c, n) == "=") do n = n + 1 end
@@ -186,7 +188,10 @@ function Blade:update(dt, p)
 end
 
 function Blade:draw()
-  local o, sprite = self.o, function(frame, x, y, flip) Decor.sprite("blades", frame, x, y, flip) end
+  local o = self.o
+  local kit, cord = o.kit, Decor.CORDS[o.kit]
+  local function sprite(frame, x, y, flip) Decor.sprite(kit and "blades-wilds" or "blades", frame + (kit or 0) * WILDS.all, x, y, flip) end
+  local STAKES, NUT = kit and WILDS.STAKES or STAKES, kit and WILDS.NUT or NUT
   if o.ch == "H" then
     local first, k, frame = LASH + (o.up > 0 and 0 or LASH_FRAMES), self.t - T.lie, 0
     local x = o.x
@@ -196,8 +201,8 @@ function Blade:draw()
   elseif o.ch == "j" then
     local a = self:reaperAngle()
     local x, y = o.x + math.sin(a) * (o.len - 34), o.top + math.cos(a) * (o.len - 34)
-    Decor.vine(o.x - 2, o.top - 8, x - 2, y) Decor.vine(o.x + 2, o.top - 8, x + 2, y)
-    sprite((o.willow and GREY or REAPER) + math.min(9, math.floor(math.abs(a) / REAPER_STEP + 0.5)), x, y, a < 0)
+    Decor.vine(o.x - 2, o.top - 8, x - 2, y, cord) Decor.vine(o.x + 2, o.top - 8, x + 2, y, cord)
+    sprite((o.grey and GREY or REAPER) + math.min(9, math.floor(math.abs(a) / REAPER_STEP + 0.5)), x, y, a < 0)
   elseif o.ch == "V" then
     local tall = self:height()
     local frame = self.state == "tremble" and 1 or tall > 34 and 3 or tall > 14 and 2 or 0
@@ -205,14 +210,14 @@ function Blade:draw()
       sprite(STAKES + frame + (i + math.floor(o.x / CELL)) % 2 * 4, o.x + (i + 0.5) * CELL + (self.state == "tremble" and math.floor(self.t * 30 + i) % 2 or 0), o.y)
     end
   elseif o.ch == "I" then
-    if self.state == "wait" or self.state == "shiver" or self.state == "grow" then Decor.vine(o.x, o.top - 8, o.x, o.y - 8) end
+    if self.state == "wait" or self.state == "shiver" or self.state == "grow" then Decor.vine(o.x, o.top - 8, o.x, o.y - 8, cord) end
     if self.state == "grow" then sprite(NUT + (self.t < T.grow / 2 and 3 or 4), o.x, o.y)
     elseif self.state ~= "gone" then
       sprite(NUT + (self.state == "stick" and 1 or self.state == "crumble" and 2 or 0), o.x + (self.state == "shiver" and math.floor(self.t * 30) % 2 * 2 - 1 or 0), self.y)
     end
   else
-    Decor.vine(o.x, o.y + 40, o.x - 3, o.ground + 6, o.willow and { 0.25, 0.32, 0.235 } or { 0.12, 0.275, 0.22 })
-    sprite(TEASEL + (o.willow and 1 or 0), o.x, o.y + self.bob)
+    Decor.vine(o.x, o.y + 40, o.x - 3, o.ground + 6, o.grey and { 0.25, 0.32, 0.235 } or { 0.12, 0.275, 0.22 })
+    sprite(kit and WILDS.TEASEL or TEASEL + (o.grey and 1 or 0), o.x, o.y + self.bob)
   end
 end
 

@@ -10,9 +10,9 @@ local S = 2 -- art pixels to screen pixels
 local CORD = { { 0.56, 0.48, 0.33 }, { 0.42, 0.35, 0.25 }, { 0.3, 0.25, 0.18 } }
 
 -- x: the middle of its cell; y: the bottom of its cell (where the pod's foot rests); top: where the vine is tied
-function Lantern.new(x, y, top, wx)
+function Lantern.new(x, y, top, wx, kit)
   -- the vine runs from top down to the pod's cap, 12 art pixels above its foot
-  return setmetatable({ x = x, y = y, top = top, wx = wx, len = y - top - 12 * S, angle = 0, dx = 0, dy = 0 }, Lantern)
+  return setmetatable({ x = x, y = y, top = top, wx = wx, kit = kit, len = y - top - 12 * S, angle = 0, dx = 0, dy = 0 }, Lantern)
 end
 
 -- the same gentle sway as the shrine lanterns (Shrine:swing), each at its own point in it, leaning a little with the breeze
@@ -43,7 +43,7 @@ function Lantern:draw()
     lg.rectangle("fill", math.floor(x / S) * S, math.floor(y / S) * S, S, S)
   end
   lg.setColor(1, 1, 1)
-  Decor.pod(cx, cy, self.wx * 0.01, -self.angle)
+  Decor.pod(cx, cy, self.wx * 0.01, -self.angle, self.kit)
 end
 
 return Lantern

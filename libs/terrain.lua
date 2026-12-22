@@ -125,6 +125,7 @@ local function buildShape(job)
     end
   end
   local solid, up = ffi.new("uint8_t[?]", n), ffi.new("float[?]", n)
+  local rough = STYLE[job.place].lump or 1 -- stems stand straighter than wood grows
   for y = 2, MH - 3 do for x = 2, MW - 3 do
     local i = y * MW + x
     local v = a[i]
@@ -136,6 +137,7 @@ local function buildShape(job)
       -- walls and ceilings are lumpy; tops stay true to what the frog stands on
       local wx, wy = job.wx + x - B, job.wy + y - B
       local lump = (noise(wx * 0.055, wy * 0.055, 3) - 0.5) * 0.62 + (noise(wx * 0.22, wy * 0.22, 8) - 0.5) * 0.2
+      lump = lump * rough
       if v + lump * (1 - 0.92 * clamp(u * 1.6, 0, 1)) > 0.5 then solid[i] = 1 end
     end
   end end
@@ -209,13 +211,9 @@ local TOP, SIDE, UNDER = 13, 9, 8 -- how thick the bark is
 local NARROW = 20           -- solids no wider or higher than this are bark all through
 local RINGS = 40            -- how deep the growth rings follow the outline; less than EDGE cells, or panes wouldn't meet
 
--- the living tree: a skin of bark, then a pale line of young wood, then heartwood with its rings
-local function paintGround(cv, job, sh, st)
-  if st.body then return paintWood(cv, job, sh, st) end
+-- how far each pixel is from open air to its left and right, and below
+local function reach(sh)
   local n = MW * MH
-  local function at(x, y) return clamp(floor(y) + B, 0, MH - 1) * MW + clamp(floor(x) + B, 0, MW - 1) end
-  local function solid(x, y) return sh.solid[at(x, y)] == 1 end
-  -- how far each pixel is from open air to its left and right, and below
   local left, right, below = ffi.new("float[?]", n), ffi.new("float[?]", n), ffi.new("float[?]", n)
   for y = 0, MH - 1 do
     local r = 999
@@ -227,6 +225,16 @@ local function paintGround(cv, job, sh, st)
     local r = 999
     for y = MH - 1, 0, -1 do local i = y * MW + x r = sh.solid[i] == 1 and r + 1 or 0 below[i] = r end
   end
+  return left, right, below
+end
+
+-- the living tree: a skin of bark, then a pale line of young wood, then heartwood with its rings
+local function paintGround(cv, job, sh, st)
+  if st.paint then return st.paint(cv, job, sh, st) end -- libs/wilds.lua
+  if st.body then return paintWood(cv, job, sh, st) end
+  local function at(x, y) return clamp(floor(y) + B, 0, MH - 1) * MW + clamp(floor(x) + B, 0, MW - 1) end
+  local function solid(x, y) return sh.solid[at(x, y)] == 1 end
+  local left, right, below = reach(sh)
   for y = 0, H - 1 do for x = 0, W - 1 do
     local i = (y + B) * MW + x + B
     if sh.solid[i] == 1 then
@@ -354,14 +362,9 @@ local function paintTree(cv, job, leaf)
   end
 end
 
-local function paintCanopy(cv, job)
-  local sky = ramp("#3f6788 #4d7c98 #6196a4 #7bb0ac #9ac8b4 #bcdcc0 #eaf2d8")
-  for y = 0, H - 1 do for x = 0, W - 1 do
-    local wx, wy = job.wx + x, job.wy + y
-    local l = 1 + (job.deep and 5 or job.below[2] and 0 or y / H * 5) + (noise(wx * 0.005, wy * 0.018, 2) - 0.5) * 3 + (hash(wx, wy) - 0.5) * 0.55
-    cv:px(x, y, sky[clamp(floor(l + 0.5), 1, #sky)])
-  end end
-  for _, m in ipairs(job.moons) do -- behind the haze; its own pane's and the neighbours', so the glow goes on over the edge
+-- the moons, behind the haze; its own pane's and the neighbours', so the glow goes on over the edge
+local function paintMoons(cv, job, sky)
+  for _, m in ipairs(job.moons) do
     local mx, my = m[1], m[2]
     for y = max(0, floor(my - 190)), min(H - 1, floor(my + 190)) do for x = max(0, floor(mx - 190)), min(W - 1, floor(mx + 190)) do
       local r, wx, wy = sqrt((x - mx) ^ 2 + (y - my) ^ 2), job.wx + x, job.wy + y
@@ -370,6 +373,16 @@ local function paintCanopy(cv, job)
       elseif r < 190 and hash(wx, wy) > 0.25 then cv:px(x, y, sky[7], (1 - r / 190) ^ 2 * 0.5 * (1.2 - cloud * 0.6)) end
     end end
   end
+end
+
+local function paintCanopy(cv, job)
+  local sky = ramp("#3f6788 #4d7c98 #6196a4 #7bb0ac #9ac8b4 #bcdcc0 #eaf2d8")
+  for y = 0, H - 1 do for x = 0, W - 1 do
+    local wx, wy = job.wx + x, job.wy + y
+    local l = 1 + (job.deep and 5 or job.below[2] and 0 or y / H * 5) + (noise(wx * 0.005, wy * 0.018, 2) - 0.5) * 3 + (hash(wx, wy) - 0.5) * 0.55
+    cv:px(x, y, sky[clamp(floor(l + 0.5), 1, #sky)])
+  end end
+  paintMoons(cv, job, sky)
   local rows = { -- the other trees of the upland: round crowns, and here and there a spruce
     { gap = 84, w = 30, top = 128, c = ramp("#86b5a6 #75a69e #669795"), wood = "#5f8a8d", r = 2 },
     { gap = 136, w = 46, top = 158, c = ramp("#65a08a #528c80 #437774"), wood = "#3f676c", r = 4 },
@@ -621,6 +634,12 @@ local function paintTallies(cv)
 end
 
 local BACKS = { canopy = paintCanopy, boughs = paintBoughs, trunk = paintTrunk, willows = paintWillows, heart = paintTrunk }
+do -- the levels past the great tree
+  local styles, backs = require("libs.wilds")({ W = W, H = H, B = B, MW = MW, ramp = ramp, hash = hash, clamp = clamp, clump = clump, reach = reach, moons = paintMoons })
+  for k, v in pairs(styles) do STYLE[k] = v end
+  for k, v in pairs(backs) do BACKS[k] = v end
+end
+Terrain.STYLE, Terrain.BACKS = STYLE, BACKS -- for the tests
 local BLEND = 160 -- art pixels over which one kind of place fades into the next
 
 -- Where kinds of place meet, the ground and the background fade from one style into the other. How much of each a
@@ -649,7 +668,7 @@ local function blendStyles(own, others)
 end
 
 -- job: { rows = cell rows with EDGE cells of the neighbours all round, wx, wy = the pane's place in the world, place,
--- moons, tree = the great tree (libs/bigtree.lua) if the level has one, treeless = nothing near or overhead in the open air, around = the panes around: { place, x, y }, tallies }
+-- moons, tree = the great tree (libs/bigtree.lua) if the level has one, treeless = nothing near or overhead in the open air, around = the panes around: { place, open, x, y }; place is a pane's look (libs/looks.lua), open: it is under the open sky, tallies }
 function Terrain.paint(job)
   local st = STYLE[job.place]
   local back, front = newCanvas(), newCanvas()
@@ -662,7 +681,7 @@ function Terrain.paint(job)
     if q.place ~= job.place then
       if not kinds[q.place] then
         -- deep: the open air of the pane above goes on here from its foot, not from its top
-        local other, b, f = setmetatable({ place = q.place, deep = q.place == "canopy" and job.above[2] }, { __index = job }), newCanvas(), newCanvas()
+        local other, b, f = setmetatable({ place = q.place, deep = q.open and job.above[2] }, { __index = job }), newCanvas(), newCanvas()
         BACKS[q.place](b, other)
         paintGround(f, other, shape, STYLE[q.place])
         kinds[q.place] = {}

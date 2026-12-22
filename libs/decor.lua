@@ -3,6 +3,7 @@
 -- has nothing. Most are drawn before the ground, which hides their roots, so they grow out of it. Plants lean with the breeze.
 local Thorns = require("libs.thorns")
 local Breeze = require("libs.breeze")
+local Looks = require("libs.looks")
 
 local Decor = {}
 
@@ -21,16 +22,25 @@ local FLORA = {
   edge = { 21, 2 }, cover = { 23, 3 },
 }
 local WILLOW = { f = { 26, 2 }, g = { 28, 3 }, edge = { 31, 2 }, cover = { 33, 3 } } -- the same, as they look in the Cradlewood
+-- past the great tree: the same in flora-wilds, eighteen for each kit of libs/looks.lua
+local WILD = { T = { 0, 1 }, m = { 1, 1 }, o = { 2, 1 }, r = { 3, 1 }, f = { 4, 2 }, w = { 6, 3 }, g = { 9, 3 }, k = { 12, 1 }, h = { 13, 1 }, edge = { 14, 2 }, cover = { 16, 2 } }
 local TRAIL = { oak = { 3, 2 }, willow = { 0, 3 } }
 local GATES = { Z = 0, X = 1, x = 1, J = 2, q = 3 }
 local BOARD, THREADS = 4, 5
 local POD, CAGE = 0, 4
-local LEAF = { canopy = "oak", boughs = "oak", willows = "willow" } -- in the hollow trunks nothing grows by itself
+-- what things hang from, by kit: silk, plaited grass, rush
+local CORDS = { [0] = { 0.6, 0.56, 0.58 }, { 0.36, 0.5, 0.26 }, { 0.42, 0.46, 0.32 } }
+local STEM = { { 0.16, 0.34, 0.24 }, { 0.32, 0.52, 0.32 } } -- what holds a shelf up from below, its dark and its light side
 local SHELF = { oak = 0, willow = 5 }
 local BARE = 10
 
 local function load(name)
   local s = SHEETS[name]
+  if not s then -- a sheet of the wilds, laid out in cells like the one it is named after
+    local as = SHEETS[name:gsub("%-wilds$", "")]
+    s = { w = as.w, h = as.h, ox = as.ox, oy = as.oy }
+    SHEETS[name] = s
+  end
   if not s.image then
     s.image, s.quads = love.graphics.newImage("sprites/places/" .. name .. ".png"), {}
     s.image:setFilter("nearest", "nearest")
@@ -52,7 +62,9 @@ local SPIKES = { splinters = 27, cutgrass = 54 }
 -- nil past the edge of the world
 function Decor.place(p, at)
   local under, over = {}, {}
-  local leaf = LEAF[p.place]
+  local look = Looks[p.look or p.place]
+  local leaf, kit = look.leaf, look.kit
+  local wild = kit and "-wilds" or ""
   local wc, wr = p.gx * COLS, p.gy * ROWS
   local function put(list, sheet, frame, x, y, more)
     local it = more or {}
@@ -61,33 +73,33 @@ function Decor.place(p, at)
   end
   local function rnd(c, r, s) return hash(c + wc, r + wr, s) end
   local function plant(list, kind, c, r, x, y, flip)
-    local k = leaf == "willow" and WILLOW[kind] or FLORA[kind]
-    put(list, "flora", (k[1] + math.floor(rnd(c, r, 1) * k[2])) * 4, x, y, { sway = true, flip = flip })
+    local k = kit and WILD[kind] or leaf == "willow" and WILLOW[kind] or FLORA[kind]
+    put(list, "flora" .. wild, ((kit or 0) * 18 + k[1] + math.floor(rnd(c, r, 1) * k[2])) * 4, x, y, { sway = true, flip = flip })
   end
   local function solid(c, r) local ch = at(c, r) return ch == nil or ch == "#" end
   local function thorny(c, r) for d = -1, 1 do if (Thorns.is(at(c + d, r) or "") or at(c + d, r) == "V") then return true end end end
   local function eachCell(fn) for r = 0, ROWS - 1 do for c = 0, COLS - 1 do fn(p.cells[r][c], c, r, (c + 0.5) * CELL, (r + 1) * CELL) end end end
 
-  if leaf then eachCell(function(ch, c, r, x) -- hanging from the undersides, where there is room
-    if ch == "#" and not solid(c, r + 1) and rnd(c, r, 2) < (leaf == "willow" and 0.42 or 0.2) then
+  if leaf or look.trail then eachCell(function(ch, c, r, x) -- hanging from the undersides, where there is room
+    if ch == "#" and not solid(c, r + 1) and rnd(c, r, 2) < ((leaf == "willow" or leaf == "rush") and 0.42 or 0.2) then
       for d = 1, 4 do if (at(c, r + d) or "#") ~= "." then return end end
-      local k = TRAIL[leaf]
-      put(under, "trail", (k[1] + math.floor(rnd(c, r, 3) * k[2])) * 4, x, (r + 1) * CELL - 4, { sway = true, flip = rnd(c, r, 4) > 0.5 })
+      local k = kit and { look.trail * 2, 2 } or TRAIL[leaf]
+      put(under, "trail" .. wild, (k[1] + math.floor(rnd(c, r, 3) * k[2])) * 4, x, (r + 1) * CELL - 4, { sway = true, flip = rnd(c, r, 4) > 0.5 })
     end
   end) end
   eachCell(function(ch, c, r, x, y)
     if GATES[ch] then put(under, "gates", GATES[ch], x, y)
-    elseif ch == "|" then put(under, "gates", THREADS + (c + wc) % 2, x, y)
+    elseif ch == "|" then put(under, "gates" .. wild, (kit and kit * 2 or THREADS) + (c + wc) % 2, x, y)
     elseif ch == "s" and type(p.signTexts[1]) == "string" then put(under, "gates", BOARD, x, y) -- not carved: the training room
     elseif ch == "c" then
       local top = r
       while not solid(c, top - 1) do top = top - 1 end
-      put(under, "hanging", CAGE, x, y - 48, { alive = true, top = top * CELL - 8 })
+      put(under, "hanging", CAGE, x, y - 48, { alive = true, kit = kit, top = top * CELL - 8 })
     elseif ch == "i" then -- from the ground below, else out of a wall beside it (Room:build puts a fly's feet on it)
       local tip = y - 10
-      for k = 1, 3 do if solid(c, r + k) then put(under, "bough", k - 1, x, tip, { flip = rnd(c, r, 5) > 0.5 }) return end end
+      for k = 1, 3 do if solid(c, r + k) then put(under, "bough" .. wild, (kit or 0) * 6 + k - 1, x, tip, { flip = rnd(c, r, 5) > 0.5 }) return end end
       for k = 1, 3 do for _, d in ipairs({ -1, 1 }) do
-        if solid(c + d * k, r) then put(under, "bough", 2 + k, x, tip, { flip = d > 0 }) return end
+        if solid(c + d * k, r) then put(under, "bough" .. wild, (kit or 0) * 6 + 2 + k, x, tip, { flip = d > 0 }) return end
       end end
     end
   end)
@@ -103,25 +115,45 @@ function Decor.place(p, at)
   eachCell(function(ch, c, r, x, y)
     if FLORA[ch] then plant(under, ch, c, r, x, y, ch ~= "T" and rnd(c, r, 10) > 0.5) end
   end)
+  if look.stalk then for r = 0, ROWS - 1 do for c = 0, COLS - 1 do -- what holds the shelves that hang in the air
+    if p.cells[r][c] == "=" and at(c - 1, r) ~= "=" then
+      local e = c
+      while at(e + 1, r) == "=" do e = e + 1 end
+      if not solid(c - 1, r) and not solid(e + 1, r) then
+        local up, k = look.stalk == "silk", r
+        local d = up and -1 or 1
+        while k + d >= 0 and k + d < ROWS and at(c, k + d) ~= "#" do k = k + d end
+        local loose = not solid(c, k + d)
+        for i, cc in ipairs(c == e and { c } or { c, math.min(e, COLS - 1) }) do
+          local x = cc * CELL + (c == e and 16 or i == 1 and 20 or 12)
+          local lean = (rnd(cc, r, 14) - 0.5) * 24
+          local foot, bend = (c + e + 1) * CELL / 2 + (i * 2 - 3) * 4 + (rnd(c, r, 15) - 0.5) * 60, (rnd(cc, r, 16) - 0.5) * 44 -- from one root
+          if up then under[#under + 1] = { vine = { x + lean, k * CELL - 8, x, r * CELL + 4, CORDS[kit], loose and "top" } }
+          else for s = 1, 2 do under[#under + 1] = { vine = { x + s * 2, r * CELL + 4, foot + s * 2, (k + 1) * CELL + 6, STEM[s], loose and "foot", bend } } end end
+        end
+      end
+    end
+  end end end
   for r = 0, ROWS - 1 do
     for c = 0, COLS - 1 do if p.cells[r][c] == "=" then
       local piece = at(c - 1, r) ~= "=" and 0 or at(c + 1, r) ~= "=" and 4 or 1 + math.floor(rnd(c, r, 11) * 3)
-      put(under, "shelf", (SHELF[leaf] or BARE) + piece, c * CELL, r * CELL)
+      put(under, "shelf" .. wild, (kit and look.shelf * 5 or SHELF[leaf] or BARE) + piece, c * CELL, r * CELL)
     end end
   end
   for _, b in ipairs(Thorns.find(function(c, r) return p.cells[r] and p.cells[r][c] end, 0, COLS - 1, 0, ROWS - 1)) do
     -- shortcut: drawn up to three cells tall, like the tallest there are; draw a taller one if a layout ever has it
-    local tall = (math.min(3, b.n) - 1) * 3 + (SPIKES[p.spikes] or 0)
+    local tall = (math.min(3, b.n) - 1) * 3 + (kit and look.spikes * 27 or SPIKES[p.spikes] or 0)
+    local thorns = "thorns" .. wild
     for i = 0, b.len - 1 do
       local variant = math.floor(rnd(b.c + i, b.r + i, 12) * 3)
       local along = (i + 0.5) * CELL
-      if b.ch == "^" then put(under, "thorns", tall + variant, b.c * CELL + along, (b.r + 1) * CELL, { flip = rnd(i, b.c, 13) > 0.5 })
-      elseif b.ch == "v" then put(under, "thorns", 9 + tall + variant, b.c * CELL + along, b.r * CELL, { flip = rnd(i, b.c, 13) > 0.5 })
-      elseif b.ch == ">" then put(under, "thorns", 18 + tall + variant, b.c * CELL, b.r * CELL + along)
-      else put(under, "thorns", 18 + tall + variant, (b.c + 1) * CELL, b.r * CELL + along, { flip = true }) end
+      if b.ch == "^" then put(under, thorns, tall + variant, b.c * CELL + along, (b.r + 1) * CELL, { flip = rnd(i, b.c, 13) > 0.5 })
+      elseif b.ch == "v" then put(under, thorns, 9 + tall + variant, b.c * CELL + along, b.r * CELL, { flip = rnd(i, b.c, 13) > 0.5 })
+      elseif b.ch == ">" then put(under, thorns, 18 + tall + variant, b.c * CELL, b.r * CELL + along)
+      else put(under, thorns, 18 + tall + variant, (b.c + 1) * CELL, b.r * CELL + along, { flip = true }) end
     end
   end
-  for _, o in ipairs(p.obstacles or {}) do put(under, "obstacles", o.frame, o.x + o.w / 2, o.y) end -- the moving ones: libs/obstacle.lua
+  for _, o in ipairs(p.obstacles or {}) do put(under, o.sheet, o.frame, o.x + o.w / 2, o.y) end -- the moving ones: libs/obstacle.lua
   return { under = under, over = over, wx = p.gx * COLS * CELL }
 end
 
@@ -132,11 +164,14 @@ end
 
 -- from where it is tied to where it hangs
 -- fade: "top" or "foot", the end that thins out over nothing, where there is nothing to hold it
-function Decor.vine(x0, y0, x1, y1, color, fade)
+Decor.CORDS = CORDS
+-- bend: how far its middle stands off the straight line
+function Decor.vine(x0, y0, x1, y1, color, fade, bend)
   local c = color or { 0.36, 0.27, 0.22 }
   for y = y0, y1, 2 do
     love.graphics.setColor(c[1], c[2], c[3], fade and math.min(1, (fade == "top" and y - y0 or y1 - y) / 160) or 1)
-    love.graphics.rectangle("fill", math.floor(x0 + (x1 - x0) * (y - y0) / math.max(1, y1 - y0)) - 1, y, 2, 2)
+    local t = (y - y0) / math.max(1, y1 - y0)
+    love.graphics.rectangle("fill", math.floor((x0 + (x1 - x0) * t + (bend or 0) * math.sin(t * math.pi)) / 2) * 2 - 1, y, 2, 2)
   end
   love.graphics.setColor(1, 1, 1)
 end
@@ -159,10 +194,10 @@ function Decor.roots(d, shut)
 end
 
 -- a branch of the wheel (libs/obstacle.lua), from its hub to a log
-function Decor.spoke(x0, y0, x1, y1)
+function Decor.spoke(x0, y0, x1, y1, color)
   local n = math.max(math.abs(x1 - x0), math.abs(y1 - y0)) / 2
   for pass = 1, 2 do
-    if pass == 1 then love.graphics.setColor(0.12, 0.07, 0.125) else love.graphics.setColor(0.4, 0.27, 0.2) end
+    if pass == 1 then love.graphics.setColor(0.12, 0.07, 0.125) else love.graphics.setColor(color or { 0.4, 0.27, 0.2 }) end
     for i = 0, n do love.graphics.rectangle("fill", math.floor(x0 + (x1 - x0) * i / n) - 4 + pass, math.floor(y0 + (y1 - y0) * i / n) - 4 + pass, 8 - 2 * pass, 8 - 2 * pass) end
   end
   love.graphics.setColor(1, 1, 1)
@@ -175,17 +210,18 @@ function Decor.sprite(sheet, frame, x, y, flip, angle)
 end
 
 -- the lit pod (libs/lantern.lua) and the cage of roots (also libs/tock.lua), hanging from x, y; their lights move with time
-function Decor.pod(x, y, seed, angle) Decor.sprite("hanging", POD + math.floor(Breeze.t * 5 + seed) % 4, x, y, false, angle) end
-function Decor.cage(x, y, seed, top)
-  if top then Decor.vine(x, top, x, y) end
-  Decor.sprite("hanging", CAGE + math.floor(Breeze.t * 5 + seed) % 4, x, y)
+function Decor.pod(x, y, seed, angle, kit) Decor.sprite(kit and "hanging-wilds" or "hanging", (kit or 0) * 8 + POD + math.floor(Breeze.t * 5 + seed) % 4, x, y, false, angle) end
+function Decor.cage(x, y, seed, top, kit)
+  if top then Decor.vine(x, top, x, y, CORDS[kit]) end
+  Decor.sprite(kit and "hanging-wilds" or "hanging", (kit or 0) * 8 + CAGE + math.floor(Breeze.t * 5 + seed) % 4, x, y)
 end
 
 -- list: a pane's under or over
 function Decor.draw(decor, list)
   love.graphics.setColor(1, 1, 1)
   for _, it in ipairs(decor[list]) do
-    if it.alive then Decor.cage(it.x, it.y, it.seed, it.top)
+    if it.vine then Decor.vine(unpack(it.vine))
+    elseif it.alive then Decor.cage(it.x, it.y, it.seed, it.top, it.kit)
     else Decor.sprite(it.sheet, it.frame + (it.sway and Decor.lean(it.x + decor.wx, it.seed) or 0), it.x, it.y, it.flip) end
   end
 end

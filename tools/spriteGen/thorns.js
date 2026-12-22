@@ -68,4 +68,4 @@ function cutgrass(f) { return sharp(f, function (L, reach, rnd) {
 }); }
 var frames = [];
 [pose, splinters, cutgrass].forEach(function (kind) { ["floor", "ceiling", "wall"].forEach(function (d) { for (var n = 1; n < 4; n++) for (var v = 0; v < 3; v++) frames.push({ kind: kind, dir: d, n: n, v: v }); }); });
-draw(frames, function (f) { return f.kind(f); });
+if (NAME === "thorns") draw(frames, function (f) { return f.kind(f); });

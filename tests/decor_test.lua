@@ -1,7 +1,10 @@
 -- Decor.place puts what the layout asks for where it stands or grows from, and only frames that the sheets have
 local Decor = require("libs.decor")
+local Looks = require("libs.looks")
+local Terrain = require("libs.terrain")
 
-local FRAMES = { flora = 144, shelf = 15, trail = 20, thorns = 27, hanging = 8, bough = 6, gates = 7 } -- as in tools/spriteGen/build.py
+local FRAMES = { flora = 144, shelf = 15, trail = 20, thorns = 27, hanging = 8, bough = 6, gates = 7,
+  ["flora-wilds"] = 216, ["shelf-wilds"] = 30, ["trail-wilds"] = 32, ["thorns-wilds"] = 81, ["hanging-wilds"] = 24, ["bough-wilds"] = 18, ["gates-wilds"] = 6 } -- as in tools/spriteGen/build.py
 local rows = {}
 for r = 1, 20 do rows[r] = ("."):rep(30) end
 rows[1] = ("#"):rep(30)
@@ -21,11 +24,11 @@ local function place(kind)
   local p = pane(kind)
   local d = Decor.place(p, function(c, r) return p.cells[r] and p.cells[r][c] end)
   local by = {}
-  for _, list in ipairs({ d.under, d.over }) do for _, it in ipairs(list) do
+  for _, list in ipairs({ d.under, d.over }) do for _, it in ipairs(list) do if it.sheet then
     assert(it.frame >= 0 and it.frame + (it.sway and 3 or 0) < FRAMES[it.sheet], kind .. ": no frame " .. it.frame .. " in " .. it.sheet)
     by[it.sheet] = by[it.sheet] or {}
     table.insert(by[it.sheet], it)
-  end end
+  end end end
   return by
 end
 
@@ -46,3 +49,14 @@ end
 assert(#place("trunk").flora == 9 and not place("trunk").trail, "nothing grows by itself in the hollow trunk")
 assert(#place("canopy").flora > 9, "moss and shoots elsewhere")
 for i = 0, 200 do local k = Decor.lean(i * 40, i * 0.3) assert(k >= 0 and k <= 3 and k % 1 == 0) end
+
+-- every look has walls, a background, a tint and art; and every layout only asks for looks there are
+for name, look in pairs(Looks) do if type(look) == "table" then
+  assert(Terrain.STYLE[name] and Terrain.BACKS[name] and #look.tint == 3, name)
+  local by = place(name)
+  if look.kit then for _, sheet in ipairs({ "flora", "shelf", "thorns" }) do assert(by[sheet .. "-wilds"] and not by[sheet], name .. " still has the old " .. sheet) end end
+end end
+for _, level in ipairs({ "hollow", "cradlewood", "tangle", "meadow", "reeds" }) do
+  local layout = dofile("maps/" .. level .. "/layout.lua")
+  for _, def in ipairs(layout.panes) do Looks.of(layout, def) end
+end

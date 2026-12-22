@@ -17,6 +17,7 @@
 return {
   abilities = { "doubleJump", "wall", "dash" },
   water = 17,
+  looks = { canopy = "flags", willows = "ditch", trunk = "roots" }, -- how its regions are dressed (libs/looks.lua)
   willows = { from = 3, to = 6 }, -- where the panes painted as willows are (gy)
   treeless = true, -- open sky: only the far trees
   knots = 3, -- how many of the lights (6) have to be free before her pool opens

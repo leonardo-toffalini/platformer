@@ -23,6 +23,7 @@ local Shrine = require("libs.shrine")
 local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush") } -- by the name in the layout (boss)
 local Map = require("libs.map")
 local Settings = require("libs.settings")
+local Looks = require("libs.looks")
 local Platform = require("libs.platform")
 
 local scale = 2
@@ -219,10 +220,10 @@ local function loadLevel(level, name)
     p.cradles = {}
     for i, c in ipairs(p.cradleSpots) do p.cradles[i] = Cradle(c.x, c.tied, c.rest, c.top, c.sink) end
     p.knots = {}
-    for i, k in ipairs(p.knotSpots) do p.knots[i] = Knot(k.x, k.y, k.top) end
+    for i, k in ipairs(p.knotSpots) do p.knots[i] = Knot(k.x, k.y, k.top, Looks[p.look].kit) end
     p.lanterns = {}
     for i, l in ipairs(p.lanternSpots or {}) do
-      p.lanterns[i] = Lantern.new(l.x, l.y, l.top, p.gx * PW + l.x)
+      p.lanterns[i] = Lantern.new(l.x, l.y, l.top, p.gx * PW + l.x, Looks[p.look].kit)
       p.lanterns[i].spot = l
     end
   end
@@ -739,10 +740,8 @@ function love.draw()
   love.graphics.translate(wx, wy)
   eachPane(function(n)
     -- the background is pushed back: darker and cooler, so the frog and the ground stand out
-    -- (less so in the open canopy, where the haze is the light)
-    local place = n.pane.place
-    if place == "canopy" then love.graphics.setColor(0.88, 0.94, 0.94) elseif place == "willows" then love.graphics.setColor(0.86, 0.94, 0.95)
-    else love.graphics.setColor(0.72, 0.8, 0.95) end
+    -- (less so under open sky, where the haze is the light)
+    love.graphics.setColor(Looks[n.pane.look].tint)
     room:drawBack(n.pane)
   end)
   love.graphics.setColor(1, 1, 1)

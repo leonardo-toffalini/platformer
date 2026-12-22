@@ -18,6 +18,7 @@
 return {
   abilities = { "doubleJump", "wall", "dash" },
   water = 17,
+  looks = { canopy = "heads", willows = "stand", trunk = "under", A = "bank", K = "bank", L = "straw", O = "straw", N = "nest", B = "nest" }, -- how its regions are dressed (libs/looks.lua)
   willows = { from = 1, to = 5 }, -- the rows of panes the reeds stand in, from their heads to the water
   knots = 5, -- how many of the six wrapped lights (6) have to be torn open before the door of the nest (5) is
   pages = { "The Stand", "The Nest", "The Old Reeds", "The Near Water", "The Far Water", "Under the Water" },

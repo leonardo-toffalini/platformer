@@ -125,12 +125,12 @@ function flower(L, k) { // k: 0 open, flat on top; 1 closing; 2 a bud
   var b = L.wood = new Part(), s = L.back = new Part(), n = L.moss = new Part(), i, x;
   s.limb([[0, 6, 2.4], [3, 26, 2], [-2, 48, 1.6], [2, 70, 1.2]], "oak", 1); [[2, 26, 0.4], [0, 44, 2.6]].forEach(function (q) { s.leaf(q[0], q[1], q[2], 15, 2.8, "oak", 1); }); s.ink(true);
   if (k === 0) {
-    for (i = 0; i < 6; i++) { var p = new Part(), d = i % 2 ? 1 : -1, r = Math.floor(i / 2); p.leaf(d * 3, 9, d > 0 ? 0.05 + r * 0.36 : PI - 0.05 - r * 0.36, 29 - r * 5, 4.4, "lilac", r === 0 ? 0 : 1); p.ink(true); b.stamp(p); }
-    for (x = -32; x < 32; x++) { var e = 1 - Math.abs(x + 0.5) / 32; for (i = 0; i < 2 + e * 5; i++) b.set(x, i, "lilac", i === 0 ? 5 : i === 1 ? 4 : (Math.abs(x) + i) % 8 === 0 ? 1 : 3); }
+    for (i = 0; i < 6; i++) { var p = new Part(), d = i % 2 ? 1 : -1, r = Math.floor(i / 2); p.leaf(d * 3, 9, d > 0 ? 0.05 + r * 0.36 : PI - 0.05 - r * 0.36, 29 - r * 5, 4.4, (L.petal || "lilac"), r === 0 ? 0 : 1); p.ink(true); b.stamp(p); }
+    for (x = -32; x < 32; x++) { var e = 1 - Math.abs(x + 0.5) / 32; for (i = 0; i < 2 + e * 5; i++) b.set(x, i, (L.petal || "lilac"), i === 0 ? 5 : i === 1 ? 4 : (Math.abs(x) + i) % 8 === 0 ? 1 : 3); }
     b.ink(true); flat(b); n.body(0, 5, 9, 3.5, 0, "teal", 0, function (u, v) { return u * u + v * v < 0.4 ? 5 : 3; });
   } else {
     var a = k === 1 ? [0.95, 0.55, 0.15] : [0.24, 0.12, 0.02], len = k === 1 ? 24 : 25;
-    a.forEach(function (q, j) { [-1, 1].forEach(function (d) { var p = new Part(); p.leaf(d * 1.5, 14, -PI / 2 + d * q, len - j * 2, k === 1 ? 4.6 : 4, "lilac", j === 0 ? 2 : 1); p.ink(true); b.stamp(p); }); });
+    a.forEach(function (q, j) { [-1, 1].forEach(function (d) { var p = new Part(); p.leaf(d * 1.5, 14, -PI / 2 + d * q, len - j * 2, k === 1 ? 4.6 : 4, (L.petal || "lilac"), j === 0 ? 2 : 1); p.ink(true); b.stamp(p); }); });
     n.leaf(-1, 16, -PI / 2 - 0.5, 10, 2.4, "oak", 0); n.leaf(1, 16, -PI / 2 + 0.5, 10, 2.4, "oak", 1); n.ink(true);
   }
 }
@@ -139,7 +139,7 @@ function cap(L, k) { // fat and tight; pressed flat for a moment as it throws
   s.limb([[0, y0 + h - 4, 9], [0, 24, 10], [0, 36, 12]], "pale", 1); for (x = -8; x <= 8; x += 4) s.line([[x, y0 + h], [x * 1.1, 31]], "pale", 1); s.ink(true);
   for (y = 0; y < h; y++) for (x = -w; x < w; x++) {
     var v = y / h, r = w * Math.pow(Math.sin(Math.min(1, v * 0.78 + 0.3) * PI / 2), 0.8), u = (x + 0.5) / r; if (Math.abs(u) > 1) continue;
-    b.set(x, y + y0, v > 0.84 ? "pale" : "glow", v > 0.84 ? (x % 4 === 0 ? 1 : 2) : v < 0.14 ? 4 : v < 0.45 && u < 0.4 ? 3 : v < 0.7 ? 2 : 1);
+    b.set(x, y + y0, v > 0.84 ? "pale" : (L.skin || "glow"), v > 0.84 ? (x % 4 === 0 ? 1 : 2) : v < 0.14 ? 4 : v < 0.45 && u < 0.4 ? 3 : v < 0.7 ? 2 : 1);
   }
   [[-15, 0.4, 4], [2, 0.3, 5], [18, 0.5, 3.4], [-4, 0.66, 2.6]].forEach(function (q) { b.body(q[0], y0 + h * q[1], q[2], q[2] * 0.55, 0, "pale", 0, function (u, v) { return v < 0 ? 5 : 4; }); });
   b.ink(true); if (!k) flat(b);
@@ -150,4 +150,4 @@ var frames = [];
 ["oak", "willow"].forEach(function (g) { for (var k = 0; k < 4; k++) frames.push([bigleaf, k, g]); });
 ["bark", "grey"].forEach(function (w) { [ram, rollers(0), rollers(1), rollers(2), rollers(3), hub, wheellog].forEach(function (f) { frames.push([f, w, w === "bark" ? "oak" : "willow"]); }); });
 [0, 1, 2].forEach(function (k) { frames.push([flower, k]); }); [0, 1].forEach(function (k) { frames.push([cap, k]); });
-draw(frames, function (f) { var L = {}; f[0](L, f[1], f[2]); return L; });
+if (NAME === "obstacles") draw(frames, function (f) { var L = {}; f[0](L, f[1], f[2]); return L; });

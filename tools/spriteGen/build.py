@@ -92,6 +92,25 @@ PLACES = {
 }
 for place in PLACES.values():
     place["with"] = "swamp"
+# the same for the three levels past the great tree, whose looks are in libs/looks.lua: most sheets hold three kits, one
+# after another, for the Tangle, the Flagmead and the Rushes
+KITS = ("tangle ", "meadow ", "reed ")
+WILDS = {
+    "flora": dict(wide=16, tags=each(120, 4, *(kit + "%s %d" % (k, n + 1) for kit in KITS for k, count in (
+        ("lamp", 1), ("glow", 1), ("cap", 1), ("orchid", 1), ("leaves", 2), ("flower", 3), ("shoots", 3), ("stub", 1), ("sheaf", 1), ("edge", 2), ("cover", 2)) for n in range(count)))),
+    "shelf": dict(wide=10, tags=each(200, 5, "twig", "flag", "rush", "root", "straw", "paper")),
+    "trail": dict(wide=8, tags=each(120, 4, *("%s %d" % (k, n) for k in ("web", "grass", "blades", "rootlets") for n in (1, 2)))),
+    "thorns": dict(wide=9, tags=each(200, 3, *("%s%s %d" % (kind, d, n) for kind in ("blackthorn ", "thistle ", "broken ") for d in ("floor", "ceiling", "wall") for n in (1, 2, 3)))),
+    "blades": dict(wide=9, script="blades", tags=[(kit + thing, n, ms) for kit in KITS for thing, n, ms in (
+        ("lash", 9, 60), ("lash above", 9, 60), ("reaper", 10, 80), ("stakes 1", 4, 120), ("stakes 2", 4, 120), ("chestnut", 5, 200), ("teasel", 1, 200))]),
+    "obstacles": dict(wide=8, tags=[(kit + thing, n, 150) for kit in KITS for thing, n in (("log", 1), ("trunk", 1), ("stump 1", 1), ("stump 2", 1), ("stump 3", 1),
+        ("swinging", 1), ("bole", 1), ("drifting", 1), ("leaf", 4), ("ram", 1), ("rollers", 4), ("hub", 1), ("wheel log", 1), ("flower", 3), ("cap", 2))]),
+    "gates": dict(wide=6, tags=each(200, 2, "silk", "buds", "weed")),
+    "hanging": dict(wide=8, script="hanging", tags=each(180, 4, *(kit + thing for kit in KITS for thing in ("pod", "cage")))),
+    "bough": dict(wide=6, script="bough", tags=each(200, 3, *(kit + thing for kit in KITS for thing in ("snag", "wall")))),
+}
+WILDS = {k + "-wilds": {**PLACES[k], **v, "out": "sprites/places/%s-wilds" % k, "with": "swamp wilds" + (" " + k if k in ("thorns", "obstacles") else "")} for k, v in WILDS.items()}
+PLACES.update(WILDS)
 MOBS.update(PLACES)
 
 # mobs that are only concepts so far. The cells are cut for looking at, not packed for the game
@@ -215,7 +234,7 @@ def build(name):
         blank(os.path.join(tmp, "blank.ase"), w, h, layers, ms, tags)
         with open(os.path.join(tmp, "draw.js"), "w") as js:
             js.write("var W = %d, H = %d, OX = %d, OY = %d, LAYERS = %s, NAME = \"%s\";\n" % (w, h, *mob["origin"], layers, name))
-            for part in ["kit.js"] + [mob.get("with", "") + ".js"] * ("with" in mob) + [mob.get("script", name) + ".js"]:
+            for part in ["kit.js"] + [w + ".js" for w in mob.get("with", "").split()] + [mob.get("script", name) + ".js"]:
                 with open(os.path.join(here, part)) as f:
                     js.write(f.read())
         log = run(tmp, "blank.ase", "--script", "draw.js")

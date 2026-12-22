@@ -18,6 +18,8 @@ local SIZES = {
 }
 -- how many frames on the same is again as it looks in the Cradlewood; the flowers and the cap look the same in both
 local WILLOW = { l = 8, t = 8, a = 8, u = 8, d = 8, e = 4, p = 7, b = 7, O = 7, n = 0, N = 0, M = 0 }
+-- past the great tree the sheet has 24 frames for each kit of libs/looks.lua, with no gaps: how many the same is further back
+local WILD = { l = 0, t = 0, a = 0, u = 0, d = 0, e = 8, p = 12, b = 12, O = 12, n = 19, N = 19, M = 19 }
 local T = {
   swing = 64, swingTime = 3.4,       -- how far to each side, and there and back
   drift = 4 * CELL, driftSpeed = 90, -- how far to each side at most, and the fastest it goes
@@ -34,7 +36,8 @@ local LOG_H = 22 -- the swinging and drifting logs are thinner than a cell
 
 -- the obstacles in a pane's cells: { still = {...}, moving = {...} }, each { ch, frame, x, y, w, h } in screen pixels, and
 -- for the moving ones what they need to know about the room around them. waterY: where the water stands, if there is any
-function Obstacle.find(cells, willow, waterY, inTree, openSky)
+function Obstacle.find(cells, look, waterY, inTree, openSky)
+  look = look or {}
   local found = { still = {}, moving = {} }
   local function at(c, r) return cells[r] and cells[r][c] end
   local function solid(c, r) local ch = at(c, r) return ch == nil or ch == "#" end
@@ -49,7 +52,8 @@ function Obstacle.find(cells, willow, waterY, inTree, openSky)
       local frame = SIZES[ch][w .. "x" .. h]
       assert(frame, ("no obstacle %s of %dx%d cells (column %d, row %d)"):format(ch, w, h, c, r))
       local o = { ch = ch, x = c * CELL, y = r * CELL, w = w * CELL, h = h * CELL,
-        frame = frame + (willow and WILLOW[ch] or 0) }
+        sheet = look.kit and "obstacles-wilds" or "obstacles", cord = Decor.CORDS[look.kit],
+        frame = frame + (look.kit and look.kit * 24 - WILD[ch] or look.grey and WILLOW[ch] or 0) }
       local function free(d) -- the cells free to one side, as far as the pane goes
         local n = 0
         while true do
@@ -76,7 +80,7 @@ function Obstacle.find(cells, willow, waterY, inTree, openSky)
         while n < ROWS and not solid(c, n) and not solid(c + 1, n) do n = n + 1 end
         if inTree then n = r + 2 end -- a branch of the great tree holds it (libs/bigtree.lua)
         o.fade = n == ROWS and "foot" or nil -- it goes on out of sight
-        o.h, o.foot, o.stalk = 6, n * CELL + 6, willow and { 0.25, 0.32, 0.235 } or { 0.12, 0.275, 0.22 }
+        o.h, o.foot, o.stalk = 6, n * CELL + 6, look.grey and { 0.25, 0.32, 0.235 } or { 0.12, 0.275, 0.22 }
       elseif ch == "M" then o.h = 12
       elseif ch == "O" then -- the logs, and the frog on the top one, need this much room
         for i = -4, 3 do for j = -4, 4 do assert(at(c + j, r + i) ~= "#", ("no room for the wheel at column %d, row %d"):format(c, r)) end end
@@ -198,12 +202,12 @@ function Obstacle:draw()
   local x, y = s.x + s.w / 2, s.y
   if o.ch == "a" or o.ch == "p" or o.ch == "b" then
     local d = o.ch == "b" and 60 or 34
-    for i = -d, d, 2 * d do Decor.vine(o.x + o.w / 2 + i, o.top - 8, x + i, y + 4, nil, o.fade) end
+    for i = -d, d, 2 * d do Decor.vine(o.x + o.w / 2 + i, o.top - 8, x + i, y + 4, o.cord, o.fade) end
     if o.ch == "b" then frame = frame + math.floor(self.turned / 11 / (math.pi / 2) * 4) % 4 end
   elseif o.ch == "O" then
-    if o.k == 1 then for i = -3, 3, 6 do Decor.vine(o.hub.x + i, o.top - 8, o.hub.x + i, o.hub.y, nil, o.fade) end end -- the first one drawn
-    Decor.spoke(o.hub.x, o.hub.y, x, y + o.h / 2)
-    if o.k == 0 then Decor.sprite("obstacles", frame, o.hub.x, o.hub.y) end
+    if o.k == 1 then for i = -3, 3, 6 do Decor.vine(o.hub.x + i, o.top - 8, o.hub.x + i, o.hub.y, o.cord, o.fade) end end -- the first one drawn
+    Decor.spoke(o.hub.x, o.hub.y, x, y + o.h / 2, o.cord)
+    if o.k == 0 then Decor.sprite(o.sheet, frame, o.hub.x, o.hub.y) end
     frame = frame + 1
   elseif o.ch == "n" or o.ch == "N" then
     local open, shut = self:beat()
@@ -215,7 +219,7 @@ function Obstacle:draw()
   elseif o.ch == "u" then
     local k = self.t % (T.up + T.fall + T.down + T.rise)
     if k > T.up - 0.35 and k < T.up then x = x + math.floor(k * 30) % 2 end -- it shivers before it goes
-    for d = -1, 1, 2 do Decor.vine(x + d * 12, o.top - 8, x + d * 12, y + 4, nil, o.fade) end
+    for d = -1, 1, 2 do Decor.vine(x + d * 12, o.top - 8, x + d * 12, y + 4, o.cord, o.fade) end
   elseif o.ch == "e" then
     y = o.y
     Decor.vine(x + 2, y + 68, x - 3, o.foot, o.stalk, o.fade)
@@ -225,7 +229,7 @@ function Obstacle:draw()
     if l > 0 and l < T.hold and left < T.gone + 0.3 then x = x + math.floor(l * 30) % 2 end
     if left < 0.12 then frame = o.frame + 1 end
   end
-  Decor.sprite("obstacles", frame, x, y)
+  Decor.sprite(o.sheet, frame, x, y)
 end
 
 -- a faint light, so that it is seen where it goes

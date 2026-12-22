@@ -7,9 +7,9 @@ local Decor = require("libs.decor")
 local Knot = Object:extend()
 local W, H = 44, 56
 
--- x: its middle; y: its foot; top: what it hangs from
-function Knot:new(x, y, top)
-  self.cx, self.footY, self.top = x, y, top
+-- x: its middle; y: its foot; top: what it hangs from; kit: libs/looks.lua
+function Knot:new(x, y, top, kit)
+  self.cx, self.footY, self.top, self.kit = x, y, top, kit
   self.x, self.y, self.w, self.h = x - W / 2, y - H - 4, W, H
   self.seed = x * 0.7 + y
   self:reset()
@@ -29,8 +29,8 @@ end
 function Knot:update(_, dt) self.t = self.t + dt end
 
 function Knot:draw()
-  if self.open then Decor.vine(self.cx, self.top, self.cx, self.footY - 48)
-  else Decor.cage(self.cx, self.footY - 48, self.seed, self.top) end
+  if self.open then Decor.vine(self.cx, self.top, self.cx, self.footY - 48, Decor.CORDS[self.kit])
+  else Decor.cage(self.cx, self.footY - 48, self.seed, self.top, self.kit) end
 end
 
 function Knot:addLights(list)

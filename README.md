@@ -149,6 +149,14 @@ stacked away from their ground make one taller bramble (`libs/thorns.lua`, share
 A pane can have other spikes than emberthorn (`spikes` in the layout): `splinters`, heartwood broken along the grain, or
 `cutgrass`, sedge with a toothed edge, for the low rooms of the Cradlewood. They hurt and bounce the frog just the same.
 
+**Each level past the great tree is made of something else.** `libs/looks.lua` says of what: a pane's `place` still says what
+it is (open sky, tree, water), its look only how it is dressed. A layout gives its looks by place, or by the letters of a
+pane's id (`looks = { willows = "stand", N = "nest" }`). `libs/wilds.lua` paints their walls and backgrounds, and the sheets
+named `-wilds` in `sprites/places` hold the plants, ledges, spikes, obstacles, hazards, gates and lights of all three:
+- The Tangle: woven red twigs and silk, blackthorn for spikes. Its ledges hang on threads.
+- The Flagmead: soil under turf, yellow flags and thistles. Its ledges stand on stalks.
+- The Rushes: cattail stems, straw, and the grey paper of the nest. Stems broken along the grain are its spikes.
+
 What hurts and moves is in `libs/blade.lua` (sprites from `tools/spriteGen/blades.js`), every timing in its `T` table. All
 of it shows what it is about to do first, costs what thorns cost, and ends in the pale points nothing harmless has:
 - `H` a lash, a cane on a floor or under a ceiling that draws back and whips over to its other side.
