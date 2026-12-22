@@ -239,15 +239,16 @@ by someone who knew. In the corner are three smudged dots.
 **Theme: holding.** The swamp forest, willows with their feet in black water. The whole design is in
 [maps/cradlewood/DESIGN.md](maps/cradlewood/DESIGN.md); this is the story under it.
 
-**Hush, the Cradlekeeper**, is a bagworm who ties stray souls into hanging cradles so the bog can't have them. She should have
-become a moth, but that means leaving her bag.
+**Hush, the Runner**, is a stoat who carries stray souls in a cage at her throat and hangs them in cradles so the bog can't have them. She
+believes a light lives only as long as she runs.
 
-**Why she does it (spoilers):** she and the lamplighter worked together. She hauled up the souls too weak to rise alone, and
+**Why she does it (spoilers):** she and the lamplighter worked together. She ran the souls too weak to rise alone up the willows, and
 the lamplighter opened the cradles at the top. When the lantern here went dark, you were frightened, and you tied the first
-cradle shut and told her to keep it safe, just for the night. With Tock your fault was leaving. Here you taught her this.
+cradle shut and told her not to stop until it was safe. With Tock your fault was leaving. Here you taught her this.
 
 **How the game says so:** it doesn't. Every cradle is tied with the same clumsy reed knot as the wrap on your hand, and nobody
-points at it. You beat her by untying one, and win **the cling**: the power to hold on, from someone it has ruined.
+points at it. Beaten, she puts down the light she carries, and it is **the cling**: the power to hold on, from
+someone it has ruined. Then she runs on.
 
 ## The third area: the Tangle
 

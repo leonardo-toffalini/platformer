@@ -5,39 +5,37 @@ The frog has the double jump, and only against the moth the cling as well.
 
 ## Hush
 
-**The Cradlekeeper.** Required. The question is height: she comes from every level of the room, and each asks for the right jump, or for none.
-The story, the room and the ending stay as in [the Cradlewood's DESIGN.md](../../maps/cradlewood/DESIGN.md#hush-the-cradlekeeper).
+**The Runner.** Required. A stoat with a stray light in a wicker cage at her throat, which she won't put down. The question is height, at speed: she comes along the
+floor, through the air at the height of a jump, and down from above, and each asks for something else. Who she is and what she looks like is in
+[concept/mobs](../mobs/README.md#6-the-stoat); her story here is in [the Cradlewood's DESIGN.md](../../maps/cradlewood/DESIGN.md#hush-the-runner).
 
 **Built,** in `libs/hush.lua`. `tests/hush_test.lua` plays whole fights with the real frog: the answers below win without losing a light, and
-standing still, only jumping or only backing off all lose.
+standing still, only jumping, only backing off or only chasing her all lose.
 
-**What changes from that draft:** she has health and can be hit at any time. Unlike the baglings' her bag is old, and every poke tears it. Her three layers come off at her first
-three breaks. The holes in the floor are narrow enough for one jump, so a cradle is a help and never a must.
+**She was a bagworm before,** hung on threads, with holes in the floor and cradles to stand on. That fight is gone: a small mob made big, and a room that did the fighting for her.
 
-**The room:** 26 cells of woven floor, bare walls. Her humming stops as each tell begins, and her thread pulls tight.
+**The room:** 26 cells of flat floor and two bare walls. Nothing in it. If you lose, you know to what.
 
-| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
-|---|---|---|---|---|---|---|---|
-| **High crossing** | far | 0.60 | 1.40 | 0.10 | 0 | From the wall she kicks off to the other one, lying in the air, well over your head. She always goes on to a low one | **Don't jump.** Walk under her |
-| **Low crossing** | far | 0.60 | 1.20 | 1.25 | 3 | Back again at 560 px/s, down onto the floor within the first 200 px, and she lands spent just past you | Double jump over. Right under her, by the wall, stay: she passes over |
-| **Haul** | any, with room behind her | 0.65 | 0.60 | 0.80 | 2 | Backs off and throws a thread at the wall behind you, and it shines. Then she pulls herself along it at 700, along the floor | Jump over the thread. It shows exactly where she will be |
-| **Swing** | any | 1.00 | 2.10 | 1.25 | 2 | From high at one side she swings through the middle and back on her thread, low there and high at the ends, and comes to rest in the middle | Leave the middle. She goes up over you at the end |
-| **Claws** | near, with room behind you | 0.65 | 0.20 | 0.55 | 1 | Two long arms, high and low together | Step back |
-
-- **First phase, in the bag:** high crossing → low crossing is the move you win from her, shown to you again and again. Swing and haul fill
-  the space between.
-- **Second phase, at the third break, without it:** half as big, and she runs on the walls. Two new moves:
+**Between moves** she prowls, keeping 100 to 190 px off, quick to back away. **A poke thrown at her while she is free makes her hop back** 150 px, unhurt, and the answer comes at once. Then she can't for
+2.5 s, so a second poke lands. She never does it in an opening, nor with a wall behind her.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Scuttle** (second phase) | any, with room behind her | 0.60 | 0.60 | 0.60 | 1 | Along the floor at 520 on all her legs, low | Jump over |
-| **Let go** (second phase) | any | 0.65 | 0.40 | 1.00 | 3 | She is on the roof above you, and falls | Move when she stops |
+| **Dash** | any, with room behind her | 0.60 | 0.45 | 0.75 | 2 | Flat to the ground, backing off. Then through you at 760 px/s, and a skid 80 px behind you | Jump over |
+| **Kick off** | far | 0.60 | 0.90 | 0.10 | 0 | She runs to the wall further from you, a little way up it, and looks back over her shoulder. Then across the room at 860, at the height of a jump. She always goes on to a dive | **Don't jump.** She goes over you |
+| **Dive** | any | 0.62 | 0.80 | 0.90 | 2 | From high on the other wall: out over the floor, then down where you were | Toward her, under her |
+| **Claws** | near, with room behind you | 0.72 | 0.92 | 0.80 | 2 | She rears up. One paw, the other, each a step further, 0.36 apart, then the teeth, low and three times as far | Back, back, and jump over the teeth |
+| **Pounce** | mid | 0.60 | 0.55 | 0.85 | 2 | Flat again, but looking up: a high arc onto where you were | Toward her, under it |
+| **Wheel** (second phase) | any, with room behind her | 0.65 | 1.90 | 1.40 | 3 | Rolled up, along the floor at 700 to the wall, up it and down, and back again | Jump, land clear of the wall, and jump again. She unrolls dizzy |
+| **Flurry** (second phase) | any | 0.80 | 2.60 | 2.00 | 5 | She leaps to the middle of the room and hangs there, rolled round her light. Three times down at where you are, each wait shorter than the last | Aside, as soon as she stops turning with you. Three times. Then she is spent |
 
-  Haul → haul, high crossing → low crossing → scuttle. **The first low crossing after each break tears the floor** where she lands: three holes by the end, three cells wide,
-  always in the same places. Falling in costs a light. Two cradles hang over the outer holes, and she ties shut any you have let down when she next crosses over it.
-  **In a chain** her body does no harm while she winds up the second move: there was no opening to get clear of her in.
-- **Greed:** after a low crossing the third hit is safe and the fourth meets the claws.
-- **The end** stays: she won't fight on, and you untie the last knot.
+- **First phase:** dash, walls (kick off → dive), claws and pounce, from the first second.
+- **Second phase, at the second break:** it opens with the flurry, and that comes back after three other moves at the soonest. The wall takes two kicks before the dive.
+  Dash → claws, dive → pounce, pounce → dash.
+  **In a chain** her body does no harm while she winds up the second move: there is no opening to get clear of her in.
+- **Greed:** the third hit. Only the wheel and the flurry pay for more than two.
+- **The end:** she bows, and leaves the light where she stood. Then she runs to the left wall, up it, and out through the hole in the roof. Her light gives the cling, and that is your way out too.
+- **She comes back,** white and on two bars, in [the Warren](later.md#the-stoat).
 
 ## The shrike
 

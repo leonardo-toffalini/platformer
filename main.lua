@@ -132,7 +132,7 @@ local function wakePane(p)
   end
   local Guardian = p.boss and BOSSES[p.guardian]
   if Guardian and not player.can[Guardian.gives] then -- whoever has its light has already met it
-    boss = boss or Guardian(p.boss, p.cages, p.arena.door, p.arena, p.cradles)
+    boss = boss or Guardian(p.boss, p.cages, p.arena.door, p.arena)
     if not boss:isDead() then boss:reset() end
   end
   if Guardian and boss then p.enemies[1] = boss end
@@ -300,8 +300,7 @@ end
 -- It costs a health; the last one is a death instead
 local function startFall(x, y)
   if fall or death then return end
-  local over = boss and boss == pane.enemies[1] and boss:beaten() -- past the last blow nothing costs a light
-  if not over and player:loseHealth() then startDeath() return end
+  if player:loseHealth() then startDeath() return end
   fall = { t = 0.45, phase = "out" }
   player.shake = 0.16
   player.vx, player.vy = 0, 0
@@ -314,7 +313,7 @@ local function updateFall(dt)
     fadeAlpha = math.min(1, math.max(0, 1 - (fall.t - 0.1) / 0.3))
     if fall.t <= 0 then
       if safe.pane ~= pane then enterPane(safe.pane) end
-      player:placeAt(boss and boss == pane.enemies[1] and boss:safeX(safe.x) or safe.x, safe.y)
+      player:placeAt(safe.x, safe.y)
       player.invuln = 0.8
       cam.snap = true
       fall = { t = 0.3, phase = "in" }
@@ -391,10 +390,6 @@ local function combatIn(n)
     if cage and player:hurt(cage.x) then
       boss:stung()
       if player:loseHealth() then return "death" end
-    end
-    if boss:holeUnder(player) then
-      boss:stung()
-      return "fall", player.x + player.w / 2 + n.ox, player.y + player.h + n.oy
     end
   end
   -- thorns can be bounced off in the air: floor thorns with a downward poke or swipe, wall thorns with one aimed down
@@ -582,6 +577,7 @@ local function updateCamera(dt)
   local cx, cy = player.x + player.w / 2, player.y + player.h / 2
   local x = math.max(-PW * reach(-1, 0, cy), math.min(PW * reach(1, 0, cy), cx - PW / 2))
   local y = math.max(-PH * reach(0, -1, cx), math.min(PH * reach(0, 1, cx), cy - PH / 2))
+  if boss and boss.wall and boss == pane.enemies[1] then x, y = 0, 0 end -- a fight: the whole room, so that no warning is out of sight
   local k = cam.snap and 1 or math.min(1, 10 * dt)
   cam.x, cam.y, cam.snap = cam.x + (x - cam.x) * k, cam.y + (y - cam.y) * k, false
 end

@@ -14,7 +14,7 @@ things. `love tools/conceptGen` paints it.
 | Theme | **Holding.** In the Hollow someone waited. Here someone won't put down what they carry |
 | You arrive with | Jump, poke, double jump |
 | You leave with | **The cling**: wall slide and wall jump (`wall` in the code) |
-| Guardian | **Hush, the Cradlekeeper**, a bagworm who has tied the stray souls into hanging cradles |
+| Guardian | **Hush, the Runner**, a stoat who carries a stray soul and won't put it down |
 | New things | Open water, cradles with knots, reed skaters, baglings |
 | Size | 98 panes on 4 pages of the map. 18 shrines, 4 places for optional bosses. The quickest way to Hush's door is 45 panes |
 | Time (estimated, not measured) | 10 to 40 minutes to finish, 25 to 70 for everything: 8 seconds a pane for someone who knows the way, 20 for a first visit, 1.5 to 5 minutes for Hush and for each optional boss |
@@ -24,16 +24,13 @@ on from someone who is being destroyed by it. It also suits a tree frog among ta
 
 ## The story here
 
-Hush is a bagworm, a caterpillar that lives inside a bag of twigs it has woven and drags everywhere. She was never meant to
-stay one. She should have become a moth, but that means leaving the bag.
+Hush is a stoat. When a new soul came down somewhere, she took it up in the wicker cage at her throat and ran it to the nearest lantern.
+The ones too weak to rise alone she hung in cradles at the top of the willows, and there the lamplighter opened them. Then the lantern
+here went dark. A soul let out now would only sink into the bog, so the cradles were tied shut, just for the night.
 
-She and the lamplighter worked together. Some souls were too weak to rise alone, so she wove cradles and hauled them up the
-willows on her threads, and at the top the lamplighter opened them. Then the lantern here went dark. A soul let out now
-would only sink into the bog, so the cradles were tied shut, just for the night.
-
-**You tied the first knot.** You were frightened, and you told her to keep them safe. She has done exactly that ever since.
-With Tock your fault was that you left. Here it is worse: you taught her this. It also prepares the last secret, that you
-put out your own lantern. The game never says any of this.
+**You tied the first knot.** You were frightened, and you told her not to stop until it was safe. She has done exactly that ever since, and believes
+a light lives only as long as she carries it. With Tock your fault was that you left. Here it is worse: you taught her this. It also prepares the
+last secret, that you put out your own lantern. The game never says any of this.
 
 **A clue nobody points at:** every cradle is tied with the same clumsy reed knot, and so is the wrap on your hand.
 
@@ -60,7 +57,7 @@ A poke from above bounces you off and dips them under for a moment. This is the 
 never teaches.
 
 **Baglings.** Small bagworms on threads. One drops when you walk under it, sits dazed for a second with its head out, then climbs
-back up. Poke the head and it is gone; poke the closed bag and nothing happens. They teach Hush's shape before you meet her.
+back up. Poke the head and it is gone; poke the closed bag and nothing happens. They have nothing to do with Hush.
 
 Flies stay. Beetles appear only on the dry ground at the start. Emberthorn grows only up in the crown.
 
@@ -168,7 +165,7 @@ but moving things, and out through the roof of a pane by the water. None can be 
 - **5P, the ant queen,** who carries everything home: in the high crown one willow's head is too thick. Its bark lets the frog through. Inside, thorns and a bagling
   before the ledge with the door, and things she has carried in. The shrine is in 5O.
 - **T, the moth,** one who let go: from Q through a false wall to S and down, so only with the cling, after Hush. S has a pillar across it, too high to jump, and
-  the shrine behind it. T itself stays bare, as her fight needs its walls. What Hush could have been.
+  the shrine behind it. T itself stays bare, as her fight needs its walls.
 
 **Off the path:** behind the wood at the bottom of G there is a hollow where somebody slept, with one cage of light still burning (the first false wall, with
 glowing mushrooms before it). 5B has its roof, 5Y its seat, and P a place where a cradle was never finished.
@@ -190,7 +187,7 @@ glowing mushrooms before it). 5B has its roof, 5Y its seat, and P a place where 
 | K The Black Mirror | Wide still water, three skaters, no stumps, and a bagling over the middle. Cradles above show the rhythm in their reflection | The test of the bounce |
 | L The Two Knots | Cradles and skaters together: drop a cradle, ride it low, bounce off a skater to the next knot | Everything so far |
 | M Her Door | Shrine. No enemies. The hum is loud. Roots hold the way in until three lights are free, and she draws her threads shut behind you | Quiet before the fight |
-| N Hush | The boss, and two cradles to stand on | |
+| N Hush | The boss. An empty room | |
 
 **Coming back with the cling**
 
@@ -201,40 +198,22 @@ glowing mushrooms before it). 5B has its roof, 5Y its seat, and P a place where 
 | D, then A | You come out of the hole you saw in D, and through a gap into the middle of A's chimney |
 | Q The Dry Bank | The chimney's top. Stars, dry ground, and the first red twigs of the thickets below. The end, for now |
 
-## Hush, the Cradlekeeper
+## Hush, the Runner
 
 Her fight is worked out, with numbers, in [concept/bosses](../../concept/bosses/cradlewood.md#hush), and so are the four optional ones. Where they differ from this page, they are newer.
 
-A huge, soft, pale caterpillar in a bag of willow twigs, thorns and shed bark. Only her head and front claws show.
+A stoat, long and low, chestnut over cream, with a light in a cage at her throat. Her drawings and moves are those of [concept/mobs](../../concept/mobs/README.md#6-the-stoat).
+She was a bagworm in the first design, and in the pictures of [concept/cradlewood](../../concept/cradlewood); those are out of date.
 
-**The arena:** the hollow foot of the willow. The floor is a woven mat with black water under it, the walls are smooth, and dozens of
-cradles hang above. Her threads draw shut behind you.
+**The arena:** the hollow foot of the willow. A flat floor, two bare walls, and nothing in it. Threads draw shut behind you.
 
-**Her tell is silence.** She hums all through the fight, and stops just before every attack. Her thread also pulls tight and
-shines, so it can be played without sound. Tock is the opposite: you listen for his click.
+- **The greeting:** she stands up, looks at you, and bows.
+- **The fight:** off the floor, off both walls and through the air between them. She shows you the cling long before you have it.
+- **The end:** the last blow doesn't knock her down. She bows, lower than before, and leaves the light she was carrying where she stood. Then she runs up the
+  wall and out. You swallow the light, it is **the cling**, and hers is the way you go.
+- **You meet her again,** white, in the Warren of the Flagmead, with another light in the cage.
 
-- **The greeting:** she is rocking one cradle. She sees you, and lifts a claw to her mouth: hush. Then she sees what is
-  following you, three lights with no cradle, and reaches for them.
-- **Phase 1, in the bag.**
-  - *The crossing:* she climbs a wall and kicks off to the other one, back and forth and lower each time, until she lands on
-    the floor, spent. This is the move you win from her. Keep under her high crossings and jump the last one.
-  - *The swing:* she hangs on her thread and sweeps the floor like a pendulum, twice. Jump her, or stand on a cradle.
-  - *Your opening:* when she is spent her head is out. Two pokes, and she pulls in while a layer of the bag
-    comes apart. Three layers.
-- **Phase 2, without it.** She is thin, quick and much smaller than you thought. Her crossings end by tearing through the mat, and each hole
-  stays: three by the end, always in the same places. Now you must poke knots for cradles to stand on, and she climbs up to
-  tie them shut again. Three more openings.
-- **The end:** she doesn't fall. She clings to the wall with one claw and holds the last cradle over the water with the
-  others, humming, badly. She won't attack, and poking her does nothing. The only thing left to do is **untie the knot**. The
-  light goes up. She watches it until it is gone, and then she lets go of the wall. Her own light is left hanging in the air.
-
-You never land the last blow. The fight ends when you let something go.
-
-**What the room says by itself:** hundreds of cradles, all tied with one knot, and a single one at the top whose reed is far older
-than the rest.
-
-Then the cradles open and the lights rise up through the Heart, the way you are about to go. Hush's is not among them, because you
-swallowed it.
+You win by getting someone to put down what she carries. She picks up the next one.
 
 ## The signs
 
@@ -268,7 +247,7 @@ Roughly in this order:
 1. (done) A way from one level to the next, keeping moves and health.
 2. (done) Two painted styles: the willows, and the water's mirror.
 3. (done) Cradles and knots, skaters, baglings, and the panes.
-4. (done) Hush, in `libs/hush.lua`. Still to be made: drawings of her own instead of the concept art's, and the hundreds of cradles above her.
+4. (done) Hush, in `libs/hush.lua`.
 
 ## To decide
 

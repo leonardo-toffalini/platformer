@@ -45,8 +45,6 @@ local touching = Boss.touching
 function Boss:isHarmless() return self.SOFT[self.state] or (self.close and not self.ATTACK[self.state]) end
 function Boss:hurts(p) return touching(p, self.x, self.y, self.w, self.h) end
 function Boss:cageHits() end                  -- something else of its that hurts the frog: { x } if it does
-function Boss:holeUnder() end                 -- has the frog fallen through its floor
-function Boss:safeX(x) return x end           -- the nearest place to it with floor under it
 
 -- it hurt the frog: it ends what it is doing, and then lets it get up
 function Boss:stung() self.mercy, self.after = true, nil end
@@ -76,7 +74,6 @@ function Boss:loosenLight(player)
   local a, side = self.arena, self:middle() >= player.x + player.w / 2 and 1 or -1
   local x = self:middle() + side * R.lightAway
   if x < a.x0 + 20 or x > a.x1 - 20 then x = self:middle() - side * R.lightAway end
-  x = self:safeX(x)
   self.light = { x = x, y = a.floor - 34, homeX = x, t = 0 }
 end
 

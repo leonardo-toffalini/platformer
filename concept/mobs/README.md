@@ -118,7 +118,7 @@ between them. Cut it, and both lights rise.
 
 - **In the story:** two who won't let go of each other. He would rather give her a stolen soul than come with nothing.
 - **What they give:** suggestion: the **dash**, the move that tears you free. So the fight must work without it.
-- **To settle:** the names, and the dash. Hush's fight also ends with something untied, so these two endings must feel different.
+- **To settle:** the names, and the dash.
 
 ## 5. Blue heron
 
@@ -196,7 +196,8 @@ New moves come one or two at a time, and she never starts a second attack before
 
 [Layered file](sprites/stoat.ase)
 
-Working name: **the Runner**. **Optional, and the hardest fight in the game.** Nobody has to meet her, and nothing behind her is needed.
+Working name: **the Runner**. **Optional, and the hardest fight in the game.** Nobody has to meet her here, and nothing behind her is needed.
+She is also **Hush**, the guardian of the Cradlewood, in an easier fight that comes long before this one ([both](../bosses/README.md)).
 She is the heron turned round: the heron waited until she could not move, and this one cannot stop.
 
 - **In nature:** stoats hunt in tunnels, turn round in a space no wider than themselves, and climb straight up. They dance in front of

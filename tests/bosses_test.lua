@@ -102,17 +102,26 @@ local MOVES = {
     Rake = { strike(-20, 60, 0, 60, 0.15), "step", 50 },
   },
   ["Hush"] = {
-    ["High crossing"] = { run(400, 560, 220, 110, 90), "stay", wrong = "double" },
-    ["Low crossing"] = { run(400, 560, 180, 76), "double" },
-    Haul = { run(300, 700, 200, 50), "over" },
-    Swing = { function(t) -- the bottom of her bag, on 448 px of thread, twice through the middle
-        local a = t < 2 and math.rad(50) * math.cos(math.pi * t / 0.8) or 0 -- and comes to rest there
-        local x, y = 448 * math.sin(a), 448 * (1 - math.cos(a))
-        return { { x - 60, x + 60, y, y + 200 } }
-      end, "away" },
-    Claws = { strike(-25, 80, 0, 130, 0.2), "step", 60 },
-    Scuttle = { run(170, 520, 130, 40), "jump" },
-    ["Let go"] = { drop(110, 300, 900), "toward" },
+    Dash = { run(170, 760, 126, 44), "jump" },
+    ["Kick off"] = { run(500, 860, 126, 44, 58), "stay", wrong = "jump" },
+    Dive = { function(t, aim) -- out first, then down
+        local u = math.min(1, t / 0.66)
+        local x, y = 560 + (aim - 560) * u - 30 * math.max(0, math.min(1, (t - 0.66) / 0.1)), 215 * (1 - u ^ 3)
+        return t < 0.76 and { { x - 63, x + 63, y, y + 44 } } or {}
+      end, "toward" },
+    Claws = { function(t) -- a paw, the other, the teeth
+        local n = math.floor(t / 0.36)
+        local since = t - n * 0.36
+        local x = 90 - 50 * n - (n == 2 and 165 or 50) * math.min(1, since / (n == 2 and 0.2 or 0.12))
+        return since < (n == 2 and 0.2 or 0.12) and { { x - (n == 2 and 73 or 65), x + 63, 0, n == 2 and 44 or 90 } } or {}
+      end, "backOver", -165 },
+    Pounce = { arc(250, 126, 44, 170, 0.55), "toward" },
+    Wheel = { function(t) -- to a wall 260 px behind the frog, and back
+        local x = t < 0.71 and 240 - 700 * t or t < 1.16 and -257 or -257 + 700 * (t - 1.16)
+        local y = t > 0.71 and t < 1.16 and 440 * (t - 0.71) / 0.45 * (1 - (t - 0.71) / 0.45) or 0
+        return { { x - 30, x + 30, y, y + 60 } }
+      end, "twice" },
+    Flurry = { free = true, 60 },
   },
   ["The shrike"] = {
     Stoop = { function(t) local u = t * 540 return { { 240 - u - 30, 240 - u + 30, math.max(0, 240 - u), math.max(0, 240 - u) + 50 } } end, "toward" }, -- 760 along the slope
@@ -228,6 +237,8 @@ local MOVES = {
 }
 -- answers with more than one part, timed from the tell's end (T) rather than from when they start
 A.beside = function(t, h, t0, T) if t < 0.5 then h.x = 1 end h.jump = t + t0 > T + 0.33 and t + t0 < T + 0.63 end
+A.backOver = function(t, h, t0, T) local at = t + t0 - T if at < 0.68 then h.x = -1 end h.jump = at > 0.7 and at < 1 end
+A.twice = function(t, h, t0, T) local at = t + t0 - T h.jump = t < 0.3 or at > 1.1 and at < 1.4 end
 A.stepJump = function(t, h, t0, T) if t < 0.3 then h.x = -1 end h.jump = t + t0 > T + 0.02 and t + t0 < T + 0.32 end
 A.aside = function(t, h) if t < 0.22 then h.x = -1 end end
 A.wall = function(t, h, _, _, p) h.x = -1 h.jump = t < 0.3 or p.wallSliding and p.vy > 100 end

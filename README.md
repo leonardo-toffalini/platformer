@@ -217,17 +217,19 @@ there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet
   music volume turns it; every other sound follows the effects volume.
 
 ### Hush
-The boss of the Cradlewood (`libs/hush.lua`; every number is in its `T` table). `just hush` starts at her, skipping the level.
+The boss of the Cradlewood, a stoat (`libs/hush.lua`; every number is in its `T` table). `just hush` starts at her, skipping the level.
 What she shares with Tock (hidden health, breaks, the loose light, chains, the door) is in `libs/boss.lua`; a pane names its
 guardian with `boss` in the layout.
-- Every 6 hits a layer comes off her bag and she lies there for 2.2 s. After each break her next low crossing tears a hole in the
-  floor, with a warning. Falling in costs a light and puts the frog back beside it.
-- Moves: she **crosses** high, then low (don't jump, then double jump over her), **hauls** herself along a thread (jump), **swings**
-  (leave the middle) and **claws** (step back).
-- After three breaks she is out of the bag: smaller, faster, and she also **scuttles** (jump) and **lets go** of the ceiling (move
-  when she stops).
-- She ties shut the cradles you let down. At the end she holds the last one: untie it. Her light gives the cling.
-- Her drawings are a stand-in, rendered from the concept art by `tools/hushGen` into `sprites/cradlewood/hush.png`.
+- An empty room. Every 10 hits throw her over, and she stands there panting for 2.2 s.
+- She **dashes** (jump), **kicks off** a wall and across the room (don't jump), then **dives** from the other one (go under her),
+  **claws** twice and bites (back, back, jump over) and **pounces** (go toward her, under it).
+- A poke thrown at her while she is free makes her hop back, and the answer comes at once. In an opening she never does.
+- From the second break on she is faster and joins her moves in twos. She also **wheels** to the wall and back (jump, and jump again)
+  and hangs in the air and comes down three times (the **flurry**: step aside each time).
+- Beaten, she bows, leaves her light, which gives the cling, and runs up the left wall and out.
+- Her sheets in `sprites/cradlewood/hush` are copies of the stoat's in `concept/mobs/sprites` (`tools/spriteGen/stoat.js`).
+
+While a boss's door is shut the camera holds on its room, so that no warning is out of sight.
 
 ### The intro room
 The old training room is six panes on a 2D grid. The panes join up with no edges between them: the

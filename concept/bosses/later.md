@@ -33,7 +33,8 @@ There are never fewer than three.
 
 ## The stoat
 
-**The Runner,** in her warren. Optional, the hardest fight in the game. All moves but the swipe are expected. The question is all of the others at once, at her speed.
+**The Runner,** in her warren. You have met her: she is [Hush](cradlewood.md#hush), who guards the Cradlewood, and this is the rematch. The moves you know from there come faster here, and there are more of them.
+ Optional, the hardest fight in the game. All moves but the swipe are expected. The question is all of the others at once, at her speed.
 
 **What changes from that draft**
 - **The dance is no longer beaten by turning your back.** That is a riddle: once solved, there is nothing left in it. It is a rhythm now.

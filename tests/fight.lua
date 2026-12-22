@@ -48,17 +48,8 @@ function F.step(f, does)
     k.lastSwipe = p.swipeId
     if k:hit(p) then p:tongueHit(k:middle(), k.y, true) end
   elseif k:isSolidToPlayer() and not k:isHarmless() and k:hurts(p) then hurt(k:middle()) end
-  for _, c in ipairs(k.cradles or {}) do
-    c:update(nil, F.DT, p)
-    if x and not c.open and c.lastSwipe ~= p.swipeId and F.touching({ x = x, y = y, w = w, h = h }, c.x, c.y, c.w, c.h) then c.lastSwipe = p.swipeId c:hit(p) end
-  end
   local cage = k:cageHits(p.x, p.y, p.w, p.h)
   if cage then hurt(cage.x) end
-  if k:holeUnder(p) then
-    if not k:beaten() then lose("hole") end
-    p:placeAt(k:safeX(f.safe or p.x + p.w / 2), k.arena.floor)
-    p.invuln = 0.8
-  end
 end
 
 return F

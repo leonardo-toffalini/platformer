@@ -76,7 +76,7 @@ mistake, in seconds. A first win takes two to three times that.
 | [Tock](hollow.md#tock) | N | single jump | 56 | 8 | 0.85 | 0.35 | 68 | Over, under, and when to hit |
 | [Latch](hollow.md#latch) | W13, optional | single jump | 36 | 9 | 0.85 | 0.30 | 37 | How to get behind someone |
 | [The maybug](hollow.md#the-maybug) | Y3, optional | double jump | 40 | 10 | 0.85 | 0.30 | 41 | The double jump, and fighting from the air |
-| [Hush](cradlewood.md#hush) | N | double jump | 48 | 6 | 0.85 | 0.35 | 59 | Which height |
+| [Hush](cradlewood.md#hush) | N | double jump | 56 | 10 | 0.85 | 0.35 | 67 | Which height, at speed |
 | [The shrike](cradlewood.md#the-shrike) | 2Q, optional | double jump | 36 | 9 | 0.85 | 0.30 | 46 | Standing off the line |
 | [The musk beetle](cradlewood.md#the-musk-beetle) | 4Q, optional | double jump | 40 | 10 | 0.85 | 0.30 | 46 | High or low, and coming close |
 | [The ant queen](cradlewood.md#the-ant-queen) | 5P, optional | double jump | 44 | 11 | 0.85 | 0.30 | 54 | When to take which half of a fight |
@@ -93,7 +93,7 @@ mistake, in seconds. A first win takes two to three times that.
 The clean times are for someone who never misses, and leave out the soft spots. (A bot that plays the built Tock takes about 57 s: it gets more hits in than the table promises.) The first lamplighter is not here: nothing about that fight is decided, and there is no art. Neither are the
 guardians of the wet meadow, the dense reeds, the water plants and the lake.
 
-**How the order teaches.** Tock: over, under, when. Hush: which height. The pair: two of them. The heron: the ground itself. The optional ones each take one of those further, and
+**How the order teaches.** Tock: over, under, when. Hush: which height, at speed. The pair: two of them. The heron: the ground itself. The optional ones each take one of those further, and
 Latch, the mantis and the stoat are one line of duels: whoever learned the clash from Latch has a better time with the other two.
 
 **Soft spots.** Three bosses are so big that where you hit them matters: the bullfrog's swollen throat, the stick bug's head, the heron's brow and light. A hit there counts twice, toward
@@ -121,7 +121,7 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 
 1. **What they share:** health, the break, the loose light, mercy, choosing moves, chains, and the door: built, in `libs/boss.lua`. A pane names its guardian in the layout (`boss`), and `main.lua` takes any of them.
 2. **Tock:** built. The toss and the hop still borrow other drawings of his (`Tock:pose`). To do: a person playing him.
-3. **Hush:** built. She borrows her concept drawings (`tools/hushGen`), and needs a sheet of her own. To do: a person playing her.
+3. **Hush:** built, a second time: she is the stoat now, with the stoat's drawings. To do: a person playing her.
 4. Next the optional ones of the Hollow, which are small. The pair last: they need everything.
 
 **The levels need, for this:**
@@ -138,5 +138,5 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 4. **The bullfrog stays optional and gives the swipe,** so nothing on the way may need the swipe. The pair give the dash. What the heron gives is still open.
 5. **Optional bosses otherwise give one small number** from the `T` table in `libs/player.lua` (a shorter `pokeCooldown`, a longer `invulnTime`), never a move, a higher jump or a heart: those would open gates, or give away the three fireflies. Which
    one from whom is open. The stoat gives nothing, as in her concept.
-6. **Taken out of the concepts,** as gimmicks: luring the Suitor onto threads as the way to win, turning your back on the stoat, the heron's lure, hiding under water, and being unable to hurt Hush, the heron or the bullfrog except at certain moments.
+6. **Taken out of the concepts,** as gimmicks: luring the Suitor onto threads as the way to win, turning your back on the stoat, the heron's lure, hiding under water, and being unable to hurt the heron or the bullfrog except at certain moments.
 7. **Names:** Latch and the maybug are working names.
