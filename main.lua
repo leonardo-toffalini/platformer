@@ -386,7 +386,10 @@ local function combatIn(n)
   end
   if tock and tock == q.enemies[1] then
     local cage = tock:cageHits(player.x, player.y, player.w, player.h)
-    if cage and player:hurt(cage.x) and player:loseHealth() then return "death" end
+    if cage and player:hurt(cage.x) then
+      tock:stung()
+      if player:loseHealth() then return "death" end
+    end
   end
   -- thorns can be bounced off in the air: floor thorns with a downward poke or swipe, wall thorns with one aimed down
   -- and toward them, which also pushes the frog off the wall. Ceiling thorns can't

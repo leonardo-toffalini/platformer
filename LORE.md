@@ -204,7 +204,7 @@ You start with the single jump and the poke, and leave with the double jump.
 
 ### Tock, the Doorkeeper
 
-The fight below is the one in the game. The new design is in [concept/bosses](concept/bosses/hollow.md#tock); the story stays.
+How he fights, move by move, is in [concept/bosses](concept/bosses/hollow.md#tock).
 
 An old, half-blind click beetle in bark plates, with a ring of seed-pod keys. He kept the door at your lantern, and caged
 the souls to keep them safe until you came back. Click beetles that land on their backs snap their bodies with a
@@ -215,8 +215,8 @@ behind you. The way out is an opening too high for one jump.
 
 - **The greeting:** he is asleep on his feet. He wakes, looks at you, and raises a claw as if to somebody he knows. Then
   he clicks.
-- **Phase 1:** he charges. Jump over him and he hits the wall, dazed. Poke him twice to flip him; he clicks, shoots up and
-  slams down where you stand. Each flip knocks off a bark plate.
+- **Phase 1:** he charges, tosses his head, hops over you, and slams down where you stand. Hit him often enough and he is on his
+  back; he clicks and shoots up. Each flip knocks off a bark plate.
 - **Phase 2:** without plates he is faster, and clicks a second time in mid-air to change direction. Slams and
   crashes shake cages loose; they fall where you stand, and the fireflies in them go free. Two stay up until the end.
 - **The end:** he lands on his back and clicks, three times, each weaker, and doesn't rise. His light comes out of him. Every click can be heard before he leaps.

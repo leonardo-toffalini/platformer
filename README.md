@@ -11,7 +11,7 @@
 
 The story and world are in [LORE.md](LORE.md). The second area, the Cradlewood, is described in [maps/cradlewood/DESIGN.md](maps/cradlewood/DESIGN.md),
 and the draft of the third, the Tangle, in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md).
-How the bosses fight, required and optional, is designed in [concept/bosses](concept/bosses/README.md); only an older Tock is built.
+How the bosses fight, required and optional, is designed in [concept/bosses](concept/bosses/README.md); only Tock is built.
 
 ### Running
 Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `love` on PATH) and [just](https://github.com/casey/just); `just run` says how to install LÖVE if it is missing.
@@ -180,14 +180,17 @@ levels can be planned with pages above and below each other.
 ### Tock
 The boss of the Hollow (`libs/tock.lua`; every number is in its `T` table). `just tock` starts at his door, skipping the level.
 Roots shut the door when the frog walks in, and he starts over if it dies.
-- He charges. Jump over him and he hits the wall, dazed (specks circle his head) for 2 s; two pokes turn him over.
-  That knocks a bark plate off, then he clicks, shoots up, follows the frog and slams down on his shadow.
-- After three plates he is faster and takes turns between charging and leaping from his feet. He clicks again in the air and
-  throws himself to where the frog is. Crashes and slams shake a cage loose above the frog (all but two).
-- The sixth time he is turned over he doesn't get up. Touching his light gives the double jump and opens the door and
-  the cages.
+He greets you only the first time.
+- He can be hurt at any time, and his health is never shown. Every 8 hits turn him over: a bark plate comes off and he lies there, harmless,
+  for 2.2 s. If the frog is hurt, a light comes loose beside him; swallow it to heal one. Then he clicks, shoots up and slams down.
+- Four moves, each with one answer: he **charges** (jump over him; with a wall close behind you he crashes and is dazed), **tosses** his head
+  (step back), **hops** over you (don't jump) and **slams** down on his shadow (keep walking).
+- After three plates he is faster and joins two moves together. He clicks again in the air and throws himself to where the frog is. Crashes and
+  slams shake a cage loose above the frog (all but two).
+- After hurting the frog he waits a moment before the next attack. At the end he doesn't get up. Touching his light gives the double jump
+  and opens the door and the cages.
 
-Poking him from above while he is up and armored bounces the frog off him but doesn't hurt him. His clicks and thuds are
+His clicks and thuds are
 the game's first sounds, made by `libs/sound.lua` when first played, without any sound files.
 
 ### The Cradlewood

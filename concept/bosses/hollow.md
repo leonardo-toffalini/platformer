@@ -7,24 +7,27 @@ The rules they share and the full list are in [README.md](README.md). Times are 
 **The Doorkeeper.** Required. The frog has a single jump and the poke, so this fight teaches the three things all the others stand on: jump over, get
 out from under, hit in the pause.
 
-**What changes from the fight in the game:** he can be hurt all the time, so there is always a reason to be near him. Turning him over is his break, so his
-three bark plates still come off one by one. He gets two new moves, one of which punishes jumping. The charge no longer always crosses the
+**Built,** in `libs/tock.lua`. `tests/tock_test.lua` plays whole fights with the real frog: the answers below win without losing a light, and
+standing still, only jumping or only backing off all lose.
+
+**What changed from his first fight:** he can be hurt all the time, so there is always a reason to be near him. Turning him over is his break, so his
+three bark plates still come off one by one. He got two new moves, one of which punishes jumping. The charge no longer always crosses the
 whole room.
 
 **The room** stays: 26 cells of flat floor between two walls. The shelves are for the way out, too high for a single jump.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Charge** | mid, far | 0.70 | 0.90 | 0.70 | 1 | Runs through you at 440 px/s and brakes behind you. **With a wall close behind you he can't brake:** he crashes and is dazed for 1.5, worth 3 hits | Jump over. Better: stand with your back near a wall first |
+| **Charge** | any, but touching | 0.70 | 0.90 | 0.70 | 1 | Runs through you at 440 px/s and brakes behind you. **With a wall close behind you he can't brake:** he crashes and is dazed for 1.5, worth 3 hits | Jump over. Better: stand with your back near a wall first |
 | **Toss** | near | 0.70 | 0.15 | 0.75 | 2 | Head down, then up: a hook in front of him, as high as a jump | Step back, then in again |
-| **Hop** | mid | 0.60 | 0.60 | 0.80 | 2 | A small click: he flies in a flat arc and lands well behind you | **Don't jump.** Stay, and he goes over you. Turn round and follow |
+| **Hop** | near, mid | 0.60 | 0.60 | 0.80 | 2 | A small click: he flies in a flat arc and lands well behind you | **Don't jump.** Stay, and he goes over you. Turn round and follow |
 | **Slam** | any | 0.50 | 1.20 | 0.85 | 2 | Bent, a click, up out of reach. His shadow follows you, stops, and 0.5 later he is down on it | Keep walking, and turn when the shadow stops |
 
 - **How it goes:** single moves only. A break turns him on his back and takes a plate, and he gets up with a slam. The room between you and the wall is the lesson:
   a player who chooses where to be charged gets three hits for one jump.
 - **Second phase, at the third break, no plates left:** charge → hop, hop → slam, and slam → slam (the second click, sideways, that he has now).
   Crashes and slams shake a cage loose above you, as now: it shakes for 0.7, then drops straight down. Two stay up.
-- **Greed:** a third hit after a slam meets the toss.
+- **Greed:** he is up again 0.35 after an opening, and the toss reaches whoever is still standing there.
 - **The end** stays: three clicks, each weaker, and the double jump.
 
 ## Latch
