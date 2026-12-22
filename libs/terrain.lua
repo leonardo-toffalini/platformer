@@ -412,7 +412,7 @@ local function paintCanopy(cv, job)
   for k = floor((job.wx - 420) / 560), floor((job.wx + W + 420) / 560) do
     local x0 = (k + 0.1 + hash(k, 71) * 0.4) * 560 - job.wx
     local cell = (x0 + job.wx) / TS - 50 * W / TS
-    local great = job.tree and cell > job.tree.from and cell < job.tree.to -- the great tree stands here instead
+    local great = job.treeless or job.tree and cell > job.tree.from and cell < job.tree.to -- the great tree stands here instead
     for b = 1, great and 0 or 3 do
       local y0, dir = 46 + (b - 1) * 62 + hash(k, b + 72) * 34, (b + k) % 2 == 0 and 1 or -1
       local len = 90 + hash(k, b + 74) * 130
@@ -431,7 +431,7 @@ local function paintCanopy(cv, job)
   end
   if job.tree then paintTree(cv, job, leaf) end
   -- leaves overhead
-  for row = 0, 4 do for gx = floor(job.wx / 15) - 1, floor((job.wx + W) / 15) + 1 do
+  for row = 0, job.treeless and -1 or 4 do for gx = floor(job.wx / 15) - 1, floor((job.wx + W) / 15) + 1 do
     local edge = 10 + noise(gx * 0.2, 4.4) * 44
     local y = row * 11 + hash(gx, row + 80) * 6 - 4
     if y < edge and not job.above[column(gx * 15 - job.wx)] then clump(cv, gx * 15 + hash(gx, row + 85) * 9 - job.wx, y, 9 + hash(gx, row + 88) * 4, leaf, 2.2 - row * 0.3, gx * 5 + row) end
@@ -649,7 +649,7 @@ local function blendStyles(own, others)
 end
 
 -- job: { rows = cell rows with EDGE cells of the neighbours all round, wx, wy = the pane's place in the world, place,
--- moons, tree = the great tree (libs/bigtree.lua) if the level has one, around = the panes around: { place, x, y }, tallies }
+-- moons, tree = the great tree (libs/bigtree.lua) if the level has one, treeless = nothing near or overhead in the open air, around = the panes around: { place, x, y }, tallies }
 function Terrain.paint(job)
   local st = STYLE[job.place]
   local back, front = newCanvas(), newCanvas()

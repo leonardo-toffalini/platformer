@@ -69,7 +69,7 @@ function Room:startPainting()
       local function open(dy) local q = self:neighbour(p, own, dy) return q ~= nil and q.place == "canopy" end
       above[dx + 2], below[dx + 2] = open(-1), open(1)
     end
-    jobs:push({ above = above, below = below, id = p.id, rows = rows, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.place, moons = moons, tree = self.tree, woods = self.woods, around = around, tallies = p.tallies })
+    jobs:push({ above = above, below = below, id = p.id, rows = rows, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.place, moons = moons, tree = self.tree, woods = self.woods, treeless = self.treeless, around = around, tallies = p.tallies })
   end
   self.threads = {}
   for i = 1, PAINTERS do
@@ -115,6 +115,7 @@ function Room.new(path)
   self.abilities, self.next = layout.abilities, layout.next
   self.knots = layout.knots or 0 -- how many knots (6) have to be open before the held doors (5) are
   self.pageNames = layout.pages -- what the pages of the map are called
+  self.treeless = layout.treeless -- the open air has no trees near or overhead
   self.woods = layout.willows -- { from, to }: the rows of panes its willows are painted over, if not the Cradlewood's three
   self.tree = layout.tree and { limbs = BigTree.grow(layout), boughs = layout.tree.boughs, from = layout.tree.from, to = layout.tree.to } -- only to look at
   self.waterY = layout.water and layout.water * TS * SCALE + 8 -- where still water stands in the lowest panes

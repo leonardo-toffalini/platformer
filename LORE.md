@@ -254,6 +254,11 @@ points at it. You beat her by untying one, and win **the cling**: the power to h
 **Theme: being tied.** The shrubs, a red thicket around the web of two spiders who won't let go of each other. The map and its
 routes are in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md); what you had to do with them is still open.
 
+## The fourth area: the Flagmead
+
+**Theme: swallowing.** The wet meadow, bright on top and dark underneath, around the pool of a grass snake who is never full. Every light you free flies to her.
+A sketch, and every part of it a proposal: the map, the guardian, the move she gives and what you once did for her are in [maps/meadow/DESIGN.md](maps/meadow/DESIGN.md).
+
 ## The fifth area: the Rushes
 
 **Theme: hiding.** The dense reeds, a forest of thin stems over black water, around the paper nest of a wasp queen who wraps every light so that nobody finds
