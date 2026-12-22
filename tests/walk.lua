@@ -5,7 +5,7 @@ local COLS, ROWS = 30, 20
 local W, OX, OY = 2000, 600, 100 -- a cell's number is (y + OY) * W + x + OX, so that levels can reach left of and above 0
 local WOOD = { ["#"] = true, l = true, t = true }                                  -- what is solid
 local SHELF = { ["="] = true, y = true, a = true, e = true, u = true, b = true, p = true, n = true, N = true, M = true, d = true,
-  W = true }                                                                       -- a skater throws the frog up higher than a jump
+  W = true, ["*"] = true }                                                         -- a skater throws the frog up higher than a jump, a mayfly nearly as high
 local HELD = { ["|"] = true, ["5"] = true }                                        -- shut, unless the walk says otherwise
 
 -- opts.up, opts.across: how far a jump goes; opts.air: how much of it is left once the frog is falling (the double jump). opts.cling: any wall will do to hold on to

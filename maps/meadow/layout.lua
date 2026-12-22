@@ -4,6 +4,7 @@
 --          x where the frog came from   Z the way on, sealed: the end, for now   J a tied door, or the place of an optional boss
 --          5 the lid of lily pads on her pool, and its side door, held shut until all three lights (6) are free   7 a false wall, or floor
 --          | iris buds, shut: they open for a light, which only the move won from the guardian can give them (the threads stand in for them)
+--          * mayfly (hangs here for a few seconds): throws the frog up once. A few make a stair
 --          U horsefly (hovers here), which only sees what moves
 -- Places kept for what is still to be made (the game takes them for air):
 --          3 something hidden or left behind   4 a guardian or optional boss
@@ -399,7 +400,7 @@ return {
         "##............................", -- 19
       },
     },
-    { -- A stair of night flowers, open for a moment each: the place kept for the mayflies. Or the long way round on the left, with a dash. 3 empty larva shells on the last two heads: the trail to Y1
+    { -- A stair of mayflies, there for a few seconds and then gone for a few. Or the long way round on the left, with a dash. 3 empty larva shells on the last two heads: the trail to Y1
       id = "M2", gx = 1, gy = 1, page = 1, title = "Someone Lived Here Once", place = "canopy",
       rows = {
         "..............................", -- 0
@@ -409,10 +410,10 @@ return {
         "...................==.........", -- 4
         ".........3....................", -- 5
         ".........==...................", -- 6
-        "......................NN......", -- 7
+        "......................*.......", -- 7
         ".............................=", -- 8
         "..............................", -- 9
-        ".................nn...........", -- 10
+        ".................*............", -- 10
         ".....==.......................", -- 11
         "..............................", -- 12
         "......................==......", -- 13
@@ -474,7 +475,7 @@ return {
         "..............................", -- 19
       },
     },
-    { -- A cap in the low line throws the frog so far up that the high one is only a jump away; the high one is a flight of ten past a fly. To come: a swarm of mayflies
+    { -- A cap in the low line throws the frog so far up that the high one is only a jump away; the high one is a flight of ten past a fly. Between the two a swarm of mayflies rises, another way up
       id = "M5", gx = 4, gy = 1, page = 1, title = "Mayflies", place = "canopy",
       rows = {
         "..............................", -- 0
@@ -486,10 +487,10 @@ return {
         ".........==...................", -- 6
         "=....................==.......", -- 7
         "..............................", -- 8
-        "..............................", -- 9
-        "..............................", -- 10
+        "....................*.........", -- 9
+        "...............*..............", -- 10
         "..............................", -- 11
-        ".................==...........", -- 12
+        "............*....==...........", -- 12
         "..............................", -- 13
         "..............................", -- 14
         ".==.....MM................==..", -- 15
