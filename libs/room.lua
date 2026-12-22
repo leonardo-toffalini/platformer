@@ -60,7 +60,14 @@ function Room:startPainting()
       local q = self:neighbour(p, dx, dy) or self:fillAt(p, dx, dy)
       if q then around[#around + 1] = { place = q.place, x = dx * COLS * TS, y = dy * ROWS * TS } end
     end end
-    jobs:push({ id = p.id, rows = rows, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.place, moons = moons, around = around, tallies = p.tallies })
+    -- where the open top goes on above and below, in the columns of panes from the left to the right of this one
+    local above, below = {}, {}
+    for dx = -1, 1 do
+      local own = self:neighbour(p, dx, 0) and dx or 0 -- past the world's edge it goes on like this column
+      local function open(dy) local q = self:neighbour(p, own, dy) return q ~= nil and q.place == "canopy" end
+      above[dx + 2], below[dx + 2] = open(-1), open(1)
+    end
+    jobs:push({ above = above, below = below, id = p.id, rows = rows, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.place, moons = moons, around = around, tallies = p.tallies })
   end
   self.threads = {}
   for i = 1, PAINTERS do
@@ -83,13 +90,17 @@ function Room:ready(p)
 end
 
 local function newPane(def)
-  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, spikes = def.spikes, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, hum = def.hum or 0, page = def.page or 1, signTexts = def.signs or {} }
-  p.cells = {}
+  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, signTexts = def.signs or {} }
+  p.cells, p.raw = {}, {} -- raw: as in the layout
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
     assert(row and #row == COLS, ("pane %s: row %d must be %d characters"):format(def.id, r, COLS))
-    p.cells[r] = {}
-    for c = 0, COLS - 1 do p.cells[r][c] = row:sub(c + 1, c + 1) end
+    p.cells[r], p.raw[r] = {}, {}
+    for c = 0, COLS - 1 do
+      local ch = row:sub(c + 1, c + 1)
+      p.raw[r][c] = ch
+      p.cells[r][c] = ch == "7" and "#" or ch -- a false wall is wood to everything but the frog
+    end
   end
   p.seed = def.id:byte() * 31
   return p
@@ -100,6 +111,7 @@ function Room.new(path)
   local layout = love.filesystem.load(path)()
   self.panes = {}
   self.abilities, self.next = layout.abilities, layout.next
+  self.knots = layout.knots or 0 -- how many knots (6) have to be open before the held doors (5) are
   self.pageNames = layout.pages -- what the pages of the map are called
   self.waterY = layout.water and layout.water * TS * SCALE + 8 -- where still water stands in the lowest panes
   for i, def in ipairs(layout.panes) do
@@ -146,7 +158,7 @@ function Room:openings(p, dx, dy)
     local c, r = dx > 0 and COLS - 1 or 0, dy > 0 and ROWS - 1 or 0
     if dx == 0 then c = i else r = i end
     local nc, nr = dx == 0 and c or COLS - 1 - c, dy == 0 and r or ROWS - 1 - r
-    if p.cells[r][c] ~= "#" and n.cells[nr][nc] ~= "#" then
+    if p.raw[r][c] ~= "#" and n.raw[nr][nc] ~= "#" then
       local last = list[#list]
       if last and last[2] == i * T then last[2] = (i + 1) * T else list[#list + 1] = { i * T, (i + 1) * T } end
     end
@@ -236,12 +248,13 @@ function Room:build(p)
 
   -- collision ---------------------------------------------------------------
   p.solids, p.oneways, p.hazards = {}, {}, {}
-  for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "#" end)) do
+  for _, rc in ipairs(mergeRects(p.raw, function(ch) return ch == "#" end)) do
     p.solids[#p.solids + 1] = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 0, 0 })
   end
   for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "|" end)) do -- a curtain of threads: shut
     p.solids[#p.solids + 1] = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 0, 0 })
   end
+  p.doors = mergeRects(cells, function(ch) return ch == "5" end) -- held shut by the knots: solid until those are open (main.lua)
   for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "=" end, 0, 6)) do
     local s = Platform(rc.x, rc.y, rc.w, rc.h, { 0, 255, 255 })
     s.oneway = true
@@ -258,10 +271,10 @@ function Room:build(p)
   p.obstacles, p.moverSpots = obstacles.still, obstacles.moving
   for _, o in ipairs(p.obstacles) do p.solids[#p.solids + 1] = Platform(o.x, o.y, o.w, o.h, { 255, 0, 0 }) end
 
-  -- objects -------------------------------------------------------------------
   p.bladeSpots = Blade.find(cells, p.place == "willows", self.waterY)
 
-  p.spawns, p.signs, p.shrines, p.cradleSpots, p.perches = {}, {}, {}, {}, {}
+  -- objects -------------------------------------------------------------------
+  p.spawns, p.signs, p.shrines, p.cradleSpots, p.perches, p.knotSpots = {}, {}, {}, {}, {}, {}
   -- the ceiling above a thing that hangs, on the screen
   local function hangsFrom(c, r)
     while r > 0 and cells[r - 1][c] ~= "#" do r = r - 1 end
@@ -282,6 +295,7 @@ function Room:build(p)
         local tied = up >= 0 and cells[up][c] == "Y" and up
         p.cradleSpots[#p.cradleSpots + 1] = { x = cx, tied = tied and tied * TS * SCALE or nil, rest = r * TS * SCALE,
           top = hangsFrom(c, tied or r), sink = p.sink and p.sink * TS * SCALE }
+      elseif ch == "6" then p.knotSpots[#p.knotSpots + 1] = { x = cx, y = (r + 1) * TS * SCALE, top = hangsFrom(c, r) }
       elseif ch == "F" then p.spawns[#p.spawns + 1] = { type = "fly", x = cx, y = (r + 0.5) * TS * SCALE }
       elseif ch == "i" then p.perches[#p.perches + 1] = { x = cx, y = (r + 1) * TS * SCALE - 10 } -- the top of the bough
       elseif ch == "s" then

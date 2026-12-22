@@ -297,11 +297,15 @@ local function limb(cv, path, r0, r1, n, dark, hi, leaf, s, size, loose)
 end
 
 -- high up: no ground to see, only haze, and the crowns of the other giants standing out of it
+-- which column of panes a place in the art is in: 1 left of this pane, 2 this one, 3 right of it. Where the open top is several panes
+-- high (job.above, job.below) only the highest has leaves overhead, and only the lowest the crowns and the mist
+local function column(x) return x < 0 and 1 or x >= W and 3 or 2 end
+
 local function paintCanopy(cv, job)
   local sky = ramp("#3f6788 #4d7c98 #6196a4 #7bb0ac #9ac8b4 #bcdcc0 #eaf2d8")
   for y = 0, H - 1 do for x = 0, W - 1 do
     local wx, wy = job.wx + x, job.wy + y
-    local l = 1 + y / H * 5 + (noise(wx * 0.005, wy * 0.018, 2) - 0.5) * 3 + (hash(wx, wy) - 0.5) * 0.55
+    local l = 1 + (job.below[2] and 0 or y / H * 5) + (noise(wx * 0.005, wy * 0.018, 2) - 0.5) * 3 + (hash(wx, wy) - 0.5) * 0.55
     cv:px(x, y, sky[clamp(floor(l + 0.5), 1, #sky)])
   end end
   for _, m in ipairs(job.moons) do -- behind the haze; its own pane's and the neighbours', so the glow goes on over the edge
@@ -321,7 +325,7 @@ local function paintCanopy(cv, job)
   for n, L in ipairs(rows) do
     local wood = hex(L.wood)
     local tone = { L.c[1], L.c[1], L.c[2], L.c[2], L.c[3], L.c[3], L.c[3] }
-    for k = floor((job.wx - 220) / L.gap), floor((job.wx + W + 220) / L.gap) do
+    for k = floor((job.wx - 220) / L.gap), floor((job.wx + W + 220) / L.gap) do if not job.below[column((k + 0.5) * L.gap - job.wx)] then
       local cx = (k + 0.5 + (hash(k, n * 13) - 0.5) * 0.7) * L.gap - job.wx
       local top, w = L.top + (hash(k, n * 17) - 0.5) * 60, L.w * (0.75 + 0.5 * hash(k, n * 19))
       for y = floor(top), H - 1 do for x = floor(cx - L.r), floor(cx + L.r) do cv:px(x, y, wood) end end
@@ -340,10 +344,10 @@ local function paintCanopy(cv, job)
           clump(cv, cx + cos(a) * d * w * 0.9, ty, w * (0.3 + 0.14 * hash(tuft, k)), tone, (ty - top) / w * 1.2, k * 13 + tuft)
         end
       end
-    end
+    end end
   end
   -- mist pooling far below
-  for y = 200, H - 1 do for x = 0, W - 1 do
+  for y = 200, job.below[2] and 0 or H - 1 do for x = 0, W - 1 do
     local wx, wy = job.wx + x, job.wy + y
     local m = (y - 200) / 160 + (noise(wx * 0.008, wy * 0.03, 40) - 0.5) * 0.5
     if m > 0.12 then cv:px(x, y, sky[5], clamp(m, 0, 0.6)) end
@@ -359,8 +363,9 @@ local function paintCanopy(cv, job)
       limb(cv, function(t) return x0 + dir * t * len, y0 + (1 - t) ^ 3 * 18 - t * 40 + sin(t * 6 + k + b) * 7 end, 8, 1.5, floor(len * 1.2), dark, hi, leaf, k + b * 0.31, 13)
     end
     for y = 0, H - 1 do -- the bole they grow from
-      local hw = 17 + 7 * hash(k, 79) + y * 0.025 + (noise(y * 0.03, k * 3.3) - 0.5) * 6
-      local mid = x0 + sin(y * 0.011 + k) * 7
+      local wy = job.wy + y - 50 * H -- goes on from pane to pane, thinner the higher
+      local hw = max(5, 17 + 7 * hash(k, 79) + wy * 0.025 + (noise(wy * 0.03, k * 3.3) - 0.5) * 6)
+      local mid = x0 + sin(wy * 0.011 + k) * 7
       for x = floor(mid - hw), floor(mid + hw) do
         local u = (x - mid) / hw
         local flute = noise((x - mid) * 0.24 + k * 9, y * 0.018, 11)
@@ -372,7 +377,7 @@ local function paintCanopy(cv, job)
   for row = 0, 4 do for gx = floor(job.wx / 15) - 1, floor((job.wx + W) / 15) + 1 do
     local edge = 10 + noise(gx * 0.2, 4.4) * 44
     local y = row * 11 + hash(gx, row + 80) * 6 - 4
-    if y < edge then clump(cv, gx * 15 + hash(gx, row + 85) * 9 - job.wx, y, 9 + hash(gx, row + 88) * 4, leaf, 2.2 - row * 0.3, gx * 5 + row) end
+    if y < edge and not job.above[column(gx * 15 - job.wx)] then clump(cv, gx * 15 + hash(gx, row + 85) * 9 - job.wx, y, 9 + hash(gx, row + 88) * 4, leaf, 2.2 - row * 0.3, gx * 5 + row) end
   end end
 end
 

@@ -79,21 +79,41 @@ All movement tuning lives in the `T` table at the top of `libs/player.lua`.
   Ceiling thorns can't be bounced off.
 
 ### The Hollow
-The first level, in the crown of a great hollow tree: 22 panes (screens) in `maps/hollow/layout.lua`, one loop from the
-dead lantern at the top, down to Tock's room and back up beside it. Three shrines, at The First Lantern, The Second
-Lantern and The Doorstep.
+The first level, in the crown of a great hollow tree: 49 panes (screens) in `maps/hollow/layout.lua`. The old loop runs from the
+dead lantern at the top, down to Tock's room and back up beside it. Over it is the open crown and under it a hall two panes high,
+both without walls inside. Five shrines.
 
 ```
-[Q Way Down] [A Dead Lantern] [B Swept Path] [C Thorns     ] [D Small Lights]
-             [P Hollow Trunk] [G 1st Lantern] [F Two Knocks ] [E Under Leaves] [X Nobody Swept]
-             [O Hollow Trunk] [H Bough Stair] [I Still Air  ] [J Deep Step   ] [R Above Thorns] [S 2nd Lantern]
-             [N Doorkeeper  ] [M Doorstep   ] [L Long Hold  ] [K Leaves Keep ] [U Old Climb   ] [T Dark Fork  ]
+                                             [V5 Tree Top  ] [V6 Two Leaves] [V7 Moths     ] [V8 High Light*]
+                                             [V4 No Way On ] [V1 Out of It ] [V2 Boughs    ] [V3 Lantern    ]
+[Q Way Down ] [A Dead Lantern] [B Swept Path] [C Thorns     ] [D Small Lights] [V9 Over Wall ] [V10 Next Tree ]
+[Y1 Bark    ] [P Hollow Trunk] [G 1st Lantern] [F Two Knocks ] [E Under Leaves] [X Nobody Swept] [V11 Inside It ]
+[Y2 Dug Up  ] [O Hollow Trunk] [H Bough Stair] [I Still Air  ] [J Deep Step   ] [R Above Thorns] [S 2nd Lantern ]
+[Y3 Winters!] [N Doorkeeper  ] [M Doorstep   ] [L Long Hold  ] [K Leaves Keep ] [U Old Climb   ] [T Dark Fork   ]
+              [W1 His Floor  ] [W2 Ticking   ] [W3 Under L   ] [W4 Lantern    ] [W5 Ledges     ] [W6 Hollow     ]
+              [W7 Low Light* ] [W8 Walks Here] [W9 Way Up    ] [W10 Dry Pool  ] [W11 Thorns    ] [W12 Ground    ] [W13 Doorkeeper!]
 ```
-Four harder, shorter ways leave the loop: narrow drops between thorns from C to F (past D and E), F to I (past G and H) and
-J to K (past R, S, T and U), and X, a room of moving obstacles over thorns, from E to R (past F to J). They only go down, and
-F to I and J to K each miss a shrine.
+`*` is a light to set free, `!` a place for an optional boss.
 
-![The Hollow, with its safe loop, hard shortcuts and way back](concept/hollow/1-map.png)
+**Two lights hold Tock's door shut** (`knots` in the layout). They hang in root cages in two far corners, and a poke opens a cage for
+good (`libs/knot.lua`). Either can be first:
+- **The high light** (V8): from D up into the open crown and east over V1, V2 and V3. V6 and V7 are the harder, higher way. Behind V8 the
+  next tree goes down to S, and back up again.
+- **The low light** (W7): from T down into the hall. Along the ground is the safe way, the ledges over it (W5, W4, W3) the quick one.
+  From W9 shelves lead up to L, just before the door.
+
+A fall in either place costs time, not health: it ends in the pane below. The older hard shortcuts still go only down: C to F, F to I and
+J to K between thorns, and X, moving obstacles over thorns, from E to R.
+
+**Two optional bosses,** so far only their tied doors, both behind false walls (cells that look like wood and let the frog through):
+- **The other doorkeeper** (W13), past the east end of the hall. A proposal: a stag beetle guarding a door that leads nowhere.
+- **Four winters down** (Y3), beside the hollow trunk, so only with the double jump from Tock. A proposal: a cockchafer who has waited
+  underground for a spring that isn't coming.
+
+![The Hollow, with the ways to both lights, the shortcuts, the false walls and the way back](concept/hollow/1-map.png)
+
+The times on the map are estimates, not measured: 8 seconds a pane for someone who knows the way and 20 for a first visit, 1.5 to 5
+minutes for Tock, and as much again for each optional boss in the 100%.
 
 The frog starts with only the single jump and the poke (`Player:setAbilities`); `abilities` in the layout lists what else
 it has. Tock's light gives the double jump, the only way up the trunk and onto the ledge by the dead
@@ -125,7 +145,7 @@ of it shows what it is about to do first, costs what thorns cost, and ends in th
 Thorns and enemies get a faint steady light, dimmer than the frog's (`draw` in `main.lua`).
 
 ### The signs
-Five in the whole level, on purpose: they should feel found, not handed out.
+Seven in the whole level, on purpose: they should feel found, not handed out.
 Small boards in the level; a key floats over one the frog stands by. Interact opens a close-up of its planks, and
 interact, jump, attack or Esc closes it. `libs/carving.lua` draws both, with the words scratched in from its own little
 alphabet (small letters, `.` `,` `'`). A sign in the layout is `{ "words", life = 1, picture = "jump" }`: `life` is how old
@@ -158,9 +178,9 @@ Poking him from above while he is up and armored bounces the frog off him but do
 the game's first sounds, made by `libs/sound.lua` when first played, without any sound files.
 
 ### The Cradlewood
-The second area, willows standing in still water: 70 panes on four pages of the map, in
-`maps/cradlewood/layout.lua`. One big loop: west over the crowns, back along the water to Hush's door, with three hard
-rooms that cut it short (3Q, 3R and 4R, in its DESIGN.md). `just cradlewood` starts
+The second area, willows standing in still water: 97 panes on four pages of the map, in
+`maps/cradlewood/layout.lua`. West over the crowns, by the boughs or by the open high crown above them, and back along the water to
+Hush's door, which opens when three of four lights are free. Three hard rooms cut it short (3Q, 3R and 4R, in its DESIGN.md). `just cradlewood` starts
 there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet (Hush, and what lies behind her) is listed at the top of its
 [DESIGN.md](maps/cradlewood/DESIGN.md).
 - Cradles (`libs/cradle.lua`): poke the knot and the light goes free for good; the empty cradle drops and can be stood

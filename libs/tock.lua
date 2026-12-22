@@ -351,20 +351,7 @@ end
 local ON_BACK = { [BACK] = true, [BACK + 1] = true, [BACK + 2] = true, [BACK + 3] = true, [BENT] = true, [DEAD] = true }
 
 function Tock:drawDoor()
-  if self.shut <= 0 then return end
-  local lg, d = love.graphics, self.door
-  for i = 0, 5 do -- roots grown across, from above and below by turns
-    local x = d.x + 1 + i * 5
-    local len = d.h * math.min(1, self.shut * 1.25 - (i % 3) * 0.12)
-    for k = 0, math.max(0, len), S do
-      local y = i % 2 == 0 and d.y + k or d.y + d.h - k - S
-      local xx = x + math.floor(math.sin(k * 0.07 + i * 1.8) * 3) * S
-      lg.setColor(0.07, 0.05, 0.04) lg.rectangle("fill", xx - S, y, 5 * S, S)
-      lg.setColor(0.36, 0.25, 0.16) lg.rectangle("fill", xx, y, 3 * S, S)
-      lg.setColor(0.56, 0.41, 0.26) lg.rectangle("fill", xx, y, S, S)
-    end
-  end
-  lg.setColor(1, 1, 1)
+  if self.shut > 0 then Decor.roots(self.door, self.shut) end
 end
 
 function Tock:draw()

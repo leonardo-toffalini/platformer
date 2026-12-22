@@ -198,6 +198,8 @@ You start with the single jump and the poke, and leave with the double jump.
 | The flies | *Small lights are sweet. / You will want another.* | Eat them | The hunger |
 | The shrine | *Rest here. / It burns because someone left.* | Checkpoint | How lanterns work |
 | The long hold | *He asked me to stay. / Everyone asks.* | Someone was left | Tock, and you |
+| Tock's doorstep | *Two lights hold this door, / so that nobody can leave.* | Free two lights | He shut himself in to keep waiting |
+| The top of the tree | *I could see home from here, / and I went down anyway.* | A lookout | An earlier life chose this too |
 
 ### Tock, the Doorkeeper
 

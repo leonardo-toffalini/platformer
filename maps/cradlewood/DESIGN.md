@@ -1,8 +1,8 @@
 # The Cradlewood (second area)
 
-Built: the way in from the Hollow, all 67 panes, the cradles, the reed skaters, the baglings, the mirror water and a first version of
+Built: the way in from the Hollow, all 97 panes, the cradles, the four lights and the door they hold, the reed skaters, the baglings, the mirror water and a first version of
 the humming. Not built yet: Hush and her fight, so the curtain of threads in M stays shut, the cling can't be earned, and
-N, O, R and Q can only be seen by starting in them (`just cradlewood hush`); the way on from Q is sealed. The story under it is in [LORE.md](../../LORE.md).
+N, O, R, Q, S and T can only be seen by starting in them (`just cradlewood hush`); the way on from Q is sealed. The story under it is in [LORE.md](../../LORE.md).
 
 Concept art is in [concept/cradlewood](../../concept/cradlewood): the water, Hush, her room, the end of her fight, and the small
 things. `love tools/conceptGen` paints it.
@@ -17,7 +17,8 @@ things. `love tools/conceptGen` paints it.
 | You leave with | **The cling**: wall slide and wall jump (`wall` in the code) |
 | Guardian | **Hush, the Cradlekeeper**, a bagworm who has tied the stray souls into hanging cradles |
 | New things | Open water, cradles with knots, reed skaters, baglings |
-| Size | 67 panes on 4 pages of the map, 59 of them on the way to Hush. 12 shrines, 2 hidden doors. Meant to take 15 to 20 minutes the first time |
+| Size | 97 panes on 4 pages of the map. 13 shrines, 4 places for optional bosses. The quickest way to Hush's door is 45 panes |
+| Time (estimated, not measured) | 10 to 40 minutes to finish, 25 to 70 for everything: 8 seconds a pane for someone who knows the way, 20 for a first visit, 1.5 to 5 minutes for Hush and for each optional boss |
 
 The cling is the move of this area because it is the game's whole problem turned into a move. You win the power to hold
 on from someone who is being destroyed by it. It also suits a tree frog among tall bare trunks.
@@ -66,17 +67,41 @@ Flies stay. Beetles appear only on the dry ground at the start. Emberthorn grows
 
 ## The route
 
-![The whole level: the safe loop, the hard shortcuts, the tied doors and the way back](../../concept/cradlewood/6-map.png)
+![The whole level: the low way, the high crown, the four lights, the shortcuts, the tied doors and the way back](../../concept/cradlewood/6-map.png)
 
 ```
       gx 0              1                 2                 3               4                5
-gy 0 [I Last Light ] [H Cradle Row   ] [G 2nd Lantern ] [F Over Willow] [E Baglings    ] [Q Dry Bank    ] -> next area
-gy 1 [J Long Curtain]                  [R Empty Cradle] [O The Heart  ] [D Willow's Side] [A Landing     ] <- the Hollow
+gy 0 [I Last Light ] [H Cradle Row   ] [G 2nd Lantern ] [F Over Willow] [E Baglings    ] [Q Dry Bank    ] [S] -> next area
+gy 1 [J Long Curtain] [P Way Back Up ] [R Empty Cradle] [O The Heart  ] [D Willow's Side] [A Landing     ] [T] <- the Hollow
 gy 2 [K Black Mirror] [L Two Knots    ] [M Her Door    ] [N Hush       ] [C 1st Lantern ] [B Wet Feet    ]
 ```
 
 This is the easternmost page of the map, *The Great Willow*, where the level starts and ends. Between I and J the way goes out over three
 more pages and comes back: A to I, the long loop below, J K L M N, then up O, and back through D to A and Q. R is the side room.
+
+### Her door, and the four lights
+
+**Her door is held shut until three of four lights are free** (`knots` in the layout). They sit in great cages, opened with a poke, in any order:
+
+| Light | Pane | How to get there |
+|---|---|---|
+| The highest | 5U | From the high crown at 5D, up over 5S and 5T |
+| By the moon | 5X | From the high crown at 5I, up over 5V and 5W |
+| The one nobody sees | 5R | The far end of the high crown, past the point where most go down |
+| What the drop hides | 3R | On the hard shortcut from 3H |
+
+One can be left out, so nobody has to take the way they like least. **P**, The Way Back Up, joins the door to H. The door can be found
+early, before you know what holds it, and from it the crowns are close again for a light that was missed.
+
+### The high crown
+
+Everything over the old crowns is open: 24 panes, 5A to 5X, with no walls and nothing underneath but the way below, so a fall costs time.
+```
+gy -2                                      [5X*][5W][5V]                       [5U*][5T][5S]
+gy -1  [5R*][5Q][5P!][5O][5N][5M]    <-    [5L][5K][5J][5I][5H][5G]    <-    [5F][5E][5D][5C][5B][5A]
+gy 0   the crowns of stretch 4             the crowns of stretch 3             the crowns of stretch 2
+```
+It starts at 2A and rejoins the low way at 4H. It is no longer than the crowns below, without their thorns but with little to stand on.
 
 ### The long loop
 
@@ -101,11 +126,14 @@ but moving things, and out through the roof of a pane by the water. None can be 
 - **3R**, from 3H to 3I: past all of 4. A wheel, two folding leaves, a night flower.
 - **4R**, from 4G to 4K: past 4H, 4I and 4J. Rollers, a teasel to bounce off, and two swinging logs with thorns above.
 
-**The two tied doors** (`*`), for optional bosses that are still to be decided. Each is two panes off the main way:
+**The four tied doors,** for optional bosses that are still to be made:
 - **2Q:** in 2G, The Fly Road, there is a gap in the thorns under the longest log. Dropping into it leads to 2P, thorns and
   baglings, and the door. The way out is a ladder of logs up into 2H, which can't be entered from above.
 - **4Q:** in 4N a cradle hangs under a hole in the roof. Untie it and it carries you high enough to jump in, to 4P and the
   door. You drop back out the way you came.
+- **5P:** in the high crown one willow's head is too thick. Its bark lets the frog through. A proposal: a wood ant queen who carries everything home.
+- **T,** One Who Let Go: from Q through a false wall to S and down, so only with the cling, after Hush. A proposal: a grown bagworm moth,
+  one who did leave her bag. What Hush could have been.
 
 **Going round**
 
@@ -123,7 +151,7 @@ but moving things, and out through the roof of a pane by the water. None can be 
 | J The Long Curtain | Back at the great willow. A long drop between curtains of leaves, with flies to catch your fall and baglings to dodge | Control in the air |
 | K The Black Mirror | Wide still water, three skaters, no stumps. Cradles above show the rhythm in their reflection | The test of the bounce |
 | L The Two Knots | Cradles and skaters together: drop a cradle, ride it low, bounce off a skater to the next knot | Everything so far |
-| M Her Door | Shrine. No enemies. The hum is loud, and the way in is a curtain of threads | Quiet before the fight |
+| M Her Door | Shrine. No enemies. The hum is loud. Roots hold the way in until three lights are free, and behind them is a curtain of threads | Quiet before the fight |
 | N Hush | The boss | |
 
 **Coming back with the cling**
@@ -174,9 +202,10 @@ swallowed it.
 |---|---|---|---|
 | A, by the chimney | *You would have to hold on. / You were always good at that.* | You lack the move | You refused to let go |
 | C | *What is under you can carry you. / It has before.* | Bounce off the skater | Your earlier lives |
+| M | *She will not open her door / until three have been let go.* | Free three lights | Letting go is what she can't do |
 | R | *I slept well here. / Do not.* | Someone rested here | An earlier life let itself be kept |
 
-Three in 18 panes. The one at the bounce needs a new carved picture, because nothing else can teach that move. The knots explain
+Four in 97 panes. The one at the bounce needs a new carved picture, because nothing else can teach that move. The knots explain
 themselves: the first cradle hangs at tongue height beside the second shrine, with nothing else in the pane to poke.
 
 ## Numbers to build by

@@ -3,10 +3,10 @@
 -- map and the routes, is in DESIGN.md; the legend is the Hollow's (maps/hollow/layout.lua) and the Cradlewood's, and:
 --          | silk, shut: only the dash will tear it, so for now nothing behind it can be reached
 --          x where the frog came from   Z the way on, sealed: the end, for now   J a tied door, before an optional boss
--- Places kept for what is still to be made (the game takes them for air):
---          1 a mob   2 an obstacle or hazard   3 something hidden   4 a guardian or optional boss
 --          5 the web's doors, held shut by the three knots (6), one in each far corner   7 a false wall, or floor: it looks
 --            like wood and lets the frog through
+-- Places kept for what is still to be made (the game takes them for air):
+--          1 a mob   2 an obstacle or hazard   3 something hidden   4 a guardian or optional boss
 -- The line over each pane says what is meant to go there. Thorns are placed only where they are what makes a way hard.
 -- Many panes have no walls: they join into halls several panes big, and a fall leads to the pane below.
 -- place: the shrubs have no painted style of their own yet, so the Hollow's stand in: canopy for the tops, boughs for the
@@ -16,6 +16,7 @@
 return {
   abilities = { "doubleJump", "wall" },
   water = 17,
+  knots = 3, -- how many of the knots (6) have to be open before the web is
   pages = { "The Near Twigs", "The Open Air", "Under the Roots", "The Drowned Roots" },
   panes = {
     { -- The way in. Nothing dangerous. Down is the thicket, up is the open air, right the tops, left it is quiet

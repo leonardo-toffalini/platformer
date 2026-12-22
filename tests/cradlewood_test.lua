@@ -1,0 +1,28 @@
+-- Walks the Cradlewood (maps/cradlewood/layout.lua): all four great cages can be reached, from anywhere enough of them, her door and what
+-- the cling is for stay shut, and the hard ways and the high crown lead where they should.
+local L = require("tests.walk")("maps/cradlewood/layout.lua", { up = 5, across = 8, air = 2 }) -- a gap of seven
+local AFTER = { N = true, O = true, R = true, Q = true, S = true, T = true } -- Hush's room, and the way back with the cling
+
+local LIFTED = { ["4P"] = true, ["4Q"] = true } -- the cradle in 4N carries the frog up to these as it swings back, which the walk doesn't know
+
+local spots, stood = L.walk(L.start, {})
+local before = L.panesOf(spots)
+for _, p in ipairs(L.layout.panes) do
+  if AFTER[p.id] then assert(not before[p.id], p.id .. " is open too early") else assert(before[p.id] or LIFTED[p.id], p.id .. " can't be reached") end
+end
+local far = L.panesOf((L.walk(L.start, { ["5"] = true }, { up = 6, across = 9 }))) -- the most a double jump does; her curtain is still shut
+for id in pairs(AFTER) do assert(not far[id], id .. " can be jumped into") end
+local after = L.panesOf((L.walk(L.start, { ["5"] = true, ["|"] = true }, { cling = true })))
+for id in pairs(AFTER) do assert(after[id], id .. " can't be reached with the cling") end
+
+local knots = L.knots(stood)
+assert(#knots == 4 and L.layout.knots == 3, "the frog gets to " .. #knots .. " cages")
+L.neverStuck(spots, knots, {})
+
+L.way("crown", "I 2A 2B 2C 2D 2E 2F 2G 2H 3A 3B 3C 3D 3E 3F 3G 3H")
+L.way("high crown", "I 2A 5A 5B 5C 5D 5E 5F 5G 5H 5I 5J 5K 5L 5M 5N 5O 5P 5Q 5R")
+L.way("highest light", "5C 5D 5S 5T 5U")
+L.way("light by the moon", "5H 5I 5V 5W 5X")
+L.way("found early", "H P L M")
+L.way("back up", "M L P H I")
+L.way("short way home", "3R 3I 3J 3K 3L 3M 3N 3O 3P 2I 2J 2K 2L 2M 2N 2O J K L M")

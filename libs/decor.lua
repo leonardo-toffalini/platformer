@@ -139,6 +139,23 @@ function Decor.vine(x0, y0, x1, y1, color)
   love.graphics.setColor(1, 1, 1)
 end
 
+-- roots grown across a door d (x, y, w, h), from above and below by turns. shut: how far, 0..1
+function Decor.roots(d, shut)
+  local lg, S = love.graphics, 2
+  for i = 0, math.floor(d.w / 5) - 1 do
+    local x = d.x + 1 + i * 5
+    local len = d.h * math.min(1, shut * 1.25 - (i % 3) * 0.12)
+    for k = 0, math.max(0, len), S do
+      local y = i % 2 == 0 and d.y + k or d.y + d.h - k - S
+      local xx = x + math.floor(math.sin(k * 0.07 + i * 1.8) * 3) * S
+      lg.setColor(0.07, 0.05, 0.04) lg.rectangle("fill", xx - S, y, 5 * S, S)
+      lg.setColor(0.36, 0.25, 0.16) lg.rectangle("fill", xx, y, 3 * S, S)
+      lg.setColor(0.56, 0.41, 0.26) lg.rectangle("fill", xx, y, S, S)
+    end
+  end
+  lg.setColor(1, 1, 1)
+end
+
 -- a branch of the wheel (libs/obstacle.lua), from its hub to a log
 function Decor.spoke(x0, y0, x1, y1)
   local n = math.max(math.abs(x1 - x0), math.abs(y1 - y0)) / 2

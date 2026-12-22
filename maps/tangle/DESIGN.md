@@ -163,12 +163,11 @@ Tiles of 32 px, worked out from `libs/player.lua`.
 ## What has to be made
 
 1. A playtest of the empty level: is the air fun without anything in it, does the maze confuse without boring, are the ways back short enough?
-2. The knots, and the web's doors that wait for them (`6` and `5` in the layout; the doors stand open in the game for now).
+2. (partly done) The knots and the web's doors work (`6` and `5` in the layout), but look like the Hollow's root cages. The challenge each knot starts is still to be made.
 3. The golden threads. Without them the thicket has no signpost, so they come before any mob.
-4. False walls (`7`): drawn as wood, not solid. They are plain openings for now.
+4. (done) False walls (`7`): drawn as wood, not solid.
 5. The mobs and obstacles at the marks (`1` and `2`; the line over each pane says which). The wind is new.
-6. A painted style for the shrubs. The Hollow's stand in, and the sky's was made for a single row of panes: stacked, its leaves come back at the top
-   of every pane.
+6. A painted style for the shrubs. The Hollow's stand in.
 7. The spider pair, the dash as their light, and silk that tears. The boss room code (`Room:arenaAround`) knows one door, on the right; this one has two.
 8. The bundle and the lid (open in the draft), then the optional bosses.
 9. The way in from the Cradlewood, once Hush is there.

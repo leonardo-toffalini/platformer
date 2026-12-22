@@ -5,6 +5,7 @@ local Atmosphere = require("libs.atmosphere")
 local Beetle = require("libs.beetle")
 local Fly = require("libs.fly")
 local Cradle = require("libs.cradle")
+local Knot = require("libs.knot")
 local Lantern = require("libs.lantern")
 local Decor = require("libs.decor")
 local Obstacle = require("libs.obstacle")
@@ -90,6 +91,13 @@ local function gatherSolids(still)
   return all
 end
 
+-- how many knots are open, and whether that is enough for the doors they hold
+local function knotsOpen()
+  local n = 0
+  for _, q in pairs(room.panes) do for _, k in ipairs(q.knots) do if k.open then n = n + 1 end end end
+  return n, n >= room.knots
+end
+
 -- a pane coming to life: fresh enemies, its cradles as they were left
 local function wakePane(p)
   p.collision = room:collisionFor(p)
@@ -107,6 +115,14 @@ local function wakePane(p)
     p.enemies[#p.enemies + 1] = ({ beetle = Beetle, fly = Fly, skater = Skater, bagling = Bagling })[sp.type](sp.x, sp.y, sp.top)
   end
   for _, e in ipairs(p.enemies) do e.appear = 0 end
+  for _, k in ipairs(p.knots or {}) do p.enemies[#p.enemies + 1] = k end
+  if p.doors[1] and not select(2, knotsOpen()) then
+    for _, d in ipairs(p.doors) do
+      local s = Platform(d.x, d.y, d.w, d.h, { 255, 0, 0 })
+      s.held = true
+      p.collision[#p.collision + 1] = s
+    end
+  end
   if p.boss and not player.can.doubleJump then -- whoever has his light has already met him
     tock = tock or Tock(p.boss, p.cages, p.arena.door, p.arena)
     if not tock:isDead() then tock:reset() end
@@ -172,7 +188,7 @@ local startPane, startAt -- where the game (and R) starts: the P marker, or a pa
 local function restart()
   local p = startPane
   tock, soul, leaving = nil, nil, nil
-  for _, q in pairs(room.panes) do for _, c in ipairs(q.cradles) do c:reset() end end
+  for _, q in pairs(room.panes) do for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end end
   map:reset()
   player:placeAt(startAt.x, startAt.y)
   player:restoreHealth()
@@ -194,6 +210,8 @@ local function loadLevel(level, name)
     for i, sh in ipairs(p.shrines) do p.shrines[i] = Shrine.new(sh.x, sh.y) end
     p.cradles = {}
     for i, c in ipairs(p.cradleSpots) do p.cradles[i] = Cradle(c.x, c.tied, c.rest, c.top, c.sink) end
+    p.knots = {}
+    for i, k in ipairs(p.knotSpots) do p.knots[i] = Knot(k.x, k.y, k.top) end
     p.lanterns = {}
     for i, l in ipairs(p.lanternSpots or {}) do
       p.lanterns[i] = Lantern.new(l.x, l.y, l.top, p.gx * PW + l.x)
@@ -298,6 +316,17 @@ local function updateFall(dt)
   end
 end
 
+-- the last knot needed lets the held doors go, near or far; a pane that wakes later finds them open
+local function knotOpened()
+  local n, enough = knotsOpen()
+  if n > room.knots then return end
+  caption.text, caption.t = enough and "Far away, a door lets go" or "Far away, a root lets go", 3.5
+  if not enough then return end
+  for _, q in ipairs(near) do
+    for i = #q.pane.collision, 1, -1 do if q.pane.collision[i].held then table.remove(q.pane.collision, i) end end
+  end
+end
+
 -- the tongue hits each enemy at most once per attack; touching a live enemy hurts the frog.
 -- Runs with the frog in the coordinates of the live pane n; returns "death", or "fall" and where
 local function combatIn(n)
@@ -320,6 +349,7 @@ local function combatIn(n)
         atmosphere:hitMark(mx + n.ox, my + n.oy, killed)
         if killed then player:killed() end
         hitstop = player.attackKind == "swipe" and 0.07 or 0.035
+        if e.is and e:is(Knot) then knotOpened() end
         if e.solid then q.collision[#q.collision + 1] = e.solid end -- an opened cradle can be stood on
       end
     elseif e:isSolidToPlayer() and not (e.isHarmless and e:isHarmless()) and touches(player, e) then
@@ -691,6 +721,7 @@ function love.draw()
     for _, lt in ipairs(q.lanterns or {}) do lt:draw() end
     for _, sign in ipairs(q.signs) do if sign.carving then sign.carving:draw() end end
     if q.deadLantern then Shrine.drawDead(q.deadLantern, wakeGlow()) end
+    if q.doors[1] and not select(2, knotsOpen()) then for _, d in ipairs(q.doors) do Knot.drawDoor(d) end end
   end)
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do e:draw() end end)
   eachPane(function(n) for _, sh in ipairs(n.pane.shrines) do sh:draw() end end)
@@ -761,6 +792,10 @@ function love.draw()
   lighting:drawGlows(wx, wy)
   love.graphics.setBlendMode("add")
   for _, n in ipairs(seen) do for _, e in ipairs(n.pane.enemies) do e:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
+  local open, enough = knotsOpen()
+  for _, n in ipairs(seen) do
+    if not enough then for _, d in ipairs(n.pane.doors) do Knot.drawDoorGlow(d, open, lighting, wx + n.ox, wy + n.oy) end end
+  end
   love.graphics.setBlendMode("alpha")
   for _, n in ipairs(seen) do for _, sh in ipairs(n.pane.shrines) do sh:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
   for _, n in ipairs(seen) do
