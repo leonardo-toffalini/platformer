@@ -21,6 +21,10 @@ MOBS = {
         out="sprites/enemies/beetle", size=(80, 60), origin=(40, 54),
         layers="legsFar belly wings feelers head eye neck shell spots legsNear",
         tags=[("crawl", 8, 45), ("dazed", 4, 150), ("back", 4, 70), ("raise", 3, 40), ("scrape", 4, 75), ("charge", 6, 45), ("skid", 1, 500)]),
+    "bombardier": dict(
+        out="sprites/enemies/bombardier", size=(336, 100), origin=(256, 88), wide=4, script="bombardier-beetle", **{"with": "critters"},
+        layers="jet legsFar pod mouth belly chest shell head feelers legsNear eye",
+        tags=[("walk", 6, 90), ("aim", 5, 150), ("fire", 5, 90), ("spent", 4, 130)]),
     "skater": dict(
         out="sprites/cradlewood/skater", size=(260, 90), origin=(120, 70),
         layers="legsFar abdomen chest cape feelers head eye lance arm legsNear",

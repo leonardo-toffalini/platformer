@@ -1,4 +1,6 @@
 // The bombardier beetle, one layer per part. Faces right; it fires to the left, behind it. Its feet are on the origin.
+// Drawn twice: the concept, and "bombardier" for the game, whose jet is longer and level, so that it hits a standing frog.
+var GAME = NAME === "bombardier", REACH = GAME ? 165 : 84, PUFFS = GAME ? 60 : 34;
 // dark to light, drifting from violet shadows to warm lights
 R.blue = ["#141430", "#1f2a52", "#2f4a78", "#4a789a", "#7fb3b8", "#d3f0dc"];
 R.rust = ["#3a1230", "#742430", "#b0402a", "#de7030", "#f6a850", "#ffe09a"];
@@ -44,7 +46,7 @@ function pose(o) {
   head.limb([[36 + kick, -13 + bob, 2.4], [43 + kick, -10 + bob, 1.6], [42 + kick, -7 + bob, 0.8]], "wood", -1);
   head.body(31 + kick, -18.5 + bob, 9, 8.4, 0.12, "rust"); head.ink();
   var eye = L.eye = part(); eye.keep = true; eye.body(33 + kick, -20 + bob, 3.8, 4, 0, "blue", 0, function (u, v) { return u < -0.1 && v < -0.2 ? 5 : v > 0.45 ? 2 : 0; });
-  if (heat > 0.8) { eye = L.eye = part(); eye.keep = true; eye.limb([[31.4 + kick, -20 + bob, 0.8], [37 + kick, -19 + bob, 0.8]], "blue", 2); } // it squints as it fires
+  if (heat > 0.8 || o.spent) { eye = L.eye = part(); eye.keep = true; eye.limb([[31.4 + kick, -20 + bob, 0.8], [37 + kick, -19 + bob, 0.8]], "blue", 2); } // it squints as it fires
   var feel = L.feelers = part(), sw = o.walk == null ? -lift * 3 : Math.sin(o.walk * 2 * PI) * 1.6;
   [[-37, 66, 0], [-27, 70, 1]].forEach(function (f) { feel.limb([[37 + kick, -25 + bob, 1.4], [48 + kick, f[0] + 1 + bob + sw * 0.5, 1.2], [f[1] - 8 + kick, f[0] - 3 + bob + sw, 1.1], [f[1] + kick, f[0] + bob + sw * 1.6, 0.9]], "rust", f[2] ? 0 : -1); }); feel.ink();
   var near = L.legsNear = part(); leg(near, [-20, -13], [-34, -20], -41, 0, 0); leg(near, [0, -13], [3, -21], -2, 0.5, 0); leg(near, [13, -12], [20, -17], 21, 0, 0); near.ink();
@@ -52,13 +54,17 @@ function pose(o) {
   if (o.jet != null) {
     var m = jet.at(-63 + kick, -19.5 + bob), n = o.fade ? 0.35 : 0; jet.a = 0; // from here on in place, not turned with the body
     var slope = Math.tan(a) * 0.55, puffs = [];
-    for (var i = 0; i < 34; i++) { var q = (i + hash(i, 3) * 0.6) / 34; if (q <= o.jet && q >= n) puffs.push([q, i]); }
+    for (var i = 0; i < PUFFS; i++) { var q = (i + hash(i, 3) * 0.6) / PUFFS; if (q <= o.jet && q >= n) puffs.push([q, i]); }
     puffs.reverse().forEach(function (p) { // the far, cool end first
       var q = p[0], i = p[1], hot = q < 0.6 && !o.fade, r = 2.6 + q * 8 * (0.7 + 0.4 * hash(i, 8)) - (o.fade ? q * 3.4 : 0);
-      jet.body(Math.round(m[0] - 4 - q * 84), Math.round(m[1] - q * 84 * slope - q * q * 8 + (hash(i, o.seed) - 0.5) * (1 + q * 17)), r, r * 0.82, 0, hot ? "glow" : "steam", 0,
+      jet.body(Math.round(m[0] - 4 - q * REACH), Math.round(m[1] + (GAME ? q * 14 : -q * 84 * slope - q * q * 8) + (hash(i, o.seed) - 0.5) * (1 + q * 17)), r, r * 0.82, 0, hot ? "glow" : "steam", 0,
         function (u, v, k) { return hot ? clamp(k + (q < 0.22 ? 2 : q < 0.42 ? 1 : 0), 0, 5) : k + (q > 0.8 ? 0 : 1); });
     });
     if (!o.fade) jet.limb([[m[0], m[1], 3.4], [m[0] - 22, m[1] - 22 * slope, 2.2], [m[0] - 40, m[1] - 40 * slope, 0.8]], "glow", -3);
+  }
+  if (o.spent) { // the last of the steam curls up out of the pod
+    var s = jet.at(-66 + kick, -22 + bob); jet.a = 0;
+    for (var n2 = 0; n2 < 3; n2++) { var up = (o.spent + n2 / 3) % 1, r2 = 1.6 + Math.sin(up * PI) * 2.6; jet.body(s[0] - up * 6 + wave(up) * 2, s[1] - up * 26, r2, r2 * 0.85, 0, "steam", 0); }
   }
   return L;
 }
@@ -66,4 +72,8 @@ var frames = [], i;
 for (i = 0; i < 6; i++) frames.push({ walk: i / 6 });
 frames.push({ lift: 0.25, heat: 0.2 }, { lift: 0.7, heat: 0.5 }, { lift: 1, heat: 0.8 }, { lift: 1, heat: 0.6, kick: -1 }, { lift: 1.05, heat: 1, kick: -2 });
 frames.push({ lift: 0.8, heat: 1, kick: 5, jet: 0.45, seed: 1 }, { lift: 0.75, heat: 1, kick: 7, jet: 1, seed: 2 }, { lift: 0.75, heat: 0.9, kick: 7, jet: 1, seed: 5 }, { lift: 0.7, heat: 0.4, kick: 5, jet: 1, fade: true, seed: 5 }, { lift: 0.3, heat: 0.1, kick: 2 });
+if (GAME) { // the tail snaps down level as it fires, then the beetle hangs its head, out of breath
+  [0.25, 0.2, 0.2, 0.2, 0.15].forEach(function (lift, i) { frames[11 + i].lift = lift; });
+  for (i = 0; i < 4; i++) frames.push({ lift: 0.05 + 0.05 * wave(i / 4), spent: i / 4 + 0.01 });
+}
 draw(frames, pose);

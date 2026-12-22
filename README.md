@@ -303,6 +303,12 @@ swipe flips a beetle off the level and so do two pokes. A hit that leaves some h
 ledge, and less from far away, so a held swipe still reaches it) and dazes it for 1.5 seconds. Health stays down until
 it crawls back, after 4 seconds, blinking and harmless while it fades in.
 
+Bombardier beetles (`libs/bombardier.lua`) are an elite: three in the Tangle (`Q` in the layouts), big, with 6 health. One that
+sees the frog turns its back on it, lifts its tail while two lights brighten in its belly (the warning), and fires a boiling jet
+along the ground, which a jump clears. Its shell turns away pokes from behind and downward ones only bounce off it, so hit its
+face, or any of it in the 1.4 seconds it is out of breath after a shot. Hits don't stop or shove it. A beaten one stays away
+until its pane comes to life again.
+
 Bog flies (`libs/fly.lua`) buzz around their home spot. When the frog comes within reach one hovers just out of the
 tongue's range, pulls back buzzing hard (the warning), then darts at where the frog was and a little past it, and hangs
 tired for a second: the time to catch it. A tongue attack that hits nothing close by makes it dart aside, at most once
@@ -320,7 +326,7 @@ F1 shows the walls, logs, thorns, enemy, frog and tongue hitboxes (and each fly'
 ### Art
 Everything is pixel art drawn by scripts; run them from the repo root.
 - `python3 tools/spriteGen/build.py` draws the frog and the mobs with [LibreSprite](https://libresprite.github.io): the frog in
-  `sprites/player`, the fly, beetle and Tock in `sprites/enemies`, the reed skater and bagling in `sprites/cradlewood`.
+  `sprites/player`, the fly, beetle, bombardier beetle and Tock in `sprites/enemies`, the reed skater and bagling in `sprites/cradlewood`.
   Name one to draw only that one. They have twice the map's pixel density: 1 art pixel is 1 screen pixel.
   - Each gets the sheet the game loads and an `.ase` beside it, with a layer per body part and the animations tagged, to
     open and edit in LibreSprite. Drawing it again replaces hand edits.

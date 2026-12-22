@@ -5,6 +5,7 @@
 --          x where the frog came from   Z the way on, sealed: the end, for now   J a tied door, before an optional boss
 --          5 the web's doors, held shut by the three knots (6), one in each far corner   7 a false wall, or floor: it looks
 --            like wood and lets the frog through
+--          Q bombardier beetle, an elite (stands here): on a long floor, as it fires along it
 --          4 where a guardian or optional boss will be (the game takes it for air)
 -- wind: gusts that push the frog while it is in the air, and how strong they are (libs/wind.lua; below 0 they blow left).
 -- spikes: emberthorn, the red kind, lines what is a shortcut; the burrows have splinters, wild ground has cutgrass.
@@ -803,7 +804,7 @@ return {
         "##########....################", -- 19
       },
     },
-    { -- Hard. A cane on the stem in the middle guards both sides of it, over thorns. Over it are two small landings, behind it a beetle
+    { -- Hard. A cane on the stem in the middle guards both sides of it, over thorns. Over it are two small landings, behind it a bombardier beetle
       id = "E4", gx = 7, gy = 4, page = 2, title = "Between Two Thorns", place = "boughs",
       rows = {
         "##############################", -- 0
@@ -819,7 +820,7 @@ return {
         "###............H..............", -- 10
         "###............##.............", -- 11
         "###............##.............", -- 12
-        "###.k.....^^^^^##^^^^....B....", -- 13
+        "###.k.....^^^^^##^^^^....Q....", -- 13
         "######....####################", -- 14
         "######....####################", -- 15
         "######....####################", -- 16
@@ -878,7 +879,7 @@ return {
         "####....######################", -- 19
       },
     },
-    { -- A corridor of teasels, and a beetle that has all of it to charge down (a bombardier's place)
+    { -- A corridor of teasels, and a bombardier beetle that has all of it to fire down
       id = "E7", gx = 9, gy = 5, page = 4, title = "The Steaming Corridor", place = "boughs",
       rows = {
         "####....######################", -- 0
@@ -894,7 +895,7 @@ return {
         "####........................##", -- 10
         "####........................##", -- 11
         "####........................##", -- 12
-        "####....E...E....B........m.##", -- 13
+        "####....E...E....Q........m.##", -- 13
         "######################....####", -- 14
         "######################....####", -- 15
         "######################....####", -- 16
@@ -2353,7 +2354,7 @@ return {
         "............................##", -- 19
       },
     },
-    { -- The hollow bush. A beetle guards its floor. The hole goes down into the Great Hollow, the glow beside it shows where
+    { -- The hollow bush. A bombardier beetle guards its floor. The hole goes down into the Great Hollow, the glow beside it shows where
       id = "N6", gx = 0, gy = 5, page = 3, title = "The Bush's Floor", place = "boughs",
       rows = {
         "##............................", -- 0
@@ -2369,7 +2370,7 @@ return {
         "##............................", -- 10
         "##............................", -- 11
         "##............................", -- 12
-        "##......m......o.....B....f...", -- 13
+        "##......m......o.....Q....f...", -- 13
         "##########....################", -- 14
         "##########....################", -- 15
         "##########....################", -- 16

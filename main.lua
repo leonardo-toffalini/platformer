@@ -3,6 +3,7 @@ local Input = require("libs.input")
 local Lighting = require("libs.lighting")
 local Atmosphere = require("libs.atmosphere")
 local Beetle = require("libs.beetle")
+local Bombardier = require("libs.bombardier")
 local Fly = require("libs.fly")
 local Cradle = require("libs.cradle")
 local Knot = require("libs.knot")
@@ -120,7 +121,7 @@ local function wakePane(p)
   p.enemies = {}
   for _, q in ipairs(p.perches) do q.by = nil end
   for _, sp in ipairs(p.spawns) do
-    p.enemies[#p.enemies + 1] = ({ beetle = Beetle, fly = Fly, skater = Skater, bagling = Bagling })[sp.type](sp.x, sp.y, sp.top)
+    p.enemies[#p.enemies + 1] = ({ beetle = Beetle, bombardier = Bombardier, fly = Fly, skater = Skater, bagling = Bagling })[sp.type](sp.x, sp.y, sp.top)
   end
   for _, e in ipairs(p.enemies) do e.appear = 0 end
   for _, k in ipairs(p.knots or {}) do p.enemies[#p.enemies + 1] = k end

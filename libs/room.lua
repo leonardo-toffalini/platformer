@@ -309,6 +309,7 @@ function Room:build(p)
       local cx = (c + 0.5) * TS * SCALE
       if ch == "P" then p.start = { x = cx, y = (r + 1) * TS * SCALE }
       elseif ch == "B" then p.spawns[#p.spawns + 1] = { type = "beetle", x = cx, y = (r + 1) * TS * SCALE }
+      elseif ch == "Q" then p.spawns[#p.spawns + 1] = { type = "bombardier", x = cx, y = (r + 1) * TS * SCALE }
       elseif ch == "S" then p.shrines[#p.shrines + 1] = { x = cx, y = (r + 1) * TS * SCALE }
       elseif ch == "W" then p.spawns[#p.spawns + 1] = { type = "skater", x = cx, y = self.waterY }
       elseif ch == "A" then p.spawns[#p.spawns + 1] = { type = "bagling", x = cx, y = r * TS * SCALE + 8, top = hangsFrom(c, r) }

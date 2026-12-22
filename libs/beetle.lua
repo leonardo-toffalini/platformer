@@ -147,11 +147,36 @@ function Beetle:hit(player)
     self.dir = -away -- it comes round facing whoever hit it
     return true
   end
+  self:flung(away)
+  self.timer = T.respawnTime
+  return true
+end
+
+-- knocked off its feet, to the side away
+function Beetle:flung(away)
   self.state = "tumble"
   self.vx, self.vy = away * T.knockVX, T.knockVY
   self.spinDir = away
-  self.timer = T.respawnTime
-  return true
+end
+
+-- falls through everything, spinning
+function Beetle:tumble(dt)
+  self.vy = math.min(self.vy + T.gravity * dt, T.maxFall * 1.5)
+  self.x, self.y = self.x + self.vx * dt, self.y + self.vy * dt
+  self.rot = self.rot + self.spinDir * T.spin * dt
+end
+
+-- gravity; whether it stands on something
+function Beetle:fall(solids, dt)
+  self.vy = math.min(self.vy + T.gravity * dt, T.maxFall)
+  local ny = self.y + self.vy * dt
+  local s = solidAt(solids, self.x, ny, self.w, self.h)
+  if s then
+    if self.vy > 0 then ny = s.y - self.h else ny = s.y + s.h end
+    self.vy = 0
+  end
+  self.y = ny
+  return solidAt(solids, self.x, self.y + 1, self.w, self.h) ~= nil
 end
 
 -- its charge hit the frog: it stops, then turns away, so it never pins the frog against a wall
@@ -164,25 +189,13 @@ function Beetle:update(solids, dt, player)
   self.daze = math.max(self.daze - dt, 0)
 
   if self.state == "tumble" then
-    -- falls through everything, spinning, then comes back after a while
-    self.vy = math.min(self.vy + T.gravity * dt, T.maxFall * 1.5)
-    self.x, self.y = self.x + self.vx * dt, self.y + self.vy * dt
-    self.rot = self.rot + self.spinDir * T.spin * dt
+    self:tumble(dt) -- and comes back after a while
     self.timer = self.timer - dt
     if self.timer <= 0 then self:respawn() end
     return
   end
 
-  -- gravity, one axis at a time
-  self.vy = math.min(self.vy + T.gravity * dt, T.maxFall)
-  local ny = self.y + self.vy * dt
-  local s = solidAt(solids, self.x, ny, self.w, self.h)
-  if s then
-    if self.vy > 0 then ny = s.y - self.h else ny = s.y + s.h end
-    self.vy = 0
-  end
-  self.y = ny
-  local grounded = solidAt(solids, self.x, self.y + 1, self.w, self.h) ~= nil
+  local grounded = self:fall(solids, dt)
 
   local shoved = self.shove
   self.shove = shoved > 0 and math.max(shoved - T.shoveDecel * dt, 0) or math.min(shoved + T.shoveDecel * dt, 0)

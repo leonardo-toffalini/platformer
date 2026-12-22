@@ -264,7 +264,7 @@ The one idea of each pane, as it is written over it in `layout.lua`.
 | N3 | The Bush's Roof | The hollow bush. Small landings up into the corner, the last one a leaf, and a fly over it. Hidden up there: a fence, a lamp and flowers, for one |
 | N4 | Twigs and Air | The hollow bush. A bough on vines swings in the middle of the way up, and a fly knows it |
 | N5 | A Bell, Close By | The hollow bush. Rollers that carry you off, a bagling over the way to the wall. The pedlar's bell, through that wall: a false one |
-| N6 | The Bush's Floor | The hollow bush. A beetle guards its floor. The hole goes down into the Great Hollow, the glow beside it shows where |
+| N6 | The Bush's Floor | The hollow bush. A bombardier beetle guards its floor. The hole goes down into the Great Hollow, the glow beside it shows where |
 | N7 | Dead Leaves | The hollow bush. Dead leaves over cutgrass: three that fold, one after another. Another false wall, into the back of the dead end, where light comes through |
 
 **The lee side**
@@ -274,10 +274,10 @@ The one idea of each pane, as it is written over it in `layout.lua`.
 | E1 | The Lee Side | Out of the wind. Teasels over safe ground, to learn the bounce on (the sundews' place). Left, a ledge into E2 |
 | E2 | The Hanging Bundle | A cage hangs on one thread, right over the hole (the bundle's place: cut, it should fall through two panes and break open the Larder). A beetle walks under it |
 | E3 | The Lantern in the Lee | Shrine. Left is short and hard, right long and easier. The lid in the floor is the Larder's: it should be shut until the bundle falls on it (open for now) |
-| E4 | Between Two Thorns | Hard. A cane on the stem in the middle guards both sides of it, over thorns. Over it are two small landings, behind it a beetle |
+| E4 | Between Two Thorns | Hard. A cane on the stem in the middle guards both sides of it, over thorns. Over it are two small landings, behind it a bombardier beetle |
 | E5 | The Last Drop | Hard. A hooked bough swings over the thorny bend: walk under it, don't jump early. Then down to her doorstep |
 | E6 | Sticky Leaves | A row of teasels and a fly over them: cross without touching the ground (sundews and their flies, later). The right wall is silk, with a warm light behind it |
-| E7 | The Steaming Corridor | A corridor of teasels, and a beetle that has all of it to charge down (a bombardier's place) |
+| E7 | The Steaming Corridor | A corridor of teasels, and a bombardier beetle that has all of it to fire down |
 | E8 | The Last Dry Twigs | The ground is getting wet. Horned chestnuts hang under the last dry bough, and drop on whoever hurries through |
 | E9 | The Slack Threads | Her first threads, over a drop: a leaf that folds, and a bagling over each safe landing. Slip, and you are in the flooded hall |
 | E10 | Two Seats | Hidden, after the dash. A bench for two, dusty, and a shrine. The way on, right, is for whoever wants one more fight |
@@ -344,7 +344,6 @@ What stands in for them now is in the pane; each wants its own creature once tha
 | Creature | Panes | Until then |
 |---|---|---|
 | **Mole cricket** | R3, R4, R5, G4, G7, G8, G10 | Stakes in the soft ground (V) and beetles |
-| **Bombardier beetle** | T1, E4, E7 | A fly (T1), a cane and a beetle (E4), a beetle at the end of the corridor (E7) |
 | **Water shrew** | W2, E2, N1 | A beetle, with a fly near it to lead it to in W2 |
 | **Sundew** | E1, E6, E7, U5 | Teasels (E); a fly in U5 |
 | **Crested newt** | E8, U1 | Chestnuts (E8), a beetle (U1) |
