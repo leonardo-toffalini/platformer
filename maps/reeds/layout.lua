@@ -5,6 +5,7 @@
 --          7 a stem that lets the frog through. There are many: the level teaches them in K1 and then relies on them
 --          6 a light wrapped in paper   5 the door of the nest, held shut until five of the six are torn open
 --          | what only the frog that can go under water gets through (what the guardian gives); shut for now
+--          ~ leech (lies here): takes a light, and gives it back if it is poked while it is full
 -- Places kept for what is still to be made (the game takes them for air): 3 something to see that needs its own picture
 --          4 a guardian or optional boss
 -- The line over each pane says what its one idea is, and after "To come" what will take the place of what stands in for it: canes (H)
@@ -98,7 +99,7 @@ return {
         "##############################", -- 19
       },
     },
-    { -- The ground gives out. First shafts between stems: down is slow with the cling, up is a kick from side to side. A bagling sleeps over the way across. To come: a leech on the ground
+    { -- The ground gives out. First shafts between stems: down is slow with the cling, up is a kick from side to side. A bagling sleeps over the way across, and the first leech feels your steps on the ground
       id = "K3", gx = 1, gy = 2, page = 1, title = "Wet Edge", place = "willows",
       rows = {
         "#######################.......", -- 0
@@ -115,7 +116,7 @@ return {
         ".....................#........", -- 11
         "............==.......#........", -- 12
         ".....................#........", -- 13
-        "....g....f....#......#==......", -- 14
+        "....g.~..f....#......#==......", -- 14
         "##########....#......#........", -- 15
         "##########....#......#........", -- 16
         "##########==..#......#........", -- 17
@@ -1373,7 +1374,7 @@ return {
         ".....................##.......", -- 19
       },
     },
-    { -- Low, slow and wet. Two rollers turn over the shallows, one after the other, and something hangs over the shelf between them. To come: leeches on the underside of the shelves
+    { -- Low, slow and wet. Two rollers turn over the shallows, one after the other, and a leech lives on the shelf between them, and another where you set out
       id = "L12", gx = 11, gy = 4, page = 3, title = "Leech Shallows", place = "willows",
       rows = {
         "..........................#...", -- 0
@@ -1384,12 +1385,12 @@ return {
         "....==....................#...", -- 5
         "....................==....#...", -- 6
         "..........................#...", -- 7
-        ".............A............#...", -- 8
+        "..........................#...", -- 8
         ".......................F..#...", -- 9
         "..........................#...", -- 10
         "..............................", -- 11
         "......bbbb....................", -- 12
-        ".g...............bbbb.........", -- 13
+        ".g.~........~....bbbb.........", -- 13
         "####........==................", -- 14
         "####........................==", -- 15
         "..........................#...", -- 16
