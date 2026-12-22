@@ -46,6 +46,11 @@ backswimmers under the gaps; a crayfish in a pane with a wall on one side only.
 
 ![The beetle walking, heating up with its back turned, and firing over its shoulder](small/bombardier-beetle.png)
 
+![The beetle walking, taking aim and firing](sprites/bombardier-beetle.gif)
+
+Redrawn and animated in LibreSprite as a trial: [the layered file](sprites/bombardier-beetle.ase) can be opened and edited there. `python3
+tools/spriteGen/build.py bombardier-beetle` draws it again from its script, which replaces edits made by hand.
+
 - **Look:** slate-blue wing covers, rust-red head and legs, and a dried seed pod fitted to its tail like a nozzle. Two lights glow through its belly when it heats up.
 - **Behavior:** it keeps its distance, turns its back on you, and fires a boiling jet that thins out into steam.
 - **Tell:** it turns round, its tail comes up and the two lights brighten. The jet is straight, so jump over it or get in front of its face.
