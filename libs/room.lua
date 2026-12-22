@@ -273,7 +273,7 @@ function Room:build(p)
   end
 
   -- objects -------------------------------------------------------------------
-  p.spawns, p.signs, p.shrines, p.cradleSpots = {}, {}, {}, {}
+  p.spawns, p.signs, p.shrines, p.cradleSpots, p.perches = {}, {}, {}, {}, {}
   -- the ceiling above a thing that hangs, on the screen
   local function hangsFrom(c, r)
     while r > 0 and cells[r - 1][c] ~= "#" do r = r - 1 end
@@ -295,6 +295,7 @@ function Room:build(p)
         p.cradleSpots[#p.cradleSpots + 1] = { x = cx, tied = tied and tied * TS * SCALE or nil, rest = r * TS * SCALE,
           top = hangsFrom(c, tied or r), sink = p.sink and p.sink * TS * SCALE }
       elseif ch == "F" then p.spawns[#p.spawns + 1] = { type = "fly", x = cx, y = (r + 0.5) * TS * SCALE }
+      elseif ch == "i" then p.perches[#p.perches + 1] = { x = cx, y = (r + 1) * TS * SCALE - 10 } -- the top of the bough
       elseif ch == "s" then
         p.signs[#p.signs + 1] = { x = cx, y = (r + 1) * TS * SCALE, text = p.signTexts[#p.signs + 1] or "", alpha = 0 }
         local sign = p.signs[#p.signs]

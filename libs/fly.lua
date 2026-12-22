@@ -1,13 +1,38 @@
 local Object = require("libs.classic")
 local Room = require("libs.room")
 
--- A bog fly: buzzes erratically around its home spot and drifts toward the frog when it comes close.
+-- A bog fly: buzzes erratically around its home spot. When the frog comes close it hovers just out of reach, pulls
+-- back buzzing hard (the warning), darts at where the frog was and past it, then hangs tired for a moment. A tongue
+-- attack that misses close by makes it dart aside. Now and then, left alone, it sits down on a dead bough near home; the
+-- frog can creep up on it there, a few steps at a time, but hurrying or missing startles it.
 -- Touching it hurts the frog. It has 1 health: the tongue catches it and reels it into the frog's mouth (a hit that
 -- left some would knock it away instead); it comes back to its home spot after a while. It never leaves the screen, nor chases a frog that has.
 local Fly = Object:extend()
 
 local T = {
-  aggroRange = 190,     -- starts drifting toward the frog inside this distance
+  aggroRange = 190,     -- goes for the frog inside this distance
+  hoverX = 105, hoverY = 45, -- hovers this far to the side of the frog and above it
+  noticeTime = 0.5,     -- hovers at least this long before its first dart
+  dartRange = 170,
+  aimTime = 0.4,        -- pulling back, before it darts
+  pullBack = 45,
+  dartSpeed = 420,
+  overshoot = 55,       -- darts this far past where the frog was
+  dartStop = 3200,
+  tiredTime = 1,        -- hangs still after a dart
+  restTime = 2,       -- then only hovers for at least this long
+  dodgeRange = 130,     -- an attack that hits nothing, this near, makes it dart aside...
+  dodgeSpeed = 320, dodgeTime = 0.18,
+  shyTime = 1.5,        -- ...but not again for this long
+  landFar = 280,        -- settles only while the frog is further off than this...
+  flyTime = { 9, 18 },  -- ...and it has flown about for this long, at random between the two
+  sitTime = { 5, 9 },   -- then it sits for this long
+  landReach = 200,      -- on a dead bough this near its home
+  landTry = 5,          -- gives up on a spot it can't get to
+  feet = 12,            -- from its middle to its feet (tools/flyGen)
+  nerveRange = 170,     -- settled, the frog moving this near takes its nerve...
+  nerve = 85,           -- ...and this many pixels take all of it
+  calmTime = 1.2,       -- it gets it all back in this long while the frog is still
   leash = 260,          -- never strays further than this from home
   speed = 85,           -- top speed while chasing
   homeSpeed = 70,
@@ -23,7 +48,11 @@ local T = {
 
 -- the sheet (tools/flyGen): 1 art pixel is 1 screen pixel, twice the map's density
 local CELL, BODY_X, BODY_Y = 44, 22, 25 -- the body's middle in its cell
-local BEATS = 4                         -- wing positions; the frame after them is the caught fly
+local BEATS = 4                         -- wing positions
+local CAUGHT, SWEPT, SETTLED, RUB, WARY = 5, 6, 7, 8, 10 -- RUB and the frame after it: rubbing its front legs
+
+local function dist(x, y) return math.sqrt(x * x + y * y) end
+local function between(t) return t[1] + (t[2] - t[1]) * love.math.random() end
 
 local image, quads
 
@@ -31,7 +60,7 @@ function Fly:new(x, y)
   if not image then
     image = love.graphics.newImage("sprites/enemies/fly.png")
     quads = {}
-    for i = 0, BEATS do quads[i + 1] = love.graphics.newQuad(i * CELL, 0, CELL, CELL, image:getDimensions()) end
+    for i = 0, WARY - 1 do quads[i + 1] = love.graphics.newQuad(i * CELL, 0, CELL, CELL, image:getDimensions()) end
   end
   self.w, self.h = 22, 16
   self.homeX, self.homeY = x, y -- centre of its hover area, as placed in Tiled
@@ -48,9 +77,15 @@ function Fly:respawn()
   self.timer = 0
   self.appear = T.appearTime
   self.hp = T.health
+  self.rested, self.shy, self.bored, self.spot, self.watched = T.noticeTime, 0, 0, nil, nil
+  self.patience = love.math.random() * T.flyTime[2] -- so they don't all sit down together
 end
 
-function Fly:isSolidToPlayer() return self.state == "fly" and self.appear <= 0 end
+function Fly:isSolidToPlayer()
+  return self.state ~= "backoff" and self.state ~= "caught" and self.state ~= "gone" and self.appear <= 0
+end
+function Fly:isHarmless() return self.state == "landed" end
+
 
 local function overlaps(x, y, w, h, s)
   return x < s.x + s.w and x + w > s.x and y < s.y + s.h and y + h > s.y
@@ -69,7 +104,7 @@ end
 
 -- caught by the tongue
 function Fly:hit(player)
-  if self.state ~= "fly" then return false end
+  if not self:isSolidToPlayer() then return false end
   self.hp = self.hp - player:attackDamage()
   if self.hp > 0 then self:stung(player) return true end
   self.state = "caught"
@@ -92,7 +127,7 @@ local function steer(v, target, a, dt)
   return math.max(v - a * dt, target)
 end
 
-function Fly:update(solids, dt, player)
+function Fly:update(solids, dt, player, perches)
   self.t = self.t + dt
   self.appear = math.max(self.appear - dt, 0)
   local cx, cy = self.x + self.w / 2, self.y + self.h / 2
@@ -116,36 +151,168 @@ function Fly:update(solids, dt, player)
     return
   end
 
-  -- where to go: a lazy loop around home, or toward the frog (hovering a little above it)
+  self:watch(player)
+  self.rested = math.max(self.rested - dt, 0)
+  self.shy = math.max(self.shy - dt, 0)
+  self.timer = self.timer - dt
+  if self.state == "landed" then self:sit(dt, player) return end
+
+  local px, py, away -- the frog's middle and how far off it is, while it is on this pane's screen
+  if player and player.y + player.h > 0 then
+    px, py = player.x + player.w / 2, player.y + player.h / 2
+    away = dist(px - cx, py - cy)
+  end
+  local chasing = away and away < T.aggroRange and dist(px - self.homeX, py - self.homeY) < T.leash
+
+  -- where to go, by default a lazy loop around home
   local tx = self.homeX + math.sin(self.t * 1.1) * 34 + math.sin(self.t * 2.7) * 10
   local ty = self.homeY + math.sin(self.t * 1.7) * 16
-  local speed = T.homeSpeed
+  local speed, accel = T.homeSpeed, T.accel
   if self.state == "backoff" then
-    self.timer = self.timer - dt
-    if self.timer <= 0 then self.state = "fly" end
+    if self.timer <= 0 then self:calm() end
     tx, ty = cx + self.vx, cy + self.vy
-  elseif player and player.y + player.h > 0 then
-    local px, py = player.x + player.w / 2, player.y + player.h / 2 - 10
-    local dx, dy = px - cx, py - cy
-    local fromHome = math.sqrt((px - self.homeX) ^ 2 + (py - self.homeY) ^ 2)
-    if dx * dx + dy * dy < T.aggroRange ^ 2 and fromHome < T.leash then
-      tx, ty = px + math.sin(self.t * 2.3) * 20, py + math.sin(self.t * 3.1) * 12
+  elseif self.state == "aim" then -- pulls back from the frog, buzzing hard, then darts at where it is now
+    if not away then self:calm()
+    else
+      self.dir = px >= cx and 1 or -1
+      if self.timer <= 0 then
+        local d = math.max(1, away)
+        self.state, self.timer = "dart", (d + T.overshoot) / T.dartSpeed
+        self.vx, self.vy = (px - cx) / d * T.dartSpeed, (py - cy) / d * T.dartSpeed
+      else tx, ty, speed = cx - (px - cx), cy - (py - cy), T.pullBack end
+    end
+  elseif self.state == "tired" then
+    tx, ty = cx, cy + math.sin(self.t * 5) * 4
+    if self.timer <= 0 then self:calm() end
+  elseif self.state == "fly" then
+    if chasing then -- hovers just out of the tongue's reach, on the side it is on, until it is ready to dart
+      self.bored, self.spot = 0, nil
+      tx = px + (cx >= px and 1 or -1) * T.hoverX + math.sin(self.t * 2.3) * 12
+      ty = py - T.hoverY + math.sin(self.t * 3.1) * 10
       speed = T.speed
+      if self.rested <= 0 and away < T.dartRange and self:clearTo(solids, px, py) then
+        self.state, self.timer = "aim", T.aimTime
+      end
+    else
+      self.rested = math.max(self.rested, T.noticeTime)
+      if not away or away > T.landFar then self:lookToLand(solids, dt, perches) else self.bored, self.spot = 0, nil end
+      if self.state == "landed" then return end
+      if self.spot then tx, ty = self.spot.x, self.spot.y end
     end
   end
 
-  local dx, dy = tx - cx, ty - cy
-  local d = math.max(1, math.sqrt(dx * dx + dy * dy))
-  local want = math.min(speed, d * 3)
-  self.vx = steer(self.vx, dx / d * want, T.accel, dt)
-  self.vy = steer(self.vy, dy / d * want, T.accel, dt)
-  if math.abs(self.vx) > 5 then self.dir = self.vx > 0 and 1 or -1 end
+  if self.state == "dart" or self.state == "dodge" then
+    if self.timer <= 0 then self:slow() end
+  else
+    local dx, dy = tx - cx, ty - cy
+    local d = math.max(1, dist(dx, dy))
+    local want = math.min(speed, d * 3)
+    if self.state == "tired" then accel = T.dartStop end
+    self.vx = steer(self.vx, dx / d * want, accel, dt)
+    self.vy = steer(self.vy, dy / d * want, accel, dt)
+    if self.state ~= "aim" and math.abs(self.vx) > 5 then self.dir = self.vx > 0 and 1 or -1 end
+  end
 
-  -- slides along the level instead of flying through it
-  local nx = self.x + self.vx * dt
-  if blocked(solids, nx, self.y, self.w, self.h) or leaving(self.x, nx, self.w, Room.paneW) then self.vx = -self.vx * 0.3 else self.x = nx end
+  -- slides along the level instead of flying through it; a dart ends there
+  local nx, bumped = self.x + self.vx * dt, false
+  if blocked(solids, nx, self.y, self.w, self.h) or leaving(self.x, nx, self.w, Room.paneW) then self.vx, bumped = -self.vx * 0.3, true else self.x = nx end
   local ny = self.y + self.vy * dt
-  if blocked(solids, self.x, ny, self.w, self.h) or leaving(self.y, ny, self.h, Room.paneH) then self.vy = -self.vy * 0.3 else self.y = ny end
+  if blocked(solids, self.x, ny, self.w, self.h) or leaving(self.y, ny, self.h, Room.paneH) then self.vy, bumped = -self.vy * 0.3, true else self.y = ny end
+  if bumped and self.state == "dart" then self:slow() end
+end
+
+-- back to flying about
+function Fly:calm() self.state, self.rested = "fly", T.restTime end
+
+-- the end of a dart: it hangs tired for a moment. The end of a dodge: it just flies on
+function Fly:slow()
+  if self.state == "dart" then self.state, self.timer = "tired", T.tiredTime else self.state = "fly" end
+end
+
+-- a tongue attack that hit nothing, near it: it darts aside, once in a while. Not from downward ones, so it can still
+-- be bounced on in a chain
+function Fly:watch(player)
+  if not player then return end
+  if self.watched and (not player.attacking or player.swipeId ~= self.watched) then
+    local missed = player.hitSwipe ~= self.watched
+    self.watched = nil
+    local dx, dy = self.x + self.w / 2 - player.x - player.w / 2, self.y + self.h / 2 - player.y - player.h / 2
+    if missed and dist(dx, dy) < T.dodgeRange then
+      if self.state == "landed" then self:startle()
+      elseif self.shy <= 0 and (self.state == "fly" or self.state == "aim") then
+        self.state, self.timer, self.shy = "dodge", T.dodgeTime, T.shyTime
+        self.vx, self.vy = (dx >= 0 and 0.6 or -0.6) * T.dodgeSpeed, -0.8 * T.dodgeSpeed
+      end
+    end
+  end
+  if player.attacking and player.attackDir ~= "down" and player.attackDir ~= "downForward" then self.watched = player.swipeId end
+end
+
+-- can it dart at x, y without running into the level on the way?
+function Fly:clearTo(solids, x, y)
+  local cx, cy = self.x + self.w / 2, self.y + self.h / 2
+  local n = math.ceil(dist(x - cx, y - cy) / 10)
+  for k = 1, n - 1 do
+    if blocked(solids, cx + (x - cx) * k / n - 5, cy + (y - cy) * k / n - 5, 10, 10) then return false end
+  end
+  return true
+end
+
+---------------------------------------------------------------- settling on a dead bough
+
+-- the nearest dead bough (i in the layout) near home with no other fly on it, that it can fly straight to
+function Fly:findSpot(solids, perches)
+  local best, bestD
+  for _, p in ipairs(perches or {}) do
+    local d = dist(p.x - self.homeX, p.y - T.feet - self.homeY)
+    if d < (bestD or T.landReach) and not (p.by and p.by ~= self and p.by.spot and p.by.spot.perch == p)
+      and self:clearTo(solids, p.x, p.y - T.feet) then best, bestD = p, d end
+  end
+  if best then
+    best.by = self
+    return { x = best.x, y = best.y - T.feet, perch = best }
+  end
+end
+
+-- left alone, it goes and sits down once in a while
+function Fly:lookToLand(solids, dt, perches)
+  self.bored = self.bored + dt
+  if not self.spot then
+    if self.bored < self.patience then return end
+    self.bored = 0
+    self.spot = self:findSpot(solids, perches)
+    if not self.spot then self:getUp() end
+  elseif self.bored > T.landTry then self:getUp()
+  else
+    local dx, dy = self.spot.x - self.x - self.w / 2, self.spot.y - self.y - self.h / 2
+    if dist(dx, dy) < 4 then
+      self.state, self.nerve, self.vx, self.vy = "landed", 1, 0, 0
+      self.timer = between(T.sitTime)
+      self.x, self.y = self.spot.x - self.w / 2, self.spot.y - self.h / 2
+    end
+  end
+end
+
+-- off its bough again, to fly about for a good while
+function Fly:getUp()
+  self.state, self.spot, self.bored, self.patience = "fly", nil, 0, between(T.flyTime)
+end
+
+-- settled: every bit the frog moves near it takes some of its nerve, and it calms while the frog is still
+function Fly:sit(dt, player)
+  local s = self.spot
+  local near = player and dist(player.x + player.w / 2 - s.x, player.y + player.h / 2 - s.y) < T.nerveRange
+  local moving = near and dist(player.vx, player.grounded and 0 or player.vy) or 0
+  if moving > 20 then self.nerve = self.nerve - moving * dt / T.nerve
+  else self.nerve = math.min(1, self.nerve + dt / T.calmTime) end
+  if self.nerve <= 0 then self:startle()
+  elseif self.timer <= 0 and not near then self:getUp() end
+end
+
+-- up off its bough, angry: it goes for the frog at once
+function Fly:startle()
+  self:getUp()
+  self.rested, self.vx, self.vy = 0, 0, -160
 end
 
 function Fly:draw()
@@ -153,14 +320,19 @@ function Fly:draw()
   local alpha = 1 - self.appear / T.appearTime
   if self.appear > 0 and math.floor(self.appear * 20) % 2 == 0 then alpha = alpha * 0.4 end
   local quad
-  if self.state == "caught" then quad = quads[BEATS + 1]
+  local jitter = T.buzz
+  if self.state == "caught" then quad, jitter = quads[CAUGHT], 0
+  elseif self.state == "landed" then
+    -- still, then a bout of rubbing its legs; wings up when it is losing its nerve
+    quad, jitter = quads[SETTLED], 0
+    if self.nerve < 0.6 then quad = quads[WARY]
+    elseif self.t % 4 > 3 then quad = quads[RUB + math.floor(self.t * 12) % 2] end
+  elseif self.state == "dart" then quad, jitter = quads[SWEPT], 0
   else quad = quads[math.floor(self.t * 45) % BEATS + 1] end -- fast wing beat
   -- buzzing jitter, drawn only, so the hitbox stays steady
-  local jx, jy = 0, 0
-  if self.state ~= "caught" then
-    jx = (love.math.noise(self.t * 14, self.seed) - 0.5) * 2 * T.buzz
-    jy = (love.math.noise(self.seed, self.t * 17) - 0.5) * 2 * T.buzz
-  end
+  if self.state == "aim" then jitter = T.buzz * 2 end
+  local jx = (love.math.noise(self.t * 14, self.seed) - 0.5) * 2 * jitter
+  local jy = (love.math.noise(self.seed, self.t * 17) - 0.5) * 2 * jitter
   love.graphics.setColor(1, 1, 1, alpha)
   love.graphics.draw(image, quad, math.floor(self.x + self.w / 2 + jx + 0.5), math.floor(self.y + self.h / 2 + jy + 0.5),
     0, self.dir, 1, BODY_X, BODY_Y)
@@ -170,7 +342,7 @@ end
 -- a faint amber glint from the eyes, drawn additively after lighting
 function Fly:drawGlow(lighting, ox, oy)
   if self.state == "gone" or self.state == "caught" then return end
-  local a = 0.28 * (1 - self.appear / T.appearTime)
+  local a = (self.state == "aim" and 0.6 or 0.28) * (1 - self.appear / T.appearTime)
   lighting:glowAt(self.x + self.w / 2 + self.dir * 10 + ox, self.y + self.h / 2 + oy, 12, 1, 0.7, 0.25, a)
 end
 

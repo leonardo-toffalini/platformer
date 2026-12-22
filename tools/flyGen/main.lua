@@ -1,7 +1,9 @@
 -- Generates the bog fly enemy. Run from the repository root:   love tools/flyGen
 --
 -- sprites/enemies/fly.png  44x44 cells, 1 art pixel = 1 screen pixel; origin (22, 25): the body's middle
---   1-4 wing beat (up, half, down, half), 5 caught on the tongue (wings crumpled, legs curled)
+--   1-4 wing beat (up, half, down, half), 5 caught on the tongue (wings crumpled, legs curled),
+--   6 wings swept back (its swoop), 7-9 settled with its feet 12 px below the origin: still, then rubbing its front
+--   legs; 10 settled but wary, wings lifted
 -- Everything faces right; the game mirrors it for facing left.
 -- Wings are translucent and go in after the outline so they stay light and airy.
 package.path = "tools/?.lua;" .. package.path
@@ -17,7 +19,8 @@ local LEG, LEG_FAR, HAIR = "#5c5878", "#34314a", "#3c3a52"
 local WING = { membrane = "#cfdcff", vein = "#8fa4dc", rim = "#b4c4f4" }
 local FAR_WING = { membrane = "#9fb0e0", vein = "#7486bc", rim = "#8fa0d4", alpha = 0.28, rimAlpha = 0.6, veinAlpha = 0.4 }
 
-local function body(curl)
+-- curl: legs drawn in; stand: planted on a surface, "still" or its front legs rubbing, "rub1" or "rub2"
+local function body(curl, stand)
   local b = Kit.cell(44, 44, 22, 25)
   -- abdomen: banded, tapering down to the tail
   b:ellipse(-7, 2.4, 8, 5, BODY, { rot = -0.22, color = function(lx, ly, nx, ny)
@@ -47,6 +50,14 @@ local function body(curl)
   end
   if curl then
     leg(-1, -3, 7, 1, 8, LEG) leg(2, 1, 8, 5, 8, LEG) leg(5, 6, 7, 8, 5, LEG)
+  elseif stand then
+    leg(0, -4, 5, -7, 12, LEG_FAR) leg(3, 3, 7, 2, 12, LEG_FAR)
+    leg(-1, -7, 5, -10, 12, LEG) leg(2, 0, 7, -2, 12, LEG)
+    if stand == "still" then leg(6, 10, 6, 11, 12, LEG_FAR) leg(5, 8, 7, 8, 12, LEG)
+    else -- held out in front of the mouth, one sliding over the other
+      local k = stand == "rub1" and 0 or 2
+      leg(6, 12, 11, 17, 8 + k, LEG_FAR) leg(5, 11, 12, 17, 10 - k, LEG)
+    end
   else -- dangling, two joints each
     leg(0, -4, 6, -5, 11, LEG_FAR) leg(3, 2, 8, 3, 12, LEG_FAR) leg(6, 9, 6, 10, 11, LEG_FAR)
     leg(-1, -6, 7, -8, 11, LEG) leg(2, -1, 8, -1, 13, LEG) leg(5, 6, 8, 7, 12, LEG)
@@ -75,6 +86,18 @@ function love.load()
   local caught = body(true)
   caught:wing({ 0, -3 }, { -16, -3 }, 2.8, WING)
   caught:wing({ 1, -4 }, { -12, -9 }, 2.2, FAR_WING)
-  Kit.write("sprites/enemies/fly.png", { { up, half, down, half2, caught } })
+  local swept = body(true)
+  swept:wing({ 0, -4 }, { -20, -7 }, 3, WING)
+  swept:wing({ 2, -5 }, { -17, -11 }, 2.4, FAR_WING)
+  local function settled(stand)
+    local b = body(false, stand)
+    b:wing({ 1, -5 }, { -17, -4 }, 3, WING)
+    b:wing({ 3, -5 }, { -14, -8 }, 2.4, FAR_WING)
+    return b
+  end
+  local wary = body(false, "still")
+  wary:wing({ 0, -4 }, { -15, -15 }, 3.6, WING)
+  wary:wing({ 3, -4 }, { -8, -19 }, 3, FAR_WING)
+  Kit.write("sprites/enemies/fly.png", { { up, half, down, half2, caught, swept, settled("still"), settled("rub1"), settled("rub2"), wary } })
   love.event.quit()
 end

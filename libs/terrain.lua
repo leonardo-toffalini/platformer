@@ -810,6 +810,27 @@ local function paintThorns(cv, b, job)
   end
 end
 
+local DEADWOOD = ramp("#c2b39a #9a8a74 #6f6253 #4a4139")
+Props["i"] = function(cv, x, y, s, _, root) -- a dead bough for a fly to sit on, bare but for a leaf or two, level at its end
+  local tx, ty = x, y - 5 -- where the fly's feet go
+  local rx, ry = x + root[1], y + root[2]
+  local side = root[1] ~= 0 and (root[1] > 0 and 1 or -1) or (s % 2 == 0 and 1 or -1)
+  local function twig(x0, y0, dx, dy) cv:stroke(function(t) return x0 + dx * t, y0 + dy * t - 2 * sin(t * 3.14) end, 1.3, 0.6, DEADWOOD, 24) end
+  if root[1] == 0 then -- a snag standing on the ground
+    local h = ry - ty
+    rx = x + side * 5
+    cv:stroke(function(t) return rx + (tx + side * 3 - rx) * t + sin(t * 5 + s) * 1.5, ry - h * t end, 3.4, 1.7, DEADWOOD, 90)
+    for k = -1, 1, 2 do cv:stroke(function(t) return rx + k * 6 * t, ry - 4 * (1 - t) end, 1.8, 0.8, DEADWOOD, 14) end
+    twig(rx + side, ry - h * 0.5, side * 9, -8)
+    if h > 34 then twig(rx, ry - h * 0.3, -side * 8, -6) end
+  else -- growing out of a wall
+    cv:stroke(function(t) return rx + (tx + side * 6 - rx) * t, ry + (ty - ry) * sin(t * 1.57) end, 3.2, 1.7, DEADWOOD, 90)
+    twig((rx + tx) / 2, (ry + ty) / 2 - 2, -side * 6, -9)
+  end
+  cv:stroke(function(t) return tx + side * (7 - 18 * t), ty + 1 + sin(t * 3.14) * 0.6 end, 1.7, 1.1, DEADWOOD, 40)
+  twig(tx + side * 6, ty, side * 6, -7)
+  cv:ball(tx + side * 12, ty - 8, 2, 1.3, GREEN) cv:ball(tx - side * 11, ty + 3, 1.3, 2, GREEN)
+end
 local function outline(cv)
   local edge = {}
   for y = 0, H - 1 do for x = 0, W - 1 do
@@ -858,6 +879,14 @@ local SOFT = { g = true, f = true } -- no dark outline
 
 local function paintThings(cv, job, st, front)
   local function cell(c, r) return job.rows[r + EDGE + 1]:sub(c + EDGE + 1, c + EDGE + 1) end
+  -- where a dead bough grows from, against the bottom of its cell: the ground below it, else a wall beside it
+  local function boughRoot(c, r)
+    for k = 1, EDGE do if r + k < 20 + EDGE and cell(c, r + k) == "#" then return { 0, (k - 1) * TS + 1 } end end
+    for k = 1, EDGE do for _, d in ipairs({ -1, 1 }) do
+      if c + d * k >= -EDGE and c + d * k < 30 + EDGE and cell(c + d * k, r) == "#" then return { d * (k * TS - 6), 4 } end
+    end end
+    return { 0, TS }
+  end
   local function run(ch, r, f)
     local c = -EDGE
     while c < 30 + EDGE do
@@ -875,6 +904,7 @@ local function paintThings(cv, job, st, front)
           local q = r - 1
           while q > -EDGE and cell(c, q) ~= "#" do q = q - 1 end
           top = (q + 1) * TS - 4
+        elseif ch == "i" then top = boughRoot(c, r)
         end
         Props[ch](SOFT[ch] and front or cv, c * TS + 8, (r + 1) * TS, floor(job.wx / TS) + c * 7 + r * 13 + floor(job.wy / TS), st, top)
       end

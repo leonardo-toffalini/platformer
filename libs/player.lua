@@ -478,6 +478,7 @@ function Player:killed() self.swallowing = self.attackKind == "poke" end
 function Player:attackDamage() return self.damage * (self.attackKind == "swipe" and 2 or 1) end
 
 function Player:tongueHit(x, y)
+  self.hitSwipe = self.swipeId -- this attack hit something
   self.canDash = true
   self.airJumps = T.airJumps
   self.flash = 0.12
