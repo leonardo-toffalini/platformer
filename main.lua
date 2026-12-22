@@ -209,7 +209,7 @@ local function loadLevel(level, name)
   end
 end
 
--- args: "intro" first for the old training room, "cradlewood" for the second level, "thorntest" and "platformtest" for the
+-- args: "intro" first for the old training room, "cradlewood" for the second level, "tangle" for the third, "thorntest" and "platformtest" for the
 -- test rooms, else the Hollow; then the pane to
 -- start in (its id or a word of its title, e.g. "thorns"), or "demo" for the start
 function love.load(args)
@@ -223,7 +223,7 @@ function love.load(args)
 
   args = args or {}
   local level = "hollow"
-  if args[1] == "intro" or args[1] == "cradlewood" or args[1] == "thorntest" or args[1] == "platformtest" then level = table.remove(args, 1) end
+  if args[1] == "intro" or args[1] == "cradlewood" or args[1] == "tangle" or args[1] == "thorntest" or args[1] == "platformtest" then level = table.remove(args, 1) end
   loadLevel(level, args[1])
   lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
   atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)

@@ -140,7 +140,7 @@ reach, go round, and come back to it with the move that opens it.
 |---|---|---|
 | 1 | **Upland** (the Hollow) | The crown of a great tree on dry ground: oaks and spruces, bark and leaves, no soil |
 | 2 | **Swamp forest** | Willows with their feet in the wet, bare drowned trees |
-| 3 | **Shrubs** | Low thickets, red twigs, the last dry footing |
+| 3 | **Shrubs** (the Tangle) | Low thickets, red twigs, the last dry footing |
 | 4 | **Wet meadow** | Grasses and irises, open sky |
 | 5 | **Dense reeds** | Cattails taller than anyone, dark water between them |
 | 6 | **Sparse reeds** | More water than reed |
@@ -243,6 +243,11 @@ cradle shut and told her to keep it safe, just for the night. With Tock your fau
 
 **How the game says so:** it doesn't. Every cradle is tied with the same clumsy reed knot as the wrap on your hand, and nobody
 points at it. You beat her by untying one, and win **the cling**: the power to hold on, from someone it has ruined.
+
+## The third area: the Tangle
+
+**Theme: being tied.** The shrubs, a red thicket around the web of two spiders who won't let go of each other. A first draft, with the map and its
+routes, is in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md); what you had to do with them is still open.
 
 ## Open questions
 

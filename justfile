@@ -18,6 +18,10 @@ quiet *target="demo": _check-love
 cradlewood *target="demo": _check-love
     {{love}} . cradlewood {{target}}
 
+# the third level, a first draft with nothing living in it yet, from its start or from a pane: "just tangle fork"
+tangle *target="demo": _check-love
+    {{love}} . tangle {{target}}
+
 # list the panes you can start in; "just panes cradlewood" for the second level
 panes level="hollow":
     @grep -o 'id = "[0-9A-Z]*".*title = "[^"]*"' maps/{{level}}/layout.lua | sed -E 's/id = "([0-9A-Z]*)".*title = "(.*)"/\1  \2/'

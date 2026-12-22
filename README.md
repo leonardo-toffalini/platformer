@@ -9,7 +9,8 @@
 - [x] Remove bug of collisions not picking up on the correct side
 - [x] Remove bug of holding jump
 
-The story and world are in [LORE.md](LORE.md). The second area, the Cradlewood, is described in [maps/cradlewood/DESIGN.md](maps/cradlewood/DESIGN.md).
+The story and world are in [LORE.md](LORE.md). The second area, the Cradlewood, is described in [maps/cradlewood/DESIGN.md](maps/cradlewood/DESIGN.md),
+and the draft of the third, the Tangle, in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md).
 
 ### Running
 Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `love` on PATH) and [just](https://github.com/casey/just); `just run` says how to install LÖVE if it is missing.
@@ -27,6 +28,7 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
   fast they go is in `T` at the top of the file. A frog that falls never comes back on one that moves.
 - `just thorntest` is a test room with every kind of thorn (`maps/thorntest/layout.lua`): thorns on both walls of a
   shaft to kick off, floor thorns one, two and three cells tall, and ceiling thorns. Every move is unlocked.
+- `just tangle` (or `just tangle fork`) walks the first draft of the third level: ground, routes and shrines, nothing living in it yet.
 - `just quiet` takes the same names as `just run` but opens the game without focus or sound, for testing while you do
   something else (`tools/quiet.sh`). It leaves your saved settings alone.
 - `just test` runs the tests in `tests/` (each `*_test.lua` is a script of asserts) with [LuaJIT](https://luajit.org),
@@ -77,16 +79,20 @@ All movement tuning lives in the `T` table at the top of `libs/player.lua`.
   Ceiling thorns can't be bounced off.
 
 ### The Hollow
-The first level, in the crown of a great hollow tree: 21 panes (screens) in `maps/hollow/layout.lua`, one loop from the
+The first level, in the crown of a great hollow tree: 22 panes (screens) in `maps/hollow/layout.lua`, one loop from the
 dead lantern at the top, down to Tock's room and back up beside it. Three shrines, at The First Lantern, The Second
 Lantern and The Doorstep.
 
 ```
 [Q Way Down] [A Dead Lantern] [B Swept Path] [C Thorns     ] [D Small Lights]
-             [P Hollow Trunk] [G 1st Lantern] [F Two Knocks ] [E Under Leaves]
+             [P Hollow Trunk] [G 1st Lantern] [F Two Knocks ] [E Under Leaves] [X Nobody Swept]
              [O Hollow Trunk] [H Bough Stair] [I Still Air  ] [J Deep Step   ] [R Above Thorns] [S 2nd Lantern]
              [N Doorkeeper  ] [M Doorstep   ] [L Long Hold  ] [K Leaves Keep ] [U Old Climb   ] [T Dark Fork  ]
 ```
+Four harder, shorter ways leave the loop: narrow drops between thorns from C to F (past D and E), F to I (past G and H) and
+J to K (past R, S, T and U), and X, a room of moving obstacles over thorns, from E to R (past F to J). They only go down, and
+F to I and J to K each miss a shrine.
+
 The frog starts with only the single jump and the poke (`Player:setAbilities`); `abilities` in the layout lists what else
 it has. Tock's light gives the double jump, the only way up the trunk and onto the ledge by the dead
 lantern, where a tunnel goes down to the Cradlewood.
@@ -139,8 +145,9 @@ Poking him from above while he is up and armored bounces the frog off him but do
 the game's first sounds, made by `libs/sound.lua` when first played, without any sound files.
 
 ### The Cradlewood
-The second area, willows standing in still water: 67 panes on four pages of the map, in
-`maps/cradlewood/layout.lua`. One big loop: west over the crowns, back along the water to Hush's door. `just cradlewood` starts
+The second area, willows standing in still water: 70 panes on four pages of the map, in
+`maps/cradlewood/layout.lua`. One big loop: west over the crowns, back along the water to Hush's door, with three hard
+rooms that cut it short (3Q, 3R and 4R, in its DESIGN.md). `just cradlewood` starts
 there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet (Hush, and what lies behind her) is listed at the top of its
 [DESIGN.md](maps/cradlewood/DESIGN.md).
 - Cradles (`libs/cradle.lua`): poke the knot and the light goes free for good; the empty cradle drops and can be stood
