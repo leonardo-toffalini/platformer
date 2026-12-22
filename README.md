@@ -33,11 +33,8 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
 | Read a sign close up (the game waits) | E | d-pad up |
 | Map (the game waits) | M or Tab | Back |
 | Restart the room (full health) | R | |
-| Settings: full screen, quit (the game waits; up / down to choose, jump or tongue to use) | Esc | Start |
+| Full screen on / off | F | |
 | Show hitboxes | F1 | |
-
-The window can be resized or made full screen with its own buttons too; the picture keeps its shape, with black bars
-where the window's is different.
 
 ### Movement
 All movement tuning lives in the `T` table at the top of `libs/player.lua`.
