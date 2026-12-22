@@ -4,15 +4,7 @@
 local Lighting = {}
 Lighting.__index = Lighting
 
--- Light sources taken from map tiles, keyed by tile index (gid - 1). Offsets are tile pixels.
-local tileLights = {
-  [48] = { ox = 8, oy = 3, radius = 230, color = { 1.6, 0.82, 0.34 }, flicker = 0.14, glow = 30, glowColor = { 1, 0.55, 0.2 }, embers = true },
-  [46] = { ox = 8, oy = 10, radius = 150, color = { 1.4, 1.0, 0.5 }, flicker = 0.06, glow = 26, glowColor = { 1, 0.7, 0.3 } },
-  [50] = { ox = 8, oy = 11, radius = 90, color = { 0.35, 1.2, 1.2 }, flicker = 0.04, glow = 16, glowColor = { 0.4, 1, 0.95 } },
-  [47] = { ox = 8, oy = 8, radius = 70, color = { 0.55, 0.75, 0.25 }, flicker = 0.3, glow = 12, glowColor = { 0.8, 1, 0.4 } },
-}
-
--- the lights of a painted level (libs/terrain.lua), by their character in the layout. y offsets are screen pixels
+-- the lights that stand and hang in a level (libs/decor.lua), by their character in the layout. y offsets are screen pixels
 local placeLights = {
   T = { oy = -40, radius = 210, color = { 1.45, 0.95, 0.45 }, flicker = 0.06, glow = 30, glowColor = { 1, 0.72, 0.32 } },
   L = { oy = -14, radius = 230, color = { 1.25, 0.95, 0.5 }, flicker = 0.05, glow = 30, glowColor = { 1, 0.75, 0.35 } },
@@ -97,32 +89,9 @@ function Lighting:clear()
   self.lights = {}
 end
 
--- adds the light for a tile if it is a light source; x, y is the tile's top-left on screen
-function Lighting:addTile(tile, x, y, scale)
-  local def = tileLights[tile]
-  if def then self:addLight(def, x + def.ox * scale, y + def.oy * scale) end
-end
-
 function Lighting:addPlaced(kind, x, y)
   local def = placeLights[kind]
   return self:addLight(def, x, y + def.oy)
-end
-
--- scans every tile layer of an STI map for light-emitting tiles
-function Lighting:addFromMap(map, scale)
-  local tw, th = map.tilewidth, map.tileheight
-  for _, layer in ipairs(map.layers) do
-    if layer.type == "tilelayer" and layer.data then
-      for y, row in pairs(layer.data) do
-        for x, tile in pairs(row) do
-          local def = tileLights[tile.gid - 1]
-          if def then
-            self:addLight(def, ((x - 1) * tw + def.ox) * scale, ((y - 1) * th + def.oy) * scale)
-          end
-        end
-      end
-    end
-  end
 end
 
 function Lighting:update(dt)

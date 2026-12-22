@@ -47,6 +47,45 @@ MOBS = {
               ("bent", 1, 500), ("air", 1, 300), ("land", 1, 500), ("coil", 1, 400), ("dead", 1, 800)]),
 }
 
+# the places: what grows, hangs and stands in them. libs/decor.lua counts their frames in this order
+def each(ms, frames, *names):
+    return [(name, frames, ms) for name in names]
+PLACES = {
+    "flora": dict(
+        out="sprites/places/flora", size=(96, 96), origin=(48, 72), wide=16,
+        layers="back stem leaf bloom",
+        tags=each(120, 4, *("%s %d" % (k, n + 1) for k, count in (
+            ("lampwort", 2), ("glowcap", 2), ("cap", 2), ("airplant", 2), ("fern", 3), ("flower", 3), ("twigs", 3), ("stub", 2), ("wicker", 2),
+            ("edge", 2), ("cover", 3), ("willow fern", 2), ("willow twigs", 3), ("willow edge", 2), ("lichen", 3)) for n in range(count)))),
+    "shelf": dict(
+        out="sprites/places/shelf", size=(64, 56), origin=(16, 10),
+        layers="twig bough back leaf", tags=each(200, 5, "oak", "willow", "bare")),
+    "trail": dict(
+        out="sprites/places/trail", size=(72, 112), origin=(36, 6), wide=8,
+        layers="back leaf", tags=each(120, 4, "willow 1", "willow 2", "willow 3", "lichen 1", "lichen 2")),
+    "thorns": dict(
+        out="sprites/places/thorns", size=(200, 200), origin=(100, 100), wide=9,
+        layers="far cane hook", tags=each(200, 3, *("%s %d" % (d, n) for d in ("floor", "ceiling", "wall") for n in (1, 2, 3)))),
+    "hanging": dict(
+        out="sprites/places/hanging", size=(64, 72), origin=(32, 10),
+        layers="inside light cage top", tags=each(180, 4, "pod", "cage")),
+    "bough": dict(
+        out="sprites/places/bough", size=(152, 112), origin=(76, 22),
+        layers="twig bough leaf", tags=each(200, 3, "snag", "wall")),
+    "gates": dict(
+        out="sprites/places/gates", size=(144, 144), origin=(72, 132),
+        layers="hole wood reed", tags=each(200, 1, "sealed", "open", "tied", "broom", "board", "threads 1", "threads 2")),
+    "shrine": dict(
+        out="sprites/shrine/lantern", size=(96, 128), origin=(68, 20),
+        layers="post plants rope inside weave", tags=each(200, 1, "post", "empty", "dim") + [("lit", 4, 160)]),
+    "cradle": dict(
+        out="sprites/cradlewood/cradle", size=(96, 100), origin=(48, 16),
+        layers="inside weave rim knot", tags=each(200, 1, "tied", "open")),
+}
+for place in PLACES.values():
+    place["with"] = "swamp"
+MOBS.update(PLACES)
+
 def blank(path, w, h, layers, ms, tags):
     text = lambda s: struct.pack("<H", len(s)) + s.encode()
     chunk = lambda kind, d: struct.pack("<IH", len(d) + 6, kind) + d
@@ -79,7 +118,7 @@ def build(name):
         blank(os.path.join(tmp, "blank.ase"), w, h, layers, ms, tags)
         with open(os.path.join(tmp, "draw.js"), "w") as js:
             js.write("var W = %d, H = %d, OX = %d, OY = %d, LAYERS = %s;\n" % (w, h, *mob["origin"], layers))
-            for part in ("kit.js", name + ".js"):
+            for part in ["kit.js"] + [mob["with"] + ".js"] * ("with" in mob) + [name + ".js"]:
                 with open(os.path.join(here, part)) as f:
                     js.write(f.read())
         log = run(tmp, "blank.ase", "--script", "draw.js")

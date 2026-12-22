@@ -20,7 +20,6 @@
 -- enter: the cell (column, row) the frog starts in then, if not the leftmost ground.
 -- The frog has only the single jump (3 tiles up, 4 across) and the poke until Tock's light.
 return {
-  painted = true,
   next = "cradlewood", -- where X leads
   abilities = {}, -- what the frog can do at the start, besides jumping and poking
   panes = {

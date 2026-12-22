@@ -1,3 +1,4 @@
+-- No longer used: tools/spriteGen/shrine.js draws the shrine, and running this would replace it with its old look.
 -- Generates the firefly lantern shrine (a checkpoint). Run from the repository root:   love tools/shrineGen
 --
 -- sprites/shrine/lantern.png  192x64, four 48x64 cells sharing one frame; the post's foot is at (14, 63)

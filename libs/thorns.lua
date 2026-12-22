@@ -1,6 +1,6 @@
 -- Emberthorn grows out of the ground beside it: ^ from the ground below, v from above, > from a wall on its left and
 -- < from a wall on its right. Cells of the same kind stacked away from that ground grow one bramble whose spikes
--- reach that many cells. Shared by libs/room.lua (where they hurt) and libs/terrain.lua (painting them), so the two always agree.
+-- reach that many cells. Shared by libs/room.lua (where they hurt) and libs/decor.lua (drawing them), so the two always agree.
 local Thorns = {}
 
 local TS = 16
@@ -43,15 +43,6 @@ function Thorns.box(b)
   if b.ch == "v" then return b.c * TS, b.r * TS, along, reach end
   if b.ch == ">" then return b.c * TS, b.r * TS, reach, along end
   return (b.c + 1) * TS - reach, b.r * TS, reach, along -- "<"
-end
-
--- maps (u along the ground from the bramble's start, v out from the ground) to art pixels
-function Thorns.frame(b)
-  local c0, r0 = b.c * TS, b.r * TS
-  if b.ch == "^" then return function(u, v) return c0 + u, r0 + TS - v end end
-  if b.ch == "v" then return function(u, v) return c0 + u, r0 + v end end
-  if b.ch == ">" then return function(u, v) return c0 + v, r0 + u end end
-  return function(u, v) return c0 + TS - v, r0 + u end -- "<"
 end
 
 return Thorns

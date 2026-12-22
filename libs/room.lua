@@ -3,39 +3,24 @@
 -- invisible walls (top, left, right) or a fall (bottom).
 -- The camera follows the frog across them (main.lua): the panes around its own are live too.
 -- A pane with openTop has no ceiling: the frog can jump above the screen and drop back in.
--- A layout with painted = true is drawn by libs/terrain.lua, on threads while the game runs; the others use
--- the tileset.
+-- libs/terrain.lua paints the wood and the distance, on threads while the game runs; libs/decor.lua puts the plants and
+-- things on it.
 local Platform = require("libs.platform")
 local Carving = require("libs.carving")
 local Terrain = require("libs.terrain")
 local Thorns = require("libs.thorns")
+local Decor = require("libs.decor")
 
 local Room = {}
 Room.__index = Room
 
-local TS, SCALE = 16, 2        -- tile size in the tileset, and its on-screen scale
+local TS, SCALE = 16, 2        -- a cell in art pixels, and their on-screen scale
 local COLS, ROWS = 30, 20      -- tiles per pane
 local SKY = 4000             -- how far up the walls go above a pane with an open top
 local PW, PH = COLS * TS * SCALE, ROWS * TS * SCALE
 Room.paneW, Room.paneH = PW, PH
 
--- tile indices (gid - 1) in sprites/tiles/tileset.png, see tools/tilesetGen
-local BANK, BACKDROP, LEAVES, FAR_TRUNK, MIST = 16, 32, 33, 34, 35
-local TRUNK, HOLLOW, MOSSY, ROOTS = 36, 37, 38, 39
-local MOSS_TOP, MOSS_MID, MOSS_CLUMP, MOSS_END = 40, 41, 42, 43
-local CANOPY, CANOPY_EDGE, LANTERN, FIREFLIES = 44, 45, 46, 47
-local TORCH, LOG_L, LOG_M, LOG_R, THORNS, SIGN, STAKE = 48, 56, 57, 58, 59, 61, 62
-local decoTiles = { r = 49, m = 50, o = 51, f = 52, w = 53, g = 54, b = 55, k = 63 }
-
 local function key(gx, gy) return gx .. "," .. gy end
-
--- deterministic noise so the same layout always looks the same
-local function hash(a, b, c)
-  local h = (a * 374761393 + b * 668265263 + c * 1442695041) % 2147483647
-  h = (h * 1274126177 + 12345) % 2147483647
-  h = (h * 1103515245 + 54321) % 2147483647
-  return (h % 100000) / 100000
-end
 
 ---------------------------------------------------------------- building
 
@@ -84,7 +69,7 @@ end
 
 -- waits until a pane's pictures are there (only the panes around the start are ever waited for)
 function Room:ready(p)
-  while self.painted and not p.frontImg do
+  while not p.frontImg do
     local got = self.done:demand(0.25)
     if got then
       local q = self.byId[got.id]
@@ -112,14 +97,9 @@ function Room.new(path)
   local self = setmetatable({}, Room)
   local layout = love.filesystem.load(path)()
   self.panes = {}
-  self.painted, self.abilities, self.next = layout.painted, layout.abilities, layout.next
+  self.abilities, self.next = layout.abilities, layout.next
   self.pageNames = layout.pages -- what the pages of the map are called
   self.waterY = layout.water and layout.water * TS * SCALE + 8 -- where still water stands in the lowest panes
-  self.tileset = love.graphics.newImage("sprites/tiles/tileset.png")
-  self.quads = {}
-  for i = 0, 63 do
-    self.quads[i] = love.graphics.newQuad((i % 8) * TS, math.floor(i / 8) * TS, TS, TS, self.tileset:getDimensions())
-  end
   for i, def in ipairs(layout.panes) do
     local p = newPane(def)
     p.order = i
@@ -144,7 +124,7 @@ function Room.new(path)
       end
     end
   end
-  if self.painted then self:startPainting() end
+  self:startPainting()
   return self
 end
 
@@ -304,171 +284,31 @@ function Room:build(p)
     end
   end
 
-  if self.painted then
-    p.lightTiles, p.lights, p.cages, p.lanternSpots = {}, {}, {}, {}
-    if p.place == "willows" then -- the far cradles painted behind the pane glow a little, unless something stands before them
-      for _, f in ipairs(Terrain.farCradles((p.gx + 50) * COLS * TS, (p.gy + 50) * ROWS * TS)) do
-        if cells[math.floor((f.y + 3) / TS)][math.floor(f.x / TS)] ~= "#" then p.lights[#p.lights + 1] = { kind = "far" .. f.n, x = f.x * SCALE, y = f.y * SCALE } end
-      end
+  p.lights, p.cages, p.lanternSpots = {}, {}, {}
+  if p.place == "willows" then -- the far cradles painted behind the pane glow a little, unless something stands before them
+    for _, f in ipairs(Terrain.farCradles((p.gx + 50) * COLS * TS, (p.gy + 50) * ROWS * TS)) do
+      if cells[math.floor((f.y + 3) / TS)][math.floor(f.x / TS)] ~= "#" then p.lights[#p.lights + 1] = { kind = "far" .. f.n, x = f.x * SCALE, y = f.y * SCALE } end
     end
-    for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
-      local ch, cx, y = cells[r][c], (c + 0.5) * TS * SCALE, (r + 1) * TS * SCALE
-      if ch == "T" or ch == "L" or ch == "m" or ch == "c" then p.lights[#p.lights + 1] = { kind = ch, x = cx, y = y }
-        if ch == "L" then -- drawn live, swinging (libs/lantern.lua): tied 4 art pixels into the ceiling above
-          local top = r
-          while top > 0 and cells[top - 1][c] ~= "#" do top = top - 1 end
-          p.lanternSpots[#p.lanternSpots + 1] = { x = cx, y = y, top = (top * TS - 4) * SCALE, light = #p.lights }
-        end
-      elseif ch == "K" then p.boss = { x = cx, y = y } p.arena = self:arenaAround(p, c, r)
-      elseif ch == "C" then
+  end
+  for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
+    local ch, cx, y = cells[r][c], (c + 0.5) * TS * SCALE, (r + 1) * TS * SCALE
+    if ch == "T" or ch == "L" or ch == "m" or ch == "c" then p.lights[#p.lights + 1] = { kind = ch, x = cx, y = y }
+      if ch == "L" then -- drawn live, swinging (libs/lantern.lua): tied 4 art pixels into the ceiling above
         local top = r
         while top > 0 and cells[top - 1][c] ~= "#" do top = top - 1 end
-        p.cages[#p.cages + 1] = { x = cx, y = y, top = top * TS * SCALE }
-      elseif ch == "D" then p.deadLantern = { x = cx, y = y }
-      elseif ch == "Z" or ch == "X" then p.wayDown = { x = cx, y = y, open = ch == "X" }
-      elseif ch == "J" then p.bossDoor = { x = cx, y = y } -- nothing behind it yet
-      elseif ch == "q" then p.tallies = true end
-    end end
-    return
-  end
-
-  -- where the ground that reaches the bottom of the pane starts, per column (for trunks and mounds)
-  local surface = {}
-  for c = 0, COLS - 1 do
-    local r = ROWS
-    while r > 0 and cells[r - 1][c] == "#" do r = r - 1 end
-    surface[c] = (r < ROWS) and r or nil
-  end
-
-  -- background ------------------------------------------------------------------
-  local canopy = self:neighbour(p, 0, -1) == nil
-  local top = canopy and 2 or 0
-  for r = 0, ROWS - 1 do
-    for c = 0, COLS - 1 do
-      set(back, c, r, rnd(c, r, 1) > 0.72 and LEAVES or BACKDROP)
-    end
-  end
-  for c = 0, COLS - 1 do set(back, c, 17, MIST) end
-
-  -- trunks: a far one and a near one roughly every 7 columns, never through a lantern
-  local hasLantern = {}
-  for r = 0, ROWS - 1 do for c = 0, COLS - 1 do if cells[r][c] == "L" then hasLantern[c] = true end end end
-  local trunkCol = {}
-  for band = 0, 4 do
-    local c = band * 7 + math.floor(rnd(band, 0, 2) * 5)
-    if c < COLS and not hasLantern[c] then
-      trunkCol[c] = true
-      local bottom = (surface[c] or ROWS) - 1
-      for r = top, bottom do
-        local t = TRUNK
-        local v = rnd(c, r, 3)
-        if v > 0.93 then t = HOLLOW elseif v > 0.85 then t = MOSSY end
-        set(back, c, r, t)
+        p.lanternSpots[#p.lanternSpots + 1] = { x = cx, y = y, top = (top * TS - 4) * SCALE, light = #p.lights }
       end
-      if surface[c] then set(back, c, bottom, ROOTS) end
-    end
-    local f = band * 7 + 3 + math.floor(rnd(band, 1, 4) * 3)
-    if f < COLS and not trunkCol[f] and not hasLantern[f] then
-      trunkCol[f] = true
-      for r = 0, ROWS - 1 do set(back, f, r, FAR_TRUNK) end
-    end
-  end
-
-  if canopy then
-    for c = 0, COLS - 1 do
-      set(back, c, 0, CANOPY)
-      set(back, c, 1, (trunkCol[c] or rnd(c, 1, 5) > 0.8) and CANOPY or CANOPY_EDGE)
-    end
-    -- hanging moss under the leaves
-    for c = 1, COLS - 2 do
-      if not trunkCol[c] and not hasLantern[c] and rnd(c, 2, 6) > 0.8 then
-        local len = 2 + math.floor(rnd(c, 3, 7) * 4)
-        set(back, c, 2, MOSS_TOP)
-        for r = 3, 1 + len do set(back, c, r, rnd(c, r, 8) > 0.5 and MOSS_CLUMP or MOSS_MID) end
-        set(back, c, 2 + len, MOSS_END)
-      end
-    end
-  end
-
-  for r = 0, ROWS - 1 do
-    for c = 0, COLS - 1 do
-      if cells[r][c] == "L" then set(back, c, r, LANTERN) end
-    end
-  end
-  -- a couple of firefly swarms on open backdrop
-  for i = 1, 2 do
-    local c, r = math.floor(rnd(i, 9, 9) * COLS), 3 + math.floor(rnd(i, 10, 10) * 12)
-    local t = get(back, c, r)
-    if (t == BACKDROP or t == LEAVES) and cells[r][c] == "." then set(back, c, r, FIREFLIES) end
-  end
-
-  -- overgrown mounds behind the ground that reaches the bottom
-  local isBank = {}
-  local function bankAt(c, r)
-    if c < 0 or c >= COLS or r < 0 or r >= ROWS then return true end
-    return isBank[r * COLS + c] or cells[r][c] == "#"
-  end
-  for c = 0, COLS - 1 do
-    if surface[c] then
-      local h = math.floor((math.sin(c * 0.55 + p.seed) * 0.5 + 0.5) * 3.2 + rnd(c, 0, 11) * 0.8)
-      for r = math.max(surface[c] - h, top), surface[c] - 1 do isBank[r * COLS + c] = true end
-    end
-  end
-  for r = 0, ROWS - 1 do
-    for c = 0, COLS - 1 do
-      if isBank[r * COLS + c] then
-        local m = (bankAt(c, r - 1) and 1 or 0) + (bankAt(c + 1, r) and 2 or 0)
-          + (bankAt(c, r + 1) and 4 or 0) + (bankAt(c - 1, r) and 8 or 0)
-        set(bank, c, r, BANK + m)
-      end
-    end
-  end
-
-  -- foreground ------------------------------------------------------------------
-  for r = 0, ROWS - 1 do
-    for c = 0, COLS - 1 do
-      local ch = cells[r][c]
-      if ch == "#" then
-        local m = (self:isGround(p, c, r - 1) and 1 or 0) + (self:isGround(p, c + 1, r) and 2 or 0)
-          + (self:isGround(p, c, r + 1) and 4 or 0) + (self:isGround(p, c - 1, r) and 8 or 0)
-        set(front, c, r, m)
-      elseif ch == "=" then
-        local l, rr = cells[r][c - 1] == "=", cells[r][c + 1] == "="
-        set(front, c, r, (l and rr) and LOG_M or (rr and LOG_L) or (l and LOG_R) or LOG_M)
-      elseif Thorns.is(ch) then set(front, c, r, THORNS)
-      elseif ch == "s" then set(front, c, r, SIGN)
-      elseif ch == "T" then
-        -- a torch on a stake: the flame sits a tile higher
-        set(front, c, r, STAKE)
-        if r > 0 and cells[r - 1][c] == "." then set(front, c, r - 1, TORCH) else set(front, c, r, TORCH) end
-      elseif decoTiles[ch] then set(front, c, r, decoTiles[ch])
-      end
-    end
-  end
-  -- scatter a little greenery on open ground tops
-  local scatter = { 54, 52, 49, 54, 63 }
-  for r = 1, ROWS - 1 do
-    for c = 0, COLS - 1 do
-      if cells[r][c] == "#" and cells[r - 1][c] == "." and get(front, c, r - 1) == nil and rnd(c, r, 12) > 0.84 then
-        set(front, c, r - 1, scatter[1 + math.floor(rnd(c, r, 13) * #scatter)])
-      end
-    end
-  end
-
-  -- sprite batches, and the lights that come from tiles
-  p.lightTiles = {}
-  local function batch(layer)
-    local b = love.graphics.newSpriteBatch(self.tileset, COLS * ROWS)
-    for i, tile in pairs(layer) do
-      local c, r = i % COLS, math.floor(i / COLS)
-      b:add(self.quads[tile], c * TS, r * TS)
-      p.lightTiles[#p.lightTiles + 1] = { tile = tile, x = c * TS * SCALE, y = r * TS * SCALE }
-    end
-    return b
-  end
-  p.backBatch = batch(back)
-  p.bankBatch = batch(bank)
-  p.frontBatch = batch(front)
+    elseif ch == "K" then p.boss = { x = cx, y = y } p.arena = self:arenaAround(p, c, r)
+    elseif ch == "C" then
+      local top = r
+      while top > 0 and cells[top - 1][c] ~= "#" do top = top - 1 end
+      p.cages[#p.cages + 1] = { x = cx, y = y, top = top * TS * SCALE }
+    elseif ch == "D" then p.deadLantern = { x = cx, y = y }
+    elseif ch == "Z" or ch == "X" then p.wayDown = { x = cx, y = y, open = ch == "X" }
+    elseif ch == "J" then p.bossDoor = { x = cx, y = y } -- nothing behind it yet
+    elseif ch == "q" then p.tallies = true end
+  end end
+  p.decor = Decor.place(p, function(c, r) return self:cellAt(p, c, r) end)
 end
 
 -- Invisible walls on the sides of a pane that have no neighbour; where there is one, its own ground decides.
@@ -547,15 +387,7 @@ function Room:spawnIn(p)
   end
 end
 
-function Room:drawBack(p)
-  if self.painted then love.graphics.draw(p.backImg, 0, 0, 0, SCALE) return end
-  love.graphics.draw(p.backBatch, 0, 0, 0, SCALE)
-  love.graphics.draw(p.bankBatch, 0, 0, 0, SCALE)
-end
-
-function Room:drawFront(p)
-  if self.painted then love.graphics.draw(p.frontImg, 0, 0, 0, SCALE) return end
-  love.graphics.draw(p.frontBatch, 0, 0, 0, SCALE)
-end
+function Room:drawBack(p) love.graphics.draw(p.backImg, 0, 0, 0, SCALE) end
+function Room:drawFront(p) love.graphics.draw(p.frontImg, 0, 0, 0, SCALE) end
 
 return Room

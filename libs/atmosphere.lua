@@ -1,4 +1,4 @@
--- Swamp ambience: murky water along the bottom, drifting mist, fireflies and torch embers.
+-- Swamp ambience: murky water along the bottom, drifting mist and fireflies.
 local Atmosphere = {}
 Atmosphere.__index = Atmosphere
 
@@ -13,7 +13,6 @@ function Atmosphere.new(w, h, lighting)
   self.water = true
   self.time = 0
   self.fireflies = {}
-  self.embers = {}
   self.splashes = {}
   self.sparks = {}
   self.marks = {}
@@ -44,13 +43,13 @@ function Atmosphere:reset(water, level)
   self.water = water
   self.waterY = level or self.h - 26
   self.mirror = level ~= nil
-  self.embers, self.sparks, self.splashes, self.marks = {}, {}, {}, {}
+  self.sparks, self.splashes, self.marks = {}, {}, {}
 end
 
 -- the frog walked into the next pane: what is flying about moves with the world
 function Atmosphere:shift(dx, dy)
   self.drift = (self.drift or 0) + dx -- keeps the mist where it was in the world
-  for _, list in ipairs({ self.fireflies, self.motes, self.embers, self.sparks, self.splashes, self.marks }) do
+  for _, list in ipairs({ self.fireflies, self.motes, self.sparks, self.splashes, self.marks }) do
     for _, p in ipairs(list) do p.x, p.y = p.x + dx, p.y + dy end
   end
 end
@@ -107,22 +106,6 @@ function Atmosphere:update(dt, vx, vy)
     f.y = vy - 10 + (f.y - vy + 10) % (self.h + 20)
   end
 
-  -- embers rise from torch flames
-  for _, l in ipairs(self.lighting.lights) do
-    if l.embers and random() < dt * 5 then
-      table.insert(self.embers, {
-        x = l.x + (random() - 0.5) * 6, y = l.y, vx = (random() - 0.5) * 20, vy = -30 - random() * 40,
-        life = 0.8 + random() * 0.8, max = 1.6,
-      })
-    end
-  end
-  for i = #self.embers, 1, -1 do
-    local e = self.embers[i]
-    e.life = e.life - dt
-    e.x = e.x + (e.vx + math.sin(self.time * 6 + i) * 12 + Breeze.at(e.x) * 22) * dt
-    e.y = e.y + e.vy * dt
-    if e.life <= 0 then table.remove(self.embers, i) end
-  end
   for i = #self.marks, 1, -1 do
     local m = self.marks[i]
     m.t = m.t + dt
@@ -216,11 +199,6 @@ function Atmosphere:drawGlowing(ox, oy)
     L:glowAt(f.x + ox, f.y + oy, 6, 0.7, 1, 0.35, 0.4 * a)
     lg.setColor(0.95, 1, 0.6, a)
     lg.rectangle("fill", math.floor(f.x + ox), math.floor(f.y + oy), 2, 2)
-  end
-  for _, e in ipairs(self.embers) do
-    local a = e.life / e.max
-    lg.setColor(1, 0.55 + 0.3 * a, 0.2, a)
-    lg.rectangle("fill", math.floor(e.x + ox), math.floor(e.y + oy), 2, 2)
   end
   for _, m in ipairs(self.marks) do
     local k = m.t / m.dur

@@ -1,7 +1,7 @@
 local Object = require("libs.classic")
 local Platform = require("libs.platform")
 local Sound = require("libs.sound")
-local Terrain = require("libs.terrain")
+local Decor = require("libs.decor")
 
 -- Tock, the Doorkeeper. A click beetle: turned on his back, he snaps himself into the air with a click.
 -- With his bark plates on he charges; jump over him and he runs into the wall, dazed. Two pokes then turn him over:
@@ -37,7 +37,7 @@ local S = 2
 -- columns of the sheet (tools/spriteGen)
 local STAND, SLEEP, CLAW, BRACE, RUN, DAZED, BACK, BENT, AIR, LAND, COIL, DEAD = 1, 5, 6, 8, 10, 18, 22, 26, 27, 28, 29, 30
 
-local sheet, quads, cageImg, barkImg
+local sheet, quads, barkImg
 
 local function load()
   if sheet then return end
@@ -47,7 +47,6 @@ local function load()
     quads[p] = {}
     for c = 1, DEAD do quads[p][c] = love.graphics.newQuad((c - 1) * CELL_W, p * CELL_H, CELL_W, CELL_H, sheet:getDimensions()) end
   end
-  cageImg = love.graphics.newImage(Terrain.sprite("c", 28, 28))
   -- a loose bark plate: a curved shard
   local d = love.image.newImageData(22, 10)
   for y = 0, 9 do for x = 0, 21 do
@@ -375,10 +374,8 @@ function Tock:draw()
   for _, c in ipairs(self.cages) do
     if c.state ~= "gone" then
       local sway = c.state == "shake" and math.floor(math.sin(c.t * 55) * 2) * S or 0
-      lg.setColor(0.28, 0.2, 0.13)
-      if c.state ~= "fall" then lg.setLineWidth(S) lg.line(c.x, c.top, c.x + sway, c.y - 42) lg.setLineWidth(1) end
       lg.setColor(1, 1, 1)
-      lg.draw(cageImg, math.floor(c.x + sway), math.floor(c.y), 0, S, S, 14, 26)
+      Decor.cage(c.x + sway, c.y - 48, c.x, c.state ~= "fall" and c.top)
     end
   end
   -- where he will come down

@@ -184,6 +184,11 @@ SHOW=1 python3 tools/spriteGen/build.py frog
 
 The game also turns blue pixels on the frog grey while its dash is spent, so only its flanks and upper arms may be blue.
 
+**Plants and things** go another way: `libs/decor.lua` draws them. Their scripts get `swamp.js` too (`with="swamp"`), which has
+the wood, leaf and reed colors and `p.leaf(x, y, angle, length, halfWidth, ramp, dim)`. Keep them quieter than the mobs, outline
+them with `ink(true)`, and let them start a few pixels under the origin, since the ground is drawn over their roots. The order
+of the frames is written at the top of `decor.lua`, so a new kind goes at the end of its sheet.
+
 ## 8. Touching it up by hand
 
 Open the `.ase` in LibreSprite, change it, save it, and export the sheet over the `.png` with the same layout: by rows, no

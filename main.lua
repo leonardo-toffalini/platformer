@@ -6,6 +6,7 @@ local Beetle = require("libs.beetle")
 local Fly = require("libs.fly")
 local Cradle = require("libs.cradle")
 local Lantern = require("libs.lantern")
+local Decor = require("libs.decor")
 local Breeze = require("libs.breeze")
 local Skater = require("libs.skater")
 local Bagling = require("libs.bagling")
@@ -130,12 +131,11 @@ local function enterPane(p, seamless)
   lighting:clear()
   for _, n in ipairs(seen) do
     local q, ox, oy = n.pane, n.ox, n.oy
-    for _, t in ipairs(q.lightTiles) do lighting:addTile(t.tile, t.x + ox, t.y + oy, scale) end
     if q.moon then
       lighting:addLight({ radius = 210, color = { 0.62, 0.72, 0.8 }, flicker = 0, glow = 80, glowColor = { 0.16, 0.2, 0.22 } }, q.moon[1] * scale + ox, q.moon[2] * scale + oy)
     end
     local placed = {}
-    for i, l in ipairs(q.lights or {}) do placed[i] = lighting:addPlaced(l.kind, l.x + ox, l.y + oy) end
+    for i, l in ipairs(q.lights) do placed[i] = lighting:addPlaced(l.kind, l.x + ox, l.y + oy) end
     for _, lt in ipairs(q.lanterns or {}) do lt:carry(placed[lt.spot.light]) end
   end
   if seamless then atmosphere.water = p.water else atmosphere:reset(p.water, room.waterY) end
@@ -581,7 +581,7 @@ function love.update(dt)
   atmosphere:update(dt, cam.x, cam.y)
 end
 
--- the plain signs of the old training room; the painted level's are carved (libs/carving.lua). ox, oy: the world on screen
+-- the plain signs of the training room; the levels' are carved (libs/carving.lua). ox, oy: the world on screen
 local function drawSigns(ox, oy)
   love.graphics.setFont(font)
   local lh = font:getHeight()
@@ -648,9 +648,12 @@ function love.draw()
   end)
   love.graphics.setColor(1, 1, 1)
   eachPane(function(n) if n.pane.water then atmosphere:drawWater() end end)
+  -- all the plants before any ground, and what lies over it after all of it: they reach into the panes beside theirs
+  eachPane(function(n) Decor.draw(n.pane.decor, "under") end)
+  eachPane(function(n) room:drawFront(n.pane) end)
   eachPane(function(n)
     local q = n.pane
-    room:drawFront(q)
+    Decor.draw(q.decor, "over")
     for _, lt in ipairs(q.lanterns or {}) do lt:draw() end
     for _, sign in ipairs(q.signs) do if sign.carving then sign.carving:draw() end end
     if q.deadLantern then Shrine.drawDead(q.deadLantern, wakeGlow()) end
@@ -679,15 +682,13 @@ function love.draw()
       local k = wakeGlow()
       lights[#lights + 1] = { x = q.deadLantern.x + 20 + ox, y = q.deadLantern.y - 68 + oy, radius = 60 + 240 * k, color = { 1.5 * k, 0.95 * k, 0.45 * k } }
     end
-    if room.painted then -- a faint, still light on the thorns, so they are seen in time
-      for _, hz in ipairs(q.hazards) do
-        local long = math.max(hz.w, hz.h)
-        local m = math.max(1, math.floor(long / 90 + 0.5))
-        for i = 1, m do
-          local t = (i - 0.5) / m
-          local x, y = hz.w >= hz.h and hz.x + t * hz.w or hz.x + hz.w / 2, hz.w >= hz.h and hz.y + hz.h / 2 or hz.y + t * hz.h
-          lights[#lights + 1] = { x = x + ox, y = y + oy, radius = 72, color = { 0.5, 0.42, 0.34 } }
-        end
+    for _, hz in ipairs(q.hazards) do -- a faint, still light on the thorns, so they are seen in time
+      local long = math.max(hz.w, hz.h)
+      local m = math.max(1, math.floor(long / 90 + 0.5))
+      for i = 1, m do
+        local t = (i - 0.5) / m
+        local x, y = hz.w >= hz.h and hz.x + t * hz.w or hz.x + hz.w / 2, hz.w >= hz.h and hz.y + hz.h / 2 or hz.y + t * hz.h
+        lights[#lights + 1] = { x = x + ox, y = y + oy, radius = 72, color = { 0.5, 0.42, 0.34 } }
       end
     end
     for _, e in ipairs(q.enemies) do

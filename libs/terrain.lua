@@ -1,11 +1,11 @@
 -- Paints a pane of swamp from its ASCII cells, with no tiles: the great tree is the cells' shape with
 -- the corners worn round, bark outside and heartwood inside, coloured from noise in world coordinates, so nothing repeats
--- and neighbouring panes flow into each other. Leaves only grow outside the wood: on the floating shelves, and in tufts. Collision stays on the cells (libs/room.lua).
+-- and neighbouring panes flow into each other. Only the wood and the distance: what grows, hangs and stands on it are
+-- sprites (libs/decor.lua). Collision stays on the cells (libs/room.lua).
 -- Runs on threads (libs/terrainThread.lua), so it may only use love.math and love.image.
 local Terrain = {}
 
 local ffi = require("ffi")
-local Thorns = require("libs.thorns")
 local bit = require("bit")
 local noise, floor, min, max, abs, sin, cos, sqrt = love.math.noise, math.floor, math.min, math.max, math.abs, math.sin, math.cos, math.sqrt
 
@@ -28,44 +28,33 @@ local function clamp(v, a, b) return max(a, min(b, v)) end
 local STYLE = {
   -- the top of the great upland tree: warm red-brown bark round paler heartwood
   canopy = {
-    bark = ramp("#d99a6c #b8734c #935339 #713d2e #532d27 #3a2122 #27181c"),
-    core = ramp("#d3a070 #b5825a #9a6b4c #835a42 #6e4a39 #5a3c31 #47302a"),
-    leaves = { ramp("#a9dc62 #79bd4b #4f9a43 #33773d #235836 #193f30 #122c27"), ramp("#d2e06a #a6bf4c #7a9a41 #55783a #3a5a35 #26412e #172d26"),
-      ramp("#7fcf7d #4fa862 #348550 #256545 #1c4a3a #15352f #102625") },
-    fern = ramp("#c5e874 #93c656 #5f9c48 #3c7440 #275237"),
+    bark = ramp("#e2aa78 #bd7c50 #945440 #6d3c3a #4e2b36 #372032 #241728"),
+    core = ramp("#b07c5c #855948 #684640 #52383a #402c35 #31222e #241a27"),
   },
   -- further down inside the crown: the same tree in its own shade
   boughs = {
-    bark = ramp("#b98468 #97624c #774a3d #5a3832 #432a2a #301f23 #21171c"),
-    core = ramp("#b08a6c #947058 #7c5c4b #684c41 #563f38 #46332f #372827"),
-    leaves = { ramp("#83bb6c #5b9958 #407a4c #2d5d42 #214638 #19342f #132526"), ramp("#a3b968 #7b9652 #5a7746 #405b3c #2e4535 #20332d #162424"),
-      ramp("#6bb08a #48896d #336b5b #26514a #1d3d3b #172e30 #122225") },
-    fern = ramp("#a6cf7c #74a862 #4d8254 #346048 #24453b"),
+    bark = ramp("#c08c70 #986552 #764b48 #583842 #40293a #2e1f31 #1f1626"),
+    core = ramp("#94705c #6f5049 #574043 #45343e #362a37 #2a212e #1f1925"),
   },
   trunk = {
-    body = ramp("#b58a59 #93693f #73502f #573b25 #3f2b1e #2c1f19 #1c1515 #110e10"),
+    body = ramp("#c09462 #976b48 #735038 #563a30 #3e2a2b #2b1e25 #1c151d #110d15"),
     root = ramp("#c79c68 #a1764a #7a5735 #573c27 #3d2a1f"),
     stone = ramp("#a67c50 #835f3b #62462d #463120 #302219"),
     moss = ramp("#d6ad74 #b38552 #8c6439 #684829 #4b331f #342418"),
-    inside = ramp("#4a3524 #3e2c1f #33251b #291e17 #1f1814 #161211"),
+    inside = ramp("#4e3a30 #403029 #342726 #291f22 #1f181d #161118"),
   },
   -- the Cradlewood: silver willow bark, and leaves more yellow than green
   willows = {
-    bark = ramp("#c9cbbd #a3a79d #7e847f #5f6666 #464d51 #32383f #22272e"),
-    core = ramp("#b3a98f #938a77 #787264 #625f57 #4f4e4b #3f4041 #313436"),
-    leaves = { ramp("#d3d886 #aebb68 #86974f #61763f #455b38 #2f4333 #20302c"), ramp("#bfcf83 #97ad66 #718951 #516b43 #3a523a #283d33 #1d2d2b"),
-      ramp("#dcd58a #bcb368 #948f50 #6d6f41 #4d5638 #353f32 #232e2b") },
-    fern = ramp("#c3d084 #93a862 #677f4a #475d3d #2f4233"),
+    bark = ramp("#d4d6c4 #a8aea4 #7d8788 #5a6674 #424c60 #2f364a #1f2433"),
+    core = ramp("#8e8c82 #6c6e70 #545863 #424755 #343947 #282c3a #1c202c"),
   },
   -- inside the great willow
   heart = {
     body = ramp("#aaa899 #87877d #686a66 #4e5252 #3a3f41 #2a2e32 #1d2025 #14161a"),
     moss = ramp("#d9d7c2 #b4b3a2 #8b8c81 #666963 #484c4b #33373a"),
-    inside = ramp("#4a4c4a #3e4141 #343739 #2a2e31 #212528 #191c20"),
+    inside = ramp("#50545a #42474f #363b45 #2b303b #212531 #191c26"),
   },
 }
-
-local WOODR = ramp("#b08a5c #8c6a44 #684d33 #493626 #30241c")
 
 ---------------------------------------------------------------- a canvas of pixels
 
@@ -177,59 +166,24 @@ local function rootAt(x, y, s, w, z)
   return sqrt(1 - (n / w) ^ 2), n / w
 end
 
----------------------------------------------------------------- what grows in a swamp: no lawn anywhere
-
--- a frond of the little fern that lives on bark: arches out from x, y and hangs
-local function frond(cv, x, y, dir, len, rmp)
-  for k = 0, len do
-    local t = k / len
-    local fx, fy = x + dir * sin(t * 1.9) * len * 0.62, y - sin(t * 3.1) * len * 0.16 + t * t * len * 0.75
-    cv:px(fx, fy, rmp[3])
-    if k % 2 == 0 and k > 1 then
-      local w = 1 + 2.6 * sin(min(1, t * 1.15) * 2.9)
-      for q = 1, w do
-        cv:px(fx + dir * q * 0.5, fy - q * 0.8, rmp[q < w - 1 and 2 or 1])
-        cv:px(fx - dir * q * 0.5, fy + q * 0.8, rmp[4])
-      end
-    end
-  end
-end
-
--- a spray of young leaves on a thin twig, growing up from x, y
-local function spray(cv, x, y, size, s, rmp)
-  for k = 1, 3 do
-    local lean = (k - 2) * 0.45 + (hash(k, s) - 0.5) * 0.4
-    local h = size * (0.6 + 0.4 * hash(k, s + 3))
-    for q = 0, h do
-      local t = q / h
-      local tx, ty = x + lean * h * t * t * 0.9 + (k - 2) * 2, y - q * (1 - 0.15 * abs(lean) * t)
-      cv:px(tx, ty, WOODR[4])
-      if q > h * 0.3 and q % 4 == 0 or q >= h - 1 then
-        local side = q % 8 == 0 and 1 or -1
-        for i = 0, 5 do -- one pointed leaf
-          local w = i < 1 and 0 or i < 4 and 1 or 0
-          for j = -w, w do cv:px(tx + side * (i + 1), ty - i * 0.6 + j, rmp[j < 0 and 1 or j == 0 and 2 or 3]) end
-        end
-      end
-    end
-  end
-end
-
--- a clump of leaves, lit from above, its rim cut into leaf tips. ok(x, y) says where it may be drawn
-local function clump(cv, cx, cy, r, rmp, shade, s, ok)
+-- a clump of leaves, lit from above, its rim cut into leaf tips; inside it leaf overlaps leaf, each darker toward its tip
+local function clump(cv, cx, cy, r, rmp, shade, s)
   local lobes = 5 + floor(hash(s, 3) * 3)
   local turn = hash(s, 5) * 6
+  local x0, y0 = floor(cx), floor(cy)
   for y = floor(cy - r), floor(cy + r) do for x = floor(cx - r * 1.25), floor(cx + r * 1.25) do
     local dx, dy = (x - cx) / 1.2, y - cy
     local d = sqrt(dx * dx + dy * dy)
     if d <= r then
-      local a = math.atan2(dy, dx)
-      local rim = r * (0.8 + 0.2 * abs(sin(a * lobes * 0.5 + turn)))
-      if d <= rim and (not ok or ok(x, y)) then
-        local l = 2.5 + dy / r * 1.7 + dx / r * 0.5 + shade
-        local leaf = sin(x * 0.9 + y * 0.5 + s) + sin(y * 1.1 - x * 0.35) -- leaf by leaf, in soft flecks
-        l = l + (leaf > 1 and -0.8 or leaf < -1.1 and 0.7 or 0)
-        if d > rim - 1.2 then l = l + (dy < 0 and -0.6 or 1.6) end
+      local rim = r * (0.8 + 0.2 * abs(sin(math.atan2(dy, dx) * lobes * 0.5 + turn)))
+      if d <= rim then
+        -- counted from the clump's middle, so that a clump across the edge of a pane is the same on both sides
+        local leaf = floor((x - x0) / 5)
+        local down = y - y0 + floor(hash(leaf, s + 1) * 5) -- each column of leaves hangs at its own height
+        local row, u, v = floor(down / 5), (x - x0) % 5 - 2, down % 5
+        local l = 2.6 + dy / r * 1.9 + dx / r * 0.6 + shade + (hash(leaf + s, row) - 0.5) * 1.1
+        if abs(u) > (v < 2 and 1 + v or 4.5 - v) then l = l + 0.8 elseif u < 1 and v < 2 then l = l - 0.4 end
+        if d > rim - 1.2 then l = l + (dy < 0 and -0.6 or 1.4) end
         cv:px(x, y, rmp[clamp(floor(l + 0.5), 1, #rmp)])
       end
     end
@@ -322,23 +276,6 @@ local function paintGround(cv, job, sh, st)
       end
     end
   end end
-  -- leaves that grow on the wood, placed by world position so they carry on into the next pane
-  local function thorny(x, y)
-    local row = job.rows[clamp(floor((y - 6) / TS) + EDGE + 1, 1, #job.rows)]
-    for d = -16, 16, 16 do if Thorns.is(row:sub(clamp(floor((x + d) / TS) + EDGE + 1, 1, #row), clamp(floor((x + d) / TS) + EDGE + 1, 1, #row))) then return true end end
-  end
-  for x = -30, W + 29 do
-    local wx = job.wx + x
-    for y = -8, H + 7 do
-      local i = (y + B) * MW + x + B
-      if sh.solid[i] == 1 and sh.solid[i - MW] == 0 and sh.up[i] > 0.6 and not thorny(x, y) then
-        local tuft = noise(wx * 0.021, 7.7)
-        if wx % 11 == 0 and tuft > 0.5 and hash(wx, 31) > 0.35 then spray(cv, x, y, 10 + hash(wx, 32) * 13, wx, st.leaves[1 + wx % 3]) end
-        local edge = (not solid(x - 9, y + 4)) and -1 or (not solid(x + 9, y + 4)) and 1 or 0
-        if edge ~= 0 and wx % 7 == 0 then clump(cv, x + edge * 2, y + 5, 5 + hash(wx, 33) * 2.5, st.leaves[1 + wx % 2], 0, wx) end
-      end
-    end
-  end
 end
 
 ---------------------------------------------------------------- the distance
@@ -592,23 +529,6 @@ local function paintWillows(cv, job)
   end
 end
 
--- willow twigs trailing from the undersides of things, in front
-local function trail(cv, job, sh, st)
-  for x = 0, W - 1 do
-    local wx = job.wx + x
-    if wx % 4 == 0 and noise(wx * 0.03, job.wy * 0.01 + 4) > 0.46 then
-      for y = 1, H - 12 do
-        local i = (y + B) * MW + x + B
-        if sh.solid[i] == 0 and sh.solid[i - MW] == 1 and hash(wx, job.wy + y) > 0.35 then
-          local room = 0
-          while room < 44 and y + room < H and sh.solid[i + room * MW] == 0 do room = room + 1 end
-          strand(cv, x, y - 1, min(room * 0.6, 9 + hash(wx, 5) * 24), st.leaves[1], wx % 97, 0.3)
-        end
-      end
-    end
-  end
-end
-
 local function paintTrunk(cv, job)
   local wood = STYLE[job.place].inside
   for y = 0, H - 1 do for x = 0, W - 1 do
@@ -624,292 +544,6 @@ local function paintTrunk(cv, job)
     end
     cv:px(x, y, wood[clamp(floor(l + 0.5), 1, #wood)])
   end end
-end
-
----------------------------------------------------------------- things standing in it
-
-local OUT = hex("#0b0d11")
-local CORD = ramp("#8f7a55 #6c5a40 #4c3f2f")
-local GLOW, GLOWC = ramp("#fff3c0 #ffd97a #f2ac45 #c67a2c"), ramp("#e9fff6 #a5f5dd #57cdb8 #2c8f8a")
-local GREEN, PALE = ramp("#9cc25c #6e9a46 #4a7339 #30502f"), ramp("#f6efe0 #d8ccb4 #a99c86 #776d60")
-local SILK = ramp("#f4f6ee #c3cccb #8d999d")
-local REED = ramp("#eddcab #cdb783 #a08c5e #6f6043")
-local EMBER = ramp("#fff2b0 #ffb63e #f0611f #9c2a1a")
-
-local Props = {}
--- x: the middle of the tile, y: the ground under it; s: a number that differs from place to place
-Props["T"] = function(cv, x, y, s) -- lampwort: a nodding flower with a lamp in it
-  local side = s % 2 == 0 and 1 or -1
-  cv:stroke(function(t) return x - side * 4 + side * 8 * t * t, y - 24 * sin(t * 2.0) end, 1.3, 0.9, GREEN)
-  for k = -1, 1, 2 do cv:stroke(function(t) return x - side * 4 + k * 8 * t, y - 5 * sin(t * 2.6) end, 1.2, 0.5, GREEN, 14) end
-  local fx, fy = x + side * 4, y - 20
-  cv:ball(fx, fy, 3.2, 3.6, GLOW) cv:ball(fx, fy - 2.6, 3.4, 1.8, GREEN)
-  for k = -1, 1 do cv:px(fx + k * 2, fy + 4, GLOW[3]) end
-end
-Props["m"] = function(cv, x, y, s)
-  for k = 1, 4 do
-    local mx, h = x - 7 + k * 3 + hash(k, s) * 2, 3 + hash(k, s + 2) * 7
-    for q = 0, h do cv:px(mx, y - q, PALE[3]) end
-    cv:ball(mx + 0.5, y - h, 2 + hash(k, s + 3) * 2, 1.8, GLOWC)
-  end
-end
-Props["o"] = function(cv, x, y, s)
-  local cap = ramp("#f2a25a #cf7337 #9c4f2a #6b3522")
-  for k = 1, 3 do
-    local mx, h = x - 8 + k * 4 + hash(k, s) * 2, 3 + hash(k, s + 2) * 5
-    for q = 0, h do cv:px(mx, y - q, PALE[2]) cv:px(mx + 1, y - q, PALE[4]) end
-    cv:ball(mx + 0.5, y - h, 3.4, 2.2, cap)
-  end
-end
-Props["r"] = function(cv, x, y, s) -- an air plant: a rosette of stiff leaves round a red spike
-  for k = -4, 4 do
-    local len, h = k * 3.1, 13 - abs(k) * 1.5
-    cv:stroke(function(t) return x + len * t ^ 0.8, y - h * sin(t * 2) end, 1.2, 0.5, k % 2 == 0 and GREEN or REED, 16)
-  end
-  for q = 0, 15 do cv:px(x + sin(q * 0.2 + s), y - 8 - q, q > 5 and EMBER[2 + q % 2] or GREEN[3]) if q > 6 and q % 3 == 0 then cv:px(x + 1, y - 8 - q, EMBER[1]) cv:px(x - 1, y - 8 - q, EMBER[3]) end end
-end
-Props["f"] = function(cv, x, y, s, st) -- a fern in the crook of a limb
-  for k = -3, 3 do if k ~= 0 then frond(cv, x + k, y - 2 - (3 - abs(k)) * 3, k > 0 and 1 or -1, 13 + 4 * hash(k + 9, s), GREEN) end end
-end
-Props["w"] = function(cv, x, y, s)
-  local petal = ({ ramp("#f5f1ff #c9c2ee #8f86c4"), ramp("#ffe9ef #f0b2c4 #b9748f") })[s % 2 + 1]
-  for k = 1, 4 do
-    local fx, h = x - 8 + k * 3.4, 4 + hash(k, s) * 7
-    for q = 0, h do cv:px(fx, y - q, GREEN[3]) end
-    cv:ball(fx + 0.5, y - h, 1.9, 1.7, petal) cv:px(fx, y - h, GLOW[2])
-  end
-end
-Props["g"] = function(cv, x, y, s, st) spray(cv, x, y, 24 + hash(s, 2) * 10, s, st.leaves and st.leaves[1 + s % 3] or GREEN) end
-Props["k"] = function(cv, x, y, s, st) -- stubs of broken branches
-  for k = 1, 3 do
-    local kx, h = x - 10 + k * 5 + hash(k, s) * 3, 8 + hash(k, s + 2) * 13
-    cv:stroke(function(t) return kx + sin(t * 3 + k) * 0.8, y - h * t end, 3.2, 1.3, st.bark or WOODR, 30)
-  end
-end
-Props["h"] = function(cv, x, y, s) -- woven wicker, mended with paler reed
-  for k = -6, 6, 4 do for q = 0, 15 do cv:px(x + k, y - q, WOODR[3]) cv:px(x + k + 1, y - q, WOODR[4]) end end
-  for row = 0, 4 do for xx = -8, 8 do
-    local over = (floor((xx + 8) / 4) + row) % 2 == 0
-    local set = (row + s) % 4 == 1 and REED or CORD
-    cv:px(x + xx, y - 3 - row * 2.4, set[over and 1 or 3])
-    if over then cv:px(x + xx, y - 2 - row * 2.4, set[3]) end
-  end end
-end
-Props["q"] = function(cv, x, y) -- Tock's broom against the wall, and a stool far too small for him
-  cv:stroke(function(t) return x - 14 - 8 * t, y - 5 - 42 * t end, 1.1, 1.1, WOODR, 60)
-  for k = -5, 5 do cv:stroke(function(t) return x - 14 + k * t * 0.9, y - 8 + 8 * t end, 0.9, 0.5, REED, 12) end
-  cv:ball(x - 14, y - 8, 2.4, 1.4, CORD)
-  for _, k in ipairs({ -5, 4 }) do for q = 0, 8 do cv:px(x + 12 + k, y - q, WOODR[3]) cv:px(x + 13 + k, y - q, WOODR[4]) end end
-  cv:ball(x + 12.5, y - 9, 8, 2.2, WOODR)
-end
-Props["L"] = function(cv, x, y, s, _, top) -- a seed pod with a light in it, on a vine from above
-  for yy = top, y - 12 do cv:px(x + sin((y - yy) * 0.09) * 1.5, yy, CORD[hash(yy, s) > 0.5 and 2 or 3]) end
-  cv:ball(x + 0.5, y - 6, 4.4, 6, GLOW)
-  for k = -1, 1 do for q = -5, 5 do cv:px(x + k * 3 * sqrt(1 - (q / 6) ^ 2), y - 6 + q, WOODR[k == 0 and 2 or 3]) end end
-  cv:ball(x + 0.5, y - 11.5, 3, 1.5, WOODR)
-end
-Props["c"] = function(cv, x, y, s, _, top) -- a cage of roots
-  for yy = top, y - 22 do cv:px(x + sin(yy * 0.12) * 1.2, yy, WOODR[hash(yy, s) > 0.5 and 3 or 4]) end
-  for k = -3, 3 do
-    cv:stroke(function(t) local a = t * 3.14 return x + sin(a) * k * 3 + sin(t * 9 + k) * 0.6, y - 22 + 22 * t end, 0.9, 0.9, WOODR, 34)
-  end
-  for _, yy in ipairs({ -17, -6 }) do cv:stroke(function(t) return x - 8.5 + 17 * t, y + yy + sin(t * 3.14) * 2 end, 0.8, 0.8, CORD, 24) end
-  for k = 1, 5 do cv:px(x - 5 + hash(k, s) * 10, y - 17 + hash(s, k) * 12, GLOW[1 + k % 2]) end
-end
-Props["Z"] = function(cv, x, y) -- the way down, grown shut
-  for yy = -58, 0 do for xx = -22, 22 do
-    local u = xx / 22
-    if yy > -58 + 24 * (1 - sqrt(max(0, 1 - u * u))) then cv:px(x + xx, y + yy, hash(xx, yy) > 0.97 and WOODR[5] or OUT) end
-  end end
-  for k = 0, 1 do cv:stroke(function(t) local a = 3.14 * t return x - cos(a) * 23, y - (k == 0 and 0 or 1) - 59 * min(1, sin(a) * 1.25) end, 3, 3, WOODR, 110) end
-  for k = 1, 7 do
-    local y0, y1 = -8 - hash(k, 1) * 48, -4 - hash(k, 2) * 48
-    cv:stroke(function(t) return x - 21 + 42 * t, y + y0 + (y1 - y0) * t + sin(t * 6 + k) * 4 end, 1.8, 1.2, WOODR, 60)
-  end
-end
-
--- what the frog can stand on in mid-air: a crooked branch, and outside the hollow trunk a pad of leaves grown over it.
--- The pad is flat and lightest along the top, where the frog stands
-local function paintShelf(cv, c0, c1, r, job, st)
-  local x0, x1, y = c0 * TS, (c1 + 1) * TS - 1, r * TS
-  local leafy = st.leaves
-  local drop = leafy and 5 or 0 -- the branch runs through the lower half of the leaves
-  for x = x0 - 2, x1 + 2 do
-    local wx = job.wx + x
-    local edge = min(x - x0 + 2, x1 + 2 - x)
-    local thick = 5 + noise(wx * 0.09, r * 3.3) * 4
-    if edge < 5 then thick = thick * (0.55 + edge * 0.09) end
-    for k = edge < 2 and 1 or 0, floor(thick) do
-      local l = 1 + k / thick * 3.4 + (noise(wx * 0.11, k * 0.7, r) - 0.5) * 2.4
-      if edge < 2 then l = 2 end
-      cv:px(x, y + drop + k, (st.bark or WOODR)[clamp(floor(l + 0.5), 1, 5)])
-    end
-  end
-  if not leafy then return end
-  local function ok(_, py) return py >= y end
-  local kind = st.leaves[1 + floor(hash(floor(job.wx / TS) + c0, floor(job.wy / TS) + r) * 2)] -- the third kind is too dark to make out
-  local count = floor((x1 - x0) / 8 + 0.5)
-  for part = 0, 1 do for k = part, count, 2 do -- every other clump lies in front
-    local s = floor(job.wx / TS) + c0 * 5 + k * 3 + r * 11
-    local last = k == 0 or k == count
-    local size = last and 6 + hash(s, 41) * 1.5 or 7.5 + hash(s, 41) * 3.5
-    clump(cv, x0 + 2 + (x1 - x0 - 4) * k / count, y + 4 + hash(s, 42) * 3, size, kind, part == 0 and 0.4 or -0.9, s, ok)
-  end end
-  for x = x0 - 2, x1 + 2 do
-    local wx = job.wx + x
-    if cv:solid(x, y + 2) then -- the top leaves, lit, with a tip standing up here and there
-      cv:px(x, y, kind[hash(wx, r) > 0.25 and 1 or 2])
-      if hash(wx, r + 1) > 0.4 then cv:px(x, y + 1, kind[hash(wx, r + 2) > 0.5 and 1 or 2]) end
-      if hash(wx, r + 3) > 0.9 then
-        local lean = hash(wx, r + 4) > 0.5 and 1 or -1
-        cv:px(x, y - 1, kind[1]) cv:px(x + lean, y - 1, kind[2]) cv:px(x + lean, y - 2, kind[1])
-      end
-    end
-  end
-  for x = x0 + 3, x1 - 3 do -- single leaves hanging from the underside
-    local wx = job.wx + x
-    if wx % 6 == 0 and hash(wx, r + 6) > 0.4 then
-      local yy = y + 20
-      while yy > y and not cv:solid(x, yy) do yy = yy - 1 end
-      for q = 1, 3 do for w = 0, q < 3 and 1 or 0 do cv:px(x + w, yy + q, kind[w == 0 and 3 or 5]) end end
-    end
-  end
-end
-
--- emberthorn: a dark brown bramble with pale hooked thorns, growing out of the wood: its canes start inside the ground
--- and its outline is only drawn against the air (see Terrain.paint), so it is part of the terrain, not set on it. The
--- pale hooks are what make it read as a danger. Nothing about it moves.
--- b: a bramble from Thorns.find; it is painted in its own frame (u along its ground, v out from it), so the same
--- bramble grows up from the floor, down from a ceiling or sideways out of a wall, and taller the more cells it has
-local function paintThorns(cv, b, job)
-  local cane, hook = ramp("#7a5240 #5a3a2d #3f2820 #2a1a16"), ramp("#efe3c8 #c9b493 #94806a")
-  local P, L = Thorns.frame(b), b.len * TS - 1
-  local seed = (b.ch == "^" or b.ch == "v") and job.wx + b.c * TS + (b.ch == "v" and 500 or 0) or job.wy + b.r * TS + (b.ch == ">" and 900 or 1300)
-  -- a taller bramble grows half again as high a base per cell, and longer spikes
-  local tall, hooks = 1 + 0.5 * (b.n - 1), 7 + 10 * (b.n - 1)
-  for k = 3, 1, -1 do
-    local function at(u) local e = min(1, u / 8, (L - u) / 8)
-      return (1.5 + k * 1.2 + (3 + k * 1.4) * abs(sin((seed + u) * (0.07 + k * 0.017) + k * 2))) * max(0.3, e) * tall end
-    for u = 0, L do
-      local x, y = P(u + 0.5, at(u) - 0.5)
-      cv:ball(x, y, 1.9, 1.8, cane, 0)
-      -- the canes run down into the wood like roots, far enough to reach it where its edge dips below the cell's;
-      -- Terrain.paint fades them out inside it
-      if (k == 3 and u % 5 == 2) or (k == 1 and u % 2 == 0) then
-        for v = -6, at(u) - 1, 1.5 do x, y = P(u + 0.5 + sin(v + u) * 0.8, v) cv:ball(x, y, 1.2, 1.2, cane, 0) end
-      end
-    end
-    for u = 3 + k * 2, L - 3, 9 do
-      local vv, lean = at(u), (floor((seed + u) / 9) + k) % 2 == 0 and 0.35 or -0.35
-      for q = 1, hooks do
-        local x, y = P(u + lean * q, vv + q)
-        cv:px(x, y, hook[q > hooks - 3 and 1 or q > hooks - 5 and 2 or 3])
-        if q < hooks - 3 then x, y = P(u + lean * q + 1, vv + q) cv:px(x, y, hook[3]) end
-      end
-    end
-  end
-end
-
-local DEADWOOD = ramp("#c2b39a #9a8a74 #6f6253 #4a4139")
-Props["i"] = function(cv, x, y, s, _, root) -- a dead bough for a fly to sit on, bare but for a leaf or two, level at its end
-  local tx, ty = x, y - 5 -- where the fly's feet go
-  local rx, ry = x + root[1], y + root[2]
-  local side = root[1] ~= 0 and (root[1] > 0 and 1 or -1) or (s % 2 == 0 and 1 or -1)
-  local function twig(x0, y0, dx, dy) cv:stroke(function(t) return x0 + dx * t, y0 + dy * t - 2 * sin(t * 3.14) end, 1.3, 0.6, DEADWOOD, 24) end
-  if root[1] == 0 then -- a snag standing on the ground
-    local h = ry - ty
-    rx = x + side * 5
-    cv:stroke(function(t) return rx + (tx + side * 3 - rx) * t + sin(t * 5 + s) * 1.5, ry - h * t end, 3.4, 1.7, DEADWOOD, 90)
-    for k = -1, 1, 2 do cv:stroke(function(t) return rx + k * 6 * t, ry - 4 * (1 - t) end, 1.8, 0.8, DEADWOOD, 14) end
-    twig(rx + side, ry - h * 0.5, side * 9, -8)
-    if h > 34 then twig(rx, ry - h * 0.3, -side * 8, -6) end
-  else -- growing out of a wall
-    cv:stroke(function(t) return rx + (tx + side * 6 - rx) * t, ry + (ty - ry) * sin(t * 1.57) end, 3.2, 1.7, DEADWOOD, 90)
-    twig((rx + tx) / 2, (ry + ty) / 2 - 2, -side * 6, -9)
-  end
-  cv:stroke(function(t) return tx + side * (7 - 18 * t), ty + 1 + sin(t * 3.14) * 0.6 end, 1.7, 1.1, DEADWOOD, 40)
-  twig(tx + side * 6, ty, side * 6, -7)
-  cv:ball(tx + side * 12, ty - 8, 2, 1.3, GREEN) cv:ball(tx - side * 11, ty + 3, 1.3, 2, GREEN)
-end
-local function outline(cv)
-  local edge = {}
-  for y = 0, H - 1 do for x = 0, W - 1 do
-    if not cv:solid(x, y) and (cv:solid(x - 1, y) or cv:solid(x + 1, y) or cv:solid(x, y - 1) or cv:solid(x, y + 1)) then edge[#edge + 1] = y * W + x end
-  end end
-  for _, i in ipairs(edge) do cv:px(i % W, floor(i / W), OUT) end
-end
-
-Props["X"] = function(cv, x, y) -- the way down, open: steps of root going into the dark
-  for yy = -44, 0 do for xx = -15, 15 do
-    local u = xx / 15
-    if yy > -44 + 17 * (1 - sqrt(max(0, 1 - u * u))) then cv:px(x + xx, y + yy, yy > -14 and floor(yy / 4) % 2 == 0 and abs(xx) < 14 + yy * 0.4 and WOODR[5] or OUT) end
-  end end
-  for k = 0, 1 do cv:stroke(function(t) local a = 3.14 * t return x - cos(a) * (16 + k), y - 45 * min(1, sin(a) * 1.25) - k end, 3, 3, WOODR, 110) end
-  for _, d in ipairs({ -1, 1 }) do cv:stroke(function(t) return x + d * (15 + t * 9), y - 12 + t * 11 end, 3, 1.5, WOODR, 20) end
-end
-Props["J"] = function(cv, x, y) -- the door of somebody who can wait: round, planked, and tied shut across the middle
-  local R, cy = 30, y - 29
-  for yy = -R, R - 1 do for xx = -R, R do
-    local d = sqrt(xx * xx + yy * yy)
-    if d < R and cy + yy < y then
-      local plank = floor((xx + 40) / 8)
-      local seam = (xx + 40) % 8 == 0
-      local l = 2.6 + hash(plank, 3) * 1.1 + noise(xx * 0.5, yy * 0.06, 4) * 1.6 + (d / R) ^ 4 * 1.5 + (yy + R) / R * 0.4
-      cv:px(x + xx, cy + yy, seam and OUT or WOODR[clamp(floor(l + 0.5), 1, 5)])
-    end
-  end end
-  for k = 0, 2 do cv:stroke(function(t) local a = 3.14 * (0.9 - 1.0 + t * 1.2) return x - cos(a) * (R + k), min(y - 1, cy - sin(a) * (R + k)) end, 3.2, 3.2, WOODR, 150) end
-  for _, q in ipairs({ { -18, 14 }, { 12, -17 }, { -5, -2 }, { 4, 6 } }) do -- reeds wound right round it
-    for k = 0, 1 do cv:stroke(function(t) return x - R + 2 * R * t, cy + q[1] + (q[2] - q[1]) * t + k * 2 end, 1.6, 1.6, SILK, 90) end
-  end
-  for _, q in ipairs({ { -7, -4 }, { 7, -4 }, { -5, 6 }, { 5, 6 } }) do
-    cv:stroke(function(t) local a = t * 6.3 return x + q[1] * 0.6 + cos(a) * 5, cy + q[2] * 0.6 + sin(a) * 4 end, 2, 2, SILK, 40)
-  end
-end
-Props["x"] = Props["X"] -- the same, behind the frog: where it came from
-Props["|"] = function(cv, x, y, s) -- a curtain of threads, drawn shut
-  for k = -8, 7 do for q = 0, TS - 1 do
-    local thick = hash(floor(x) + k, 3)
-    if thick > 0.42 then cv:px(x + k + (sin((y - q) * 0.1 + (x + k) * 1.7) > 0.4 and 1 or 0), y - 1 - q, SILK[thick > 0.85 and 1 or thick > 0.62 and 2 or 3]) end
-  end end
-end
-
-local HANGING = { L = true, c = true }
-local SOFT = { g = true, f = true } -- no dark outline
-
-local function paintThings(cv, job, st, front)
-  local function cell(c, r) return job.rows[r + EDGE + 1]:sub(c + EDGE + 1, c + EDGE + 1) end
-  -- where a dead bough grows from, against the bottom of its cell: the ground below it, else a wall beside it
-  local function boughRoot(c, r)
-    for k = 1, EDGE do if r + k < 20 + EDGE and cell(c, r + k) == "#" then return { 0, (k - 1) * TS + 1 } end end
-    for k = 1, EDGE do for _, d in ipairs({ -1, 1 }) do
-      if c + d * k >= -EDGE and c + d * k < 30 + EDGE and cell(c + d * k, r) == "#" then return { d * (k * TS - 6), 4 } end
-    end end
-    return { 0, TS }
-  end
-  local function run(ch, r, f)
-    local c = -EDGE
-    while c < 30 + EDGE do
-      if cell(c, r) == ch then local c0 = c while c + 1 < 30 + EDGE and cell(c + 1, r) == ch do c = c + 1 end f(c0, c) end
-      c = c + 1
-    end
-  end
-  for r = 0, 19 do
-    run("=", r, function(a, b) paintShelf(cv, a, b, r, job, st) end)
-    for c = -1, 30 do -- things on the next pane's edge lean in here too
-      local ch = cell(c, r)
-      if Props[ch] and ch ~= "L" then -- lanterns swing, so the game draws them (libs/lantern.lua)
-        local top = 0
-        if HANGING[ch] then
-          local q = r - 1
-          while q > -EDGE and cell(c, q) ~= "#" do q = q - 1 end
-          top = (q + 1) * TS - 4
-        elseif ch == "i" then top = boughRoot(c, r)
-        end
-        Props[ch](SOFT[ch] and front or cv, c * TS + 8, (r + 1) * TS, floor(job.wx / TS) + c * 7 + r * 13 + floor(job.wy / TS), st, top)
-      end
-    end
-  end
 end
 
 -- the wall of scratches in Tock's room: he made one for every day he waited
@@ -955,7 +589,7 @@ end
 -- moons, around = the panes around: { place, x, y }, tallies }
 function Terrain.paint(job)
   local st = STYLE[job.place]
-  local back, front, things = newCanvas(), newCanvas(), newCanvas()
+  local back, front = newCanvas(), newCanvas()
   BACKS[job.place](back, job)
   if job.tallies then paintTallies(back) end
   local shape = buildShape(job)
@@ -975,52 +609,7 @@ function Terrain.paint(job)
     end
   end
   if #backs > 0 then blendStyles(back, backs) blendStyles(front, fronts) end
-  if job.place == "willows" then trail(front, job, shape, st) end
-  paintThings(things, job, st, front)
-  outline(things)
-  for i = 0, W * H - 1 do
-    if things.p[i * 4 + 3] > 0 then ffi.copy(front.p + i * 4, things.p + i * 4, 4) end
-  end
-  -- thorns last, over the ground they grow from. Inside the ground they thin out over a few pixels (dithered), so the
-  -- canes come out of the wood; their dark outline is drawn only where it meets the air
-  local thorns, outX, outY, out = newCanvas(), {}, {}, nil
-  thorns.px = function(self, x, y, c, a) -- remembers which way each pixel's bramble grows
-    Canvas.px(self, x, y, c, a)
-    x, y = floor(x), floor(y)
-    if x >= 0 and y >= 0 and x < W and y < H then outX[y * W + x], outY[y * W + x] = out[1], out[2] end
-  end
-  local function at(c, r) local row = job.rows[r + EDGE + 1] return row and row:sub(c + EDGE + 1, c + EDGE + 1) end
-  for _, b in ipairs(Thorns.find(at, -EDGE, 30 + EDGE - 1, -EDGE, 20 + EDGE - 1)) do
-    local d = Thorns.DIR[b.ch]
-    out = { -d[1], -d[2] }
-    paintThorns(thorns, b, job)
-  end
-  local cane = {}
-  for i = 0, W * H - 1 do cane[i] = thorns.p[i * 4 + 3] > 0 end
-  outline(thorns)
-  local BAYER = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }
-  for i = 0, W * H - 1 do
-    if thorns.p[i * 4 + 3] > 0 then
-      local show = front.p[i * 4 + 3] == 0
-      if cane[i] and not show then -- in the ground: how deep, toward the air the bramble grows into
-        local x, y, depth = i % W, floor(i / W), 7
-        for k = 1, 6 do if not front:solid(x + outX[i] * k, y + outY[i] * k) then depth = k break end end
-        show = (1 - (depth - 1) / 4) * 16 > BAYER[y % 4 * 4 + x % 4 + 1] + 0.5
-      end
-      if show then ffi.copy(front.p + i * 4, thorns.p + i * 4, 4) end
-    end
-  end
   return back.d, front.d
-end
-
--- one prop on its own, for things that move: an image with its foot in the middle of the bottom edge, w x h art pixels
-function Terrain.sprite(ch, w, h)
-  local cv = newCanvas()
-  Props[ch](cv, w / 2, h - 2, 5, STYLE.trunk, h)
-  outline(cv)
-  local img = love.image.newImageData(w, h)
-  img:paste(cv.d, 0, 0, 0, 0, w, h)
-  return img
 end
 
 Terrain.EDGE = EDGE

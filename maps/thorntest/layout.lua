@@ -3,7 +3,6 @@
 -- with a poke aimed down and toward them. Middle: floor thorns 1, 2, 3 and 1 cells tall. Right: a low way under
 -- ceiling thorns, 1 then 2 cells deep, and a shrine. The frog has every move.
 return {
-  painted = true,
   abilities = { "doubleJump", "wall", "dash", "swipe" },
   panes = {
     {

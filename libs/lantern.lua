@@ -1,22 +1,16 @@
 -- A hanging seed-pod lantern (L in the layout): a pod with a light in it on a vine from the ceiling, swinging a little
--- in the breeze. Its light follows the pod. Drawn live rather than painted into the terrain, so it can move.
-local Terrain = require("libs.terrain")
+-- in the breeze. Its light follows the pod.
+local Decor = require("libs.decor")
 local Breeze = require("libs.breeze")
 
 local Lantern = {}
 Lantern.__index = Lantern
 
 local S = 2 -- art pixels to screen pixels
-local POD_W, POD_H = 14, 16
 local CORD = { { 0.56, 0.48, 0.33 }, { 0.42, 0.35, 0.25 }, { 0.3, 0.25, 0.18 } }
-local img
 
 -- x: the middle of its cell; y: the bottom of its cell (where the pod's foot rests); top: where the vine is tied
 function Lantern.new(x, y, top, wx)
-  if not img then
-    img = love.graphics.newImage(Terrain.sprite("L", POD_W, POD_H))
-    img:setFilter("nearest", "nearest")
-  end
   -- the vine runs from top down to the pod's cap, 12 art pixels above its foot
   return setmetatable({ x = x, y = y, top = top, wx = wx, len = y - top - 12 * S, angle = 0, dx = 0, dy = 0 }, Lantern)
 end
@@ -49,7 +43,7 @@ function Lantern:draw()
     lg.rectangle("fill", math.floor(x / S) * S, math.floor(y / S) * S, S, S)
   end
   lg.setColor(1, 1, 1)
-  lg.draw(img, math.floor(cx / S) * S, math.floor(cy / S) * S, 0, S, S, POD_W / 2, POD_H - 2 - 12)
+  Decor.pod(cx, cy, self.wx * 0.01, -self.angle)
 end
 
 return Lantern

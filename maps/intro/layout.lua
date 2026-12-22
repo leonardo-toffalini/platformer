@@ -1,14 +1,14 @@
--- The intro room: panes on a grid. Edit the ASCII and run   love tools/levelGen   from the repo root.
+-- The intro room: panes on a grid. Edit the ASCII and restart the game: it is painted from this (libs/terrain.lua, libs/decor.lua).
 -- Legend:  # ground   = one-way log   ^ thorns (v ceiling, > on a wall to the left, < to the right)   P start   B beetle (stands here)   F fly (hovers here)
---          s sign (text in order, left to right, top to bottom)   L hanging lantern (background)
---          T torch   m glowing mushrooms   o orange mushrooms   r reeds   f fern   w flowers
---          g tall grass   b berry shrub   k mossy rocks   S shrine (checkpoint: refills health)
+--          s sign (text in order, left to right, top to bottom)   L hanging seed-pod light
+--          T lampwort   m glowing mushrooms   o orange mushrooms   r air plant   f fern   w flowers
+--          g leafy twigs   k broken branches   S shrine (checkpoint: refills health)
 -- Panes next to each other on the grid connect wherever both edges are open.
 -- openTop = true: with no pane above, the frog can jump off the top of the screen and drop back in.
 return {
   panes = {
     {
-      id = "A", gx = 0, gy = 1, title = "The Hollow",
+      id = "A", gx = 0, gy = 1, title = "The Hollow", place = "boughs",
       signs = { "Arrow keys or WASD to move.  Space to jump.\nRelease early for a short hop." },
       rows = {
         "##............................", -- 0
@@ -34,7 +34,7 @@ return {
       },
     },
     {
-      id = "B", gx = 1, gy = 1, title = "Beetle Bluff",
+      id = "B", gx = 1, gy = 1, title = "Beetle Bluff", place = "boughs",
       signs = { "Too high?  Press jump again in the air\nto double jump." },
       rows = {
         "..............................", -- 0
@@ -50,8 +50,8 @@ return {
         ".......#######......F.........", -- 10
         ".......#######................", -- 11
         ".......#######................", -- 12
-        ".T..s..#######..........T.....", -- 13
-        "##############.w..r...r...B.b.", -- 14
+        ".T..s..#######................", -- 13
+        "##############.w..r...r.T.B.w.", -- 14
         "###################...########", -- 15
         "###################...########", -- 16
         "###################...########", -- 17
@@ -60,7 +60,7 @@ return {
       },
     },
     {
-      id = "C", gx = 2, gy = 1, title = "The Chimney",
+      id = "C", gx = 2, gy = 1, title = "The Chimney", place = "boughs",
       signs = { "Thorns hurt.  Jump over them.", "Hold toward a wall and press jump\nto leap off it.  Climb the chimney!" },
       rows = {
         ".....................###..####", -- 0
@@ -86,7 +86,7 @@ return {
       },
     },
     {
-      id = "D", gx = 2, gy = 0, title = "The Canopy", openTop = true,
+      id = "D", gx = 2, gy = 0, title = "The Canopy", place = "canopy", openTop = true, moon = { 300, 76 },
       signs = { "Tap Enter to poke with your tongue.  Hold it until\nyour throat puffs up, then let go to swipe.\nAim with the direction keys.  Flies are tasty!" },
       rows = {
         "..............................", -- 0
@@ -112,7 +112,7 @@ return {
       },
     },
     {
-      id = "E", gx = 3, gy = 0, title = "Thorn Chasm", openTop = true,
+      id = "E", gx = 3, gy = 0, title = "Thorn Chasm", place = "canopy", openTop = true,
       signs = { "Shift dashes.  Jump, then dash across!" },
       rows = {
         "...........................###", -- 0
@@ -138,7 +138,7 @@ return {
       },
     },
     {
-      id = "F", gx = 3, gy = 1, title = "The Shrine",
+      id = "F", gx = 3, gy = 1, title = "The Shrine", place = "boughs",
       signs = { "Poke or swipe down in the air to\nbounce off flies and thorns.", "You made it through the Hollow!\nThe swamp goes deeper..." },
       rows = {
         "..................#####....###", -- 0
@@ -150,7 +150,7 @@ return {
         "...........F...............###", -- 6
         ".......F.......F...........###", -- 7
         "..................r.s...S.T###", -- 8
-        ".TmsbT............############", -- 9
+        ".Tms.T............############", -- 9
         "######............############", -- 10
         "######............############", -- 11
         "######....==......############", -- 12

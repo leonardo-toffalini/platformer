@@ -1,3 +1,4 @@
+-- Only the old Tiled maps use this; the levels are painted (libs/terrain.lua, libs/decor.lua).
 -- Generates sprites/tiles/tileset.png: 128x128 px, 8x8 tiles of 16x16 px, a dim swamp forest.
 -- Run from the repository root:   love tools/tilesetGen
 --

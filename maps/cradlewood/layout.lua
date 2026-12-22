@@ -13,7 +13,6 @@
 -- The frog has the double jump: 5 tiles up and 7 across are comfortable, 6 and 9 the most. What is meant to be out of reach
 -- until the cling is at least 8 up; a tongue hit gives the jump back, so nothing to hit may be near such a place.
 return {
-  painted = true,
   abilities = { "doubleJump" },
   water = 17,
   pages = { "The Far End", "The Thin Crown", "The Low Boughs", "The Great Willow" },

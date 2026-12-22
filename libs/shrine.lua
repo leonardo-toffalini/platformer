@@ -1,14 +1,13 @@
 -- A firefly lantern shrine: the checkpoint. Its lantern hangs from a carved post (sprites/shrine,
--- tools/shrineGen) and sways a little. It is empty until the frog first reaches it; then fireflies
+-- tools/spriteGen) and sways a little. It is empty until the frog first reaches it; then fireflies
 -- spiral up out of the reeds into it and it lights up. Only the current checkpoint stays lit: one
 -- visited before glows dimly.
 local Shrine = {}
 Shrine.__index = Shrine
 
-local S = 2                    -- screen pixels per art pixel, like the map
-local CELL_W, CELL_H = 48, 64
-local PIVOT_X, PIVOT_Y = 34, 10 -- the rope's top in the lantern cells, where it sways from
-local LANTERN_Y = 20           -- the lantern's middle, in art pixels below the pivot
+local CELL_W, CELL_H = 96, 128
+local PIVOT_X, PIVOT_Y = 68, 20 -- the rope's top in the lantern cells, where it sways from
+local LANTERN_Y = 40           -- the lantern's middle, below the pivot
 local FILL_FLIES = 9           -- fireflies that fly in when it lights up
 local ORBIT_FLIES = 5          -- fireflies circling a lit lantern
 local DIM = 0.1                -- how much a visited lantern still glows
@@ -18,9 +17,9 @@ local function load()
   if sheet then return end
   sheet = love.graphics.newImage("sprites/shrine/lantern.png")
   quads = {}
-  for i = 1, 4 do quads[i] = love.graphics.newQuad((i - 1) * CELL_W, 0, CELL_W, CELL_H, sheet:getDimensions()) end
+  for i = 1, 7 do quads[i] = love.graphics.newQuad((i - 1) * CELL_W, 0, CELL_W, CELL_H, sheet:getDimensions()) end
 end
-local CELL = { post = 1, empty = 2, dim = 3, lit = 4 }
+local CELL = { post = 1, empty = 2, dim = 3, lit = 4 } -- lit has 4 frames: its lights turn
 
 -- x, y: the middle of the shrine's tile and the ground under it
 function Shrine.new(x, y)
@@ -36,20 +35,20 @@ function Shrine.new(x, y)
 end
 
 -- the sprite's top-left on screen
-function Shrine:origin() return self.x - CELL_W / 2 * S, self.y - CELL_H * S end
+function Shrine:origin() return self.x - CELL_W / 2, self.y - CELL_H end
 
 -- what counts as touching it: the post and the ground under the lantern
 function Shrine:rect()
   local ox, oy = self:origin()
-  return { x = ox + 8 * S, y = oy + 12 * S, w = 34 * S, h = 52 * S }
+  return { x = ox + 16, y = oy + 24, w = 68, h = 104 }
 end
 
 -- the lantern's middle on screen, swaying
 function Shrine:lanternPos()
   local ox, oy = self:origin()
   local a = self:swing()
-  local px, py = ox + PIVOT_X * S, oy + PIVOT_Y * S
-  return px - math.sin(a) * LANTERN_Y * S, py + math.cos(a) * LANTERN_Y * S
+  local px, py = ox + PIVOT_X, oy + PIVOT_Y
+  return px - math.sin(a) * LANTERN_Y, py + math.cos(a) * LANTERN_Y
 end
 function Shrine:swing() return math.sin(self.time * 1.3) * 0.05 + math.sin(self.time * 0.47) * 0.03 end
 
@@ -104,16 +103,16 @@ function Shrine:draw()
   local lg = love.graphics
   local ox, oy = self:origin()
   lg.setColor(1, 1, 1)
-  lg.draw(sheet, quads[CELL.post], ox, oy, 0, S, S)
+  lg.draw(sheet, quads[CELL.post], ox, oy)
   -- the lantern hangs from the pivot; it blends from its dim to its lit look as it fills
-  local px, py = ox + PIVOT_X * S, oy + PIVOT_Y * S
+  local px, py = ox + PIVOT_X, oy + PIVOT_Y
   local a = self:swing()
   local base = (self.state == "empty") and "empty" or "dim"
-  lg.draw(sheet, quads[CELL[base]], px, py, a, S, S, PIVOT_X, PIVOT_Y)
+  lg.draw(sheet, quads[CELL[base]], px, py, a, 1, 1, PIVOT_X, PIVOT_Y)
   local lit = (self.state == "lit" or self.fill) and math.min(1, (self.glow - DIM) / (1 - DIM)) or 0
   if lit > 0 then
     lg.setColor(1, 1, 1, lit)
-    lg.draw(sheet, quads[CELL.lit], px, py, a, S, S, PIVOT_X, PIVOT_Y)
+    lg.draw(sheet, quads[CELL.lit + math.floor(self.time * 6) % 4], px, py, a, 1, 1, PIVOT_X, PIVOT_Y)
   end
   lg.setColor(1, 1, 1)
 end
@@ -122,13 +121,13 @@ end
 function Shrine.drawDead(at, glow)
   load()
   local lg = love.graphics
-  local ox, oy = at.x - CELL_W / 2 * S, at.y - CELL_H * S
-  local px, py = ox + PIVOT_X * S, oy + PIVOT_Y * S
+  local ox, oy = at.x - CELL_W / 2, at.y - CELL_H
+  local px, py = ox + PIVOT_X, oy + PIVOT_Y
   lg.setColor(0.8, 0.85, 0.95)
-  lg.draw(sheet, quads[CELL.post], ox, oy, 0, S, S)
-  lg.draw(sheet, quads[CELL.empty], px, py, 0.05, S, S, PIVOT_X, PIVOT_Y)
+  lg.draw(sheet, quads[CELL.post], ox, oy)
+  lg.draw(sheet, quads[CELL.empty], px, py, 0.05, 1, 1, PIVOT_X, PIVOT_Y)
   lg.setColor(1, 1, 1, math.max(0, glow))
-  lg.draw(sheet, quads[CELL.lit], px, py, 0.05, S, S, PIVOT_X, PIVOT_Y)
+  lg.draw(sheet, quads[CELL.lit], px, py, 0.05, 1, 1, PIVOT_X, PIVOT_Y)
   lg.setColor(1, 1, 1)
 end
 

@@ -1,3 +1,4 @@
+-- No longer used: tools/spriteGen/cradle.js draws the cradles, and running this would replace them with their old look.
 -- Generates the cradles of the Cradlewood from creatures.lua (which the concept art uses too).
 -- Run from the repository root: love tools/cradlewoodGen
 --
