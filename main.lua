@@ -21,6 +21,7 @@ local Platform = require("libs.platform")
 
 local scale = 2
 local windowWidth, windowHeight = 960, 640
+local frame -- the finished picture, always windowWidth x windowHeight; love.run stretches it over the screen
 
 local room, pane       -- the room, and the pane the frog is in
 -- The frog's pane and the up to 8 around it are live: { pane, ox, oy }, where (ox, oy) is that pane's top-left
@@ -203,6 +204,8 @@ end
 function love.load(args)
   love.graphics.setDefaultFilter("nearest", "nearest")
   love.window.setMode(windowWidth, windowHeight)
+  frame = love.graphics.newCanvas(windowWidth, windowHeight)
+  frame:setFilter("linear", "linear") -- full screen is rarely a whole multiple, and nearest would make the text uneven
   font = love.graphics.newFont(16)
   captionFont = love.graphics.newFont(28)
 
@@ -795,6 +798,8 @@ function love.keypressed(key)
     player.showHitbox = not player.showHitbox
   elseif key == "r" then
     restart()
+  elseif key == "f" then
+    love.window.setFullscreen(not love.window.getFullscreen())
   end
 end
 
@@ -824,7 +829,14 @@ function love.run()
     if stepped and love.graphics.isActive() then
       love.graphics.origin()
       love.graphics.clear(love.graphics.getBackgroundColor())
+      love.graphics.setCanvas(frame)
+      love.graphics.clear(love.graphics.getBackgroundColor())
       love.draw()
+      love.graphics.setCanvas()
+      -- as large as fits, centred; the rest stays black
+      local w, h = love.graphics.getDimensions()
+      local k = math.min(w / windowWidth, h / windowHeight)
+      love.graphics.draw(frame, (w - windowWidth * k) / 2, (h - windowHeight * k) / 2, 0, k, k)
       love.graphics.present()
     end
     love.timer.sleep(0.001)

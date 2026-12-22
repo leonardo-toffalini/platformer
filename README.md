@@ -33,6 +33,7 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
 | Read a sign close up (the game waits) | E | d-pad up |
 | Map (the game waits) | M or Tab | Back |
 | Restart the room (full health) | R | |
+| Full screen on / off | F | |
 | Show hitboxes | F1 | |
 
 ### Movement
