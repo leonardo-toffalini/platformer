@@ -6,12 +6,6 @@ Each point is tagged `[E# P#]`:
 
 ## Enemies
 
-- [E3 P3] The reed strider enemies currently dont do much, they have a weapon
-  but dont use it. In their current state they are just moving obstacles not
-  enemies. They should have some interaction with the player if they are living
-  beings in the world. Keep their current shape. Their behaviour is still open:
-  no concrete design yet.
-
 - [E3 P2] Redesign the drop down enemy: when it hits the ground trying to smash
   you, it breaks out of its cradle and becomes a walker or a flyer, depending
   on what the real world insect would do. Keep the hanging, enclosed state as it
@@ -37,6 +31,10 @@ Each point is tagged `[E# P#]`:
   The meter must not fill bar by bar, but when the player aquires the necessary
   resources it does not jump from 40% to 60% but instead it looks like it is
   slowly pumping in more resources fluidly.
+  Parked for now: the frog gets the special later in the game. First dial in
+  the core mechanics and feel of the first two levels (the Hollow and the
+  Cradlewood). Still open when picked up: what fills it, what spending it does,
+  and where it sits on the HUD.
 
 - [E3 P4] Remove the current effect of hitting a mob, the little particles that
   fly off from killing a mob look out of place, instead design a new hit marker.

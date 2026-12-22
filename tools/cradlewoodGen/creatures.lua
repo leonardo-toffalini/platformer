@@ -318,12 +318,16 @@ function H.bagling(o)
 end
 
 -- a reed skater: a pond skater on long legs with a thorn for a lance. The origin is on the water under its middle.
--- step: 0..1, where in a stroke its legs are; dip: pushed down
+-- step: 0..1, where in a stroke its legs are; dip: pushed down; pull: the lance drawn back (windup, < 0) or thrust
+-- (> 0), the body leaning with it; held = false: without the lance, which the game draws aimed (H.skaterLance), held
+-- at (38 + pull, cy + 5) where cy is -12 drawn back and -19 otherwise
 function H.skater(o)
   o = o or {}
   local b = Kit.cell(260, 90, 120, 70)
   local dark = { "#14161a", "#22282c", "#37423f", "#54645a", "#7d8f78", "#a9b797" }
   local cy = o.dip and -7 or -19
+  local pull = o.pull or 0
+  cy = cy + (pull < 0 and 7 or 0) -- crouched, ready to spring
   local function leg(x, kx, ky, fx, r, w) b:stroke({ { x, cy + 2 }, { kx, ky }, { fx, 0 } }, { w or 2.2, 1.7, 0.8 }, r, 0.15) b:line(fx - 4, 0, fx + 5, 0, r[4] or r[3]) end
   local far = { dark[1], dark[2], dark[3], dark[3] }
   local row = o.step and sin(o.step * pi * 2) * 9 or 0
@@ -331,14 +335,29 @@ function H.skater(o)
   b:ellipse(-14, cy, 29, 5.5, dark, { rot = 0.05, seam = OUT, color = function(lx, ly, nx, ny) if (lx + 60) % 7 < 1.2 then return dark[1] end end })
   b:ellipse(12, cy - 1, 13, 7, dark, { seam = OUT, rot = -0.08 })
   b:stroke({ { -38, cy - 4 }, { -6, cy - 8 }, { 12, cy - 8 } }, { 0.8, 3, 1.5 }, LEAF, 0) -- a folded leaf for a cape
-  b:ellipse(28, cy - 2, 8, 6.5, dark, { seam = OUT })
-  b:ellipse(31, cy - 4, 3.6, 3.8, { "#5b2d14", "#a3521c", "#e08a34", "#ffcf7d" }, { seam = OUT })
-  for _, a in ipairs({ { 50, -16 }, { 46, -22 } }) do b:stroke({ { 32, cy - 7 }, { a[1] - 8, cy + a[2] + 5 }, { a[1] + 4, cy + a[2] + 4 } }, { 1.2, 0.9, 0.6 }, dark, 0.2) end
+  local hx = pull * 0.35 -- the head leans into the thrust, or back from it
+  b:ellipse(28 + hx, cy - 2, 8, 6.5, dark, { seam = OUT })
+  b:ellipse(31 + hx, cy - 4, 3.6, 3.8, { "#5b2d14", "#a3521c", "#e08a34", "#ffcf7d" }, { seam = OUT })
+  for _, a in ipairs({ { 50, -16 }, { 46, -22 } }) do b:stroke({ { 32 + hx, cy - 7 }, { a[1] - 8 + hx, cy + a[2] + 5 }, { a[1] + 4 + hx, cy + a[2] + 4 } }, { 1.2, 0.9, 0.6 }, dark, 0.2) end
   -- the lance: one long pale thorn, bound with reed where it is held
-  b:stroke({ { 8, cy + 8 }, { 46, cy + 5 }, { 116, cy + 1 } }, { 2.6, 3.4, 0.5 }, THORN, 0.1)
-  for q = 0, 3 do b:line(30 + q * 3, cy + 3, 32 + q * 3, cy + 9, REED[4]) end
-  b:stroke({ { 20, cy + 3 }, { 30, cy + 13 }, { 38, cy + 6 } }, { 2.2, 1.8, 1.4 }, dark, 0.2)
+  local lx = pull
+  if o.held ~= false then H.lance(b, 38 + lx, cy + 5) end
+  b:stroke({ { 20, cy + 3 }, { 30 + lx * 0.5, cy + 13 }, { 38 + lx, cy + 6 } }, { 2.2, 1.8, 1.4 }, dark, 0.2)
   leg(-10, -46 + row * 0.4, cy - 15, -84 + row, dark) leg(2, 38 + row * 0.4, cy - 13, 74 + row, dark)
+  b:outline(OUT, 1)
+  return b
+end
+
+-- the lance: one long pale thorn, bound with reed where it is held at x, y
+function H.lance(b, x, y)
+  b:stroke({ { x - 30, y + 3 }, { x + 8, y }, { x + 78, y - 4 } }, { 2.6, 3.4, 0.5 }, THORN, 0.1)
+  for q = 0, 3 do b:line(x - 8 + q * 3, y - 2, x - 6 + q * 3, y + 4, REED[4]) end
+end
+
+-- the lance on its own, held at the origin, for the game to aim
+function H.skaterLance()
+  local b = Kit.cell(260, 90, 120, 70)
+  H.lance(b, 0, 0)
   b:outline(OUT, 1)
   return b
 end

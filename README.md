@@ -127,7 +127,12 @@ there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet
 [DESIGN.md](maps/cradlewood/DESIGN.md).
 - Cradles (`libs/cradle.lua`): poke the knot and the light goes free for good; the empty cradle drops and can be stood
   on, sinking slowly under the frog.
-- Reed skaters (`libs/skater.lua`) glide on the water and hurt to touch; a downward poke bounces off them. They can't be killed.
+- Reed skaters (`libs/skater.lua`) guard their stretch of water. When the frog comes over it, low enough to reach, a
+  skater turns to face it and crouches with its thorn drawn back and aimed up at the frog (the warning, its eye
+  flaring; it backs off a little if the frog is too close). Then it dashes in and stabs up, thorn pushed out, and rests
+  a moment. So lingering on a log just above the water is dangerous. They hurt to touch, and in a lunge so does the
+  thorn along its length. The thorn is drawn on its own, aimed (the last cell of `sprites/cradlewood/skater.png`). A downward poke bounces off them and pushes them
+  under; two hits kill one, it sinks, and a new one glides out where it lived 6 seconds later.
 - Baglings (`libs/bagling.lua`) drop when the frog walks under them. They can only be poked while they sit dazed.
 - The water mirrors the pane above it (the shader in `libs/lighting.lua`). Falling in costs a health.
 - Two tied doors (`J` in the layout, panes 2Q and 4Q) lie off the main way. Optional bosses will be behind them; for now they are

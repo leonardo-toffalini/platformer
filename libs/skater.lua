@@ -1,77 +1,207 @@
 local Object = require("libs.classic")
 local Room = require("libs.room")
 
--- A reed skater: glides back and forth on the water with a thorn held out in front. Touching it hurts. Hit from above
--- it dips under for a moment while the frog bounces off; from the side it is only pushed back. It never goes away.
+-- A reed skater: guards its stretch of water. It glides back and forth with a thorn held out in front; when the frog
+-- comes over its water it stops, turns to face it, crouches with the thorn drawn back and aimed up at it (the
+-- warning), then lunges along the surface, stabbing up, and rests a moment before gliding on. So lingering just above
+-- its water is dangerous. Touching it hurts, and in a lunge so does the thorn. Hit from above it dips under for a moment while the frog bounces off; from the side it is pushed back. It
+-- has health like the other mobs: killed, it sinks, and a while later a new one glides out where it lived.
 local Skater = Object:extend()
 
 local T = {
   speed = 62,
-  range = 80,        -- strays this far from where it was placed
+  range = 80,        -- strays this far from where it was placed while gliding
   dip = 0.45,        -- pushed under, and harmless, this long
   shove = 150, shoveDecel = 320,
   screenEdge = 30,
+  health = 2,
+  notice = 190,      -- lunges at a frog this far to either side of its middle...
+  noticeHigh = 130,  -- ...from the water up to this high above it
+  aimLow = 0.12, aimHigh = 1.2, -- radians above the water it can stab at
+  windup = 0.45,     -- crouched, thorn drawn back, before it lunges
+  lungeDecel = 760,
+  lungeFar = 120,    -- dashes at most this far, stopping with the frog about stand off past its middle
+  standOff = 110,    -- (the grip is 52 px in front of its middle)
+  backOff = 60,      -- in the windup it backs away this fast from a frog nearer than that
+  lance = 78,        -- how far the thorn reaches past where it is held...
+  thrust = 26,       -- ...and how much further, pushed out along its aim, in a lunge
+  rest = 0.8,        -- after a lunge, still, before it can lunge again
+  sinkTime = 0.8,
+  respawnTime = 6,
+  appearTime = 0.5,  -- fades back in, harmless, for this long
 }
 local CELL_W, CELL_H, OX, OY = 260, 90, 120, 70
-local GLIDE, DIP = 4, 5
-local image, quads
+local GLIDE, DIP, WINDUP, LUNGE, LANCE = 4, 5, 6, 7, 8
+local HELD = { [WINDUP] = { 8, -7 }, [LUNGE] = { 52, -14 } } -- where the lance is held in those frames (tools/cradlewoodGen)
+local image, quads, clip
 
 -- x: its middle; y: the water's surface
 function Skater:new(x, y)
   if not image then
     image = love.graphics.newImage("sprites/cradlewood/skater.png")
     quads = {}
-    for i = 1, DIP do quads[i] = love.graphics.newQuad((i - 1) * CELL_W, 0, CELL_W, CELL_H, image:getDimensions()) end
+    for i = 1, LANCE do quads[i] = love.graphics.newQuad((i - 1) * CELL_W, 0, CELL_W, CELL_H, image:getDimensions()) end
+    clip = love.graphics.newQuad(0, 0, CELL_W, CELL_H, image:getDimensions()) -- the part of it still above the water
   end
   self.w, self.h = 76, 26
   self.homeX, self.water = x, y
-  self.x, self.y = x - self.w / 2, y - 30
-  self.dir = (math.floor(x / 32) % 2 == 0) and 1 or -1
-  self.time, self.dipT, self.shove = x * 0.013, 0, 0
+  self:respawn()
+  self.appear = 0
 end
 
-function Skater:isSolidToPlayer() return self.dipT <= 0 end
+function Skater:respawn()
+  self.x, self.y = self.homeX - self.w / 2, self.water - 30
+  self.dir = (math.floor(self.homeX / 32) % 2 == 0) and 1 or -1
+  self.time, self.dipT, self.shove, self.vx = self.homeX * 0.013, 0, 0, 0
+  self.state, self.timer, self.aim = "glide", 0, 0
+  self.hp = T.health
+  self.appear = T.appearTime
+end
+
+function Skater:alive() return self.state ~= "sink" and self.state ~= "gone" end
+function Skater:isSolidToPlayer() return self:alive() and self.dipT <= 0 and self.appear <= 0 end
+
+-- where the lance is held right now, and where its point is
+function Skater:lance()
+  local held = HELD[self.state == "lunge" and LUNGE or WINDUP]
+  local hx, hy = self.x + self.w / 2 + self.dir * held[1], self.water + 1 + held[2]
+  local reach = T.lance + (self.state == "lunge" and T.thrust or 0)
+  return hx, hy, hx + self.dir * math.cos(self.aim) * reach, hy - math.sin(self.aim) * reach
+end
+
+-- does it hurt a frog (x, y, w, h) touching it: its body, and in a lunge the thorn along its length too
+function Skater:hurts(p)
+  if p.x < self.x + self.w and p.x + p.w > self.x and p.y < self.y + self.h and p.y + p.h > self.y then return true end
+  if self.state ~= "lunge" then return false end
+  local hx, hy, tx, ty = self:lance()
+  for k = 0, 12 do
+    local x, y = hx + (tx - hx) * k / 12, hy + (ty - hy) * k / 12
+    if x > p.x and x < p.x + p.w and y > p.y and y < p.y + p.h then return true end
+  end
+  return false
+end
 
 function Skater:hit(player)
+  if not self:isSolidToPlayer() then return false end
+  self.hp = self.hp - player:attackDamage()
+  if self.hp <= 0 then
+    self.state, self.timer, self.vx, self.shove = "sink", T.sinkTime, 0, 0
+    return true
+  end
+  -- a hit breaks off whatever it was doing; it rests before it can lunge again
+  self.state, self.timer, self.vx = "rest", T.rest, 0
   if player.attackDir == "down" or player.attackDir == "downForward" then self.dipT = T.dip
   else self.shove = (self.x + self.w / 2 >= player.x + player.w / 2 and 1 or -1) * T.shove end
   return true
 end
 
-function Skater:update(solids, dt)
+-- moves it by v * dt unless something is in the way; true if it moved
+function Skater:move(solids, v, dt)
+  local nx = self.x + v * dt
+  if nx < T.screenEdge or nx + self.w > Room.paneW - T.screenEdge then return false end
+  for _, s in ipairs(solids) do
+    if not s.oneway and nx < s.x + s.w and nx + self.w > s.x and self.y < s.y + s.h and self.y + self.h > s.y then return false end
+  end
+  self.x = nx
+  return true
+end
+
+-- the frog over its water, near enough to lunge at: which way it is, or nil
+function Skater:sees(player)
+  if not player or player.y + player.h <= 0 then return nil end
+  local dx = player.x + player.w / 2 - (self.x + self.w / 2)
+  local feet = player.y + player.h
+  if math.abs(dx) < T.notice and feet > self.water - T.noticeHigh and feet < self.water + 10 then return dx >= 0 and 1 or -1 end
+end
+
+function Skater:update(solids, dt, player)
   self.time = self.time + dt
   self.dipT = math.max(0, self.dipT - dt)
-  local v = self.dir * T.speed * (0.75 + 0.5 * math.max(0, math.sin(self.time * 5))) -- a pull, then a glide
-  if self.shove ~= 0 then
-    v = self.shove
-    self.shove = self.shove > 0 and math.max(0, self.shove - T.shoveDecel * dt) or math.min(0, self.shove + T.shoveDecel * dt)
-  elseif self.dipT > 0 then v = 0 end
-  local nx = self.x + v * dt
-  local blocked = nx < T.screenEdge or nx + self.w > Room.paneW - T.screenEdge
-  for _, s in ipairs(solids) do
-    if not s.oneway and nx < s.x + s.w and nx + self.w > s.x and self.y < s.y + s.h and self.y + self.h > s.y then blocked = true end
+  self.appear = math.max(0, self.appear - dt)
+  self.timer = self.timer - dt
+  if self.state == "sink" then
+    if self.timer <= 0 then self.state, self.timer = "gone", T.respawnTime end
+    return
+  elseif self.state == "gone" then
+    if self.timer <= 0 then self:respawn() end
+    return
   end
-  local mid = nx + self.w / 2
-  if blocked then if self.shove ~= 0 then self.shove = 0 else self.dir = -self.dir end
-  else
-    self.x = nx
-    if mid > self.homeX + T.range then self.dir = -1 elseif mid < self.homeX - T.range then self.dir = 1 end
+
+  if self.shove ~= 0 then -- pushed back by a hit from the side
+    if not self:move(solids, self.shove, dt) then self.shove = 0 end
+    self.shove = self.shove > 0 and math.max(0, self.shove - T.shoveDecel * dt) or math.min(0, self.shove + T.shoveDecel * dt)
+  end
+
+  if (self.state == "windup" or self.state == "lunge") and player and player.y + player.h > 0 then -- the thorn follows the frog
+    local hx, hy = self:lance()
+    local up = math.atan2(hy - (player.y + player.h / 2), math.max(1, self.dir * (player.x + player.w / 2 - hx)))
+    self.aim = math.max(T.aimLow, math.min(T.aimHigh, up))
+  end
+  if self.state == "windup" then
+    if player and self.dir * (player.x + player.w / 2 - (self.x + self.w / 2)) < T.standOff then
+      self:move(solids, -self.dir * T.backOff, dt) -- room to stab
+    end
+    if self.timer <= 0 then -- dash at the frog, to stop with it just past the thorn's grip
+      local gap = player and self.dir * (player.x + player.w / 2 - (self.x + self.w / 2)) - T.standOff or T.lungeFar
+      local far = math.max(10, math.min(T.lungeFar, gap))
+      self.state, self.vx = "lunge", self.dir * math.sqrt(2 * T.lungeDecel * far)
+    end
+  elseif self.state == "lunge" then
+    local slower = math.max(0, math.abs(self.vx) - T.lungeDecel * dt)
+    self.vx = self.dir * slower
+    if slower <= 0 or not self:move(solids, self.vx, dt) then self.state, self.timer, self.vx = "rest", T.rest, 0 end
+  elseif self.state == "rest" then
+    if self.timer <= 0 then self.state = "glide" end
+  elseif self.dipT <= 0 and self.shove == 0 then -- gliding
+    local seen = self.appear <= 0 and self:sees(player)
+    if seen then
+      self.state, self.timer, self.dir, self.aim = "windup", T.windup, seen, T.aimLow
+      return
+    end
+    local v = self.dir * T.speed * (0.75 + 0.5 * math.max(0, math.sin(self.time * 5))) -- a pull, then a glide
+    if not self:move(solids, v, dt) then self.dir = -self.dir
+    else
+      local mid = self.x + self.w / 2
+      if mid > self.homeX + T.range then self.dir = -1 elseif mid < self.homeX - T.range then self.dir = 1 end
+    end
   end
 end
 
 function Skater:draw()
-  local quad = quads[self.dipT > 0 and DIP or math.floor(self.time * 5) % GLIDE + 1]
+  if self.state == "gone" then return end
+  local frame = math.floor(self.time * 5) % GLIDE + 1
+  local x, sink = math.floor(self.x + self.w / 2 + 0.5), 0
+  if self.dipT > 0 then frame = DIP
+  elseif self.state == "windup" then frame, x = WINDUP, x + (math.floor(self.time * 30) % 2) * 2 - 1 -- trembling, ready
+  elseif self.state == "lunge" then frame = LUNGE
+  elseif self.state == "rest" then frame = 1
+  elseif self.state == "sink" then frame, sink = DIP, math.floor((1 - self.timer / T.sinkTime) * 40) end
+  local quad = quads[frame]
+  if sink > 0 then -- going under: only what is still above the water shows
+    clip:setViewport((frame - 1) * CELL_W, 0, CELL_W, math.max(1, OY - sink + 1))
+    quad = clip
+  end
+  love.graphics.setColor(1, 1, 1, 1 - self.appear / T.appearTime)
+  love.graphics.draw(image, quad, x, self.water + 1 + sink, 0, self.dir, 1, OX, OY)
+  if HELD[frame] then -- the lance, aimed, and in a lunge pushed out along its aim
+    local held, push = HELD[frame], frame == LUNGE and T.thrust or 0
+    local lx = x + self.dir * (held[1] + math.cos(self.aim) * push)
+    local ly = self.water + 1 + held[2] - math.sin(self.aim) * push
+    love.graphics.draw(image, quads[LANCE], math.floor(lx + 0.5), math.floor(ly + 0.5), -self.dir * self.aim, self.dir, 1, OX, OY)
+  end
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(image, quad, math.floor(self.x + self.w / 2 + 0.5), self.water + 1, 0, self.dir, 1, OX, OY)
 end
 
 function Skater:drawGlow(lighting, ox, oy)
-  lighting:glowAt(self.x + self.w / 2 + self.dir * 31 + ox, self.y + 8 + oy, 13, 1, 0.6, 0.2, 0.35)
+  if not self:alive() then return end
+  local k = (1 - self.appear / T.appearTime) * (self.state == "windup" and 1.8 or 1) -- its eye flares as it gets ready
+  lighting:glowAt(self.x + self.w / 2 + self.dir * 31 + ox, self.y + 8 + oy, 13, 1, 0.6, 0.2, 0.35 * k)
 end
 
 function Skater:drawDebug()
   love.graphics.setColor(1, 0.6, 0)
   love.graphics.rectangle("line", self.x, self.y, self.w, self.h)
+  if self.state == "lunge" then love.graphics.line(self:lance()) end
   love.graphics.setColor(1, 1, 1)
 end
 

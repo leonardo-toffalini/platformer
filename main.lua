@@ -222,6 +222,12 @@ local function overlaps(ax, ay, aw, ah, b)
   return ax < b.x + b.w and ax + aw > b.x and ay < b.y + b.h and ay + ah > b.y
 end
 
+-- the frog touching what hurts on an enemy: its own test if it has one (a skater's thorn in a lunge), else its box
+local function touches(p, e)
+  if e.hurts then return e:hurts(p) end
+  return overlaps(p.x, p.y, p.w, p.h, e)
+end
+
 -- out of health: the frog lies where it died; fallen into the water, it floats on the surface
 local function startDeath()
   deaths = deaths + 1
@@ -293,7 +299,7 @@ local function combatIn(n)
         hitstop = player.attackKind == "swipe" and 0.07 or 0.035
         if e.solid then q.collision[#q.collision + 1] = e.solid end -- an opened cradle can be stood on
       end
-    elseif e:isSolidToPlayer() and not (e.isHarmless and e:isHarmless()) and overlaps(player.x, player.y, player.w, player.h, e) then
+    elseif e:isSolidToPlayer() and not (e.isHarmless and e:isHarmless()) and touches(player, e) then
       if player:hurt(e.x + e.w / 2) then
         if e.stung then e:stung(player) end
         if player:loseHealth() then return "death" end
