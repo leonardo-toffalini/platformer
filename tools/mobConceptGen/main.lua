@@ -1,8 +1,8 @@
 -- Paints concept art for mobs that are not in the game yet into concept/mobs. Run from the repository root:
 --   love tools/mobConceptGen          all pictures
---   love tools/mobConceptGen heron    only those with the word in their name
+--   love tools/mobConceptGen heron    only those with the word in their name (small: all regular mobs)
 -- Creatures are at the game's own scale (1 px is 1 screen px) and the frog is in every picture for size.
-package.path = "tools/?.lua;tools/conceptGen/?.lua;tools/cradlewoodGen/?.lua;" .. package.path
+package.path = "tools/?.lua;tools/mobConceptGen/?.lua;tools/conceptGen/?.lua;tools/cradlewoodGen/?.lua;" .. package.path
 local Cv, Kit = require("canvas"), require("bugKit")
 local ramp, hex, clamp, hash = Cv.ramp, Cv.hex, Cv.clamp, Cv.hash
 local noise, floor, min, max, abs, sin, cos, sqrt, pi = love.math.noise, math.floor, math.min, math.max, math.abs, math.sin, math.cos, math.sqrt, math.pi
@@ -677,6 +677,10 @@ pictures["6-heron-strike"] = function(path)
   cv:water(out, WL, 0, 1280, { 0.02, 0.03, 0.035 })
   cv:save(out, path)
 end
+
+-- the regular mobs, in concept/mobs/small
+for n, f in pairs(require("small")({ Cv = Cv, Kit = Kit, fine = fine, smooth = smooth, frog = frog, shine = shine, reeds = reeds, OUT = OUT,
+  THORN = THORN, REED = REED, PAD = PAD, GLOWS = GLOWS, glowLum = glowLum })) do pictures["small/" .. n] = f end
 
 function love.load(args)
   local names = {}

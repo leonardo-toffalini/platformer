@@ -3,7 +3,9 @@
 Designs for creatures that are not in the game yet: the art and a description of each. The world they have to fit is in
 [LORE.md](../../LORE.md). **These are starting points, not final designs**, and the bosses need the most work.
 
-Real animals to draw more regular mobs from, with photos, are in [wetland-creatures.md](wetland-creatures.md).
+- **[regular-mobs.md](regular-mobs.md):** sixteen regular mobs, with art.
+- **[wetland-creatures.md](wetland-creatures.md):** the real animals behind them, with photos.
+- **This page:** the bosses and the first elite mobs.
 
 The pictures are at the game's own scale, with the frog in each for size. `love tools/mobConceptGen` paints them all, and
 `love tools/mobConceptGen heron` only those with that word in their name.

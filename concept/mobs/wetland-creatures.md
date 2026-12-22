@@ -1,7 +1,7 @@
 # Real wetland creatures
 
-Animals (and one plant) that live in ponds, marshes and bogs, as raw material for **regular mobs**. No designs yet: each has a true habit and one
-idea for how it could play. Bosses are in [README.md](README.md).
+Animals (and one plant) that live in ponds, marshes and bogs, as raw material for **regular mobs**. Each has a true habit and the
+first idea for how it could play. The designs that came out of them are in [regular-mobs.md](regular-mobs.md), and the bosses are in [README.md](README.md).
 
 Most live in European wetlands. The bombardier beetle in the photo is North American, but it has European cousins with the same trick.
 
