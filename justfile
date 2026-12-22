@@ -18,9 +18,17 @@ quiet *target="demo": _check-love
 cradlewood *target="demo": _check-love
     {{love}} . cradlewood {{target}}
 
-# the third level, a first draft with nothing living in it yet, from its start or from a pane: "just tangle fork"
+# the third level, from its start or from a pane: "just tangle fork"
 tangle *target="demo": _check-love
     {{love}} . tangle {{target}}
+
+# the fourth level, a first sketch: ground, routes and marks for what will live there
+meadow *target="demo": _check-love
+    {{love}} . meadow {{target}}
+
+# the fifth level, a first sketch like the fourth
+reeds *target="demo": _check-love
+    {{love}} . reeds {{target}}
 
 # list the panes you can start in; "just panes cradlewood" for the second level
 panes level="hollow":

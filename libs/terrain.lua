@@ -518,10 +518,11 @@ function Terrain.farCradles(wx, wy)
 end
 local function paintWillows(cv, job)
   local mist = ramp("#b3c9ba #93b1ae #78999e #5f818b #4b6b78 #3b5765 #2e4553")
-  local h0 = 50 * H -- the world's first row of panes
+  local woods = job.woods or { from = 0, to = 2 } -- the rows of panes from the crowns down to the water (willows in the layout)
+  local h0, tall = (50 + woods.from) * H, (woods.to - woods.from + 1) * H
   for y = 0, H - 1 do for x = 0, W - 1 do
     local wx, wy = job.wx + x, job.wy + y
-    local low = (wy - h0) / (3 * H) -- 0 at the crowns, 1 at the water
+    local low = (wy - h0) / tall -- 0 at the crowns, 1 at the water
     local l = 5.4 - low * 2.4 + (noise(wx * 0.006, wy * 0.02, 2) - 0.5) * 2.6 + (hash(wx, wy) - 0.5) * 0.5
     cv:px(x, y, mist[clamp(floor(l + 0.5), 1, 7)])
   end end
@@ -533,7 +534,7 @@ local function paintWillows(cv, job)
       elseif r < 170 and hash(job.wx + x, job.wy + y) > 0.3 then cv:px(x, y, mist[1], (1 - r / 170) ^ 2 * 0.6) end
     end end
   end
-  local foot = h0 + 3 * H - 44 -- where the water is
+  local foot = h0 + tall - 44 -- where the water is
   for n, L in ipairs(WILLOWS) do
     for k = floor((job.wx - 120) / L.gap), floor((job.wx + W + 120) / L.gap) do
       local x0 = (k + 0.5 + (hash(k, n * 13) - 0.5) * 0.75) * L.gap - job.wx
@@ -541,7 +542,7 @@ local function paintWillows(cv, job)
       for y = max(0, floor(topW - job.wy)), min(H - 1, foot - job.wy) do
         local wy = job.wy + y
         local flare = math.exp((wy - foot) / (L.w * 2.2)) * 0.9
-        local hw = L.w * (0.6 + 0.5 * (wy - h0) / (3 * H) + flare) + (noise(wy * 0.035, k * 3.1 + n) - 0.5) * L.w * 0.3
+        local hw = L.w * (0.6 + 0.5 * (wy - h0) / tall + flare) + (noise(wy * 0.035, k * 3.1 + n) - 0.5) * L.w * 0.3
         local mid = x0 + sin(wy * 0.009 + k) * L.w * 0.5
         if wy - topW > 10 or hash(floor(mid), k) * 10 < wy - topW then
           for x = floor(mid - hw), floor(mid + hw) do
@@ -551,7 +552,7 @@ local function paintWillows(cv, job)
           end
         end
       end
-      for b = 0, 8 do -- bare boughs, going up and out
+      for b = 0, 3 * (woods.to - woods.from) + 2 do -- bare boughs, going up and out
         local by, dir = topW + 18 + b * 74 + hash(k, b + n) * 40, hash(k * 3 + b, n) > 0.5 and 1 or -1
         local len = (26 + hash(k, b + 30) * 40) * (0.6 + n * 0.35)
         if by < foot - 90 and by - job.wy > -30 and by - job.wy < H + 60 then
@@ -562,7 +563,7 @@ local function paintWillows(cv, job)
     end
     local cw, ch = 64 + n * 18, 118 -- curtains of leaves, thickest in the crowns
     for gy = floor((job.wy - 170) / ch), floor((job.wy + H) / ch) do for gx = floor((job.wx - 40) / cw), floor((job.wx + W + 40) / cw) do
-      local low = ((gy + 0.5) * ch - h0) / (3 * H)
+      local low = ((gy + 0.5) * ch - h0) / tall
       if hash(gx * 7 + n, gy) < L.curtain * (1.5 - low * 1.1) then
         local y0 = gy * ch + hash(gy, gx + n * 9) * 60 - job.wy
         for k = 0, floor(cw / 4) do
@@ -577,7 +578,7 @@ local function paintWillows(cv, job)
       local m = (wy - foot + 70) / 70 * (0.5 - n * 0.1) * (0.5 + noise(wx * 0.011, wy * 0.06, n * 5))
       if m > 0.02 then cv:px(x, y, mist[2], min(m, 0.55)) end
     end end
-    for _, f in ipairs(Terrain.farCradles(job.wx, job.wy)) do
+    for _, f in ipairs(job.woods and {} or Terrain.farCradles(job.wx, job.wy)) do
       local x, y, r = f.x, f.y, 1 + n
       if f.n == n then
         for q = 1, 46 do cv:px(x, y - q, L.wood[#L.wood], 0.6) end
