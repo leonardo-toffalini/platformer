@@ -5,7 +5,10 @@
 --          x where the frog came from   Z the way on, sealed: the end, for now   J a tied door, before an optional boss
 -- Places kept for what is still to be made (the game takes them for air):
 --          1 a mob   2 an obstacle or hazard   3 something hidden   4 a guardian or optional boss
+--          5 the web's doors, held shut by the three knots (6), one in each far corner   7 a false wall, or floor: it looks
+--            like wood and lets the frog through
 -- The line over each pane says what is meant to go there. Thorns are placed only where they are what makes a way hard.
+-- Many panes have no walls: they join into halls several panes big, and a fall leads to the pane below.
 -- place: the shrubs have no painted style of their own yet, so the Hollow's stand in: canopy for the tops, boughs for the
 -- thicket, trunk for the burrows and the web.
 -- The frog has the double jump and the cling: any bare wall can be climbed. See the numbers in DESIGN.md before gating.
@@ -13,21 +16,21 @@
 return {
   abilities = { "doubleJump", "wall" },
   water = 17,
-  pages = { "The Near Twigs", "The Windy Side", "Under the Roots", "The Far Side" },
+  pages = { "The Near Twigs", "The Open Air", "Under the Roots", "The Drowned Roots" },
   panes = {
-    { -- The way in. Nothing dangerous. Down the hole is the thread; right, over the tops, is the wind; left is quiet
-      id = "A", gx = 4, gy = 0, page = 1, title = "The Red Bank", place = "canopy", openTop = true, moon = { 330, 84 },
+    { -- The way in. Nothing dangerous. Down is the thicket, up is the open air, right the tops, left it is quiet
+      id = "A", gx = 6, gy = 2, page = 1, title = "The Red Bank", place = "canopy", moon = { 330, 84 },
       rows = {
         "..............................", -- 0
-        "..............................", -- 1
+        ".....................===......", -- 1
         "..............................", -- 2
         "..............................", -- 3
         "..............................", -- 4
-        "..............................", -- 5
+        "..........................===.", -- 5
         "..............................", -- 6
         "..............................", -- 7
         "..x...........................", -- 8
-        "######........................", -- 9
+        "######..............===.......", -- 9
         "######........................", -- 10
         "######.P..............####....", -- 11
         "#########.............####....", -- 12
@@ -41,7 +44,7 @@ return {
       },
     },
     { -- Crossroads and shrine, no mobs. Both ways out for the dash are here and shut: the floor (gold light under it) and the right wall
-      id = "H", gx = 4, gy = 1, page = 1, title = "The Lantern With Two Doors", place = "boughs", signs = { { "Follow the thread if you are afraid,\nit never let anyone go.", life = 2 } },
+      id = "H", gx = 6, gy = 3, page = 1, title = "The Lantern With Two Doors", place = "boughs", signs = { { "Follow the thread if you are afraid,\nit never let anyone go.", life = 2 } },
       rows = {
         "#############....#############", -- 0
         "#############....#############", -- 1
@@ -66,7 +69,7 @@ return {
       },
     },
     { -- After the dash. The way on, to the wet meadow
-      id = "X", gx = 5, gy = 1, page = 2, title = "The Wet Edge", place = "boughs", dry = true, abilities = { "doubleJump", "wall", "dash" },
+      id = "X", gx = 7, gy = 3, page = 2, title = "The Wet Edge", place = "boughs", dry = true, abilities = { "doubleJump", "wall", "dash" },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -91,7 +94,7 @@ return {
       },
     },
     { -- After the dash. The same shaft goes on up, and tears open the floor of H
-      id = "S2", gx = 4, gy = 2, page = 1, title = "Threads Coming Loose", place = "trunk", abilities = { "doubleJump", "wall", "dash" },
+      id = "S2", gx = 6, gy = 4, page = 1, title = "Threads Coming Loose", place = "trunk", abilities = { "doubleJump", "wall", "dash" },
       rows = {
         "#############||||#############", -- 0
         "#############||||#############", -- 1
@@ -116,7 +119,7 @@ return {
       },
     },
     { -- After the dash. The reward: a long climb with room to dash, the freed lights beside you, no danger
-      id = "S1", gx = 4, gy = 3, page = 3, title = "The Unwound Thread", place = "trunk", abilities = { "doubleJump", "wall", "dash" },
+      id = "S1", gx = 6, gy = 5, page = 3, title = "The Unwound Thread", place = "trunk", abilities = { "doubleJump", "wall", "dash" },
       rows = {
         "##########..........##########", -- 0
         "##########..........##########", -- 1
@@ -140,8 +143,8 @@ return {
         "#############....#############", -- 19
       },
     },
-    { -- The guardians. Her web between two bare walls, black water under it. Both doors shut behind the frog; the ceiling opens with the dash
-      id = "B", gx = 4, gy = 4, page = 3, title = "The Weaver and the Suitor", place = "trunk",
+    { -- The guardians. Her web between two bare walls, black water under it. Both doors are held by the three knots; the ceiling opens with the dash
+      id = "B", gx = 6, gy = 6, page = 3, title = "The Weaver and the Suitor", place = "trunk",
       rows = {
         "#############||||#############", -- 0
         "#############||||#############", -- 1
@@ -153,10 +156,10 @@ return {
         "##............4.............##", -- 7
         "##...........====...........##", -- 8
         "##..........................##", -- 9
-        "......===............===......", -- 10
-        "..............................", -- 11
-        "..............................", -- 12
-        ".......4......................", -- 13
+        "55....===............===....55", -- 10
+        "55..........................55", -- 11
+        "55..........................55", -- 12
+        "55.....4....................55", -- 13
         "#####=====..======..=====#####", -- 14
         "#####....................#####", -- 15
         "#####....................#####", -- 16
@@ -165,8 +168,8 @@ return {
         "#####....................#####", -- 19
       },
     },
-    { -- The first choice. The thread crosses the hole on the shelf and goes on left; the hole is the Red Throat
-      id = "W1", gx = 3, gy = 1, page = 1, title = "The Fork", place = "boughs",
+    { -- The first fork. Left the thread, down the Red Throat, the short way to his doorstep
+      id = "W1", gx = 5, gy = 3, page = 1, title = "The Fork", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -191,7 +194,7 @@ return {
       },
     },
     { -- The thread, first mobs: a shrew on the ground, a fly for it to stop and eat. The thorny hole drops into the maze (W6), past the lantern
-      id = "W2", gx = 2, gy = 1, page = 1, title = "Red Twigs", place = "boughs",
+      id = "W2", gx = 4, gy = 3, page = 1, title = "Red Twigs", place = "boughs",
       rows = {
         "####################....######", -- 0
         "####################....######", -- 1
@@ -216,7 +219,7 @@ return {
       },
     },
     { -- The thread. Shrine, then a gentle way down
-      id = "W3", gx = 1, gy = 1, page = 1, title = "The Lantern in the Twigs", place = "boughs",
+      id = "W3", gx = 3, gy = 3, page = 1, title = "The Lantern in the Twigs", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -227,11 +230,11 @@ return {
         "####..........................", -- 6
         "####...................S..T...", -- 7
         "####...............###########", -- 8
-        "####...............###########", -- 9
-        "####...............###########", -- 10
-        "####.........===...###########", -- 11
-        "####...............###########", -- 12
-        "####.g..........2..###########", -- 13
+        "...................###########", -- 9
+        "...................###########", -- 10
+        ".............===...###########", -- 11
+        "...................###########", -- 12
+        ".....g..........2..###########", -- 13
         "########....##################", -- 14
         "########....##################", -- 15
         "########....##################", -- 16
@@ -240,8 +243,8 @@ return {
         "########....##################", -- 19
       },
     },
-    { -- The thread goes down the hole. Straight on, wider and lighter, is the maze: the first way to get lost. High on the left, behind the leaves, a bell
-      id = "W4", gx = 1, gy = 2, page = 1, title = "The Low Way", place = "boughs",
+    { -- The thread goes down the hole. Straight on, wider and lighter, is the maze. High on the left, behind the leaves, a bell
+      id = "W4", gx = 3, gy = 4, page = 1, title = "The Low Way", place = "boughs",
       rows = {
         "########....##################", -- 0
         "########....##################", -- 1
@@ -266,7 +269,7 @@ return {
       },
     },
     { -- Hidden. The caddisfly larva of this area, in a case of red twigs. The bell can be heard from W4
-      id = "W5", gx = 0, gy = 2, page = 1, title = "The Pedlar", place = "boughs",
+      id = "W5", gx = 2, gy = 4, page = 1, title = "The Pedlar", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -276,9 +279,9 @@ return {
         "########......................", -- 5
         "########.............#########", -- 6
         "########.......L.....#########", -- 7
-        "########.............#########", -- 8
-        "########.............#########", -- 9
-        "########..m.3....o...#########", -- 10
+        "77777777.............#########", -- 8
+        "77777777.............#########", -- 9
+        "77777777..m.3....o...#########", -- 10
         "##############################", -- 11
         "##############################", -- 12
         "##############################", -- 13
@@ -291,7 +294,7 @@ return {
       },
     },
     { -- The maze. Four ways that look alike: back to the thread, down, up through thorns, and right to a window in the Red Throat
-      id = "W6", gx = 2, gy = 2, page = 1, title = "Which Way", place = "boughs",
+      id = "W6", gx = 4, gy = 4, page = 1, title = "Which Way", place = "boughs",
       rows = {
         "######....####################", -- 0
         "######....####################", -- 1
@@ -316,7 +319,7 @@ return {
       },
     },
     { -- The maze. Built like W6 so the frog doubts itself. Left leads back to the thread; the thorny hole is a short way to the burrows' end
-      id = "W7", gx = 2, gy = 3, page = 3, title = "The Same Twig Twice", place = "boughs",
+      id = "W7", gx = 4, gy = 5, page = 3, title = "The Same Twig Twice", place = "boughs",
       rows = {
         "####....######################", -- 0
         "####....######################", -- 1
@@ -341,7 +344,7 @@ return {
       },
     },
     { -- The thread comes down from W4 and goes on down on the left. Over the ledge, left, is what looks like a dead end
-      id = "W8", gx = 1, gy = 3, page = 3, title = "Round Again", place = "boughs",
+      id = "W8", gx = 3, gy = 5, page = 3, title = "Round Again", place = "boughs",
       rows = {
         "##################....########", -- 0
         "##################....########", -- 1
@@ -366,7 +369,7 @@ return {
       },
     },
     { -- Optional boss: the stick bug. An empty thicket and one light far left, until one of the branches moves. No door, no warning
-      id = "P", gx = 0, gy = 3, page = 3, title = "The Dead End", place = "boughs",
+      id = "P", gx = 2, gy = 5, page = 3, title = "The Dead End", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -378,10 +381,10 @@ return {
         "##............................", -- 7
         "##==..........4...............", -- 8
         "##...........======.....######", -- 9
-        "##......................######", -- 10
-        "##...=====..............######", -- 11
-        "##................===...######", -- 12
-        "##...................i..######", -- 13
+        "77......................######", -- 10
+        "77...=====..............######", -- 11
+        "77................===...######", -- 12
+        "77...................i..######", -- 13
         "##.3....................######", -- 14
         "##############################", -- 15
         "##############################", -- 16
@@ -391,7 +394,7 @@ return {
       },
     },
     { -- Hard. Straight down between thorns, sliding and kicking off. The window on the left lets in whoever got lost in the maze
-      id = "C1", gx = 3, gy = 2, page = 1, title = "The Red Throat", place = "boughs",
+      id = "C1", gx = 5, gy = 4, page = 1, title = "The Red Throat", place = "boughs",
       rows = {
         "#############....#############", -- 0
         "#############....#############", -- 1
@@ -416,7 +419,7 @@ return {
       },
     },
     { -- Hard. Tighter still. Behind the last thorns, left, someone sat down: a hidden place and a sign
-      id = "C2", gx = 3, gy = 3, page = 3, title = "Too Narrow", place = "boughs", signs = { { "I came this way to be quick,\nand still I was too late.", life = 1 } },
+      id = "C2", gx = 5, gy = 5, page = 3, title = "Too Narrow", place = "boughs", signs = { { "I came this way to be quick,\nand still I was too late.", life = 1 } },
       rows = {
         "#########...<#################", -- 0
         "#########...<#################", -- 1
@@ -440,8 +443,8 @@ return {
         "#############....#############", -- 19
       },
     },
-    { -- Shrine, quiet. Three ways end here: the thread from below, the maze from the left, the Throat from above. He left his gifts by the door
-      id = "D1", gx = 3, gy = 4, page = 3, title = "His Doorstep", place = "boughs",
+    { -- Shrine, quiet. The door is shut until all three knots are cut, and three threads run off from it. Most players see it long before they can open it
+      id = "D1", gx = 5, gy = 6, page = 3, title = "His Doorstep", place = "boughs", signs = { { "Three knots hold this door,\nand all of them are yours.", life = 1 } },
       rows = {
         "#############....#############", -- 0
         "#############....#############", -- 1
@@ -456,7 +459,7 @@ return {
         "............===...............", -- 10
         "..............................", -- 11
         "..............................", -- 12
-        "..................hh.S..T.....", -- 13
+        "..................hh.S..T.s...", -- 13
         "#####....#####################", -- 14
         "#####....#####################", -- 15
         "#####....#####################", -- 16
@@ -466,7 +469,7 @@ return {
       },
     },
     { -- The thread. Shrine; the ground turns soft
-      id = "R1", gx = 1, gy = 4, page = 3, title = "The Lantern in the Roots", place = "trunk",
+      id = "R1", gx = 3, gy = 6, page = 3, title = "The Lantern in the Roots", place = "trunk",
       rows = {
         "######....####################", -- 0
         "######....####################", -- 1
@@ -490,15 +493,15 @@ return {
         "#####################....#####", -- 19
       },
     },
-    { -- The thread. Mole crickets: roots are safe to stand on, soil is not. A pocket up at the far left, away from the thread
-      id = "R3", gx = 1, gy = 5, page = 3, title = "The Long Burrow", place = "trunk", dry = true,
+    { -- The thread. Mole crickets: roots are safe to stand on, soil is not. Up at the far left a gap opens on the Great Hollow
+      id = "R3", gx = 3, gy = 7, page = 3, title = "The Long Burrow", place = "trunk", dry = true,
       rows = {
         "#####################....#####", -- 0
         "#####################....#####", -- 1
         "#####################....#####", -- 2
-        "##......#############....#####", -- 3
-        "##......#############....#####", -- 4
-        "##.3....#############....#####", -- 5
+        "........#############....#####", -- 3
+        "........#############....#####", -- 4
+        "........#############....#####", -- 5
         "#####....####.####..........##", -- 6
         "#####....####.####..........##", -- 7
         "#####....####.####..........##", -- 8
@@ -516,7 +519,7 @@ return {
       },
     },
     { -- The thread. Two mole crickets, heard before they are seen. A hole in the roof leads up to R2
-      id = "R4", gx = 2, gy = 5, page = 3, title = "Somebody Singing", place = "trunk", dry = true,
+      id = "R4", gx = 4, gy = 7, page = 3, title = "Somebody Singing", place = "trunk", dry = true,
       rows = {
         "########....##################", -- 0
         "########....##################", -- 1
@@ -540,8 +543,8 @@ return {
         "##############################", -- 19
       },
     },
-    { -- The thread. A last cricket, then up to his doorstep
-      id = "R5", gx = 3, gy = 5, page = 3, title = "Up Through the Roots", place = "trunk", dry = true,
+    { -- The thread. A last cricket. Up is his doorstep, down the low burrow and the third knot
+      id = "R5", gx = 5, gy = 7, page = 3, title = "Up Through the Roots", place = "trunk", dry = true,
       rows = {
         "#####....#####################", -- 0
         "#####....#####################", -- 1
@@ -556,17 +559,17 @@ return {
         "............###.............##", -- 10
         "............###.............##", -- 11
         "............###.............##", -- 12
-        "..........2.###...1......mc.##", -- 13
-        "##############################", -- 14
-        "##############################", -- 15
-        "##############################", -- 16
-        "##############################", -- 17
-        "##############################", -- 18
-        "##############################", -- 19
+        "..........2.###...1....1.mc.##", -- 13
+        "###############....###########", -- 14
+        "###############....###########", -- 15
+        "###############....###########", -- 16
+        "###############....###########", -- 17
+        "###############....###########", -- 18
+        "###############....###########", -- 19
       },
     },
     { -- Where the short way out of the maze lands, next to the doorstep. The hole on the left goes down to the thread
-      id = "R2", gx = 2, gy = 4, page = 3, title = "Soft Ground", place = "trunk",
+      id = "R2", gx = 4, gy = 6, page = 3, title = "Soft Ground", place = "trunk",
       rows = {
         "#####################....#####", -- 0
         "#####################....#####", -- 1
@@ -591,12 +594,12 @@ return {
       },
     },
     { -- Quiet, a view: from here the whole Tangle can be seen, and the hollow in its middle
-      id = "T4", gx = 3, gy = 0, page = 1, title = "Nobody's Path", place = "canopy", openTop = true,
+      id = "T4", gx = 5, gy = 2, page = 1, title = "Nobody's Path", place = "canopy",
       rows = {
         "..............................", -- 0
         "..............................", -- 1
         "..............................", -- 2
-        "..............................", -- 3
+        ".............===..............", -- 3
         "..............................", -- 4
         "..............1...............", -- 5
         "..............................", -- 6
@@ -616,7 +619,7 @@ return {
       },
     },
     { -- A dead end with a drop into Red Twigs. Hidden: something on top of the tall stem, up at the edge of the screen
-      id = "T5", gx = 2, gy = 0, page = 1, title = "Close to the Sky", place = "canopy", openTop = true, signs = { { "You can see the sky from here,\nif you can bear to look up.", life = 3 } },
+      id = "T5", gx = 4, gy = 2, page = 1, title = "Close to the Sky", place = "canopy", openTop = true, signs = { { "You can see the sky from here,\nif you can bear to look up.", life = 3 } },
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -641,7 +644,7 @@ return {
       },
     },
     { -- Hard. Narrow tops over thorns, and wind. Bombardier beetles on the far side
-      id = "T1", gx = 5, gy = 0, page = 2, title = "Open Sky", place = "canopy", openTop = true,
+      id = "T1", gx = 7, gy = 2, page = 2, title = "Open Sky", place = "canopy",
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -666,7 +669,7 @@ return {
       },
     },
     { -- Hard. In the middle, between two stems, the thorny way down (E2). Whoever crosses to the end finds a softer one
-      id = "T2", gx = 6, gy = 0, page = 2, title = "The Wind Over the Twigs", place = "canopy", openTop = true,
+      id = "T2", gx = 8, gy = 2, page = 2, title = "The Wind Over the Twigs", place = "canopy",
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -691,14 +694,14 @@ return {
       },
     },
     { -- The end of the wind. A calm way down
-      id = "T3", gx = 7, gy = 0, page = 2, title = "Where the Tops End", place = "canopy", openTop = true,
+      id = "T3", gx = 9, gy = 2, page = 2, title = "Where the Tops End", place = "canopy",
       rows = {
-        "............................##", -- 0
-        "............................##", -- 1
-        "............................##", -- 2
-        "............................##", -- 3
-        "............................##", -- 4
-        ".........................T..##", -- 5
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "..............................", -- 5
         ".....................#########", -- 6
         ".....................#########", -- 7
         ".................==..#########", -- 8
@@ -716,7 +719,7 @@ return {
       },
     },
     { -- Out of the wind. The first sundews, over safe ground. Left, a ledge into E2
-      id = "E1", gx = 7, gy = 1, page = 2, title = "The Lee Side", place = "boughs",
+      id = "E1", gx = 9, gy = 3, page = 2, title = "The Lee Side", place = "boughs",
       rows = {
         "######....####################", -- 0
         "######....####################", -- 1
@@ -741,7 +744,7 @@ return {
       },
     },
     { -- A bundle of stolen things hangs on one thread, right over the hole. Cut it and it falls through two panes and breaks open the Larder
-      id = "E2", gx = 6, gy = 1, page = 2, title = "The Hanging Bundle", place = "boughs",
+      id = "E2", gx = 8, gy = 3, page = 2, title = "The Hanging Bundle", place = "boughs",
       rows = {
         "#############....#############", -- 0
         "#############....#############", -- 1
@@ -766,7 +769,7 @@ return {
       },
     },
     { -- Shrine. Left is short and hard, right long and easier. The lid in the floor is the Larder's: shut until the bundle falls on it (open in this draft)
-      id = "E3", gx = 6, gy = 2, page = 2, title = "The Lantern in the Lee", place = "boughs",
+      id = "E3", gx = 8, gy = 4, page = 2, title = "The Lantern in the Lee", place = "boughs",
       rows = {
         "##################....########", -- 0
         "##################....########", -- 1
@@ -791,7 +794,7 @@ return {
       },
     },
     { -- Hard. Two bombardiers cover the way from both ends, over thorns
-      id = "E4", gx = 5, gy = 2, page = 2, title = "Between Two Thorns", place = "boughs",
+      id = "E4", gx = 7, gy = 4, page = 2, title = "Between Two Thorns", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -816,7 +819,7 @@ return {
       },
     },
     { -- Hard. A thorny bend, then down to her doorstep
-      id = "E5", gx = 5, gy = 3, page = 4, title = "The Last Drop", place = "boughs",
+      id = "E5", gx = 7, gy = 5, page = 4, title = "The Last Drop", place = "boughs",
       rows = {
         "######....####################", -- 0
         "######....####################", -- 1
@@ -841,7 +844,7 @@ return {
       },
     },
     { -- Sundews in the way, and flies to feed them. The right wall is silk, with a warm light behind it
-      id = "E6", gx = 7, gy = 2, page = 2, title = "Sticky Leaves", place = "boughs", signs = { { "What holds you will tear,\nif you want it to.", life = 3 } },
+      id = "E6", gx = 9, gy = 4, page = 2, title = "Sticky Leaves", place = "boughs", signs = { { "What holds you will tear,\nif you want it to.", life = 3 } },
       rows = {
         "######################....####", -- 0
         "######################....####", -- 1
@@ -866,7 +869,7 @@ return {
       },
     },
     { -- A bombardier at the end of a corridor of sundews
-      id = "E7", gx = 7, gy = 3, page = 4, title = "The Steaming Corridor", place = "boughs",
+      id = "E7", gx = 9, gy = 5, page = 4, title = "The Steaming Corridor", place = "boughs",
       rows = {
         "####....######################", -- 0
         "####....######################", -- 1
@@ -891,7 +894,7 @@ return {
       },
     },
     { -- A crested newt, slow. The ground is getting wet
-      id = "E8", gx = 7, gy = 4, page = 4, title = "The Last Dry Twigs", place = "boughs", dry = true,
+      id = "E8", gx = 9, gy = 6, page = 4, title = "The Last Dry Twigs", place = "boughs", dry = true,
       rows = {
         "######################....####", -- 0
         "######################....####", -- 1
@@ -902,11 +905,11 @@ return {
         "##...........#####..........##", -- 6
         "##...........#####..........##", -- 7
         "##...........#####..........##", -- 8
-        "##.................==.......##", -- 9
-        "........===.................##", -- 10
-        "............................##", -- 11
-        "............................##", -- 12
-        "...g.2....1.............w...##", -- 13
+        "##.................==.........", -- 9
+        "........===...................", -- 10
+        "..............................", -- 11
+        "..............................", -- 12
+        "...g.2....1.............w.....", -- 13
         "##############################", -- 14
         "##############################", -- 15
         "##############################", -- 16
@@ -915,8 +918,8 @@ return {
         "##############################", -- 19
       },
     },
-    { -- Her first threads, over open water: some hold, some stick. What the web will ask, once, gently
-      id = "E9", gx = 6, gy = 4, page = 4, title = "The Slack Threads", place = "boughs",
+    { -- Her first threads, over a drop: some hold, some stick. Slip, and you are in the flooded hall
+      id = "E9", gx = 8, gy = 6, page = 4, title = "The Slack Threads", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -940,8 +943,8 @@ return {
         "######..................######", -- 19
       },
     },
-    { -- Shrine, quiet. The short way ends here from above, the long one from the right
-      id = "D2", gx = 5, gy = 4, page = 4, title = "Her Doorstep", place = "boughs", dry = true,
+    { -- Shrine, quiet. The same door from her side
+      id = "D2", gx = 7, gy = 6, page = 4, title = "Her Doorstep", place = "boughs", dry = true,
       rows = {
         "#############....#############", -- 0
         "#############....#############", -- 1
@@ -966,7 +969,7 @@ return {
       },
     },
     { -- Optional boss: the old shrew who hoards, behind the door. Full of food nobody ate
-      id = "L", gx = 6, gy = 3, page = 4, title = "The Larder", place = "trunk",
+      id = "L", gx = 8, gy = 5, page = 4, title = "The Larder", place = "trunk",
       rows = {
         "##########....################", -- 0
         "##########....################", -- 1
@@ -990,8 +993,8 @@ return {
         "##############################", -- 19
       },
     },
-    { -- Hidden, after the dash. A bench for two, dusty
-      id = "E10", gx = 8, gy = 2, page = 2, title = "Two Seats", place = "boughs", dry = true, abilities = { "doubleJump", "wall", "dash" },
+    { -- Hidden, after the dash. A bench for two, dusty. The way on, right, is for whoever wants one more fight
+      id = "E10", gx = 10, gy = 4, page = 2, title = "Two Seats", place = "boughs", dry = true, abilities = { "doubleJump", "wall", "dash" },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -1001,11 +1004,1411 @@ return {
         "........................######", -- 5
         ".............L..........######", -- 6
         "........................######", -- 7
-        "#######.................######", -- 8
-        "#######...===...........######", -- 9
-        "#######.................######", -- 10
-        "#######.................######", -- 11
-        "#######...........3..T..######", -- 12
+        "#######.......................", -- 8
+        "#######...===.................", -- 9
+        "#######.......................", -- 10
+        "#######.......................", -- 11
+        "#######...........3..T........", -- 12
+        "##############################", -- 13
+        "##############################", -- 14
+        "##############################", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
+      },
+    },
+    { -- Open air, no walls: the way up from A. Whoever falls lands on the tops and has lost time, not a light
+      id = "K1", gx = 6, gy = 1, page = 1, title = "Up Into the Air", place = "canopy", openTop = true,
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "..............................", -- 5
+        "............................==", -- 6
+        "..............................", -- 7
+        "..........2...................", -- 8
+        ".......................===....", -- 9
+        ".....===......................", -- 10
+        "..............................", -- 11
+        "..............................", -- 12
+        "...............===............", -- 13
+        "..............................", -- 14
+        "..............................", -- 15
+        "..............................", -- 16
+        "......................===.....", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- Open air. The quiet end: one bare stem, and something on top of it
+      id = "K2", gx = 5, gy = 1, page = 1, title = "Nothing But a Stem", place = "canopy", openTop = true,
+      rows = {
+        "##............................", -- 0
+        "##............................", -- 1
+        "##............................", -- 2
+        "##............................", -- 3
+        "##..........3.................", -- 4
+        "##.........###................", -- 5
+        "##...==....###........1.......", -- 6
+        "##.........###................", -- 7
+        "##.........###................", -- 8
+        "##.........###............===.", -- 9
+        "##.........###.....===........", -- 10
+        "##.........###................", -- 11
+        "##..===....###................", -- 12
+        "##.........###................", -- 13
+        "##.........###................", -- 14
+        "##.........###................", -- 15
+        "##.........###................", -- 16
+        "##.........###................", -- 17
+        "##.........###................", -- 18
+        "##.........###................", -- 19
+      },
+    },
+    { -- Open air. The lower way is wide and slow; the shelf at the top leads to the upper one
+      id = "K3", gx = 7, gy = 1, page = 2, title = "The First Step Out", place = "canopy",
+      rows = {
+        "..............................", -- 0
+        "............===...............", -- 1
+        "..............................", -- 2
+        "....................1.........", -- 3
+        "..............................", -- 4
+        "..............===.............", -- 5
+        "..............................", -- 6
+        "..............................", -- 7
+        ".....===......................", -- 8
+        ".......................===....", -- 9
+        "..............................", -- 10
+        "..............................", -- 11
+        ".....2........................", -- 12
+        "..............................", -- 13
+        "...................##.........", -- 14
+        "...................##.........", -- 15
+        "...................##.........", -- 16
+        "...................##.........", -- 17
+        "...................##.........", -- 18
+        "...................##.........", -- 19
+      },
+    },
+    { -- Open air. A gust that comes and goes
+      id = "K4", gx = 8, gy = 1, page = 2, title = "Between Two Gusts", place = "canopy",
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "......................1.......", -- 4
+        "..............................", -- 5
+        "..............................", -- 6
+        "...................===........", -- 7
+        "..............................", -- 8
+        "................2.............", -- 9
+        ".........#####............===.", -- 10
+        ".........#####................", -- 11
+        "..===.........................", -- 12
+        "..............................", -- 13
+        "..............................", -- 14
+        "..............................", -- 15
+        "..............................", -- 16
+        "..............................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- Open air. Boughs that swing with the wind
+      id = "K5", gx = 9, gy = 1, page = 2, title = "The Swaying Stem", place = "canopy",
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "..............................", -- 5
+        "..............2...............", -- 6
+        "...................^^.........", -- 7
+        ".................####.........", -- 8
+        "........1..==....####.........", -- 9
+        "..............................", -- 10
+        "..............................", -- 11
+        "..........................===.", -- 12
+        "....===.......................", -- 13
+        "..............................", -- 14
+        "..............................", -- 15
+        "..............................", -- 16
+        "..............................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- Open air. Flies to catch in the middle of a jump
+      id = "K6", gx = 10, gy = 1, page = 2, title = "Wide and Blue", place = "canopy",
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        ".........1...............2....", -- 5
+        "...................1..........", -- 6
+        "..............................", -- 7
+        "...===........................", -- 8
+        "......................===.....", -- 9
+        "..............................", -- 10
+        "..............................", -- 11
+        "............#####.............", -- 12
+        "............#####.............", -- 13
+        "..............................", -- 14
+        "..............................", -- 15
+        "..............................", -- 16
+        "..............................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- Open air. The great stem comes into sight
+      id = "K7", gx = 11, gy = 1, page = 2, title = "Nearly There", place = "canopy",
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        ".....................===......", -- 3
+        "..............................", -- 4
+        "............2.................", -- 5
+        ".===..........................", -- 6
+        "...............==.............", -- 7
+        ".........................==...", -- 8
+        "..............................", -- 9
+        "........===...................", -- 10
+        "..............................", -- 11
+        "..............................", -- 12
+        "..............................", -- 13
+        "..............................", -- 14
+        "..............................", -- 15
+        "..............................", -- 16
+        "..............................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- Shrine, on the great stem. Up is the first knot, down the Long Fall
+      id = "K8", gx = 12, gy = 1, page = 2, title = "The Lantern on the Bough", place = "canopy", signs = { { "It is not the height you fear,\nit is the letting go.", life = 2 } },
+      rows = {
+        "......................########", -- 0
+        "......................########", -- 1
+        "..............===.....########", -- 2
+        "......................########", -- 3
+        "......................########", -- 4
+        "......................########", -- 5
+        "...............==.....########", -- 6
+        ".......===............########", -- 7
+        "......................########", -- 8
+        "...............s..S.T.########", -- 9
+        ".............#################", -- 10
+        ".............#################", -- 11
+        "..===.................########", -- 12
+        "......................########", -- 13
+        "......................########", -- 14
+        "......................########", -- 15
+        "......................########", -- 16
+        "......................########", -- 17
+        "......................########", -- 18
+        "......................########", -- 19
+      },
+    },
+    { -- Hard. The upper way: small landings, all of them moving, and nothing under them
+      id = "K9", gx = 7, gy = 0, page = 2, title = "Thin Air", place = "canopy", openTop = true,
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "..............................", -- 5
+        "..............................", -- 6
+        "..............................", -- 7
+        "..............................", -- 8
+        "..............................", -- 9
+        ".............2................", -- 10
+        ".......................==.....", -- 11
+        "..............................", -- 12
+        "..............................", -- 13
+        "................==............", -- 14
+        "..............................", -- 15
+        "..............................", -- 16
+        ".........==...................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- Hard. The upper way
+      id = "K10", gx = 8, gy = 0, page = 2, title = "No Hands", place = "canopy", openTop = true,
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        ".....................==.......", -- 5
+        "...........2..................", -- 6
+        "..............................", -- 7
+        "==............==..............", -- 8
+        "........................2..==.", -- 9
+        "..............................", -- 10
+        ".......==.....................", -- 11
+        "..............................", -- 12
+        "..............................", -- 13
+        "..............................", -- 14
+        "..............................", -- 15
+        "..............................", -- 16
+        "..............................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- Hard. The upper way, the moon behind it
+      id = "K11", gx = 9, gy = 0, page = 2, title = "The Moon's Side", place = "canopy", openTop = true, moon = { 250, 90 },
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "..............................", -- 5
+        "...............1..............", -- 6
+        ".....................2........", -- 7
+        ".........................==...", -- 8
+        "...........==.................", -- 9
+        "..............................", -- 10
+        "..............................", -- 11
+        "....==............==..........", -- 12
+        "..............................", -- 13
+        "..............................", -- 14
+        "..............................", -- 15
+        "..............................", -- 16
+        "..............................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- Hard. The upper way
+      id = "K12", gx = 10, gy = 0, page = 2, title = "Don't Look Down", place = "canopy", openTop = true,
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "..==..........................", -- 5
+        "............................==", -- 6
+        "..............................", -- 7
+        "............2......1..........", -- 8
+        "........==....................", -- 9
+        "......................==......", -- 10
+        "..............................", -- 11
+        "..............................", -- 12
+        "...............==.............", -- 13
+        "..............................", -- 14
+        "..............................", -- 15
+        "..............................", -- 16
+        "..............................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- Hard. The upper way, straight to the knot
+      id = "K13", gx = 11, gy = 0, page = 2, title = "The Last Gust", place = "canopy", openTop = true,
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "................2.............", -- 4
+        "............==................", -- 5
+        "..............................", -- 6
+        "..............................", -- 7
+        "...................==.........", -- 8
+        "......==......................", -- 9
+        "..............................", -- 10
+        "..........................==..", -- 11
+        "..............................", -- 12
+        "..............................", -- 13
+        "..............................", -- 14
+        "..............................", -- 15
+        "..............................", -- 16
+        "..............................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- The first knot, tied round the highest bough. Once it is cut the wind rises: hold on to the stem until it drops, or be carried off
+      id = "K14", gx = 12, gy = 0, page = 2, title = "The Highest Knot", place = "canopy", openTop = true,
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "........................######", -- 5
+        "........................######", -- 6
+        "........................######", -- 7
+        "........................######", -- 8
+        "........................######", -- 9
+        "....==..................######", -- 10
+        "..................w.6...######", -- 11
+        "................##############", -- 12
+        "................##############", -- 13
+        ".........===............######", -- 14
+        "........................######", -- 15
+        "........................######", -- 16
+        "...............==.......######", -- 17
+        "........................######", -- 18
+        "........................######", -- 19
+      },
+    },
+    { -- Ground again under the open air, for whoever fell
+      id = "T6", gx = 10, gy = 2, page = 2, title = "Where the Twigs Thin", place = "canopy",
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "..............................", -- 5
+        "..............................", -- 6
+        "..............................", -- 7
+        "..............................", -- 8
+        "..............===.............", -- 9
+        "..............................", -- 10
+        "..............................", -- 11
+        "..............................", -- 12
+        "........^^^^^...1..^^^^^..2...", -- 13
+        "##############################", -- 14
+        "##############################", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
+      },
+    },
+    { -- The ground ends, and the Long Fall begins
+      id = "T7", gx = 11, gy = 2, page = 2, title = "The Edge", place = "canopy",
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "..............................", -- 5
+        "..............................", -- 6
+        "..............................", -- 7
+        "..............................", -- 8
+        "............##................", -- 9
+        "............##................", -- 10
+        "............##................", -- 11
+        "............##................", -- 12
+        "......1.....##......g....f....", -- 13
+        "##############################", -- 14
+        "##############################", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
+      },
+    },
+    { -- The Long Fall. From the air to the water with one wall, the great stem. Down it is a flight; up it, a climb between thorns
+      id = "F1", gx = 12, gy = 2, page = 2, title = "The Long Fall", place = "canopy",
+      rows = {
+        "......................########", -- 0
+        "......................########", -- 1
+        "......................########", -- 2
+        ".....................<########", -- 3
+        ".....................<########", -- 4
+        ".....................<########", -- 5
+        ".....................<########", -- 6
+        ".....................<########", -- 7
+        "............===.......########", -- 8
+        "......................########", -- 9
+        "......................########", -- 10
+        ".................2....########", -- 11
+        "......................########", -- 12
+        "........===...........########", -- 13
+        "######................########", -- 14
+        "######................########", -- 15
+        "######................########", -- 16
+        "######.........===....########", -- 17
+        "######................########", -- 18
+        "######................########", -- 19
+      },
+    },
+    { -- The Long Fall. Flies to break it
+      id = "F2", gx = 12, gy = 3, page = 2, title = "Still Falling", place = "canopy",
+      rows = {
+        "##....................########", -- 0
+        "##....................########", -- 1
+        "##.....===............########", -- 2
+        "##....................########", -- 3
+        "##....................########", -- 4
+        "##....................########", -- 5
+        "##............===.....########", -- 6
+        "##........1...........########", -- 7
+        "##...................<########", -- 8
+        "##...................<########", -- 9
+        "##....===............<########", -- 10
+        "##...................<########", -- 11
+        "##...................<########", -- 12
+        "##....................########", -- 13
+        "##...........===......########", -- 14
+        "##....................########", -- 15
+        "##....................########", -- 16
+        "##....................########", -- 17
+        "##.....===............########", -- 18
+        "##....................########", -- 19
+      },
+    },
+    { -- The Long Fall. Folding leaves
+      id = "F3", gx = 12, gy = 4, page = 2, title = "Leaves Going By", place = "boughs",
+      rows = {
+        "##....................########", -- 0
+        "##....................########", -- 1
+        "##>...................########", -- 2
+        "##>...........===.....########", -- 3
+        "##>...................########", -- 4
+        "##>...................########", -- 5
+        "##....................########", -- 6
+        "##....===.............########", -- 7
+        "##....................########", -- 8
+        "##....................########", -- 9
+        "##....................########", -- 10
+        "##........2...===.....########", -- 11
+        "##....................########", -- 12
+        "##....................########", -- 13
+        "##....................########", -- 14
+        "##...===..............########", -- 15
+        "##....................########", -- 16
+        "##....................########", -- 17
+        "##....................########", -- 18
+        "##....................########", -- 19
+      },
+    },
+    { -- The Long Fall. Green turns to black, and there is water below
+      id = "F4", gx = 12, gy = 5, page = 4, title = "The Light Goes", place = "boughs",
+      rows = {
+        "##....................########", -- 0
+        "##...........===......########", -- 1
+        "##....................########", -- 2
+        "##....................########", -- 3
+        "##....................########", -- 4
+        "##....===.............########", -- 5
+        "##....................########", -- 6
+        "##....................########", -- 7
+        "##....................########", -- 8
+        "##.......1....===.....########", -- 9
+        "##....................########", -- 10
+        "##....................########", -- 11
+        "##...................<########", -- 12
+        "##.....===...........<########", -- 13
+        "##...................<########", -- 14
+        "##...................<########", -- 15
+        "##....................########", -- 16
+        "##...........===......########", -- 17
+        "##....................########", -- 18
+        "##....................########", -- 19
+      },
+    },
+    { -- The ground stops. Below and ahead is one flooded hall, twelve panes without a wall between them
+      id = "U1", gx = 10, gy = 6, page = 4, title = "Where the Ground Gives Up", place = "boughs",
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "##############################", -- 3
+        "##............................", -- 4
+        "##............................", -- 5
+        "##............................", -- 6
+        "##............................", -- 7
+        "##...................2........", -- 8
+        "..............................", -- 9
+        "........................===...", -- 10
+        "..............................", -- 11
+        ".................===..........", -- 12
+        "........1.....................", -- 13
+        "#############.................", -- 14
+        "#############.................", -- 15
+        "#############.................", -- 16
+        "#############.......===.......", -- 17
+        "#############.................", -- 18
+        "#############.................", -- 19
+      },
+    },
+    { -- The flooded hall, up under its roof
+      id = "U2", gx = 11, gy = 6, page = 4, title = "One Root to the Next", place = "boughs",
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "..............................", -- 5
+        "....................1.........", -- 6
+        "..............................", -- 7
+        "..........===.................", -- 8
+        ".......2..............####....", -- 9
+        "......................####....", -- 10
+        "..............................", -- 11
+        "...===...........===..........", -- 12
+        "..............................", -- 13
+        "..............................", -- 14
+        "..............................", -- 15
+        "..............................", -- 16
+        "............===...............", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- Shrine. Where the Long Fall comes down and the way over the roots arrives
+      id = "U3", gx = 12, gy = 6, page = 4, title = "The Lantern at the Water's Edge", place = "boughs",
+      rows = {
+        "......................########", -- 0
+        "......................########", -- 1
+        "......................########", -- 2
+        "........===...........########", -- 3
+        "......................########", -- 4
+        "......................########", -- 5
+        "......................########", -- 6
+        "......................########", -- 7
+        "...===................########", -- 8
+        "......................########", -- 9
+        "......................########", -- 10
+        "......................########", -- 11
+        "......................########", -- 12
+        "..................S.T.########", -- 13
+        "..............################", -- 14
+        "..............################", -- 15
+        "......................########", -- 16
+        "......===.............########", -- 17
+        "......................########", -- 18
+        "......................########", -- 19
+      },
+    },
+    { -- The flooded hall. Right under E9: whoever slips off her threads comes down here
+      id = "U5", gx = 8, gy = 7, page = 4, title = "Under the Slack Threads", place = "boughs",
+      rows = {
+        "######..................######", -- 0
+        "######..................######", -- 1
+        "######..................######", -- 2
+        "###...........................", -- 3
+        "###...........................", -- 4
+        "###.....===...................", -- 5
+        "###................2...===....", -- 6
+        "###...........................", -- 7
+        "###...........................", -- 8
+        "###............===............", -- 9
+        "###...........................", -- 10
+        "###.........1.................", -- 11
+        "###.......................===.", -- 12
+        "###...........................", -- 13
+        "###......===..................", -- 14
+        "###...........................", -- 15
+        "###...........................", -- 16
+        "###...........................", -- 17
+        "###...........................", -- 18
+        "###...........................", -- 19
+      },
+    },
+    { -- The flooded hall. Roots that swing
+      id = "U6", gx = 9, gy = 7, page = 4, title = "Hanging Roots", place = "boughs",
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "...........#####..............", -- 3
+        "...........#####..............", -- 4
+        "...........#####..............", -- 5
+        "...........#####..............", -- 6
+        "...........#####......2.......", -- 7
+        "..........................===.", -- 8
+        "....===.......................", -- 9
+        "..............................", -- 10
+        "...................===........", -- 11
+        "..............................", -- 12
+        "..............................", -- 13
+        "..........==..................", -- 14
+        "..............................", -- 15
+        "..............................", -- 16
+        "..............................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- The flooded hall. No wall in sight on any side
+      id = "U7", gx = 10, gy = 7, page = 4, title = "The Middle of Nothing", place = "boughs",
+      rows = {
+        "#############.................", -- 0
+        "#############.................", -- 1
+        "#############.................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "..........===.................", -- 5
+        ".....................===......", -- 6
+        "..............................", -- 7
+        ".......2..........1...........", -- 8
+        "..............................", -- 9
+        "..............==..............", -- 10
+        "..............................", -- 11
+        "...===........................", -- 12
+        ".........................===..", -- 13
+        "..............................", -- 14
+        "..............................", -- 15
+        "..............................", -- 16
+        "..............................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- The flooded hall. Boles that sink
+      id = "U8", gx = 11, gy = 7, page = 4, title = "Slow Drops", place = "boughs",
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "...===........................", -- 3
+        "..............1...............", -- 4
+        "........................===...", -- 5
+        "..............................", -- 6
+        "........#####.................", -- 7
+        "........#####.................", -- 8
+        "..............................", -- 9
+        "..............................", -- 10
+        ".................===..........", -- 11
+        "..............................", -- 12
+        "..............................", -- 13
+        "....===.......................", -- 14
+        "....................2.........", -- 15
+        "..............................", -- 16
+        "..............................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- The flooded hall. The great stem goes down into the water
+      id = "U9", gx = 12, gy = 7, page = 4, title = "The Foot of the Stem", place = "boughs",
+      rows = {
+        "......................########", -- 0
+        "......................########", -- 1
+        "......................########", -- 2
+        "......................########", -- 3
+        "............===.......########", -- 4
+        "......................########", -- 5
+        "......................########", -- 6
+        "......................########", -- 7
+        "....===...............########", -- 8
+        "......................########", -- 9
+        "..........1...........########", -- 10
+        "......................########", -- 11
+        "...............===....########", -- 12
+        "......................########", -- 13
+        "......................########", -- 14
+        "......................########", -- 15
+        "........===...........########", -- 16
+        "......................########", -- 17
+        "......................########", -- 18
+        "......................########", -- 19
+      },
+    },
+    { -- The roof of the bullfrog's pool. Nothing here but the dripping, and a light where nobody should be
+      id = "U4", gx = 7, gy = 7, page = 4, title = "The Quiet Pool", place = "trunk",
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "##############################", -- 3
+        "##############################", -- 4
+        "##############################", -- 5
+        "#####.......................##", -- 6
+        "#####.......................##", -- 7
+        "#####.......................##", -- 8
+        "#####...........L...........##", -- 9
+        "#####.......................##", -- 10
+        "#####.......................##", -- 11
+        "#####...............===.....##", -- 12
+        "#####.......................##", -- 13
+        "#####.......................##", -- 14
+        "#####.......................##", -- 15
+        "#####.......................##", -- 16
+        "#####.......................##", -- 17
+        "#####.......................##", -- 18
+        "#####.......................##", -- 19
+      },
+    },
+    { -- Optional boss, behind a false wall: the giant bullfrog. An island in a black pool, soft underfoot. Then it blinks
+      id = "U10", gx = 7, gy = 8, page = 4, title = "A Mossy Island", place = "trunk",
+      rows = {
+        "#####.......................##", -- 0
+        "#####.......................##", -- 1
+        "#####.......................##", -- 2
+        "#####.......................##", -- 3
+        "#####.......................##", -- 4
+        "#####.......................##", -- 5
+        "#####.......................##", -- 6
+        "#####.......................##", -- 7
+        "#####..3....................##", -- 8
+        "#####...===.................##", -- 9
+        "#####.......................##", -- 10
+        "#####.......................77", -- 11
+        "#####.......................77", -- 12
+        "#####....................m..77", -- 13
+        "#####..................#######", -- 14
+        "#####..................#######", -- 15
+        "#####........4.........#######", -- 16
+        "#####..................#######", -- 17
+        "#####..................#######", -- 18
+        "#####..................#######", -- 19
+      },
+    },
+    { -- The flooded hall's west end. It looks like the end. Water runs out of the wood, though, and the moss glows
+      id = "U11", gx = 8, gy = 8, page = 4, title = "The Wall That Drips", place = "boughs",
+      rows = {
+        "####..........................", -- 0
+        "####..........................", -- 1
+        "####..........................", -- 2
+        "####..........................", -- 3
+        "####..........................", -- 4
+        "####..........................", -- 5
+        "####..........................", -- 6
+        "####..........................", -- 7
+        "####..........................", -- 8
+        "####..........................", -- 9
+        "####..........................", -- 10
+        "7777..........===.............", -- 11
+        "7777..........................", -- 12
+        "7777..m...................####", -- 13
+        "##########..........===...####", -- 14
+        "##########................####", -- 15
+        "##########.............1..####", -- 16
+        "##########................####", -- 17
+        "##########................####", -- 18
+        "##########................####", -- 19
+      },
+    },
+    { -- The flooded hall, low over the water
+      id = "U12", gx = 9, gy = 8, page = 4, title = "Black Water", place = "boughs",
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "..............................", -- 5
+        "..............................", -- 6
+        "..............................", -- 7
+        "..............................", -- 8
+        "...........................===", -- 9
+        "..............................", -- 10
+        ".......===....................", -- 11
+        "...................#####......", -- 12
+        "###................#####.2....", -- 13
+        "###...........==...#####......", -- 14
+        "###................#####......", -- 15
+        "###........1.......#####......", -- 16
+        "###................#####......", -- 17
+        "###................#####......", -- 18
+        "###................#####......", -- 19
+      },
+    },
+    { -- Shrine, on the only dry ground in the hall
+      id = "U13", gx = 10, gy = 8, page = 4, title = "The Lantern on the Island", place = "boughs",
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "..............................", -- 5
+        "..............................", -- 6
+        "..............................", -- 7
+        "..............................", -- 8
+        "..............................", -- 9
+        "..............................", -- 10
+        "....................===.......", -- 11
+        "...==.........................", -- 12
+        ".........w..S.................", -- 13
+        "........########..........===.", -- 14
+        "........########..............", -- 15
+        "........########.......1......", -- 16
+        "........########..............", -- 17
+        "........########..............", -- 18
+        "........########..............", -- 19
+      },
+    },
+    { -- Hard. Two cells to land on, five times, over water
+      id = "U14", gx = 11, gy = 8, page = 4, title = "Five Small Threads", place = "boughs",
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..............................", -- 3
+        "..............................", -- 4
+        "..............................", -- 5
+        "..............................", -- 6
+        "..............................", -- 7
+        "..............................", -- 8
+        "..............................", -- 9
+        "..............................", -- 10
+        "...==..........==..........==.", -- 11
+        "..................2...........", -- 12
+        "..............................", -- 13
+        ".........==..........==.......", -- 14
+        "..............................", -- 15
+        "............1.................", -- 16
+        "..............................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- The second knot, round the foot of the great stem. Once it is cut the water rises, and the way out is up
+      id = "U15", gx = 12, gy = 8, page = 4, title = "The Drowned Knot", place = "boughs",
+      rows = {
+        "......................########", -- 0
+        "......................########", -- 1
+        "......................########", -- 2
+        "......................########", -- 3
+        "......................########", -- 4
+        "......................########", -- 5
+        "......................########", -- 6
+        "......................########", -- 7
+        ".......===............########", -- 8
+        "......................########", -- 9
+        "......................########", -- 10
+        "......................########", -- 11
+        ".............o.o...6..########", -- 12
+        "....===.....##################", -- 13
+        "............##################", -- 14
+        "............##################", -- 15
+        "............##################", -- 16
+        "............##################", -- 17
+        "............##################", -- 18
+        "............##################", -- 19
+      },
+    },
+    { -- Six panes and no wall between them: a hall under the roots. Lights far off, no floor to be seen
+      id = "G1", gx = 0, gy = 6, page = 3, title = "The Great Hollow", place = "trunk",
+      rows = {
+        "##########....################", -- 0
+        "##########....################", -- 1
+        "##########....################", -- 2
+        "##########....################", -- 3
+        "###...........................", -- 4
+        "###...........................", -- 5
+        "###...........................", -- 6
+        "###......................c....", -- 7
+        "###...................######..", -- 8
+        "###...................######..", -- 9
+        "###.....===...........######..", -- 10
+        "###...........................", -- 11
+        "###...........................", -- 12
+        "###...........................", -- 13
+        "###.............===...........", -- 14
+        "###...........................", -- 15
+        "###.........1.................", -- 16
+        "###...........................", -- 17
+        "###...........................", -- 18
+        "###...........................", -- 19
+      },
+    },
+    { -- The Great Hollow. Hanging roots
+      id = "G2", gx = 1, gy = 6, page = 3, title = "Where the Roots Let Go", place = "trunk",
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "##############################", -- 3
+        "..............####............", -- 4
+        "..............####............", -- 5
+        "..............####............", -- 6
+        "..............................", -- 7
+        "..............................", -- 8
+        "........2...==................", -- 9
+        "..............................", -- 10
+        "..............................", -- 11
+        "....===............===........", -- 12
+        "..............................", -- 13
+        "..............................", -- 14
+        "..........................==..", -- 15
+        "..............................", -- 16
+        "..............................", -- 17
+        "..............................", -- 18
+        "..............................", -- 19
+      },
+    },
+    { -- The Great Hollow. Up in the corner, something hidden
+      id = "G3", gx = 2, gy = 6, page = 3, title = "High in the Dark", place = "trunk",
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "##############################", -- 3
+        "............................##", -- 4
+        "............................##", -- 5
+        "............................##", -- 6
+        "............................##", -- 7
+        ".......................3....##", -- 8
+        "....===........1.....===....##", -- 9
+        "............................##", -- 10
+        "............................##", -- 11
+        "............................##", -- 12
+        "............######..........##", -- 13
+        "............######.......==.##", -- 14
+        "............######..........##", -- 15
+        "............................##", -- 16
+        "............................##", -- 17
+        "............................##", -- 18
+        "............................##", -- 19
+      },
+    },
+    { -- The Great Hollow. The hole goes down to the knot
+      id = "G4", gx = 0, gy = 7, page = 3, title = "The Far Bank", place = "trunk",
+      rows = {
+        "###...........................", -- 0
+        "###...................===.....", -- 1
+        "###...===.....................", -- 2
+        "###...........................", -- 3
+        "###...........................", -- 4
+        "###............==.............", -- 5
+        "###...........................", -- 6
+        "###...........................", -- 7
+        "###...........................", -- 8
+        "###...........................", -- 9
+        "###...........................", -- 10
+        "###...........===.............", -- 11
+        "###...........................", -- 12
+        "###...........................", -- 13
+        "###...........................", -- 14
+        "###.m.............1...........", -- 15
+        "########....##################", -- 16
+        "########....##################", -- 17
+        "########....##################", -- 18
+        "########....##################", -- 19
+      },
+    },
+    { -- Hard. The Great Hollow, over a floor of thorns
+      id = "G5", gx = 1, gy = 7, page = 3, title = "No Floor to Speak Of", place = "trunk",
+      rows = {
+        "..............................", -- 0
+        "..............................", -- 1
+        "..............................", -- 2
+        "..........####................", -- 3
+        "..........####................", -- 4
+        "..............................", -- 5
+        "..===.........................", -- 6
+        "..................===.........", -- 7
+        "...............2..............", -- 8
+        "..............................", -- 9
+        ".........==...................", -- 10
+        ".........................===..", -- 11
+        "..............................", -- 12
+        "..............................", -- 13
+        "..............................", -- 14
+        "....^^^^^^^^^^^^^^^^^^^^^^....", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
+      },
+    },
+    { -- The Great Hollow, seen first from a balcony at its edge
+      id = "G6", gx = 2, gy = 7, page = 3, title = "The Balcony", place = "trunk",
+      rows = {
+        "............................##", -- 0
+        "............................##", -- 1
+        "............................##", -- 2
+        "..............................", -- 3
+        ".===............===...........", -- 4
+        "............2.................", -- 5
+        "..........................####", -- 6
+        ".......................===####", -- 7
+        "........===...............####", -- 8
+        "..........................####", -- 9
+        "............................##", -- 10
+        "............................##", -- 11
+        "............................##", -- 12
+        "............................##", -- 13
+        "............................##", -- 14
+        "......................m.....##", -- 15
+        "##############....############", -- 16
+        "##############....############", -- 17
+        "##############....############", -- 18
+        "##############....############", -- 19
+      },
+    },
+    { -- The third knot, round a root in the lowest corner. Once it is cut the singing stops, and the crickets come
+      id = "G7", gx = 0, gy = 8, page = 3, title = "The Deepest Knot", place = "trunk",
+      rows = {
+        "########....##################", -- 0
+        "########....##################", -- 1
+        "########....##################", -- 2
+        "########....##################", -- 3
+        "###...........................", -- 4
+        "###...........................", -- 5
+        "###...........................", -- 6
+        "###...........................", -- 7
+        "###...........................", -- 8
+        "###...........................", -- 9
+        "###.............###...........", -- 10
+        "###.............###...........", -- 11
+        "###.............###...........", -- 12
+        "###..6.c.....m..###...........", -- 13
+        "##############################", -- 14
+        "##############################", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
+      },
+    },
+    { -- The low burrow. Three crickets, two roots
+      id = "G8", gx = 1, gy = 8, page = 3, title = "Soft Again", place = "trunk",
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "##############################", -- 3
+        "##############################", -- 4
+        "..............................", -- 5
+        "..............................", -- 6
+        "..............................", -- 7
+        "..............==..............", -- 8
+        "...................###........", -- 9
+        "...................###........", -- 10
+        "........#####......###........", -- 11
+        "........#####......###........", -- 12
+        ".....1..#####...1..###...1....", -- 13
+        "##############################", -- 14
+        "##############################", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
+      },
+    },
+    { -- Shrine. A hole in the roof goes up into the Great Hollow
+      id = "G9", gx = 2, gy = 8, page = 3, title = "The Lantern Nobody Dug For", place = "trunk",
+      rows = {
+        "##############....############", -- 0
+        "##############....############", -- 1
+        "##############....############", -- 2
+        "##############....############", -- 3
+        "..............................", -- 4
+        "..............................", -- 5
+        "..............................", -- 6
+        "..............................", -- 7
+        "..............................", -- 8
+        "..............................", -- 9
+        "......####....................", -- 10
+        "......####....................", -- 11
+        "......####....................", -- 12
+        "......####..1.........S..m....", -- 13
+        "##############################", -- 14
+        "##############################", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
+      },
+    },
+    { -- The low burrow. Fresh earth, and claw marks bigger than they should be
+      id = "G10", gx = 3, gy = 8, page = 3, title = "Something Dug Here", place = "trunk",
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "##############################", -- 3
+        "##############################", -- 4
+        "##############################", -- 5
+        "..........###.................", -- 6
+        "..........###.................", -- 7
+        "..........###.................", -- 8
+        "..........###.................", -- 9
+        "..............................", -- 10
+        "....................####......", -- 11
+        "....................####......", -- 12
+        ".....2.........1....####...m..", -- 13
+        "##############################", -- 14
+        "##############################", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
+      },
+    },
+    { -- The low burrow. Everywhere else they sing. Here the ground sounds hollow: a false floor
+      id = "G11", gx = 4, gy = 8, page = 3, title = "The Song Stops", place = "trunk",
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "##############################", -- 3
+        "##############################", -- 4
+        "..............................", -- 5
+        "..............................", -- 6
+        "..............................", -- 7
+        "..............................", -- 8
+        "........===...................", -- 9
+        "................##............", -- 10
+        "................##............", -- 11
+        "................##............", -- 12
+        "............1...##........m...", -- 13
+        "######################777#####", -- 14
+        "######################777#####", -- 15
+        "######################777#####", -- 16
+        "######################777#####", -- 17
+        "######################777#####", -- 18
+        "######################777#####", -- 19
+      },
+    },
+    { -- The low burrow. The way down from the thread
+      id = "G12", gx = 5, gy = 8, page = 3, title = "The Lower Door", place = "trunk",
+      rows = {
+        "###############....###########", -- 0
+        "###############....###########", -- 1
+        "###############....###########", -- 2
+        "###############....###########", -- 3
+        "###############....###########", -- 4
+        "............................##", -- 5
+        "............................##", -- 6
+        "............................##", -- 7
+        "............................##", -- 8
+        "..............===...........##", -- 9
+        "............................##", -- 10
+        "......###...................##", -- 11
+        "......###...................##", -- 12
+        "......###.............1..c..##", -- 13
+        "##############################", -- 14
+        "##############################", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
+      },
+    },
+    { -- Optional boss, under a false floor: the old mole cricket who leads the singing
+      id = "G13", gx = 4, gy = 9, page = 3, title = "The Choir", place = "trunk", dry = true,
+      rows = {
+        "######################...#####", -- 0
+        "######################...#####", -- 1
+        "######################...#####", -- 2
+        "###........................###", -- 3
+        "###........................###", -- 4
+        "###........................###", -- 5
+        "###........................###", -- 6
+        "###.....===................###", -- 7
+        "###...............===......###", -- 8
+        "###........................###", -- 9
+        "###........................###", -- 10
+        "###........................###", -- 11
+        "###........................###", -- 12
+        "###........................###", -- 13
+        "###.3....4...............m.###", -- 14
+        "##############################", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
+      },
+    },
+    { -- Off the thread behind the second lantern. Wild, and it looks it
+      id = "N1", gx = 2, gy = 3, page = 1, title = "The Way Nobody Took", place = "boughs",
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "##############################", -- 3
+        "##..........................##", -- 4
+        "##..........................##", -- 5
+        "............................##", -- 6
+        "............................##", -- 7
+        "..........####....===.......##", -- 8
+        "..........####................", -- 9
+        "..........####................", -- 10
+        "..........####................", -- 11
+        "..........####................", -- 12
+        ".......1..####.......2..f.....", -- 13
+        "##############################", -- 14
+        "##############################", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
+      },
+    },
+    { -- A hollow bush, six panes big, open from top to bottom
+      id = "N2", gx = 1, gy = 3, page = 1, title = "Inside the Bush", place = "boughs",
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "............................##", -- 3
+        "............................##", -- 4
+        "..........1.................##", -- 5
+        "..............................", -- 6
+        "..............................", -- 7
+        "............####..............", -- 8
+        "............####..............", -- 9
+        "..............................", -- 10
+        "..................==..........", -- 11
+        "......===.....................", -- 12
+        "..............................", -- 13
+        "......................########", -- 14
+        "......................########", -- 15
+        "......................########", -- 16
+        "......................########", -- 17
+        "......................########", -- 18
+        "......................########", -- 19
+      },
+    },
+    { -- The hollow bush. Up in the corner, something hidden
+      id = "N3", gx = 0, gy = 3, page = 1, title = "The Bush's Roof", place = "boughs",
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "##............................", -- 3
+        "##............................", -- 4
+        "##............................", -- 5
+        "##............................", -- 6
+        "##....3........L..............", -- 7
+        "##...===......................", -- 8
+        "##....................===.....", -- 9
+        "##............................", -- 10
+        "##............................", -- 11
+        "##...........===..............", -- 12
+        "##............................", -- 13
+        "##............................", -- 14
+        "##.........................==.", -- 15
+        "##............................", -- 16
+        "##............................", -- 17
+        "##............................", -- 18
+        "##............................", -- 19
+      },
+    },
+    { -- The hollow bush
+      id = "N4", gx = 0, gy = 4, page = 1, title = "Twigs and Air", place = "boughs",
+      rows = {
+        "##............................", -- 0
+        "##............................", -- 1
+        "##..===.......................", -- 2
+        "##.............1..............", -- 3
+        "##........................===.", -- 4
+        "##............................", -- 5
+        "##..........===...............", -- 6
+        "##............................", -- 7
+        "##............................", -- 8
+        "##.......2....................", -- 9
+        "##................######......", -- 10
+        "##................######......", -- 11
+        "##............................", -- 12
+        "##....===.....................", -- 13
+        "##............................", -- 14
+        "##............................", -- 15
+        "##............................", -- 16
+        "##............................", -- 17
+        "##............................", -- 18
+        "##............................", -- 19
+      },
+    },
+    { -- The hollow bush. The pedlar's bell, through the wall: a false one
+      id = "N5", gx = 1, gy = 4, page = 1, title = "A Bell, Close By", place = "boughs",
+      rows = {
+        "............................##", -- 0
+        "............................##", -- 1
+        "............................##", -- 2
+        "............................##", -- 3
+        "............===.............##", -- 4
+        "........2...................##", -- 5
+        "............................##", -- 6
+        "............................##", -- 7
+        "................####........77", -- 8
+        "....===.........####........77", -- 9
+        "............................77", -- 10
+        "........................######", -- 11
+        "..............1.........######", -- 12
+        "............................##", -- 13
+        ".....................===....##", -- 14
+        "..........===...............##", -- 15
+        "............................##", -- 16
+        "............................##", -- 17
+        "............................##", -- 18
+        "............................##", -- 19
+      },
+    },
+    { -- The hollow bush. The hole goes down into the Great Hollow
+      id = "N6", gx = 0, gy = 5, page = 3, title = "The Bush's Floor", place = "boughs",
+      rows = {
+        "##............................", -- 0
+        "##......===...................", -- 1
+        "##............................", -- 2
+        "##............................", -- 3
+        "##.............===............", -- 4
+        "##............................", -- 5
+        "##.===........................", -- 6
+        "##............................", -- 7
+        "##............................", -- 8
+        "##............................", -- 9
+        "##............................", -- 10
+        "##............................", -- 11
+        "##............................", -- 12
+        "##...m............1...........", -- 13
+        "##########....################", -- 14
+        "##########....################", -- 15
+        "##########....################", -- 16
+        "##########....################", -- 17
+        "##########....################", -- 18
+        "##########....################", -- 19
+      },
+    },
+    { -- The hollow bush. Another false wall, into the back of the dead end
+      id = "N7", gx = 1, gy = 5, page = 3, title = "Dead Leaves", place = "boughs",
+      rows = {
+        "............................##", -- 0
+        "............................##", -- 1
+        "............................##", -- 2
+        "............................##", -- 3
+        ".....===.............===....##", -- 4
+        "............................##", -- 5
+        "............................##", -- 6
+        "............................##", -- 7
+        ".............===............##", -- 8
+        "............................##", -- 9
+        "............................77", -- 10
+        "............................77", -- 11
+        "............................77", -- 12
+        ".......^^^^^^^^^......2.....77", -- 13
+        "##############################", -- 14
+        "##############################", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
+      },
+    },
+    { -- Optional boss, only after the guardians: the mantis, with her split-reed blades. She ate hers. One cup, one plate, very clean
+      id = "M", gx = 11, gy = 4, page = 2, title = "A Table for One", place = "boughs", dry = true, abilities = { "doubleJump", "wall", "dash" },
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "##..........................##", -- 3
+        "##..........................##", -- 4
+        "##..........................##", -- 5
+        "##..........................##", -- 6
+        "##................===.......##", -- 7
+        "........===.................##", -- 8
+        "............................##", -- 9
+        "............................##", -- 10
+        "............................##", -- 11
+        "....T...............4....3..##", -- 12
         "##############################", -- 13
         "##############################", -- 14
         "##############################", -- 15
