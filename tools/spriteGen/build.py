@@ -138,9 +138,24 @@ CONCEPTS = {
         [("hover", 4, 40), ("dive", 4, 40), ("carry", 4, 40), ("empty shell", 1, 800)]),
     "spider-pair": concept((400, 480), (200, 200), "legsFar belly chest eyes thorns legsNear gift", wide=6, gif=2, tags=
         [("she waits", 4, 260), ("she raises", 2, 160), ("she stabs", 2, 80), ("he runs", 8, 55), ("he pounces", 2, 90), ("he is stuck", 4, 110)]),
-    "heron": concept((760, 620), (240, 600), "wingFar legFar tail body glow legNear neck plumes wing crest bill head eye", wide=4, gif=1, tags=
-        [("stand", 4, 380), ("fold", 2, 260), ("stab", 2, 90), ("step", 4, 220), ("wings", 4, 130), ("bill stuck", 2, 160)]),
 }
+# the heron: one script, and a sprite for each of her moves
+HERON = "wingFar legFar tail body glow legNear neck plumes wing crest bill head eye fx"
+for move, tags in {
+    "heron": [("stand", 4, 380), ("step", 4, 220)],
+    "heron-stab": [("still", 1, 700), ("fold", 2, 160), ("draw back", 1, 220), ("stab", 2, 50), ("stuck", 4, 190), ("free", 2, 150)],
+    "heron-stomp": [("stand", 1, 300), ("lift", 2, 110), ("hold", 3, 170), ("slam", 1, 90), ("wave", 4, 100)],
+    "heron-gust": [("open", 3, 150), ("beat", 8, 75)],
+    "heron-sweep": [("raise", 2, 200), ("reach", 1, 160), ("sweep", 4, 75), ("fold", 1, 160)],
+    "heron-canopy": [("open", 2, 150), ("night", 5, 320)],
+    "heron-lure": [("drop", 5, 170), ("wait", 3, 380)],
+    "heron-shake": [("shake", 6, 60), ("settle", 2, 240)],
+    "heron-take-off": [("crouch", 2, 190), ("leap", 3, 95)],
+    "heron-fly-by": [("fly", 6, 95)],
+    "heron-feathers": [("shed", 6, 95)],
+    "heron-dive": [("turn", 2, 170), ("fall", 4, 55)],
+}.items():
+    CONCEPTS[move] = dict(concept((920, 850), (330, 825), HERON, tags, wide=4, gif=1), script="heron")
 for name, mob in CONCEPTS.items():
     mob["out"] = "concept/mobs/sprites/" + name
 MOBS.update(CONCEPTS)
@@ -176,8 +191,8 @@ def build(name):
     with tempfile.TemporaryDirectory() as tmp:
         blank(os.path.join(tmp, "blank.ase"), w, h, layers, ms, tags)
         with open(os.path.join(tmp, "draw.js"), "w") as js:
-            js.write("var W = %d, H = %d, OX = %d, OY = %d, LAYERS = %s;\n" % (w, h, *mob["origin"], layers))
-            for part in ["kit.js"] + [mob.get("with", "") + ".js"] * ("with" in mob) + [name + ".js"]:
+            js.write("var W = %d, H = %d, OX = %d, OY = %d, LAYERS = %s, NAME = \"%s\";\n" % (w, h, *mob["origin"], layers, name))
+            for part in ["kit.js"] + [mob.get("with", "") + ".js"] * ("with" in mob) + [mob.get("script", name) + ".js"]:
                 with open(os.path.join(here, part)) as f:
                     js.write(f.read())
         log = run(tmp, "blank.ase", "--script", "draw.js")

@@ -349,25 +349,48 @@ pictures["5-heron"] = function(path)
   cv:water(out, WL, 0, 1280, { 0.02, 0.03, 0.035 })
   cv:save(out, path)
 end
-pictures["6-heron-strike"] = function(path)
-  local cv = dusk()
-  local WL = 660
-  reeds(cv, 0, 640, 330, 100, 250, ramp("#7e9196 #657d85 #5a727b"), 15)
-  mob(cv, "heron", "bill stuck", 1, 590, 420)
-  -- the log she missed the frog on, split by the blow
-  local bark = ramp("#a08c6c #7c6a50 #5a4c3b #3f362b #2b2621")
-  for x = 90, 420 do for y = 0, 26 do
-    local top = 204 + noise(x * 0.05, 3) * 5
-    local crack = abs(x - 294 + (noise(y * 0.3, 4) - 0.5) * 9) < 5 - y * 0.12 and y > 3
-    cv:px(x, top + y, crack and hex("#17120f") or bark[clamp(floor(1 + y / 6 + noise(x * 0.04, y * 0.5, 8) * 2 - 0.4), 1, 5)])
+local BARK = ramp("#a08c6c #7c6a50 #5a4c3b #3f362b #2b2621")
+-- a floating log, in scenery pixels; split: where a blow has cracked it
+local function log(cv, x0, x1, y0, split)
+  for x = x0, x1 do for y = 0, 24 do
+    local top = y0 + noise(x * 0.05, 3) * 5
+    local crack = split and abs(x - split + (noise(y * 0.3, 4) - 0.5) * 9) < 5 - y * 0.12 and y > 3
+    cv:px(x, top + y, crack and hex("#17120f") or BARK[clamp(floor(1 + y / 6 + noise(x * 0.04, y * 0.5, 8) * 2 - 0.4), 1, 5)])
   end end
-  for i = 1, 16 do local a = -pi * hash(i, 2) local d = 14 + 34 * hash(i, 3) for q = 0, 3 do cv:px(294 + cos(a) * d + q, 202 + sin(a) * d * 0.9 + (i % 2) * q * 0.5, bark[1 + i % 3]) end end
-  frog(cv, "run", 3, 626, 356, false) -- up the bill
-  cv:light(500, 200, 1300, LIGHT)
-  local out = cv:render(AMB)
+end
+-- the heron's pool at dusk; draw puts her and the frog in it. light, amb: how dark it is
+local function pool(path, seed, draw, light, amb)
+  local cv, WL = dusk(), 660
+  reeds(cv, 0, 640, 330, 100, 220, ramp("#7e9196 #657d85 #5a727b"), seed)
+  draw(cv, WL)
+  cv:light(500, 200, 1300, light or LIGHT)
+  local out = cv:render(amb or AMB)
   cv:water(out, WL, 0, 1280, { 0.02, 0.03, 0.035 })
   cv:save(out, path)
 end
+pictures["6-heron-strike"] = function(path) pool(path, 15, function(cv, WL)
+  mob(cv, "heron-stab", "stuck", 2, 1008, WL, true) shine(cv, 806, 420, 200, 0.3)
+  log(cv, 120, 420, 310, 294)
+  cv.s = 2 for i = 1, 16 do local a = -pi * hash(i, 2) local d = 14 + 34 * hash(i, 3) for q = 0, 3 do cv:px(294 + cos(a) * d + q, 308 + sin(a) * d * 0.9 + (i % 2) * q * 0.5, BARK[1 + i % 3]) end end
+  frog(cv, "run", 3, 610, 540) -- up the bill
+end) end
+pictures["7-heron-stomp"] = function(path) pool(path, 31, function(cv, WL)
+  mob(cv, "heron-stomp", "wave", 1, 860, WL, true) shine(cv, 670, 420, 200, 0.3)
+  log(cv, 60, 190, 320) frog(cv, "apex", 1, 540, 520)
+end) end
+pictures["8-heron-sweep"] = function(path) pool(path, 47, function(cv, WL)
+  mob(cv, "heron-sweep", "sweep", 1, 900, WL, true)
+  log(cv, 40, 170, 320) frog(cv, "rise", 1, 430, 470, true)
+end) end
+pictures["9-heron-canopy"] = function(path) pool(path, 63, function(cv, WL)
+  mob(cv, "heron-canopy", "night", 2, 860, WL, true)
+  cv:light(655, 430, 330, { 0.75, 0.42, 0.12 }) shine(cv, 655, 430, 260, 0.6)
+  log(cv, 210, 330, 320) frog(cv, "idle", 1, 520, 640)
+end, { 0.1, 0.11, 0.14 }, { 0.17, 0.19, 0.27 }) end
+pictures["10-heron-fly-by"] = function(path) pool(path, 79, function(cv, WL)
+  mob(cv, "heron-fly-by", "fly", 1, 700, WL - 40) shine(cv, 910, 390, 180, 0.3)
+  log(cv, 40, 600, 322) frog(cv, "run", 3, 1010, 644)
+end) end
 
 -- the regular mobs, in concept/mobs/small
 for n, f in pairs(require("small")({ Cv = Cv, frog = frog, mob = mob, shine = shine, reeds = reeds })) do pictures["small/" .. n] = f end

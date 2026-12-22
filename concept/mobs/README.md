@@ -121,9 +121,8 @@ between them. Cut it, and both lights rise.
 ## 5. Blue heron
 
 ![The heron standing over the frog, one pane tall](5-heron.png)
-![The heron's bill stuck in a log, with the frog climbing it](6-heron-strike.png)
 
-![The heron moving](sprites/heron.gif)
+![The heron standing and stepping](sprites/heron.gif)
 
 [Layered file](sprites/heron.ase) · Before and after: [standing](before-after/5-heron.png), [striking](before-after/6-heron-strike.png)
 
@@ -135,24 +134,57 @@ between them. Cut it, and both lights rise.
 **Before the fight:** she is in the area long before you meet her. Two mossy trunks in the background turn out to be legs,
 a shadow passes over, and somewhere a bill comes down once on a frog-sized spot you have just left.
 
-**The arena:** open water with a few logs and lily pads, and her two legs standing in it like trees. Her head is above the pane.
+**The arena:** open water with a few floating logs and lily pads, and her two legs standing in it like trees.
 
-**Her tell is stillness.** Everything about her stops, the neck folds back into an S, and her shadow settles on one spot. Then she stabs.
+**Her tell is stillness.** Before every attack everything about her stops for a moment. What moves next says which attack it is: the neck,
+a foot, a wing, or her shadow.
 
-- **Phase 1, the bill.** She stabs where you have stood too long. In water or on a pad the bill comes straight back
-  out. In a log it sticks. Run up it and poke the brow; she shakes you off. Each stab splits the log it hit, so you
-  choose which one to spend.
-- **Phase 2, the legs.** With the logs breaking up, she takes a step for the first time in years. The step makes a wave that
-  tips the pads. Cling to a leg and climb it (the move won from Hush) to the breast plumes, and poke the light behind
-  them. She lifts the leg and shakes it before she scrapes you off.
-- **Phase 3, the wings.** She opens them, and the wind pushes you across the pane between stabs. Stay in the lee of a leg. One last
-  stab sticks in the last log. Run the whole way up: bill, brow, neck.
-- **The end:** she doesn't fall. She looks at her own feet, pulls them out of the moss, and flies, for the first time since
-  the dark came. Her light is left hanging where she stood.
+**What hurts her:** pokes to the brow, to the light behind her plumes, and to a planted foot. She is never poked to death from the
+ground; each move below leaves one of the three within reach.
+
+### Her moves
+
+| Move | You see | It does | You answer | It leaves open |
+|---|---|---|---|---|
+| **[Stab](sprites/heron-stab.gif)** | The neck folds into an S | The bill comes down where you have stood too long | Move at the last moment. On a log, the bill sticks | The brow: run up the bill while she tugs. Each stab splits a log, so choose which one to spend |
+| **[Stomp](sprites/heron-stomp.gif)** | One foot lifts out of the moss, claws spreading | A wave runs out both ways and tips the pads | Jump the wave, or hang on the other leg | The planted foot, and then the climb up it to the light |
+| **[Wing gate](sprites/heron-sweep.gif)** | One wing lifts, the other stays shut | The wing comes down ahead of her and is dragged back across the water like a gate | Double jump over the tip, or get in under her breast before it lands | The light, for whoever went under |
+| **[Gust](sprites/heron-gust.gif)** | Both wings lift and she rears, bill open | Wind pushes you across the pane, two beats at a time | Stay in the lee of a leg, or cling to it | Nothing. It moves you to where the next stab wants you |
+| **[Shake](sprites/heron-shake.gif)** | Eyes shut, every feather on end | Throws off a frog who has climbed too long, in a cloud of powder down | Let go first and land on her back | The cloud hangs a while, and her stabs into it miss |
+| **[Lure](sprites/heron-lure.gif)** | A small light drops from her plumes and drifts | It looks like a lost firefly. She stabs whoever goes for it | It has no blink of its own. Use it: stand just past it, on a log | The brow, without having had to wait for her |
+| **[Tent](sprites/heron-canopy.gif)** | Both wings swing forward and meet | Night falls under them. Only her eye and the light show, and she stabs from the dark | Watch the eye: it shuts just before the stab. Or go toward the light | The light, close and at frog height |
+| **[Take-off](sprites/heron-take-off.gif)** | She crouches with her wings up | She leaves the pane, and only her shadow stays | Get off the water: the first beat makes a wave | Her feet, as they come loose |
+| **[Fly-by](sprites/heron-fly-by.gif)** | Her shadow slides in from one side | She crosses the whole pane with her claws hanging down | Duck into the water between logs, or jump and cling to a foot | The ride: climb from the foot to the light before she shakes |
+| **[Falling feathers](sprites/heron-feathers.gif)** | She hangs in the air on short beats | Old feathers drop point first, in a row with one gap | Find the gap | They stay stuck in the logs, and you can stand on them |
+| **[Dive](sprites/heron-dive.gif)** | Her shadow stops and shrinks to a point | Wings shut, bill first, straight down | Lead the shadow onto a log and leave it | The longest one: the bill is in to the eyes |
+
+![The heron's bill stuck in a log, with the frog running up it](6-heron-strike.png)
+![The frog jumping the wave from the heron's stomp](7-heron-stomp.png)
+![The heron's wing coming down like a gate, with the frog going over it](8-heron-sweep.png)
+![The heron's wings closed over the frog like a tent, with only her light showing](9-heron-canopy.png)
+![The heron flying across the pane with her claws down, after the frog](10-heron-fly-by.png)
+
+**True of real herons:** they stab from stillness; they stir the water with a foot to scare up prey; black herons close their wings
+into a tent to hunt in its shade; green herons drop bait and wait over it; and herons have patches of down that crumbles to powder.
+
+### The fight
+
+New moves come one or two at a time, and she never starts a second attack before the first has ended.
+
+- **Phase 1, she won't move her feet.** Stab, and then the lure. Both teach the same thing: her bill goes where you were.
+- **Phase 2, she steps.** For the first time in years a foot comes up. Stomp and wing gate join in, the logs are breaking, and the legs
+  are now the way up (the cling won from Hush). Climb too slowly and she shakes.
+- **Between the two,** once: the tent. It is short and quiet, and the first time you see her light up close.
+- **Phase 3, she flies.** Take-off, then fly-bys with feathers in between. The feathers rebuild the footholds that her stabs took away.
+  Each pass ends in a dive or in a landing with a gust.
+- **The last run:** a dive into the last log. Run the whole way up: bill, brow, neck, and down to the light.
+- **The end:** she doesn't fall. She looks at her own feet, sees that the moss has come off them, and flies. Her light is left
+  hanging where she stood.
 
 - **In the story:** patience that turned into never moving again. She was waiting for the light to come back.
 - **What she gives:** open.
-- **To settle:** her light, and whether you should be able to see her whole at all before she flies.
+- **To settle:** her light; whether eleven moves are too many for one fight (the gust and the shake are the first to go); and whether you can
+  hide in water at all, which the fly-by needs.
 
 ## Set aside
 

@@ -7,11 +7,11 @@ function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function wave(t) { return Math.sin(t * 2 * PI); }
 
 // a part: a ramp and a step for each pixel, so that it can be outlined in its own darkest color
-function Part() { this.r = new Array(W * H); this.s = new Int8Array(W * H); this.out = []; }
+function Part() { this.r = new Array(W * H); this.s = new Int8Array(W * H); this.out = []; this.y0 = H; this.y1 = -1; } // y0, y1: the rows it has pixels in
 // everything drawn after this is turned by a around px, py
 Part.prototype.turn = function (a, px, py) { this.a = a; this.px = px; this.py = py; return this; };
 Part.prototype.at = function (x, y) { if (!this.a) return [x, y]; var c = Math.cos(this.a), s = Math.sin(this.a), dx = x - this.px, dy = y - this.py; return [this.px + dx * c - dy * s, this.py + dx * s + dy * c]; };
-Part.prototype.set = function (x, y, ramp, step) { x = Math.round(x) + OX; y = Math.round(y) + OY; if (x < 0 || y < 0 || x >= W || y >= H) return; this.r[y * W + x] = ramp; this.s[y * W + x] = clamp(Math.round(step), 0, 5); };
+Part.prototype.set = function (x, y, ramp, step) { x = Math.round(x) + OX; y = Math.round(y) + OY; if (x < 0 || y < 0 || x >= W || y >= H) return; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y; this.r[y * W + x] = ramp; this.s[y * W + x] = clamp(Math.round(step), 0, 5); };
 Part.prototype.dot = function (x, y, ramp, step) { var p = this.at(x, y); this.set(p[0], p[1], ramp, step); };
 function light(nx, ny) { // the step a round surface gets: key light from up and left, a little bounce from below
   var nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), v = -0.38 * nx - 0.72 * ny + 0.58 * nz;
@@ -79,7 +79,7 @@ Part.prototype.wing = function (x, y, a, len, wide, ramp, dim, flip) {
 // clean-up, then the outline: the part's own dark where the light falls, ink underneath. soft: its own dark all round
 Part.prototype.ink = function (soft) {
   var x, y, i, add = [], r = this.r, s = this.s;
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { i = y * W + x;
+  for (y = Math.max(0, this.y0 - 1); y <= Math.min(H - 1, this.y1 + 1); y++) for (x = 0; x < W; x++) { i = y * W + x;
     var up = y > 0 && r[i - W], dn = y < H - 1 && r[i + W], lf = x > 0 && r[i - 1], rt = x < W - 1 && r[i + 1];
     if (r[i]) { // a pixel unlike all its neighbors is noise
       if (this.keep) continue;
@@ -101,7 +101,8 @@ Part.prototype.mirror = function () {
 };
 // puts another part, outline and all, on top of this one
 Part.prototype.stamp = function (p) {
-  var i; for (i = 0; i < W * H; i++) if (p.r[i]) { this.r[i] = p.r[i]; this.s[i] = p.s[i]; }
+  var i; this.y0 = Math.max(0, Math.min(this.y0, p.y0 - 1)); this.y1 = Math.min(H - 1, Math.max(this.y1, p.y1 + 1)); // with its outline
+  for (i = this.y0 * W; i < (this.y1 + 1) * W; i++) if (p.r[i]) { this.r[i] = p.r[i]; this.s[i] = p.s[i]; }
   for (i = 0; i < p.out.length; i++) { this.r[p.out[i][0]] = p.out[i][1]; this.s[p.out[i][0]] = 0; }
 };
 var RGB = {};
@@ -109,7 +110,7 @@ function rgb(ramp, step) { var h = R[ramp][step], c = RGB[h]; if (!c) c = RGB[h]
 Part.prototype.data = function () {
   var d = new Uint8Array(W * H * 4), i;
   function put(i, c) { d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = c[3]; }
-  for (i = 0; i < W * H; i++) if (this.r[i]) put(i, rgb(this.r[i], this.s[i]));
+  for (i = this.y0 * W; i < (this.y1 + 1) * W; i++) if (this.r[i]) put(i, rgb(this.r[i], this.s[i]));
   for (i = 0; i < this.out.length; i++) put(this.out[i][0], rgb(this.out[i][1], 0));
   return d;
 };
