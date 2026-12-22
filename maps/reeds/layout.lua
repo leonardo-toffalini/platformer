@@ -6,6 +6,7 @@
 --          6 a light wrapped in paper   5 the door of the nest, held shut until five of the six are torn open
 --          | what only the frog that can go under water gets through (what the guardian gives); shut for now
 --          ~ leech (lies here): takes a light, and gives it back if it is poked while it is full
+--          @ the middle of a ring of whirligig beetles (on the water), three cells to either side
 -- Places kept for what is still to be made (the game takes them for air): 3 something to see that needs its own picture
 --          4 a guardian or optional boss
 -- The line over each pane says what its one idea is, and after "To come" what will take the place of what stands in for it: canes (H)
@@ -1774,7 +1775,7 @@ return {
         "###########||||||||||#########", -- 19
       },
     },
-    { -- What fell out of the nest, afloat. A heavy bole (u) comes down on a sunken stump and is pulled up again, the only firm thing in the middle: ride it up. To come: torn wrappings, and whirligigs that ring one of them
+    { -- What fell out of the nest, afloat. A heavy bole (u) comes down on a sunken stump and is pulled up again, the only firm thing in the middle: ride it up. Whirligigs turn in a ring before it. To come: torn wrappings
       id = "W8", gx = 7, gy = 5, page = 5, title = "What Fell Out", place = "willows", hum = 0.4,
       rows = {
         "..............................", -- 0
@@ -1793,7 +1794,7 @@ return {
         "...==.........................", -- 13
         "..............................", -- 14
         "#.............................", -- 15
-        "#.......ddd...W...W...##......", -- 16
+        "#.......ddd...W...@...##......", -- 16
         "###...................##......", -- 17
         "###...................##......", -- 18
         "###...................##......", -- 19
@@ -1874,7 +1875,7 @@ return {
         ".....................##.......", -- 19
       },
     },
-    { -- Skaters in a chain, and where you want to land the buds open and shut. Or climb along the last stem. To come: whirligigs that turn in rings
+    { -- A ring of whirligigs between two skaters, turning where you want to land, and over it buds that open and shut. Or climb along the last stem
       id = "W12", gx = 11, gy = 5, page = 5, title = "Ring of Eyes", place = "willows",
       rows = {
         "..........................#...", -- 0
@@ -1893,7 +1894,7 @@ return {
         "..............................", -- 13
         "..==.......................==.", -- 14
         "..........................#...", -- 15
-        ".......W.....W.....W......#...", -- 16
+        ".......W.....@.....W......#...", -- 16
         "..........................#...", -- 17
         "..........................#...", -- 18
         "..........................#...", -- 19

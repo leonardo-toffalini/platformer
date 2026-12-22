@@ -316,6 +316,9 @@ function Room:build(p)
       elseif FLIES[ch] then p.spawns[#p.spawns + 1] = { type = FLIES[ch], x = cx, y = (r + 0.5) * TS * SCALE }
       elseif ch == "S" then p.shrines[#p.shrines + 1] = { x = cx, y = (r + 1) * TS * SCALE }
       elseif ch == "W" then p.spawns[#p.spawns + 1] = { type = "skater", x = cx, y = self.waterY }
+      elseif ch == "@" then -- a ring of them
+        local n = require("libs.whirligig").COUNT
+        for i = 1, n do p.spawns[#p.spawns + 1] = { type = "whirligig", x = cx, y = self.waterY, top = (i - 1) / n } end
       elseif ch == "A" then p.spawns[#p.spawns + 1] = { type = "bagling", x = cx, y = r * TS * SCALE + 8, top = hangsFrom(c, r) }
       elseif ch == "y" then -- where an open cradle hangs; the tied one is above it in the same column
         local up = r - 1
