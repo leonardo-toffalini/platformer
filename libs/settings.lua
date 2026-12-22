@@ -1,14 +1,17 @@
 local Carving = require("libs.carving")
 local Input = require("libs.input")
+local Sound = require("libs.sound")
 
 -- The settings: a carved board like the signs and the map. Esc or the gamepad's Start button opens and closes it, and
--- the game waits meanwhile. Up and down choose a row, jump or attack uses it.
+-- the game waits meanwhile. Up and down choose a row, jump or attack uses it, left
+-- and right move a slider.
 local Settings = {}
 Settings.__index = Settings
 
 local S = 3 -- screen pixels per art pixel
 local LIFE, SEED = 2, 17
-local W, TOP, ROW = 110, 22, 16 -- art pixels
+local W, TOP, ROW = 154, 22, 16 -- art pixels
+local BAR = W - 55 -- where the sliders start; each tenth is 4 wide
 local WARM, PALE = { 1, 0.78, 0.3 }, { 0.87, 0.71, 0.49 }
 local floor = math.floor
 
@@ -29,11 +32,14 @@ end
 
 local ROWS = {
   { "full screen", use = toggleFull, on = isFull },
+  { "main volume", level = "main" },
+  { "music volume", level = "music" },
+  { "effects volume", level = "effects" },
   { "quit", use = function() love.event.quit() end },
 }
 local H = TOP + #ROWS * ROW + 6
 
-function Settings.new() return setmetatable({ open = false, fade = 0, row = 1 }, Settings) end
+function Settings.new() return setmetatable({ open = false, fade = 0, row = 1, wait = 0 }, Settings) end
 
 function Settings:toggle() self.open, self.row = not self.open, 1 end
 
@@ -42,7 +48,15 @@ function Settings:update(dt)
   if not self.open then return end
   if Input.pressed("up") then self.row = (self.row - 2) % #ROWS + 1 end
   if Input.pressed("down") then self.row = self.row % #ROWS + 1 end
-  if Input.pressed("jump") or Input.pressed("attack") then ROWS[self.row].use() end
+  local row, dir = ROWS[self.row], Input.axisX()
+  if row.use and (Input.pressed("jump") or Input.pressed("attack")) then row.use() end
+  self.wait = self.wait - dt
+  local tapped = Input.pressed("left") or Input.pressed("right")
+  if row.level and dir ~= 0 and (tapped or self.wait <= 0) then -- held, it keeps moving
+    self.wait = tapped and 0.35 or 0.08
+    Sound.setLevel(row.level, Sound.levels[row.level] + dir)
+    if row.level ~= "music" then Sound.play("tap") end -- to hear how loud it is now
+  end
 end
 
 local function carve()
@@ -56,6 +70,9 @@ local function carve()
     Carving.write(cut, row[1], 20, y + 2, SEED, i)
     if row.on then -- a box, filled in while it is on
       for q = 0, 8 do cut(W - 22 + q, y + 1) cut(W - 22 + q, y + 9) cut(W - 22, y + 1 + q) cut(W - 14, y + 1 + q) end
+    elseif row.level then -- a groove, filled in as far as it is turned up
+      for q = 0, 41 do cut(BAR + q, y + 3) cut(BAR + q, y + 7) end
+      for q = 4, 6 do cut(BAR, y + q) cut(BAR + 41, y + q) end
     end
   end
   Carving.carve(px, LIFE, cuts)
@@ -78,6 +95,13 @@ function Settings:draw(width, height)
     if row.on and row.on() then
       lg.setColor(WARM[1], WARM[2], WARM[3], a)
       lg.rectangle("fill", x + (W - 20) * S, ry + 3 * S, 5 * S, 5 * S)
+    end
+    if row.level then
+      local full = Sound.levels[row.level] * 4
+      lg.setColor(WARM[1], WARM[2], WARM[3], a)
+      lg.rectangle("fill", x + (BAR + 1) * S, ry + 4 * S, full * S, 3 * S)
+      lg.setColor(PALE[1], PALE[2], PALE[3], a)
+      lg.rectangle("fill", x + (BAR + full) * S, ry + S, 2 * S, 9 * S)
     end
     if i == self.row then -- an arrow beside the chosen row
       lg.setColor(PALE[1], PALE[2], PALE[3], a)

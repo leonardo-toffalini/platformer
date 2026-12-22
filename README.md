@@ -38,7 +38,7 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
 | Read a sign close up (the game waits) | E | d-pad up |
 | Map (the game waits) | M or Tab | Back |
 | Restart the room (full health) | R | |
-| Settings: full screen, quit (the game waits; up / down to choose, jump or tongue to use) | Esc | Start |
+| Settings: full screen, main / music / effects volume, quit (the game waits; up / down to choose, jump or tongue to use, left / right for the volumes) | Esc | Start |
 | Show hitboxes | F1 | |
 
 The window can be resized or made full screen with its own buttons too; the picture keeps its shape, with black bars
@@ -150,7 +150,8 @@ there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet
 - The water mirrors the pane above it (the shader in `libs/lighting.lua`). Falling in costs a health.
 - Two tied doors (`J` in the layout, panes 2Q and 4Q) lie off the main way. Optional bosses will be behind them; for now they are
   only doors.
-- `hum` in the layout sets how loud Hush's humming is in a pane (`Sound.hum`).
+- `hum` in the layout sets how loud Hush's humming is in a pane (`Sound.hum`). It is the game's only music, so the
+  music volume turns it; every other sound follows the effects volume.
 
 ### The intro room
 The old training room is six panes on a 2D grid. The panes join up with no edges between them: the

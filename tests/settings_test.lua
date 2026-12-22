@@ -1,6 +1,7 @@
--- The settings: up and down go round the rows, and jump uses the chosen one
+-- The settings: up and down go round the rows, jump uses the chosen one, left and right move a volume
 local Input = require("libs.input")
 local Settings = require("libs.settings")
+local Sound = require("libs.sound")
 
 local full, quit, held = false, false, nil
 love.window = { getFullscreen = function() return full end, setFullscreen = function(v) full = v end }
@@ -19,9 +20,38 @@ assert(not full, "closed, it does nothing")
 s:toggle()
 press("jump") assert(full, "the first row turns full screen on")
 press("jump") assert(not full, "and off")
-press("down") press("jump") assert(quit and not full, "the second row quits")
+for _, kind in ipairs({ "main", "music", "effects" }) do
+  press("down")
+  press("right") assert(Sound.levels[kind] == 10, kind .. " stops at full")
+  press("left") assert(Sound.levels[kind] == 9, kind .. " goes down one step a press")
+  press("jump") assert(not full and not quit, "jump does nothing on a slider")
+  held = "left" for _ = 1, 120 do Input.update() s:update(1 / 60) end
+  assert(Sound.levels[kind] == 0, "held, it goes on down to silence and stops there")
+  press("right") assert(Sound.levels[kind] == 1, kind .. " comes up again")
+end
+press("down") press("jump") assert(quit and not full, "the last row quits")
 quit = false
 press("down") press("jump") assert(full and not quit, "down from the last row is the first")
 press("up") press("jump") assert(quit, "up from the first row is the last")
+
+-- what is heard: the hum follows music, an effect follows effects, main goes over everything
+local main, last
+local function source()
+  local v = { isPlaying = function() return false end }
+  function v:setVolume(x) self.volume = x last = self end
+  for _, f in ipairs({ "setLooping", "setPitch", "play", "pause" }) do v[f] = function() end end
+  return v
+end
+love.sound = { newSoundData = function() return { setSample = function() end } end }
+love.audio = { newSource = source, setVolume = function(v) main = v end }
+local function near(a, b) return math.abs(a - b) < 1e-9 end
+Sound.setLevel("music", 10) Sound.setLevel("effects", 5)
+Sound.hum(1) local hum = last
+Sound.play("tap") assert(near(last.volume, 0.2), "effects at half")
+assert(near(hum.volume, 0.55), "the hum doesn't follow effects")
+Sound.setLevel("music", 0) assert(hum.volume == 0, "the hum goes quiet at once")
+Sound.setLevel("main", 3) assert(near(main, 0.3))
+love.sound, love.audio = nil, nil
+for kind in pairs(Sound.levels) do Sound.levels[kind] = 10 end
 
 Input.override = nil

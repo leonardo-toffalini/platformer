@@ -1,6 +1,9 @@
 -- The few sounds the game has, made from noise and sine waves when it starts: nothing is loaded from disk.
 local Sound = {}
 
+-- how loud each kind is, in tenths: main goes over both others, and music is Hush's humming
+Sound.levels = { main = 10, music = 10, effects = 10 }
+
 local RATE = 44100
 local TAU = math.pi * 2
 
@@ -41,7 +44,7 @@ local sources = {}
 -- somebody humming a slow tune to herself, over and over: the notes, in half tones, one each beat (false: breath)
 local TUNE = { 0, 3, 7, 5, 3, false, 2, 3, 0, false, -5, -2, 0, 3, 2, -2, 0, false, false, false }
 local BEAT = 0.62
-local hum
+local hum, nearness = nil, 0
 local function makeHum()
   local n = math.floor(#TUNE * BEAT * 22050)
   local data = love.sound.newSoundData(n, 22050, 16, 1)
@@ -65,18 +68,25 @@ end
 -- how near the humming is, 0 (not heard) to 1
 function Sound.hum(near)
   if not (love.audio and love.sound) or near == 0 and not hum then return end
-  hum = hum or makeHum()
-  hum:setVolume(near * 0.55)
+  hum, nearness = hum or makeHum(), near
+  hum:setVolume(near * 0.55 * Sound.levels.music / 10)
   if near > 0 and not hum:isPlaying() then hum:play() elseif near == 0 then hum:pause() end
 end
 
 function Sound.play(name, pitch)
   if not (love.audio and love.sound) then return end -- test tools run without them
   local s = sources[name]
-  if not s then s = makers[name]() s:setVolume(volume[name]) sources[name] = s end
+  if not s then s = makers[name]() sources[name] = s end
   if s:isPlaying() then s = s:clone() end
+  s:setVolume(volume[name] * Sound.levels.effects / 10)
   s:setPitch(pitch or 1)
   s:play()
+end
+
+function Sound.setLevel(kind, level)
+  Sound.levels[kind] = math.max(0, math.min(10, level))
+  if love.audio then love.audio.setVolume(Sound.levels.main / 10) end
+  Sound.hum(nearness)
 end
 
 return Sound
