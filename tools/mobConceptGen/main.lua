@@ -392,46 +392,71 @@ pictures["10-heron-fly-by"] = function(path) pool(path, 79, function(cv, WL)
   log(cv, 40, 600, 322) frog(cv, "run", 3, 1010, 644)
 end) end
 
--- the stoat's bank in the wet meadow: grass over soil, with her holes in it. night: how dark, 0 or 1
-local SOIL, TURF = ramp("#6e5844 #574536 #43352b #322823 #261f1d"), ramp("#93a65c #728a4a #546e3e #3b5333")
-local function meadow(path, seed, night, holes, draw)
-  local cv, G = night and board("#101a2c", "#3a5368") or dusk(), 600
-  reeds(cv, 0, 640, 304, 120, 120, ramp(night and "#33495a #2b3f4f" or "#a3a98c #8d9a80"), seed)
-  reeds(cv, 0, 640, 304, 90, 70, ramp(night and "#2a4244 #22373a" or "#7f9062 #6b7f58"), seed + 9)
-  for x = 0, 639 do
-    local top = 300 + floor(noise(x * 0.09, seed) * 2)
-    for y = top, 359 do cv:px(x, y, SOIL[clamp(floor(1 + (y - top) / 14 + noise(x * 0.05, y * 0.12, seed) * 2 - 0.5), 1, 5)]) end
-    for y = -floor(hash(x, seed) ^ 3 * 7), 3 + floor(hash(x, 4) * 4) do cv:px(x, top + y, TURF[clamp(floor(2 + y / 3 + hash(x, y + 9) * 1.5), 1, 4)]) end
+-- the stoat's warren: a chamber in the earth cut open, two bare walls and a flat floor, and her tunnels all round it.
+-- In scenery pixels: the room, and the tunnels as points from mouth to mouth. night: the shaft of day is gone
+local SOIL = ramp("#6e5844 #574536 #43352b #322823 #261f1d")
+local ROOM = { x0 = 112, x1 = 528, y0 = 62, y1 = 300 }
+local TUNNELS = {
+  { { 112, 268 }, { 84, 268 }, { 52, 236 }, { 48, 170 }, { 76, 124 }, { 112, 118 } },
+  { { 528, 268 }, { 556, 268 }, { 588, 236 }, { 592, 170 }, { 564, 124 }, { 528, 118 } },
+  { { 48, 170 }, { 40, 90 }, { 90, 34 }, { 200, 26 }, { 236, 62 } }, { { 592, 170 }, { 600, 90 }, { 550, 34 }, { 440, 26 }, { 404, 62 } },
+  { { 52, 236 }, { 60, 322 }, { 130, 342 }, { 210, 336 }, { 224, 300 } }, { { 588, 236 }, { 580, 322 }, { 510, 342 }, { 430, 336 }, { 416, 300 } },
+  { { 210, 336 }, { 320, 346 }, { 430, 336 } },
+}
+local function warren(path, night, draw)
+  local cv, open = Cv.new(1280, 720), {}
+  local function carve(x, y, d) local k = y * 640 + x if x >= 0 and x < 640 and y >= 0 and y < 360 and d < (open[k] or 9) then open[k] = d end end
+  for _, t in ipairs(TUNNELS) do
+    local pts = {} for i, p in ipairs(t) do pts[i] = { p[1], p[2], 1 } end
+    for _, p in ipairs((smooth(pts, 40))) do
+      local r = 13 + noise(p[1] * 0.06, p[2] * 0.06, 5) * 3
+      for y = -17, 17 do for x = -17, 17 do local d = sqrt(x * x + y * y) / r if d < 1 then carve(floor(p[1] + x), floor(p[2] + y), d) end end end
+    end
   end
-  for _, x in ipairs(holes) do for q = -20, 20 do for y = -4, 4 do
-    local d = (q / 20) ^ 2 + (y / 4.4) ^ 2
-    if d < 1 then cv:px(x / 2 + q, G / 2 + y, d > 0.6 and SOIL[y < 0 and 1 or 2] or hex("#0f0c0e")) end
+  for y = 0, 359 do for x = 0, 639 do
+    local wob = (noise(x * 0.07, y * 0.07, 9) - 0.5) * 5
+    local arch = ROOM.y0 + ((x - 320) / 208) ^ 4 * 46 + wob -- the roof comes down at the corners
+    local room = x > ROOM.x0 + wob * 0.4 and x < ROOM.x1 + wob * 0.4 and y > arch and y < ROOM.y1
+    local n = noise(x * 0.04, y * 0.09, 3) + (hash(x, y) - 0.5) * 0.12
+    if room then cv:px(x, y, ramp("#3a3029 #332a25 #2c2421")[clamp(floor(1 + n * 3), 1, 3)])
+    elseif open[y * 640 + x] then cv:px(x, y, hex(open[y * 640 + x] > 0.84 and "#2f2521" or open[y * 640 + x] > 0.6 and "#1e1816" or "#171211"))
+    else
+      local edge = y >= ROOM.y1 and x > ROOM.x0 and x < ROOM.x1 and y - ROOM.y1 < 3 or y < ROOM.y1 and (abs(x - ROOM.x0) < 4 or abs(x - ROOM.x1) < 4) and y > arch - 3
+      cv:px(x, y, SOIL[edge and 1 or clamp(floor(2 + n * 3.4), 2, 5)])
+      if hash(floor(x / 4), floor(y / 3)) > 0.988 then cv:px(x, y, hex("#8a7a66")) end
+    end
+  end end
+  -- roots, thin, from the roof: the meadow is up there
+  for i = 1, 26 do
+    local x, len = 130 + hash(i, 5) * 380, 12 + hash(i, 6) ^ 2 * 62
+    for k = -14, len do local xx = x + sin(k * 0.12 + i) * 3 cv:px(xx, 66 + k, hex(k > len * 0.6 and "#7d6b52" or "#5f4f3d")) if k < len * 0.5 then cv:px(xx + 1, 66 + k, hex("#4a3d30")) end end
+  end
+  if not night then for y = 0, 299 do local w = 15 + y * 0.16 for x = floor(320 - w), floor(320 + w) do -- a shaft up to the day
+    cv:px(x, y, hex("#c9c59f"), y < 60 and 0.75 or 0.13 + 0.62 * max(0, 1 - (y - 60) / 60) ^ 2)
   end end end
-  draw(cv, G)
-  cv:light(500, 200, 1300, night and { 0.12, 0.15, 0.2 } or LIGHT)
-  cv:save(cv:render(night and { 0.24, 0.28, 0.38 } or AMB), path)
+  draw(cv, 600)
+  if not night then cv:light(640, 120, 520, { 0.42, 0.42, 0.34 }) cv:light(640, 560, 480, { 0.3, 0.3, 0.24 }) end
+  cv:save(cv:render(night and { 0.42, 0.42, 0.5 } or { 0.8, 0.78, 0.78 }), path)
 end
-pictures["11-stoat"] = function(path) meadow(path, 12, false, { 1090 }, function(cv, G)
-  mob(cv, "stoat", "look", 1, 560, G, true) shine(cv, 562, G - 106, 90, 0.5) frog(cv, "idle", 1, 380, G)
-  mob(cv, "stoat-dance", "dance", 3, 920, G, true)
+-- her light, wherever she is
+local function lamp(cv, x, y, k) cv:light(x, y, 250 * k, { 0.62, 0.4, 0.15 }) shine(cv, x, y, 90, 0.5 * k) end
+pictures["11-stoat"] = function(path) warren(path, false, function(cv, G)
+  mob(cv, "stoat-bow", "bow", 2, 800, G, true) lamp(cv, 787, G - 72, 0.8) frog(cv, "idle", 1, 480, G)
 end) end
-pictures["12-stoat-dash"] = function(path) meadow(path, 27, false, { 130 }, function(cv, G)
-  mob(cv, "stoat-dash", "dash", 1, 620, G) shine(cv, 716, G - 30, 100, 0.6)
-  for i = 1, 6 do shine(cv, 620 - i * 60, G - 40, 60, 0.3 - i * 0.04) end
-  frog(cv, "apex", 1, 800, G - 130, true)
+pictures["12-stoat-wall"] = function(path) warren(path, false, function(cv, G)
+  mob(cv, "stoat-wall", "climb", 2, 1054, 480) mob(cv, "stoat-wall", "kick", 2, 1010, 330) lamp(cv, 857, 246, 1)
+  frog(cv, "fall", 1, 560, 470)
 end) end
-pictures["13-stoat-burrows"] = function(path) meadow(path, 41, false, { 640 }, function(cv, G)
-  mob(cv, "stoat-burrow", "tail", 2, 300, G) mob(cv, "stoat-burrow", "peek", 1, 980, G, true) shine(cv, 976, G - 28, 80, 0.5)
-  frog(cv, "idle", 1, 430, G, true)
+pictures["13-stoat-tunnels"] = function(path) warren(path, false, function(cv, G)
+  mob(cv, "stoat-burrow", "tail", 2, 448, G) mob(cv, "stoat-dig", "dig", 1, 640, 706) lamp(cv, 700, 700, 1.1)
+  frog(cv, "idle", 1, 610, G, true)
 end) end
-pictures["14-stoat-winter"] = function(path) meadow(path, 58, true, { 1120 }, function(cv, G)
-  mob(cv, "stoat-white", "dash", 2, 700, G, true) cv:light(600, G - 30, 260, { 0.8, 0.5, 0.18 }) shine(cv, 604, G - 30, 120, 0.8)
-  for i = 1, 8 do cv:light(700 + i * 56, G - 40, 110, { 0.35 - i * 0.03, 0.2 - i * 0.018, 0.06 }) end
-  frog(cv, "rise", 1, 420, G - 110)
+pictures["14-stoat-flurry"] = function(path) warren(path, true, function(cv, G)
+  mob(cv, "stoat-white-flurry", "hang", 2, 780, 420) lamp(cv, 780, 350, 1.3) mob(cv, "stoat-white-flurry", "spin", 1, 420, 520, true)
+  lamp(cv, 344, 472, 0.9) frog(cv, "run", 1, 640, G)
 end) end
-pictures["15-stoat-asleep"] = function(path) meadow(path, 73, true, {}, function(cv, G)
-  mob(cv, "stoat-asleep", "sleep", 1, 640, G) cv:light(660, G - 30, 330, { 0.42, 0.26, 0.09 }) shine(cv, 661, G - 31, 110, 0.3)
-  frog(cv, "idle", 1, 510, G)
+pictures["15-stoat-asleep"] = function(path) warren(path, true, function(cv, G)
+  mob(cv, "stoat-asleep", "sleep", 1, 660, G) lamp(cv, 676, G - 23, 0.9) frog(cv, "idle", 1, 560, G)
 end) end
 
 -- the regular mobs, in concept/mobs/small
