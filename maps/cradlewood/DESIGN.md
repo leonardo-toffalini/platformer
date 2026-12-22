@@ -66,6 +66,8 @@ Flies stay. Beetles appear only on the dry ground at the start. Emberthorn grows
 
 ## The route
 
+![The whole level: the safe loop, the hard shortcuts, the tied doors and the way back](../../concept/cradlewood/6-map.png)
+
 ```
       gx 0              1                 2                 3               4                5
 gy 0 [I Last Light ] [H Cradle Row   ] [G 2nd Lantern ] [F Over Willow] [E Baglings    ] [Q Dry Bank    ] -> next area

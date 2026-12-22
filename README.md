@@ -93,6 +93,8 @@ Four harder, shorter ways leave the loop: narrow drops between thorns from C to 
 J to K (past R, S, T and U), and X, a room of moving obstacles over thorns, from E to R (past F to J). They only go down, and
 F to I and J to K each miss a shrine.
 
+![The Hollow, with its safe loop, hard shortcuts and way back](concept/hollow/1-map.png)
+
 The frog starts with only the single jump and the poke (`Player:setAbilities`); `abilities` in the layout lists what else
 it has. Tock's light gives the double jump, the only way up the trunk and onto the ledge by the dead
 lantern, where a tunnel goes down to the Cradlewood.
