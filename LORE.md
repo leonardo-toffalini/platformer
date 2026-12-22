@@ -255,6 +255,8 @@ Who they are, how they look and fight, and which light returns which move. Loose
 a beetle in polished shell and bark plates, a water scorpion with a thorn sword, a mantis with split-reed blades, a
 snail that is a walking shrine, wasps with stinger spears and chewed-paper masks.
 
+Worked-out proposals, with art, are in [concept/mobs](concept/mobs/README.md).
+
 **Wanted: a stick bug boss**, in some later area. Which one, and the fight itself, are undecided. One idea: the arena looks like
 an empty thicket until one of the branches you are standing on moves.
 
