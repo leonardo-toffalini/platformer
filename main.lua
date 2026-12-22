@@ -239,7 +239,8 @@ local function loadLevel(level, name)
   end
 end
 
--- args: "intro" first for the old training room, "cradlewood" for the second level, "tangle" for the third, "meadow" and "reeds" for the drafts of the fourth and fifth, "thorntest" and "platformtest" for the
+local LEVELS = { "hollow", "cradlewood", "tangle", "meadow", "reeds" } -- in the order they are played; "level 2" is the second
+-- args: "level" and its number, or "intro" first for the old training room, "cradlewood" for the second level, "tangle" for the third, "meadow" and "reeds" for the drafts of the fourth and fifth, "thorntest" and "platformtest" for the
 -- test rooms, else the Hollow; then the pane to
 -- start in (its id or a word of its title, e.g. "thorns"), or "demo" for the start
 function love.load(args)
@@ -253,7 +254,14 @@ function love.load(args)
 
   args = args or {}
   local level = "hollow"
-  if args[1] == "intro" or args[1] == "cradlewood" or args[1] == "tangle" or args[1] == "meadow" or args[1] == "reeds" or args[1] == "thorntest" or args[1] == "platformtest" then level = table.remove(args, 1) end
+  if args[1] == "level" then
+    level = LEVELS[tonumber(args[2])]
+    if not level then
+      print(("No such level (%s): they go from 1 to %d."):format(args[2] or "no number given", #LEVELS))
+      os.exit(1)
+    end
+    table.remove(args, 1) table.remove(args, 1)
+  elseif args[1] == "intro" or args[1] == "cradlewood" or args[1] == "tangle" or args[1] == "meadow" or args[1] == "reeds" or args[1] == "thorntest" or args[1] == "platformtest" then level = table.remove(args, 1) end
   loadLevel(level, args[1])
   lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
   atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)

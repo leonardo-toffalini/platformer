@@ -6,6 +6,7 @@ default:
     @just --list
 
 # run the game; "demo" plays from the start, or name a pane (its letter or a title word like thorns) to start there.
+# "just run level 2" is the second level, "just run level 2 mirror" a pane of it.
 # "just run intro" (or "just run intro chimney") is the old training room with every move unlocked
 run *target="demo": _check-love
     {{love}} . {{target}}

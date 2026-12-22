@@ -18,6 +18,8 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
 - `just run` (or `just run demo`) plays from the start.
 - `just run thorns` starts in a pane, named by its letter or a word of its title. The frog appears at the
   pane's `P` marker, or else on the leftmost ground; R restarts there. `just panes` lists them.
+- `just run level 2` plays the second level from its start, `just run level 2 mirror` from a pane. There are five: the Hollow,
+  the Cradlewood, the Tangle, the Flagmead and the Rushes.
 - `just run intro` (or `just run intro chimney`) is the old training room, with every move unlocked.
 - `just platformtest` is a test room with every obstacle that doesn't hurt (`libs/obstacle.lua`, `maps/platformtest/layout.lua`):
   felled logs and stumps to get over; and moving ones that carry the frog: a log swinging on vines, a log drifting on
