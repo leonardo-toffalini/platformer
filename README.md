@@ -70,9 +70,11 @@ All movement tuning lives in the `T` table at the top of `libs/player.lua`.
 - Both aim 8 ways with the direction keys (forward, up, diagonally up, and in the air down and diagonally
   down; on the ground a downward attack goes forward); a swipe aims when you let go. Clinging to a wall, the
   frog attacks away from it. A hit freezes the game for a moment (hitstop) and refills the dash and double
-  jump; in the air it also gives a little lift, so hits chain into movement. Where the tongue lands a hit marker
-  flashes (`Atmosphere:hitMark`): a small white star for a hit that wounds, a bigger warm one with diagonal points for
-  the hit that finishes a mob off.
+  jump; in the air it also gives a little lift, so hits chain into movement. A creature
+  that is hit flashes white, a cut of light goes through it and drops of its light burst out, fall and are drunk
+  (`libs/impact.lua`); more of it all for the hit that finishes it off. The final blow to an elite or a boss
+  (`elite = true` on its class) darkens the world instead, and the frog swallows its light in its own shape. What isn't
+  alive or can't be hurt gives a small white star (`Atmosphere:hitMark`).
 - Pogo: a downward poke or swipe that hits an enemy or thorns in the air bounces the frog up off it, so you
   can hop from fly to fly (and off beetles) without touching the ground. Thorns on a wall bounce the frog too, off a
   poke or swipe aimed down and toward them, and push it away from the wall like a wall jump (`Player:kickOff`).

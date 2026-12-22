@@ -16,7 +16,6 @@ local T = {
   gravity = 2300,
   screenEdge = 18,     -- stays this far inside the screen, so all of it is always in view
   maxFall = 680,
-  hitFlash = 0.1,
   shove = 36,          -- a poke slides it back about this far, slowing to a stop...
   shoveMin = 4,
   shoveTo = 84,        -- ...but not past this far from the frog's middle: a swipe held from the same
@@ -36,7 +35,7 @@ local T = {
   bounce = 130,        -- ...and knocked back off it at this speed
   waryTime = 1.2,      -- crawls at least this long before it charges again
   dazeTime = 1.5,      -- dazed, standing still, after a hit that did not knock it over
-  knockVX = 260,       -- tumble away from the frog when hit
+  knockVX = 390,       -- tumble away from the frog when hit
   knockVY = -520,
   spin = 9,            -- radians per second while tumbling
   respawnTime = 4,
@@ -84,7 +83,6 @@ function Beetle:respawn()
   self.mode, self.timer, self.wary = "crawl", 0, 0
   self.turns = false
   -- mode: crawl, turn, raise, scrape, charge, skid
-  self.flash = 0
   self.rot = 0
   self.appear = T.appearTime
   self.daze, self.shove = 0, 0
@@ -141,7 +139,6 @@ function Beetle:hit(player)
   local fromX = player.x + player.w / 2
   self.mode, self.wary, self.turns = "crawl", 0, false
   local away = (self.x + self.w / 2 >= fromX) and 1 or -1
-  self.flash = T.hitFlash
   self.hp = self.hp - player:attackDamage()
   if self.hp > 0 then
     local gap = math.abs(self.x + self.w / 2 - fromX)
@@ -163,7 +160,6 @@ function Beetle:stung()
 end
 
 function Beetle:update(solids, dt, player)
-  self.flash = math.max(self.flash - dt, 0)
   self.appear = math.max(self.appear - dt, 0)
   self.daze = math.max(self.daze - dt, 0)
 
@@ -244,18 +240,9 @@ function Beetle:draw()
   -- dazed: rocks on the spot, slower as it recovers
   local rock = self.daze > 0 and math.sin(self.daze * self.daze * 14) * 0.16 * math.min(1, self.daze) or 0
   local cy = math.floor(self.y + (tumbling and self.h / 2 or self.h) + 0.5)
-  local function sprite()
-    love.graphics.draw(image, quad, cx, cy, tumbling and self.rot or rock, self.dir, 1, FOOT_X,
-      tumbling and BODY_Y or FOOT_Y)
-  end
   love.graphics.setColor(1, 1, 1, alpha)
-  sprite()
-  if self.flash > 0 then
-    love.graphics.setBlendMode("add")
-    love.graphics.setColor(1, 1, 1, self.flash / T.hitFlash)
-    sprite()
-    love.graphics.setBlendMode("alpha")
-  end
+  love.graphics.draw(image, quad, cx, cy, tumbling and self.rot or rock, self.dir, 1, FOOT_X,
+    tumbling and BODY_Y or FOOT_Y)
   love.graphics.setColor(1, 1, 1)
 end
 

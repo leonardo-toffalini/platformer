@@ -9,6 +9,7 @@ local Decor = require("libs.decor")
 -- With no plates left he is faster, also leaps from his feet, clicks a second time in the air to change direction,
 -- and shakes the cages loose. The sixth time he is turned over he clicks, and doesn't rise.
 local Tock = Object:extend()
+Tock.elite = true -- his final blow gets the big effect (libs/impact.lua)
 
 local T = {
   wakeTime = 2.7,
@@ -24,7 +25,6 @@ local T = {
   slamSpeed = 1250,
   landed = { 0.8, 0.55 },
   gravity = 2300,
-  flash = 0.12,
   cagesKept = 2,                           -- these stay up, to open when it is over
   cageWarn = 0.7, cageFall = 900,
 }
@@ -74,7 +74,7 @@ function Tock:reset()
   self.dir = 1
   self.plates, self.flips = T.plates, 0
   self.hits = 0
-  self.flash, self.quake = 0, nil
+  self.quake = nil
   self.spin = 0
   self.shut = 0                            -- how far the roots have closed the door, 0..1
   self.turn = 0                            -- counts attacks without plates, to take turns between charge and leap
@@ -87,6 +87,7 @@ end
 
 function Tock:go(state) self.state, self.t = state, 0 end
 function Tock:bare() return self.plates == 0 and 2 or 1 end
+function Tock:beaten() return self.flips >= T.plates + T.bareFlips end
 function Tock:isDead() return self.state == "dead" end
 function Tock:middle() return self.x + W / 2 end
 
@@ -108,18 +109,21 @@ function Tock:dust(x, n, speed)
   end
 end
 
--- only a dazed Tock can be hurt; two pokes turn him over. From above his bark still makes a good thing to bounce on
+-- only a dazed Tock can be hurt; two pokes turn him over ("heavy", and the last
+-- time "final"). From above his bark still makes a good thing to bounce on ("bounced")
 function Tock:hit(player)
   if self.state == "dazed" then
     self.hits = self.hits + 1
-    self.flash = T.flash
     Sound.play("tap", 1 + self.hits * 0.2)
-    if self.hits >= 2 then self:turnOver(player) end
+    if self.hits >= 2 then
+      self:turnOver(player)
+      return self:beaten() and "final" or "heavy"
+    end
     return true
   end
   if self.state == "brace" or self.state == "charge" or self.state == "landed" or self.state == "coil" then
     Sound.play("tap", 0.7)
-    return not player.grounded and (player.attackDir == "down" or player.attackDir == "downForward")
+    return not player.grounded and (player.attackDir == "down" or player.attackDir == "downForward") and "bounced"
   end
   return false
 end
@@ -172,7 +176,6 @@ function Tock:face(player) self.dir = player.x + player.w / 2 >= self:middle() a
 
 function Tock:update(solids, dt, player)
   self.t = self.t + dt
-  self.flash = math.max(0, self.flash - dt)
   local st, t, k = self.state, self.t, self:bare()
   local a = self.arena
   local ground = a.floor - H
@@ -216,7 +219,7 @@ function Tock:update(solids, dt, player)
       self.quake = 0.08
       Sound.play("thud", 1.3)
       self:dust(self:middle(), 8, 120)
-      if self.flips >= T.plates + T.bareFlips then self:go("dying") else self:go("back") end
+      if self:beaten() then self:go("dying") else self:go("back") end
     end
   elseif st == "back" then
     if t > T.flailTime then self:go("bent") end
@@ -381,6 +384,11 @@ function Tock:draw()
       lg.rectangle("fill", math.floor(b.x / S) * S, math.floor(b.y / S) * S, b.size, b.size)
     end
   end
+  lg.setColor(1, 1, 1)
+  self:drawBody()
+end
+
+function Tock:drawBody()
   local pose = self:pose()
   local x, y = math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5)
   local face, rot = self.dir, 0
@@ -391,18 +399,7 @@ function Tock:draw()
   elseif self.state == "bent" or self.state == "coil" then x = x + (wave(self.t, 30) * 2 - 1) * math.floor(self.t / T.coilTime * 2.5)
   elseif self.state == "brace" then x = x - self.dir * math.floor(math.min(1, self.t * 2) * 8)
   end
-  local function body()
-    lg.draw(sheet, quads[self.plates][pose], x, y - BODY, rot, face, 1, FOOT_X, FOOT_Y - BODY)
-  end
-  lg.setColor(1, 1, 1)
-  body()
-  if self.flash > 0 then
-    lg.setBlendMode("add")
-    lg.setColor(1, 1, 1, 0.8 * self.flash / T.flash)
-    body()
-    lg.setBlendMode("alpha")
-  end
-  lg.setColor(1, 1, 1)
+  love.graphics.draw(sheet, quads[self.plates][pose], x, y - BODY, rot, face, 1, FOOT_X, FOOT_Y - BODY)
 end
 
 -- cages, freed lights and the ring of a click, drawn after the lighting (additively)

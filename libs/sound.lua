@@ -35,12 +35,19 @@ local makers = {
   crack = function() local n = dull(0.5) return make(0.35, function(t)
     local snaps = (t < 0.03 or t > 0.06 and t < 0.08 or t > 0.13 and t < 0.145) and 1 or 0.18
     return n() * snaps * math.exp(-t * 9) * 1.1 end) end,
+  -- the tongue hits something alive: a dry smack
+  smack = function() local n = dull(0.6) return make(0.16, function(t)
+    return n() * math.exp(-t * 60) * 1.3 + math.sin(TAU * (90 + 160 * math.exp(-t * 60)) * t) * math.exp(-t * 28) * 0.9 end) end,
+  -- the final blow, and the light goes out of an elite: a soft thump, then a breath sucked in
+  snuff = function() local n = dull(0.3) return make(0.42, function(t)
+    return math.sin(TAU * (70 + 100 * math.exp(-t * 50)) * t) * math.exp(-t * 22) * 0.9 + n() * math.exp(-((t - 0.2) / 0.07) ^ 2) * 0.7
+      + math.sin(TAU * (420 + 900 * t) * t) * math.exp(-((t - 0.24) / 0.07) ^ 2) * 0.12 end) end,
   -- a cane cutting the air
   whip = function() local n = dull(0.45) return make(0.2, function(t) return n() * math.sin(math.pi * t / 0.2) ^ 3 * 0.5 end) end,
   -- one claw drawn down a wall
   scratch = function() local n = dull(0.75) return make(0.16, function(t) return n() * math.sin(math.pi * t / 0.16) * 0.22 end) end,
 }
-local volume = { click = 0.7, thud = 0.8, tap = 0.4, crack = 0.6, scratch = 0.5, whip = 0.5 }
+local volume = { click = 0.7, thud = 0.8, tap = 0.4, crack = 0.6, scratch = 0.5, whip = 0.5, smack = 0.6, snuff = 0.7 }
 local sources = {}
 
 -- somebody humming a slow tune to herself, over and over: the notes, in half tones, one each beat (false: breath)

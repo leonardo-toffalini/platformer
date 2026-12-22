@@ -4,6 +4,7 @@ Atmosphere.__index = Atmosphere
 
 local Breeze = require("libs.breeze")
 local Undertow = require("libs.undertow")
+local Impact = require("libs.impact")
 local random = love.math.random
 
 function Atmosphere.new(w, h, lighting)
@@ -18,6 +19,7 @@ function Atmosphere.new(w, h, lighting)
   self.sparks = {}
   self.marks = {}
   self.undertow = Undertow.new() -- the light of what a poke hit, on its way into the frog
+  self.impact = Impact.new() -- creatures that were just hit, and the light knocked out of them
   -- a few fireflies in the air, in the world: they stay where they are as the view moves, and the ones it leaves
   -- behind come back in on its other side
   for _ = 1, 10 do
@@ -47,6 +49,7 @@ function Atmosphere:reset(water, level)
   self.mirror = level ~= nil
   self.sparks, self.splashes, self.marks = {}, {}, {}
   self.undertow:clear()
+  self.impact:clear()
 end
 
 -- the frog walked into the next pane: what is flying about moves with the world
@@ -56,6 +59,7 @@ function Atmosphere:shift(dx, dy)
     for _, p in ipairs(list) do p.x, p.y = p.x + dx, p.y + dy end
   end
   self.undertow:shift(dx, dy)
+  self.impact:shift(dx, dy)
 end
 
 function Atmosphere:splash(x)
@@ -79,10 +83,10 @@ function Atmosphere:burst(x, y)
   end
 end
 
--- the hit marker: a sharp star where the tongue lands, opening out from the middle as it fades. A hit that wounds gets
--- a small white one; one that finishes the mob off (kill) a bigger, warmer one with diagonal points
-function Atmosphere:hitMark(x, y, kill)
-  table.insert(self.marks, { x = x, y = y, kill = kill, t = 0, dur = kill and 0.2 or 0.12 })
+-- the hit marker: a small white star where the tongue lands on what it can't hurt, opening out from the middle as it
+-- fades. A creature that is hurt gets more: libs/impact.lua
+function Atmosphere:hitMark(x, y)
+  table.insert(self.marks, { x = x, y = y, t = 0, dur = 0.12 })
 end
 
 -- vx, vy: the view's top-left in the world
@@ -207,19 +211,15 @@ function Atmosphere:drawGlowing(ox, oy)
   for _, m in ipairs(self.marks) do
     local k = m.t / m.dur
     local x, y = math.floor((m.x + ox) / 2) * 2, math.floor((m.y + oy) / 2) * 2 -- on the art's 2 px grid
-    local len = (m.kill and 26 or 14) * (0.6 + 0.4 * k) -- the points shoot out...
+    local len = 14 * (0.6 + 0.4 * k) -- the points shoot out...
     local gap = len * k * 0.7                            -- ...and the middle empties as it fades
     local a = 1 - k * k
-    L:glowAt(x, y, m.kill and 28 or 14, 1, 0.95, 0.7, (m.kill and 0.5 or 0.3) * a)
-    if m.kill then lg.setColor(1, 0.9, 0.55, a) else lg.setColor(1, 1, 1, a) end
+    L:glowAt(x, y, 14, 1, 0.95, 0.7, 0.3 * a)
+    lg.setColor(1, 1, 1, a)
     local function spike(dx, dy, l)
       for r = gap, l, 2 do lg.rectangle("fill", x + math.floor(dx * r / 2) * 2, y + math.floor(dy * r / 2) * 2, 2, 2) end
     end
     spike(1, 0, len) spike(-1, 0, len) spike(0, 1, len) spike(0, -1, len)
-    if m.kill then
-      local d = len * 0.5
-      spike(0.7, 0.7, d) spike(-0.7, 0.7, d) spike(0.7, -0.7, d) spike(-0.7, -0.7, d)
-    end
   end
   for _, p in ipairs(self.sparks) do
     local a = math.min(1, p.life / 0.3)

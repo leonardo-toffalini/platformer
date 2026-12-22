@@ -329,6 +329,7 @@ end
 
 -- the tongue hits each enemy at most once per attack; touching a live enemy hurts the frog.
 -- Runs with the frog in the coordinates of the live pane n; returns "death", or "fall" and where
+local frozenBy -- the attack that last froze the game for a creature: only its first hit does so in full
 local function combatIn(n)
   local q = n.pane
   local tx, ty, tw, th = player:getTongueHitbox()
@@ -337,7 +338,7 @@ local function combatIn(n)
       e.lastSwipe = player.swipeId
       local what = e:hit(player)
       if what == "blocked" then -- turned away by a beetle's shield: a spark, and the frog is pushed back
-        atmosphere:hitMark((player.facing > 0 and e.x or e.x + e.w) + n.ox, ty + th / 2 + n.oy, false)
+        atmosphere:hitMark((player.facing > 0 and e.x or e.x + e.w) + n.ox, ty + th / 2 + n.oy)
         Sound.play("tap", 2.2)
         player:pushBack()
       elseif what then
@@ -351,9 +352,21 @@ local function combatIn(n)
           local dx, dy = player:pokeDirection()
           atmosphere.undertow:hit(mx + n.ox, my + n.oy, dx, dy, player.facing)
         end
-        if killed or not poke then atmosphere:hitMark(mx + n.ox, my + n.oy, killed) end
         if killed then player:killed() end
-        hitstop = player.attackKind == "swipe" and 0.07 or 0.035
+        local stop = poke and 0.035 or 0.07
+        if (e.hp or e.elite) and what ~= "bounced" then -- a creature, and hurt (libs/impact.lua)
+          local dx, dy = e.x + e.w / 2 - player.x - player.w / 2, e.y + e.h / 2 - player.y - player.h / 2
+          local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+          dx, dy = dx / d, dy / d
+          if poke then dx, dy = player:pokeDirection() end
+          local heavy, final = killed or what == "heavy", e.elite and (killed or what == "final")
+          local again = hitstop <= 0 and frozenBy == player.swipeId -- further along the same poke or swipe
+          if again then stop = 0 end
+          stop = math.max(stop, atmosphere.impact:land(e, q, mx + n.ox, my + n.oy, dx, dy, heavy, again, final))
+          frozenBy = player.swipeId
+          Sound.play(final and "snuff" or "smack", ((heavy or final) and 0.8 or 1) * (0.94 + 0.12 * love.math.random()))
+        elseif not poke then atmosphere:hitMark(mx + n.ox, my + n.oy) end
+        hitstop = math.max(hitstop, stop)
         if e.is and e:is(Knot) then knotOpened() end
         if e.solid then q.collision[#q.collision + 1] = e.solid end -- an opened cradle can be stood on
       end
@@ -379,7 +392,7 @@ local function combatIn(n)
     local hy = math.max(box.y, math.min(ty + th / 2, box.y + box.h))
     player:tongueHit(hx, hy)
     if wall then player:kickOff(-wall) end
-    atmosphere:hitMark(hx + n.ox, hy + n.oy, false)
+    atmosphere:hitMark(hx + n.ox, hy + n.oy)
     hitstop = player.attackKind == "swipe" and 0.05 or 0.03
     return true
   end
@@ -591,9 +604,13 @@ function love.update(dt)
   if hitstop > 0 then
     -- frozen frame: input keeps its previous state, so presses made now still count afterwards
     hitstop = hitstop - dt
+    atmosphere.impact:update(dt, true, player:lips())
     lighting:update(dt)
     return
   end
+  local mx, my = player:lips()
+  atmosphere.impact:update(dt, false, mx, my, solids)
+  dt = dt * atmosphere.impact:speed()
   updateLeaving(dt)
   if leaving then return end
   Input.update()
@@ -696,7 +713,8 @@ end
 
 function love.draw()
   local sx, sy = player:getShake()
-  sx, sy = math.floor(sx + 0.5), math.floor(sy + 0.5)
+  local jx, jy = atmosphere.impact:jolt()
+  sx, sy = math.floor(sx + jx + 0.5), math.floor(sy + jy + 0.5)
   -- the world's offset on screen: the camera, whole pixels, plus the shake
   local wx, wy = sx - math.floor(cam.x), sy - math.floor(cam.y)
   for _, n in ipairs(seen) do room:ready(n.pane) end
@@ -729,7 +747,7 @@ function love.draw()
     if q.deadLantern then Shrine.drawDead(q.deadLantern, wakeGlow()) end
     if q.doors[1] and not select(2, knotsOpen()) then for _, d in ipairs(q.doors) do Knot.drawDoor(d) end end
   end)
-  eachPane(function(n) for _, e in ipairs(n.pane.enemies) do e:draw() end end)
+  eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end)
   eachPane(function(n) for _, sh in ipairs(n.pane.shrines) do sh:draw() end end)
   atmosphere:drawMotes(0, 0) -- inside the world's transform
   if death then player:drawDead(death:pose())
@@ -796,6 +814,16 @@ function love.draw()
   end
   lighting:endScene(wx, wy, lights)
   lighting:drawGlows(wx, wy)
+  local dark = atmosphere.impact:dark()
+  if dark > 0 and not death and not fall then -- the final blow to an elite: only it and the frog are lit
+    love.graphics.setColor(0.01, 0.015, 0.04, dark)
+    love.graphics.rectangle("fill", 0, 0, windowWidth, windowHeight)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.push()
+    love.graphics.translate(wx, wy)
+    player:draw()
+    love.graphics.pop()
+  end
   love.graphics.setBlendMode("add")
   for _, n in ipairs(seen) do for _, e in ipairs(n.pane.enemies) do e:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
   local open, enough = knotsOpen()
@@ -832,6 +860,7 @@ function love.draw()
   end
   atmosphere:drawGlowing(wx, wy)
   if not death then
+    atmosphere.impact:draw(lighting, wx, wy, offsetOf)
     player:drawPokeLight(wx, wy)
     atmosphere.undertow:draw(lighting, player.x + player.w / 2, player.y + player.h / 2, wx, wy)
   end
