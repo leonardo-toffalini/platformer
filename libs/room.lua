@@ -27,7 +27,7 @@ Room.paneW, Room.paneH = PW, PH
 
 -- the mobs by their letter: each is the name of its file in libs. Those that stand on the ground, and those in the air
 local STANDS = { B = "beetle", Q = "bombardier", G = "cricket", R = "shrew" }
-local FLIES = { F = "fly" }
+local FLIES = { F = "fly", U = "horsefly" }
 
 local function key(gx, gy) return gx .. "," .. gy end
 

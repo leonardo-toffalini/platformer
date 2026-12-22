@@ -4,6 +4,7 @@
 --          x where the frog came from   Z the way on, sealed: the end, for now   J a tied door, or the place of an optional boss
 --          5 the lid of lily pads on her pool, and its side door, held shut until all three lights (6) are free   7 a false wall, or floor
 --          | iris buds, shut: they open for a light, which only the move won from the guardian can give them (the threads stand in for them)
+--          U horsefly (hovers here), which only sees what moves
 -- Places kept for what is still to be made (the game takes them for air):
 --          3 something hidden or left behind   4 a guardian or optional boss
 -- The line over each pane says what it is about.
@@ -148,14 +149,14 @@ return {
         "..............................", -- 19
       },
     },
-    { -- The wind turns. Short gaps feel long: leaves above, a swinging log below, and flies for the horsefly that is to come, which only sees what moves
+    { -- The wind turns. Short gaps feel long: leaves above, a swinging log below, and a horsefly, which only sees what moves
       id = "V4", gx = 10, gy = 0, page = 2, title = "Against It", place = "canopy", openTop = true, wind = -0.6,
       rows = {
         "..............................", -- 0
         "..............................", -- 1
         "..............................", -- 2
         "..............................", -- 3
-        "...............F..............", -- 4
+        "...............U..............", -- 4
         "..............................", -- 5
         "...........ee..............ee.", -- 6
         "...................==.........", -- 7
@@ -498,13 +499,13 @@ return {
         "..............................", -- 19
       },
     },
-    { -- The first wind over the heads, and it helps you. Low a log swings in it, high is one long gap with a fly
+    { -- The first wind over the heads, and it helps you. Low a log swings in it, high is one long gap with a horsefly
       id = "M6", gx = 5, gy = 1, page = 1, title = "Lean Into It", place = "canopy", wind = 0.6,
       rows = {
         "...........===................", -- 0
         "..............................", -- 1
         "..............................", -- 2
-        "...................F..........", -- 3
+        "...................U..........", -- 3
         "............==................", -- 4
         "..==..........................", -- 5
         "........................==....", -- 6
@@ -548,7 +549,7 @@ return {
         "..............................", -- 19
       },
     },
-    { -- Up into the thin way, or on over the heads. The way up starts on rollers: wait until they turn, and jump with them. A tuft below to catch your breath. The fly is there for the horsefly
+    { -- Up into the thin way, or on over the heads. The way up starts on rollers: wait until they turn, and jump with them. A tuft below to catch your breath. A horsefly hunts here: it sees only what moves
       id = "M8", gx = 7, gy = 1, page = 2, title = "A Way Up", place = "canopy",
       rows = {
         ".............====.............", -- 0
@@ -556,7 +557,7 @@ return {
         "..............................", -- 2
         "..............................", -- 3
         "......==......................", -- 4
-        "....................F.........", -- 5
+        "....................U.........", -- 5
         "..............................", -- 6
         "..............................", -- 7
         ".............bbbb.............", -- 8
