@@ -20,6 +20,12 @@ assert(#found.still == 2 and #found.moving == 4)
 assert(found.still[1].w == 128 and found.still[1].h == 64 and found.still[2].h == 64)
 assert(not pcall(Obstacle.find, cellsOf({ [5] = "aaaaa" .. ("."):rep(25) }), false), "a size with no art must be refused")
 
+-- a stalk or vine thins out only where nothing holds it: over the pane's lower edge, or under an open sky
+local function fades(rows, openSky) return Obstacle.find(cellsOf(rows), false, nil, nil, openSky).moving[1].fade end
+local LEAF, LOG = "....ee" .. ("."):rep(24), "....aaa" .. ("."):rep(23)
+assert(fades({ [5] = LEAF }) == "foot" and not fades({ [5] = LEAF, [9] = wall }))
+assert(fades({ [5] = LOG }, true) == "top" and not fades({ [5] = LOG }) and not fades({ [2] = wall, [5] = LOG }, true))
+
 -- swinging and drifting: the frog goes along, stays on top, and neither leaves its range
 for _, ch in ipairs({ "a", "d" }) do
   local row = "#.........." .. ch:rep(3) .. ("."):rep(15) .. "#"

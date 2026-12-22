@@ -131,9 +131,11 @@ function Decor.lean(wx, seed)
 end
 
 -- from where it is tied to where it hangs
-function Decor.vine(x0, y0, x1, y1, color)
-  love.graphics.setColor(color or { 0.36, 0.27, 0.22 })
+-- fade: "top" or "foot", the end that thins out over nothing, where there is nothing to hold it
+function Decor.vine(x0, y0, x1, y1, color, fade)
+  local c = color or { 0.36, 0.27, 0.22 }
   for y = y0, y1, 2 do
+    love.graphics.setColor(c[1], c[2], c[3], fade and math.min(1, (fade == "top" and y - y0 or y1 - y) / 160) or 1)
     love.graphics.rectangle("fill", math.floor(x0 + (x1 - x0) * (y - y0) / math.max(1, y1 - y0)) - 1, y, 2, 2)
   end
   love.graphics.setColor(1, 1, 1)

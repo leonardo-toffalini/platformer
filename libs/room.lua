@@ -288,7 +288,7 @@ function Room:build(p)
     p.hazards[#p.hazards + 1] = hz
   end
 
-  local obstacles = Obstacle.find(cells, p.place == "willows", self.waterY, self.tree and p.place == "canopy" and p.gx * COLS >= self.tree.from and p.gx * COLS < self.tree.to)
+  local obstacles = Obstacle.find(cells, p.place == "willows", self.waterY, self.tree and p.place == "canopy" and p.gx * COLS >= self.tree.from and p.gx * COLS < self.tree.to, self.treeless and p.place == "canopy")
   p.obstacles, p.moverSpots = obstacles.still, obstacles.moving
   for _, o in ipairs(p.obstacles) do p.solids[#p.solids + 1] = Platform(o.x, o.y, o.w, o.h, { 255, 0, 0 }) end
 

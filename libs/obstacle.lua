@@ -34,10 +34,12 @@ local LOG_H = 22 -- the swinging and drifting logs are thinner than a cell
 
 -- the obstacles in a pane's cells: { still = {...}, moving = {...} }, each { ch, frame, x, y, w, h } in screen pixels, and
 -- for the moving ones what they need to know about the room around them. waterY: where the water stands, if there is any
-function Obstacle.find(cells, willow, waterY, inTree)
+function Obstacle.find(cells, willow, waterY, inTree, openSky)
   local found = { still = {}, moving = {} }
   local function at(c, r) return cells[r] and cells[r][c] end
   local function solid(c, r) local ch = at(c, r) return ch == nil or ch == "#" end
+  -- openSky: a vine that goes up to the edge of the pane hangs from nothing, unless a shelf is there
+  local function loose(c, top) return openSky and top == 0 and at(c, 0) ~= "=" and "top" or nil end
   for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
     local ch = at(c, r)
     if SIZES[ch] and at(c - 1, r) ~= ch and at(c, r - 1) ~= ch then
@@ -60,7 +62,7 @@ function Obstacle.find(cells, willow, waterY, inTree)
         o.swing, o.time = math.min(ch == "p" and T.ram or T.swing, free(-1), free(1)), ch == "p" and T.ramTime or T.swingTime
         local top = r
         while top > 0 and at(c, top - 1) ~= "#" do top = top - 1 end
-        o.top = top * CELL
+        o.top, o.fade = top * CELL, loose(c, top)
       elseif ch == "d" then
         o.h, o.y = LOG_H, assert(waterY, "a drifting log needs water") - T.float
         o.lo, o.hi = o.x - math.min(T.drift, free(-1)), o.x + math.min(T.drift, free(1))
@@ -68,11 +70,12 @@ function Obstacle.find(cells, willow, waterY, inTree)
         local top, n = r, 0
         while top > 0 and at(c, top - 1) ~= "#" do top = top - 1 end
         while not solid(c, r + h + n) and not solid(c + 1, r + h + n) do n = n + 1 end
-        o.top, o.drop = top * CELL, n * CELL
+        o.top, o.drop, o.fade = top * CELL, n * CELL, loose(c, top)
       elseif ch == "e" or ch == "n" or ch == "N" then -- its stalk grows from the ground below, or from below the pane
         local n = r + 1
         while n < ROWS and not solid(c, n) and not solid(c + 1, n) do n = n + 1 end
         if inTree then n = r + 2 end -- a branch of the great tree holds it (libs/bigtree.lua)
+        o.fade = n == ROWS and "foot" or nil -- it goes on out of sight
         o.h, o.foot, o.stalk = 6, n * CELL + 6, willow and { 0.25, 0.32, 0.235 } or { 0.12, 0.275, 0.22 }
       elseif ch == "M" then o.h = 12
       elseif ch == "O" then -- the logs, and the frog on the top one, need this much room
@@ -80,7 +83,7 @@ function Obstacle.find(cells, willow, waterY, inTree)
         o.x, o.w, o.h, o.hub = o.x + CELL / 2 - CELL, 2 * CELL, LOG_H, { x = o.x + CELL / 2, y = o.y + CELL / 2 }
         local top = r
         while top > 0 and at(c, top - 1) ~= "#" do top = top - 1 end
-        o.top = top * CELL
+        o.top, o.fade = top * CELL, loose(c, top)
         for k = 1, 2 do local more = { k = k } for f, v in pairs(o) do more[f] = v end found.moving[#found.moving + 1] = more end
         o.k = 0 -- last, so that the hub is drawn over all the spokes
       end
@@ -195,10 +198,10 @@ function Obstacle:draw()
   local x, y = s.x + s.w / 2, s.y
   if o.ch == "a" or o.ch == "p" or o.ch == "b" then
     local d = o.ch == "b" and 60 or 34
-    for i = -d, d, 2 * d do Decor.vine(o.x + o.w / 2 + i, o.top - 8, x + i, y + 4) end
+    for i = -d, d, 2 * d do Decor.vine(o.x + o.w / 2 + i, o.top - 8, x + i, y + 4, nil, o.fade) end
     if o.ch == "b" then frame = frame + math.floor(self.turned / 11 / (math.pi / 2) * 4) % 4 end
   elseif o.ch == "O" then
-    if o.k == 1 then for i = -3, 3, 6 do Decor.vine(o.hub.x + i, o.top - 8, o.hub.x + i, o.hub.y) end end -- the first one drawn
+    if o.k == 1 then for i = -3, 3, 6 do Decor.vine(o.hub.x + i, o.top - 8, o.hub.x + i, o.hub.y, nil, o.fade) end end -- the first one drawn
     Decor.spoke(o.hub.x, o.hub.y, x, y + o.h / 2)
     if o.k == 0 then Decor.sprite("obstacles", frame, o.hub.x, o.hub.y) end
     frame = frame + 1
@@ -207,15 +210,15 @@ function Obstacle:draw()
     y = o.y
     if open and open > T.open - T.warn then x, frame = x + math.floor(open * 30) % 2, frame + (open > T.open - 0.12 and 1 or 0)
     elseif shut then frame = frame + (shut > T.shut - 0.15 and 1 or 2) end
-    Decor.vine(x + 2, y + 68, x - 3, o.foot, o.stalk)
+    Decor.vine(x + 2, y + 68, x - 3, o.foot, o.stalk, o.fade)
   elseif o.ch == "M" then frame = frame + (self.load > 0.08 and 1 or 0)
   elseif o.ch == "u" then
     local k = self.t % (T.up + T.fall + T.down + T.rise)
     if k > T.up - 0.35 and k < T.up then x = x + math.floor(k * 30) % 2 end -- it shivers before it goes
-    for d = -1, 1, 2 do Decor.vine(x + d * 12, o.top - 8, x + d * 12, y + 4) end
+    for d = -1, 1, 2 do Decor.vine(x + d * 12, o.top - 8, x + d * 12, y + 4, nil, o.fade) end
   elseif o.ch == "e" then
     y = o.y
-    Decor.vine(x + 2, y + 68, x - 3, o.foot, o.stalk)
+    Decor.vine(x + 2, y + 68, x - 3, o.foot, o.stalk, o.fade)
     local l = self.load
     local left = T.hold + T.gone - l
     frame = frame + (l == 0 and 0 or l < T.hold and 1 or (l < T.hold + 0.08 or left < 0.24) and 2 or 3)
