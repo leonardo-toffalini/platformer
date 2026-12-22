@@ -13,7 +13,7 @@ everything works is in [README.md](../../README.md). `just run weights` starts i
 | You leave with | **The double jump**, from Tock |
 | Guardian | **Tock, the Doorkeeper** (N) |
 | Optional bosses | Two, so far only their tied doors: W13 before Tock, Y3 only after him |
-| Size | 52 panes on 2 pages of the map, 5 shrines, 8 signs |
+| Size | 52 panes on 2 pages of the map, 7 shrines, 8 signs |
 
 ## The shape of it
 
@@ -124,7 +124,7 @@ Seven are in LORE.md. The eighth is in W15, at the far end of the sweepings:
 
 ## Optional bosses
 
-Proposals, in README.md too. **W13:** a stag beetle who guards a door that leads nowhere. Tally marks, broom and stool as in Tock's room.
+How they fight is in [concept/bosses](../../concept/bosses/hollow.md). A shrine stands within two panes of each door (W12, Y1). **W13:** a stag beetle who guards a door that leads nowhere. Tally marks, broom and stool as in Tock's room.
 **Y3:** a cockchafer who has waited four winters for a spring that isn't coming.
 
 ## Numbers to build by

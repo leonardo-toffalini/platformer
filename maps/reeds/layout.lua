@@ -12,10 +12,10 @@
 -- One great stem leans across the nine panes from L3 to L10, a stair on its back: it is the landmark.
 -- hum: how near the nest is. For now that is the humming of the Cradlewood.
 -- place: willows stand in for the reeds, canopy for the open air over their heads, trunk for the paper of the nest and the roots.
--- The frog has the double jump, the cling, the dash and the swipe. Nothing here is out of reach by height: only 5 and | keep it out.
+-- The frog has the double jump, the cling and the dash (the swipe comes from an optional boss, so nothing needs it). Nothing here is out of reach by height: only 5 and | keep it out.
 -- just test walks the whole level (tests/reeds_test.lua).
 return {
-  abilities = { "doubleJump", "wall", "dash", "swipe" },
+  abilities = { "doubleJump", "wall", "dash" },
   water = 17,
   willows = { from = 1, to = 5 }, -- the rows of panes the reeds stand in, from their heads to the water
   knots = 5, -- how many of the six wrapped lights (6) have to be torn open before the door of the nest (5) is

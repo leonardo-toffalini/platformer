@@ -200,6 +200,7 @@ You start with the single jump and the poke, and leave with the double jump.
 | The long hold | *He asked me to stay. / Everyone asks.* | Someone was left | Tock, and you |
 | Tock's doorstep | *Two lights hold this door, / so that nobody can leave.* | Free two lights | He shut himself in to keep waiting |
 | The end of the bough | *I could see home from here, / and I went down anyway.* | A lookout | An earlier life chose this too |
+| What Was Swept Away (W15, hidden under the hall) | *What is swept away / has to be somewhere.* | So this is where it all fell | The bog keeps what dies in it, and you among them |
 
 ### Tock, the Doorkeeper
 
@@ -252,6 +253,11 @@ points at it. You beat her by untying one, and win **the cling**: the power to h
 
 **Theme: being tied.** The shrubs, a red thicket around the web of two spiders who won't let go of each other. A first draft, with the map and its
 routes, is in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md); what you had to do with them is still open.
+
+## The fifth area: the Rushes
+
+**Theme: hiding.** The dense reeds, a forest of thin stems over black water, around the paper nest of a wasp queen who wraps every light so that nobody finds
+it. A sketch, and every part of it a proposal: the map, the guardian and what you once asked of her are in [maps/reeds/DESIGN.md](maps/reeds/DESIGN.md).
 
 ## Open questions
 

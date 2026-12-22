@@ -85,7 +85,7 @@ All movement tuning lives in the `T` table at the top of `libs/player.lua`.
 ### The Hollow
 The first level, in the crown of a great hollow tree: 52 panes (screens) in `maps/hollow/layout.lua`. The old loop runs from the
 dead lantern at the top, down to Tock's room and back up beside it. Over it is the open crown and under it a hall two panes high,
-both without walls inside. Five shrines.
+both without walls inside. Seven shrines.
 
 ```
                                              [V5 Bough End ] [V6 Two Leaves] [V7 Moths     ] [V8 High Light*]
