@@ -16,8 +16,8 @@ The pictures are at the game's own scale, with the frog in each for size. `love 
 | 1 | [Giant bullfrog](#1-giant-bullfrog) | Guardian (boss) | Open | Proposed |
 | 2 | [Water scorpion](#2-water-scorpion) | Elite enemy | Dense reeds | Proposed |
 | 3 | [Dragonfly](#3-dragonfly) | Flying enemy, thief | Wet meadow | Proposed |
-| 4 | [Marsh spider](#4-marsh-spider) | Friendly NPC | Underwater plants | Proposed |
-| 5 | [Blue heron](#5-blue-heron) | Boss or hazard | Reeds | Proposed, role undecided |
+| 4 | [The spider pair](#4-the-spider-pair) | Guardians (dual boss) | Shrubs or wet meadow | Role decided, fight proposed |
+| 5 | [Blue heron](#5-blue-heron) | Guardian (boss) | Sparse reeds | Role decided, fight proposed |
 
 ## 1. Giant bullfrog
 
@@ -53,15 +53,40 @@ The pictures are at the game's own scale, with the frog in each for size. `love 
 - **To settle:** the last door needs exactly three fireflies, so a stolen one must not be lost for good. Suggestion: it
   returns at the next shrine.
 
-## 4. Marsh spider
+## 4. The spider pair
 
-![The spider in her bell of air, swimming, and the frog walking in a small bell](4-marsh-spider.png)
+![The big spider at the hub of her web, the small one with his gift, and the frog caught on a sticky thread](4-spider-pair.png)
 
-- **In nature:** the diving bell spider lives under water in a silk bell that she fills with air carried down on her body.
-- **Look:** grey fur with a silver coat of air on her belly, two large tired eyes and six small ones, and a shawl of water weed.
-- **Behavior:** she looks like a boss and is kind. She keeps the last breaths of the drowned, each in its own small bell.
-- **What she gives:** the loan of a bell, so you can walk along the bottom. This would open the underwater places.
-- **Why not on the surface:** the reed skaters already own it, and silk on land belongs to Hush.
+Working names: **the Weaver** (her) and **the Suitor** (him).
+
+- **In nature:** they are nursery web spiders, which live in marshes. The male brings the female a gift wrapped in silk, and
+  she guards her young in a tent of web. In a round web the spokes are dry and only the spiral is sticky.
+- **Look:** warm brown with cream stripes and banded legs. She is huge and slow and weaves with two long thorns. He is a
+  third of her size, all leg, and always carries his gift: a soul, wrapped in silk. One golden thread ties them together.
+
+**The arena:** a web as big as the pane, hung between thick stems, over a sagging floor of silk with black water under it.
+Wrapped lights hang along the top.
+- **Dull threads are dry.** Stand on the flat ones and cling to the steep ones.
+- **Beaded threads stick.** They hold you until you have jumped a few times to tear loose. A poke cuts one.
+- **She feels you through the web.** Every landing and every struggle on it tells her where you are. Stand still and she loses you.
+
+**Phase 1, together.** He hunts and she weaves.
+- *The Suitor* runs along the dry threads and pounces. The thread he is about to use trembles first.
+- *The Weaver* sits at the hub and strings new beaded threads across the gaps, so the room slowly closes. When she has felt
+  where you are, she raises both thorns, then stabs there.
+- *Your opening:* make him pounce across a beaded thread, and he is stuck. Hit him, or wait: she drops everything and
+  climbs down to cut him free, with her back to you. Each always comes for the other. That is how you beat them.
+
+**Phase 2, one left.** Whoever you beat first changes the rest of the fight. The one who fell is wrapped up and hung at the hub.
+- *She is left:* she stops weaving and tears her own web down to reach you. Fewer threads to stand on, and nothing sticky.
+- *He is left:* he takes up one of her thorns and strings threads behind him as he runs, badly. More and more of the room sticks.
+
+**The end:** the last one goes back to the hub and holds on to the other, and stops fighting. The golden thread is still tied
+between them. Cut it, and both lights rise.
+
+- **In the story:** two who won't let go of each other. He would rather give her a stolen soul than come with nothing.
+- **What they give:** suggestion: the **dash**, the move that tears you free. So the fight must work without it.
+- **To settle:** the names, and the dash. Hush's fight also ends with something untied, so these two endings must feel different.
 
 ## 5. Blue heron
 
@@ -71,10 +96,33 @@ The pictures are at the game's own scale, with the frog in each for size. `love 
 - **In nature:** herons stand still for a very long time, then stab. Old folklore says their breast glows to lure fish.
 - **Look:** slate-blue feathers laid like shingles, a black brow and crest, long pale breast plumes with a light behind them, and
   moss on her legs from standing still so long.
-- **The size:** it stays. Beside the frog, a hunched heron is about one pane tall, so she is treated as a place, not as a mob,
-  and you only ever deal with the part within reach:
-  1. **Hints:** two mossy trunks that turn out to be legs, or a shadow passing over.
-  2. **The bill:** it stabs down from above the pane wherever you stand still too long.
-  3. **The climb:** the bill sticks in a log, and you run up it to the light in her breast.
-- **In the story:** patience that has turned into never moving again.
-- **To settle:** a boss you climb, or a hazard you can never beat.
+- **The size:** it stays. Hunched beside the frog, she is about one pane tall. You never fight the whole bird, only the part within reach.
+
+**Before the fight:** she is in the area long before you meet her. Two mossy trunks in the background turn out to be legs,
+a shadow passes over, and somewhere a bill comes down once on a frog-sized spot you have just left.
+
+**The arena:** open water with a few logs and lily pads, and her two legs standing in it like trees. Her head is above the pane.
+
+**Her tell is stillness.** Everything about her stops, the neck folds back into an S, and her shadow settles on one spot. Then she stabs.
+
+- **Phase 1, the bill.** She stabs where you have stood too long. In water or on a pad the bill comes straight back
+  out. In a log it sticks. Run up it and poke the brow; she shakes you off. Each stab splits the log it hit, so you
+  choose which one to spend.
+- **Phase 2, the legs.** With the logs breaking up, she takes a step for the first time in years. The step makes a wave that
+  tips the pads. Cling to a leg and climb it (the move won from Hush) to the breast plumes, and poke the light behind
+  them. She lifts the leg and shakes it before she scrapes you off.
+- **Phase 3, the wings.** She opens them, and the wind pushes you across the pane between stabs. Stay in the lee of a leg. One last
+  stab sticks in the last log. Run the whole way up: bill, brow, neck.
+- **The end:** she doesn't fall. She looks at her own feet, pulls them out of the moss, and flies, for the first time since
+  the dark came. Her light is left hanging where she stood.
+
+- **In the story:** patience that turned into never moving again. She was waiting for the light to come back.
+- **What she gives:** open.
+- **To settle:** her light, and whether you should be able to see her whole at all before she flies.
+
+## Set aside
+
+![The spider in her bell of air, swimming, and the frog walking in a small bell](aside-bell-spider.png)
+
+**The diving bell spider,** a friendly NPC who kept the last breaths of the drowned and lent you a bell to walk the bottom in. The
+spiders became the dual boss above. If the underwater places get built, you will need another way to walk there.

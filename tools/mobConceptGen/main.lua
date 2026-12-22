@@ -263,7 +263,7 @@ local function shell()
   return b
 end
 
----------------------------------------------------------------- the marsh spider
+---------------------------------------------------------------- the diving bell spider (set aside)
 local FUR = { "#17141c", "#2a2530", "#463d48", "#6a5c62", "#948279", "#c0ad98" }
 local AIR = { "#3f5f70", "#6b93a0", "#9dc3c6", "#cfe8e2", "#f6fffa" }
 -- x, y: her waist. She wears a coat of air on her belly, silver under water
@@ -316,6 +316,70 @@ local function bell(cv, x, y, r, seed)
   for q = -floor(r * 0.88), floor(r * 0.88) do cv:px(x + q, y + sin(q * 0.12) * 1.5, hex("#eefcf4"), 0.8, 0.7) end -- the water's skin inside
   for k = 0, r * 0.5 do local a = 3.6 + k / r * 1.4 cv:px(x + cos(a) * r * 0.74, y - h * 0.42 + sin(a) * h * 0.46, hex("#ffffff"), 0.8, 0.8) end
   cv.s = s
+end
+
+---------------------------------------------------------------- the spider pair
+local DUSK = fine({ "#1b1214", "#33211f", "#54372c", "#7c553c", "#a87c55", "#d3aa78" }, 2)
+local CREAM = { "#6f5a45", "#a68c69", "#d6c096", "#f3e6c4" }
+local WRAP = { "#5d625f", "#8f9690", "#bdc3b8", "#e2e4d6", "#fbfaee" }
+-- seen from above, flat on the web. k: size; rot: where the head points; needles: her two weaving thorns; gift: his bundle
+local function weaver(o)
+  local k = o.k or 1
+  local R = floor(300 * k)
+  local b = Kit.cell(R * 2, R * 2, R, R)
+  local ca, sa = cos(o.rot), sin(o.rot)
+  local function P(u, v) return { (u * ca - v * sa) * k, (u * sa + v * ca) * k } end
+  local function E(u, v, rx, ry, r, e) local p = P(u, v) e = e or {} e.rot, e.seam = o.rot, e.seam or OUT b:ellipse(p[1], p[2], rx * k, ry * k, r, e) end
+  local thin = o.thin or 1
+  local L = o.legs or {
+    { { 24, 14 }, { 74, 56 }, { 124, 48 }, { 166, 26 } }, { { 14, 18 }, { 46, 80 }, { 96, 108 }, { 142, 112 } },
+    { { 4, 19 }, { -12, 76 }, { -48, 108 }, { -78, 134 } }, { { -6, 16 }, { -56, 68 }, { -112, 68 }, { -168, 50 } } }
+  for _, side in ipairs({ -1, 1 }) do
+    if o.needles then -- long pale thorns, bound with reed where she grips them
+      local a, m, z = P(118, side * 46), P(180, side * 24), P(262, side * -20)
+      curve(b, { { a[1], a[2], 4.4 }, { m[1], m[2], 4.6 }, { z[1], z[2], 0.6 } }, THORN, 0.05)
+      local g = P(160, side * 31) b:ellipse(g[1], g[2], 7, 5.5, REED, { rot = o.rot, seam = OUT })
+    end
+    for i, l in ipairs(L) do
+      local p = {} for j, v in ipairs(l) do local q = P(v[1], v[2] * side) p[j] = q end
+      local w = max(1.3, 6.4 * k * thin)
+      b:stroke(p, { w, w * 0.9, w * 0.6, 1 }, DUSK, 0.05)
+      for j = 1, 3 do for q = 0.25, 0.8, 0.5 do -- pale bands
+        local x, y = p[j][1] + (p[j + 1][1] - p[j][1]) * q, p[j][2] + (p[j + 1][2] - p[j][2]) * q
+        b:ellipse(x, y, w * 0.8, w * 0.8, CREAM, { bias = -0.35 })
+      end end
+      if o.k ~= 1 and i == 1 then b:ellipse(p[2][1], p[2][2], w * 1.1, w * 1.1, CREAM) end
+    end
+  end
+  local fat = o.fat or 1
+  E(-54, 0, 54, 37 * fat, DUSK, { bias = -0.05, color = function(lx, ly, nx, ny)
+    local u, v = lx / (54 * k), ly / (37 * k * fat)
+    local wave = abs(v) - (0.5 + 0.1 * sin(u * 13))
+    if abs(wave) < 0.09 and abs(u) < 0.86 then return Kit.tone(CREAM, nx, ny, 0) end -- the two pale stripes
+    if abs(v) < 0.34 * (1 - abs(u)) + 0.05 and abs(v) > 0.2 * (1 - abs(u)) then return Kit.tone(CREAM, nx, ny, -0.5) end
+    if hash(floor(lx), floor(ly)) > 0.86 then return Kit.tone(DUSK, nx, ny, 0.4) end
+  end })
+  E(14, 0, 29, 24, DUSK, { bias = 0.05, color = function(lx, ly, nx, ny)
+    local v = abs(ly) / (24 * k)
+    if v > 0.55 and v < 0.74 then return Kit.tone(CREAM, nx, ny, -0.1) end
+    if v < 0.09 then return Kit.tone(CREAM, nx, ny, -0.3) end end })
+  for _, side in ipairs({ -1, 1 }) do
+    b:stroke({ P(40, side * 7), P(52, side * 9), P(58, side * 4) }, { 6 * k, 5 * k, 1 }, DUSK, 0.3) -- fangs
+    for _, e in ipairs({ { 33, 5, 4.6 }, { 28, 13, 3.6 }, { 38, 13, 2.4 }, { 22, 7, 2.4 } }) do
+      local q = P(e[1], e[2] * side) local r = max(1.2, e[3] * k)
+      b:ellipse(q[1], q[2], r, r, { "#120c0c", "#5b2d14", "#c8742a", "#ffcf7d" }, { bias = 0.3 })
+    end
+  end
+  if o.gift then
+    local g = P(84, 0) spark(b, g[1], g[2], 5)
+    b:ellipse(g[1], g[2], 17, 14, WRAP, { rot = o.rot + 0.4, seam = OUT, color = function(lx, ly)
+      if lx * lx + ly * ly < 26 then return GLOWS[4] end if (lx + ly * 0.7 + 40) % 6 < 1.2 then return WRAP[2] end if (lx - ly * 0.9 + 40) % 9 < 1.2 then return GLOWS[2] end end })
+    b:stroke({ { g[1] - 4, g[2] - 15 }, { g[1], g[2] - 11 }, { g[1] + 5, g[2] - 16 } }, { 1.2, 1.6, 1.2 }, REED, 0.2)
+    for _, side in ipairs({ -1, 1 }) do b:stroke({ P(44, side * 12), P(70, side * 36), P(88, side * 22) }, { 3, 2.4, 1.2 }, DUSK, 0.2) end
+    o.gx, o.gy = g[1], g[2]
+  end
+  b:outline(OUT, 1)
+  return b
 end
 
 ---------------------------------------------------------------- the heron
@@ -454,7 +518,7 @@ pictures["3-dragonfly"] = function(path)
   cv:save(cv:render(AMB), path)
 end
 
-pictures["4-marsh-spider"] = function(path)
+pictures["aside-bell-spider"] = function(path)
   local cv = board("#1f4a50", "#0a1a22")
   for x = 0, 639 do for y = 0, 28 do cv:px(x, y, hex(y == 28 and "#b9d8cc" or "#33474a"), 1, 0.6) end end
   for i = 0, 7 do for y = 29, 300 do local x = 60 + i * 78 + y * 0.25 for q = 0, 14 do cv:px(x + q, y, hex("#7fb5ac"), 0.07 * (1 - y / 300), 0.6) end end end
@@ -480,6 +544,84 @@ pictures["4-marsh-spider"] = function(path)
   for y = 312, 359 do for x = 0, 639 do if y > 314 + noise(x * 0.03, 5) * 8 - 4 then cv:px(x, y, ramp("#38504a #263b39 #182a2b #101d20")[clamp(floor(1 + (y - 312) / 11 + hash(x, y)), 1, 4)]) end end end
   cv:light(640, 0, 1000, { 0.5, 0.62, 0.62 })
   cv:save(cv:render({ 0.62, 0.7, 0.72 }), path)
+end
+
+-- the pair in their web: spokes are dry, the beaded spiral sticks
+pictures["4-spider-pair"] = function(path)
+  local cv = board("#3c3b45", "#17161d")
+  local WL = 640
+  reeds(cv, 0, 640, 320, 80, 230, ramp("#3d3f49 #34363f #2c2d36"), 31)
+  for y = 0, 320 do for x = 0, 639 do -- dusk in the middle, dark thicket round it
+    local d = sqrt(((x - 330) / 330) ^ 2 + ((y - 130) / 190) ^ 2)
+    cv:px(x, y, d < 0.85 and hex("#8a7f80") or hex("#0f0e13"), clamp(d < 0.85 and (0.85 - d) * 0.34 or (d - 0.85) * 1.1, 0, 0.8), 0.5)
+  end end
+  -- the stems the web is hung from
+  local stem = ramp("#8a7f5c #6a6348 #4d4938 #35332b #232220")
+  for _, t in ipairs({ { 22, 17, 1 }, { 612, 20, 2 }, { 70, 7, 3 }, { 566, 8, 4 } }) do for y = 0, 320 do
+    local mid = t[1] + sin(y * 0.012 + t[3]) * 6
+    for q = -t[2], t[2] do cv:px(mid + q, y, stem[clamp(floor(3 + q / t[2] * 1.6 + (noise((mid + q) * 0.5, y * 0.03, t[3]) - 0.5) * 2 + (y % 74 < 2 and 1 or 0)), 1, 5)]) end
+  end end
+  cv.s = 1
+  local hx, hy, N = 610, 262, 20
+  local ends = {}
+  for i = 0, N do -- where each spoke is tied: the frame of the web
+    local a = (i % N) / N * 2 * pi + (hash(i % N, 5) - 0.5) * 0.12
+    local c, q = cos(a), sin(a)
+    ends[i] = { min(c > 0 and (1204 - hx) / max(c, 1e-4) or (62 - hx) / min(c, -1e-4), q > 0 and (592 - hy) / max(q, 1e-4) or (-6 - hy) / min(q, -1e-4)), c, q }
+  end
+  local dry, wet = hex("#8b8781"), hex("#dfe9e4")
+  local function thread(x0, y0, x1, y1, sag, c, a, w, beads)
+    local n = max(1, floor(sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)))
+    for i = 0, n do
+      local t = i / n
+      local x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + 4 * sag * t * (1 - t)
+      for q = 0, w - 1 do cv:px(x, y + q, c, a, 0.35) end
+      if beads and i % 9 == 4 then for u = -1, 1 do for v = -1, 1 do if abs(u) + abs(v) < 2 then cv:px(x + u, y + v + 1, hex(v < 0 and "#ffffff" or "#bfe0dc"), 1, 0.7) end end end end
+    end
+  end
+  for i = 0, N - 1 do local e = ends[i] thread(hx, hy, hx + e[1] * e[2], hy + e[1] * e[3], 0, dry, 0.95, 3) end
+  for i = 0, N - 1 do
+    local a, b = ends[i], ends[i + 1]
+    for ring = 1, 20 do
+      local r = 40 + ring * 31
+      local torn = (i >= 2 and i <= 4 and ring > 6 and ring < 10) or hash(i, ring) > 0.9 or (ring > 3 and ring % 4 == 0)
+      if r < a[1] and r < b[1] and not torn then thread(hx + r * a[2], hy + r * a[3], hx + r * b[2], hy + r * b[3], ring * 0.9, wet, 0.72, 1, ring > 2) end
+    end
+  end
+  -- the nursery: wrapped lights hung under the top
+  for _, p in ipairs({ { 170, 96, 15 }, { 222, 134, 12 }, { 128, 160, 13 }, { 1050, 92, 14 }, { 1110, 142, 16 }, { 1000, 128, 11 } }) do
+    thread(p[1], 0, p[1], p[2], 0, wet, 0.6, 1)
+    local b = Kit.cell(60, 70, 30, 30)
+    b:ellipse(0, 0, p[3], p[3] * 1.25, WRAP, { bias = -0.1, color = function(lx, ly) if lx * lx + ly * ly < p[3] * 1.6 then return GLOWS[3] end if (lx * 0.6 + ly + 60) % 6 < 1.2 then return WRAP[2] end if (ly - lx + 60) % 9 < 1.2 then return GLOWS[2] end end })
+    b:outline(OUT, 1) cv:kit(b, p[1], p[2], false, glowLum)
+    cv:light(p[1], p[2], 130, { 0.8, 0.5, 0.22 }) shine(cv, p[1], p[2], 44, 0.55)
+  end
+  -- the floor, a sagging sheet of silk over the water
+  for x = 56, 1212 do
+    local top = 590 + 14 * sin((x - 56) / 1156 * pi) + noise(x * 0.02, 3) * 4
+    for y = 0, 15 do cv:px(x, top + y, WRAP[1] and hex(y < 2 and "#cfd3c8" or (x + y * 2) % 11 < 2 and "#a3a89f" or (x - y * 3) % 17 < 2 and "#8f958e" or "#5a5e5e"), y < 2 and 1 or 0.85 - y * 0.03, 0.1) end
+    if hash(x, 9) > 0.97 then for y = 15, 15 + hash(x, 4) * 30 do cv:px(x, top + y, hex("#a3a89f"), 0.6) end end
+  end
+  -- him first, then the one thread that ties them together, then her
+  local him = { k = 0.52, rot = 0.5, thin = 1.25, fat = 0.72, gift = true, legs = {
+    { { 24, 14 }, { 66, 72 }, { 128, 84 }, { 176, 66 } }, { { 14, 18 }, { 46, 96 }, { 98, 136 }, { 152, 148 } },
+    { { 4, 19 }, { -12, 92 }, { -58, 132 }, { -96, 168 } }, { { -6, 16 }, { -66, 78 }, { -136, 84 }, { -204, 64 } } } }
+  local hm = weaver(him)
+  local mx, my = 300, 392
+  local gold = hex("#f3d28a")
+  for w = 0, 1 do thread(mx - 34, my - 20 + w, 604, 170 + w, 54, gold, 1, 1) end
+  cv:kit(hm, mx, my, false, glowLum)
+  cv:light(mx + him.gx, my + him.gy, 170, { 0.9, 0.55, 0.24 }) shine(cv, mx + him.gx, my + him.gy, 50, 0.7)
+  cv:kit(weaver({ rot = 1.36, needles = true }), 612, 236)
+  -- the frog, caught on a wet thread and pulling it out of shape
+  local fx, fy = 872, 470
+  for _, e in ipairs({ { 742, 398 }, { 1010, 408 }, { 768, 440 }, { 1002, 452 } }) do thread(e[1], e[2], fx + (e[1] < fx and -14 or 14), fy - 8, 6, wet, 0.95, 2, true) end
+  frog(cv, "fall", 2, fx, fy, true)
+  for i = -1, 1 do thread(fx + i * 9, fy - 30, fx + i * 34, fy - 74, 0, wet, 0.8, 1, true) end
+  cv:light(620, 240, 900, { 0.62, 0.58, 0.56 })
+  local out = cv:render({ 0.55, 0.55, 0.62 })
+  cv:water(out, WL, 0, 1280, { 0.015, 0.015, 0.025 })
+  cv:save(out, path)
 end
 
 local function dusk()
