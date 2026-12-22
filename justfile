@@ -27,6 +27,10 @@ test:
 thorntest: _check-love
     {{love}} . thorntest
 
+# a test room with every obstacle that doesn't hurt: felled logs, stumps, swinging and drifting logs, boles, folding leaves
+platformtest: _check-love
+    {{love}} . platformtest
+
 # go straight to Tock's fight; dying starts it over
 tock: (run "doorkeeper")
 

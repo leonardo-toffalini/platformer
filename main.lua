@@ -7,6 +7,7 @@ local Fly = require("libs.fly")
 local Cradle = require("libs.cradle")
 local Lantern = require("libs.lantern")
 local Decor = require("libs.decor")
+local Obstacle = require("libs.obstacle")
 local Breeze = require("libs.breeze")
 local Skater = require("libs.skater")
 local Bagling = require("libs.bagling")
@@ -70,15 +71,17 @@ local function inPane(n, fn)
   return a, b, c
 end
 
--- the frog collides with its own pane (walls included) and the ground and logs of the live panes around it
-local function gatherSolids()
+-- the frog collides with its own pane (walls included) and the ground and logs of the live panes around it.
+-- still: only what doesn't move
+local function gatherSolids(still)
   local all = {}
   for _, n in ipairs(near) do
     for _, s in ipairs(n.pane.collision) do
-      if n.ox == 0 and n.oy == 0 then all[#all + 1] = s
+      if still and s.moving then -- left out
+      elseif n.ox == 0 and n.oy == 0 then all[#all + 1] = s
       elseif not s.edge then
         local c = Platform(s.x + n.ox, s.y + n.oy, s.w, s.h, s.c or { 0, 255, 255 })
-        c.oneway, c.slick = s.oneway, s.slick
+        c.oneway, c.slick, c.moving = s.oneway, s.slick, s.moving
         all[#all + 1] = c
       end
     end
@@ -89,6 +92,11 @@ end
 -- a pane coming to life: fresh enemies, its cradles as they were left
 local function wakePane(p)
   p.collision = room:collisionFor(p)
+  p.movers = {}
+  for i, o in ipairs(p.moverSpots) do
+    p.movers[i] = Obstacle.new(o)
+    p.collision[#p.collision + 1] = p.movers[i].solid
+  end
   p.water = room:neighbour(p, 0, 1) == nil and not p.dry -- water only where nothing lies below
   p.enemies = {}
   for _, q in ipairs(p.perches) do q.by = nil end
@@ -201,8 +209,8 @@ local function loadLevel(level, name)
   end
 end
 
--- args: "intro" first for the old training room, "cradlewood" for the second level, "thorntest" for the thorn test
--- room, else the Hollow; then the pane to
+-- args: "intro" first for the old training room, "cradlewood" for the second level, "thorntest" and "platformtest" for the
+-- test rooms, else the Hollow; then the pane to
 -- start in (its id or a word of its title, e.g. "thorns"), or "demo" for the start
 function love.load(args)
   love.graphics.setDefaultFilter("nearest", "nearest")
@@ -214,7 +222,7 @@ function love.load(args)
 
   args = args or {}
   local level = "hollow"
-  if args[1] == "intro" or args[1] == "cradlewood" or args[1] == "thorntest" then level = table.remove(args, 1) end
+  if args[1] == "intro" or args[1] == "cradlewood" or args[1] == "thorntest" or args[1] == "platformtest" then level = table.remove(args, 1) end
   loadLevel(level, args[1])
   lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
   atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)
@@ -368,7 +376,7 @@ local function trackSafeGround()
   -- near a ledge the last safe spot stays, so the frog comes back a few steps before where it fell
   local function ground(x)
     for _, s in ipairs(solids) do
-      if not s.oneway and overlaps(x, player.y + player.h, 1, 1, s) then return true end
+      if not s.oneway and not s.moving and overlaps(x, player.y + player.h, 1, 1, s) then return true end
     end
   end
   if not (ground(player.x - LEDGE_ROOM) and ground(player.x + player.w + LEDGE_ROOM)) then return end
@@ -542,6 +550,10 @@ function love.update(dt)
     reading.sign, reading.open = signInReach(), true
     return
   end
+  if not fall then -- first, so that the frog moves on from where they carried it
+    local still = gatherSolids(true)
+    for _, n in ipairs(near) do for _, o in ipairs(n.pane.movers) do o:update(dt, player, still, n.ox, n.oy) end end
+  end
   solids = gatherSolids()
   if fall then
     updateFall(dt)
@@ -649,7 +661,10 @@ function love.draw()
   love.graphics.setColor(1, 1, 1)
   eachPane(function(n) if n.pane.water then atmosphere:drawWater() end end)
   -- all the plants before any ground, and what lies over it after all of it: they reach into the panes beside theirs
-  eachPane(function(n) Decor.draw(n.pane.decor, "under") end)
+  eachPane(function(n)
+    Decor.draw(n.pane.decor, "under")
+    for _, o in ipairs(n.pane.movers) do o:draw() end
+  end)
   eachPane(function(n) room:drawFront(n.pane) end)
   eachPane(function(n)
     local q = n.pane
@@ -691,6 +706,7 @@ function love.draw()
         lights[#lights + 1] = { x = x + ox, y = y + oy, radius = 72, color = { 0.5, 0.42, 0.34 } }
       end
     end
+    for _, o in ipairs(q.movers) do add(o:light(), ox, oy) end
     for _, e in ipairs(q.enemies) do
       if e.addLights then
         local own = {}

@@ -13,7 +13,7 @@ local SHEETS = {
   flora = { w = 96, h = 96, ox = 48, oy = 72 }, shelf = { w = 64, h = 56, ox = 16, oy = 10 },
   trail = { w = 72, h = 112, ox = 36, oy = 6 }, thorns = { w = 200, h = 200, ox = 100, oy = 100 },
   hanging = { w = 64, h = 72, ox = 32, oy = 10 }, bough = { w = 152, h = 112, ox = 76, oy = 22 },
-  gates = { w = 144, h = 144, ox = 72, oy = 132 },
+  gates = { w = 144, h = 144, ox = 72, oy = 132 }, obstacles = { w = 176, h = 160, ox = 88, oy = 40 },
 }
 -- plants: the first of their variants in the sheet (each has four frames, leaning more and more), and how many there are
 local FLORA = {
@@ -118,6 +118,7 @@ function Decor.place(p, at)
       else put(under, "thorns", 18 + tall + variant, (b.c + 1) * CELL, b.r * CELL + along, { flip = true }) end
     end
   end
+  for _, o in ipairs(p.obstacles or {}) do put(under, "obstacles", o.frame, o.x + o.w / 2, o.y) end -- the moving ones: libs/obstacle.lua
   return { under = under, over = over, wx = p.gx * COLS * CELL }
 end
 
@@ -126,9 +127,12 @@ function Decor.lean(wx, seed)
   return math.max(0, math.min(3, math.floor((Breeze.at(wx) * 0.8 + 0.12 + 0.14 * math.sin(Breeze.t * 3.1 + seed * 40)) * 4)))
 end
 
-local function vine(x, top, bottom)
-  love.graphics.setColor(0.36, 0.27, 0.22)
-  love.graphics.rectangle("fill", math.floor(x) - 1, top, 2, bottom - top)
+-- from where it is tied to where it hangs
+function Decor.vine(x0, y0, x1, y1, color)
+  love.graphics.setColor(color or { 0.36, 0.27, 0.22 })
+  for y = y0, y1, 2 do
+    love.graphics.rectangle("fill", math.floor(x0 + (x1 - x0) * (y - y0) / math.max(1, y1 - y0)) - 1, y, 2, 2)
+  end
   love.graphics.setColor(1, 1, 1)
 end
 
@@ -141,7 +145,7 @@ end
 -- the lit pod (libs/lantern.lua) and the cage of roots (also libs/tock.lua), hanging from x, y; their lights move with time
 function Decor.pod(x, y, seed, angle) Decor.sprite("hanging", POD + math.floor(Breeze.t * 5 + seed) % 4, x, y, false, angle) end
 function Decor.cage(x, y, seed, top)
-  if top then vine(x, top, y) end
+  if top then Decor.vine(x, top, x, y) end
   Decor.sprite("hanging", CAGE + math.floor(Breeze.t * 5 + seed) % 4, x, y)
 end
 

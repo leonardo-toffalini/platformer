@@ -10,6 +10,7 @@ local Carving = require("libs.carving")
 local Terrain = require("libs.terrain")
 local Thorns = require("libs.thorns")
 local Decor = require("libs.decor")
+local Obstacle = require("libs.obstacle")
 
 local Room = {}
 Room.__index = Room
@@ -251,6 +252,10 @@ function Room:build(p)
     hz.grows = b.ch -- which way it points: for the pogo in main.lua
     p.hazards[#p.hazards + 1] = hz
   end
+
+  local obstacles = Obstacle.find(cells, p.place == "willows", self.waterY)
+  p.obstacles, p.moverSpots = obstacles.still, obstacles.moving
+  for _, o in ipairs(p.obstacles) do p.solids[#p.solids + 1] = Platform(o.x, o.y, o.w, o.h, { 255, 0, 0 }) end
 
   -- objects -------------------------------------------------------------------
   p.spawns, p.signs, p.shrines, p.cradleSpots, p.perches = {}, {}, {}, {}, {}

@@ -60,11 +60,16 @@ Each point is tagged `[E# P#]`:
 ## Obstacles
 
 - [E3 P3] Moving obstacles.
+  In the game now (`libs/obstacle.lua`, `just platformtest`): a swinging log, a log
+  drifting on water, a bole that sinks across the way, and a leaf that folds under
+  you. Hollow H, K, L, O, T, U; Cradlewood 2L, 3E, 3K, 3N. To do: playtest.
 
 - [E3 P3] There should be more collideable obstacles, so not obstacles that are
   like thorns that damage you, but some obstacles like a felled log on the road
   or something like this that adds variety so that the map is not only made up by
   the wall tiles and the floating leaf tiles.
+  In the game now: felled logs, a big trunk and stumps. Hollow A, T; Cradlewood 2D.
+  To do: playtest, then more of them.
 
 - [E4 P3] Obstacles that can be disabled by doing something elsewhere, like a
   lever switch or something is hanging over the obstacle and you have to

@@ -17,6 +17,11 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
 - `just run thorns` starts in a pane, named by its letter or a word of its title. The frog appears at the
   pane's `P` marker, or else on the leftmost ground; R restarts there. `just panes` lists them.
 - `just run intro` (or `just run intro chimney`) is the old training room, with every move unlocked.
+- `just platformtest` is a test room with every obstacle that doesn't hurt (`libs/obstacle.lua`, `maps/platformtest/layout.lua`):
+  felled logs and stumps to get over; and moving ones that carry the frog: a log swinging on vines, a log drifting on
+  water, a bole that sinks across the way and is pulled up again (and waits if the frog is under it), and a leaf that
+  folds half a second after it is stepped on and opens again. The letters are in the Hollow's legend. How far and how
+  fast they go is in `T` at the top of the file. A frog that falls never comes back on one that moves.
 - `just thorntest` is a test room with every kind of thorn (`maps/thorntest/layout.lua`): thorns on both walls of a
   shaft to kick off, floor thorns one, two and three cells tall, and ceiling thorns. Every move is unlocked.
 - `just test` runs the tests in `tests/` (each `*_test.lua` is a script of asserts) with [LuaJIT](https://luajit.org),

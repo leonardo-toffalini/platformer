@@ -75,6 +75,11 @@ PLACES = {
     "gates": dict(
         out="sprites/places/gates", size=(144, 144), origin=(72, 132),
         layers="hole wood reed", tags=each(200, 1, "sealed", "open", "tied", "broom", "board", "threads 1", "threads 2")),
+    # libs/obstacle.lua counts these
+    "obstacles": dict(
+        out="sprites/places/obstacles", size=(176, 160), origin=(88, 40), wide=8,
+        layers="back wood moss", tags=each(200, 1, *(wood + thing for wood in ("", "grey ") for thing in (
+            "log", "trunk", "stump 1", "stump 2", "stump 3", "swinging", "bole", "drifting"))) + each(120, 4, "leaf", "willow leaf")),
     "shrine": dict(
         out="sprites/shrine/lantern", size=(96, 128), origin=(68, 20),
         layers="post plants rope inside weave", tags=each(200, 1, "post", "empty", "dim") + [("lit", 4, 160)]),
