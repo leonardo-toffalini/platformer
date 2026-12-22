@@ -1,9 +1,12 @@
 local Object = require("libs.classic")
 local anim8 = require("libs.anim8")
 local Room = require("libs.room")
+local Sound = require("libs.sound")
 
 -- A glowing swamp beetle: crawls back and forth along its ledge, turning at walls, at edges and before
--- the side of the screen.
+-- the side of the screen. When it sees the frog on its ledge (turning round first if it is close behind) it swings its wing cases up as a shield,
+-- scrapes the ground (the warning) and charges in a straight line. The shield turns away anything from the front; its
+-- back and top are soft. It skids to a stop at an edge, but a wall stuns it.
 -- Touching it hurts the frog. It has 2 health: a hit that leaves some shoves it back and dazes it, and one that
 -- takes the last knocks it off its feet, and it crawls back later. A poke takes 1 and a swipe 2 (Player:attackDamage).
 local Beetle = Object:extend()
@@ -20,6 +23,18 @@ local T = {
                        -- press still reaches it
   shoveDecel = 950,
   health = 2,
+  seeFar = 230,        -- notices a frog this far in front of it...
+  seeBehind = 150,     -- ...or this far behind it, and then turns round...
+  turnTime = 0.25,     -- ...after stopping this long, its back still open
+  seeHigh = 60,        -- ...with its feet at most this far above the beetle's
+  raiseTime = 0.12,    -- swinging its wing cases up...
+  scrapeTime = 0.6,    -- ...then scraping the ground, before it charges
+  chargeSpeed = 250,   -- a little slower than the frog runs
+  chargeTime = 1.3,    -- at most this long
+  skidTime = 0.5,      -- stopped, still behind its shield
+  stunTime = 2,        -- dazed after running into a wall...
+  bounce = 130,        -- ...and knocked back off it at this speed
+  waryTime = 1.2,      -- crawls at least this long before it charges again
   dazeTime = 1.5,      -- dazed, standing still, after a hit that did not knock it over
   knockVX = 260,       -- tumble away from the frog when hit
   knockVY = -520,
@@ -29,12 +44,15 @@ local T = {
 }
 
 -- the sheet (tools/beetleGen): 1 art pixel is 1 screen pixel, twice the map's density
-local CELL_W, CELL_H = 64, 44
-local FOOT_X, FOOT_Y = 32, 40 -- the middle of the beetle, on the ground
-local BODY_Y = 25             -- the middle of the body on its back, which it spins around
+local CELL_W, CELL_H = 80, 60
+local FOOT_X, FOOT_Y = 40, 54 -- the middle of the beetle, on the ground
+local BODY_Y = 39             -- the middle of the body on its back, which it spins around
 local FLAIL = 0.07            -- seconds per flailing frame
 
-local image, crawlQuads, dazedQuad, flippedQuads
+local SCRAPE = 0.1            -- seconds per scrape of its foot
+local STRIDE = 0.05           -- seconds per charging frame
+
+local image, crawlQuads, dazedQuad, flippedQuads, raiseQuad, scrapeQuads, chargeQuads
 
 function Beetle:new(x, y)
   if not image then
@@ -43,6 +61,9 @@ function Beetle:new(x, y)
     crawlQuads = g("1-8", 1)
     dazedQuad = g(9, 1)[1]
     flippedQuads = g("10-11", 1)
+    raiseQuad = g(12, 1)[1]
+    scrapeQuads = g("13-14", 1)
+    chargeQuads = g("15-18", 1)
   end
   self.crawl = anim8.newAnimation(crawlQuads, 0.045)
   self.w, self.h = 30, 20
@@ -58,6 +79,9 @@ function Beetle:respawn()
   self.vx, self.vy = 0, 0
   self.dir = self.startDir
   self.state = "crawl"
+  self.mode, self.timer, self.wary = "crawl", 0, 0
+  self.turns = false
+  -- mode: crawl, turn, raise, scrape, charge, skid
   self.flash = 0
   self.rot = 0
   self.appear = T.appearTime
@@ -79,10 +103,41 @@ local function solidAt(solids, x, y, w, h)
   end
 end
 
--- poked: shoved away from the frog. Swiped, or poked while dazed: knocked out and flung away
+-- what stops a step along its ledge: "wall", "edge" (of the ledge or the screen), or nil
+function Beetle:ahead(solids, step)
+  if solidAt(solids, self.x + step, self.y - 1, self.w, self.h) then return "wall" end
+  local aheadX = step > 0 and self.x + self.w + step or self.x + step - 1
+  if not solidAt(solids, aheadX, self.y + self.h + 1, 1, 2) or step < 0 and self.x + step < T.screenEdge
+    or step > 0 and self.x + self.w + step > Room.paneW - T.screenEdge then return "edge" end
+end
+
+-- the frog is within far of it on the side dir, on its ledge or hopping over it, with nothing in between
+function Beetle:sees(solids, player, dir, far)
+  if not player then return false end
+  local mid, feet = self.x + self.w / 2, self.y + self.h
+  local gap = dir * (player.x + player.w / 2 - mid)
+  local up = feet - (player.y + player.h)
+  if gap < 0 or gap > far or up < -4 or up > T.seeHigh then return false end
+  for d = 0, gap, 12 do
+    local x = mid + dir * d
+    if solidAt(solids, x, self.y, 1, self.h - 2) or not solidAt(solids, x, feet + 1, 1, 2) then return false end
+  end
+  return true
+end
+
+-- behind its raised wing cases, against a frog in front of it that isn't striking down from above
+function Beetle:shields(player)
+  if self.mode == "crawl" or self.mode == "turn" or self.daze > 0 then return false end
+  local down = player.attackDir == "down" or player.attackDir == "downForward"
+  return not down and self.dir * (player.x + player.w / 2 - self.x - self.w / 2) > 0
+end
+
+-- poked: shoved away from the frog. Swiped, or poked while dazed: knocked out and flung away. "blocked" off its shield
 function Beetle:hit(player)
   if self.state ~= "crawl" then return false end
+  if self:shields(player) then return "blocked" end
   local fromX = player.x + player.w / 2
+  self.mode, self.wary, self.turns = "crawl", 0, false
   local away = (self.x + self.w / 2 >= fromX) and 1 or -1
   self.flash = T.hitFlash
   self.hp = self.hp - player:attackDamage()
@@ -90,6 +145,7 @@ function Beetle:hit(player)
     local gap = math.abs(self.x + self.w / 2 - fromX)
     local far = math.max(T.shoveMin, math.min(T.shove, T.shoveTo - gap))
     self.daze, self.shove = T.dazeTime, away * math.sqrt(2 * T.shoveDecel * far)
+    self.dir = -away -- it comes round facing whoever hit it
     return true
   end
   self.state = "tumble"
@@ -99,7 +155,12 @@ function Beetle:hit(player)
   return true
 end
 
-function Beetle:update(solids, dt)
+-- its charge hit the frog: it stops, then turns away, so it never pins the frog against a wall
+function Beetle:stung()
+  if self.mode == "charge" then self.mode, self.timer, self.turns = "skid", T.skidTime, true end
+end
+
+function Beetle:update(solids, dt, player)
   self.flash = math.max(self.flash - dt, 0)
   self.appear = math.max(self.appear - dt, 0)
   self.daze = math.max(self.daze - dt, 0)
@@ -125,25 +186,43 @@ function Beetle:update(solids, dt)
   self.y = ny
   local grounded = solidAt(solids, self.x, self.y + 1, self.w, self.h) ~= nil
 
-  if grounded then
-    -- turn at walls and at the edge of the ledge
-    local dazed = self.daze > 0
-    local step = (dazed and self.shove or self.dir * T.speed) * dt
-    if self.shove > 0 then self.shove = math.max(self.shove - T.shoveDecel * dt, 0)
-    else self.shove = math.min(self.shove + T.shoveDecel * dt, 0) end
-    local aheadX = step > 0 and self.x + self.w + step or self.x + step - 1
-    local wall = solidAt(solids, self.x + step, self.y - 1, self.w, self.h)
-    local floorAhead = solidAt(solids, aheadX, self.y + self.h + 1, 1, 2)
-    local offScreen = step < 0 and self.x + step < T.screenEdge
-      or step > 0 and self.x + self.w + step > Room.paneW - T.screenEdge
-    if wall or not floorAhead or offScreen then
-      -- a shove stops there too: pokes never push it off its ledge
-      if dazed then self.shove = 0 else self.dir = -self.dir end
-    else
-      self.x = self.x + step
+  local shoved = self.shove
+  self.shove = shoved > 0 and math.max(shoved - T.shoveDecel * dt, 0) or math.min(shoved + T.shoveDecel * dt, 0)
+  if not grounded then return end
+
+  if self.daze > 0 then
+    -- a shove stops at walls and edges: pokes never push it off its ledge
+    if self:ahead(solids, shoved * dt) then self.shove = 0 else self.x = self.x + shoved * dt end
+  elseif self.mode == "turn" or self.mode == "raise" or self.mode == "scrape" or self.mode == "skid" then
+    self.timer = self.timer - dt
+    if self.timer <= 0 then
+      if self.mode == "turn" then self.dir, self.mode, self.timer = -self.dir, "raise", T.raiseTime
+      elseif self.mode == "raise" then self.mode, self.timer = "scrape", T.scrapeTime
+      elseif self.mode == "scrape" then self.mode, self.timer = "charge", T.chargeTime
+      else
+        self.mode, self.wary = "crawl", T.waryTime
+        if self.turns then self.dir, self.turns = -self.dir, false end
+      end
     end
+  elseif self.mode == "charge" then
+    self.timer = self.timer - dt
+    local what = self:ahead(solids, self.dir * T.chargeSpeed * dt)
+    if what == "wall" then -- ran into it: stunned, its wing cases fallen shut
+      self.mode, self.daze, self.wary = "crawl", T.stunTime, T.waryTime
+      self.shove = -self.dir * T.bounce
+      Sound.play("thud", 1.5)
+    elseif what or self.timer <= 0 then self.mode, self.timer = "skid", T.skidTime
+    else self.x = self.x + self.dir * T.chargeSpeed * dt end
+  else
+    self.wary = math.max(self.wary - dt, 0)
+    if self.appear <= 0 and self.wary <= 0 then
+      if self:sees(solids, player, self.dir, T.seeFar) then self.mode, self.timer = "raise", T.raiseTime return end
+      if self:sees(solids, player, -self.dir, T.seeBehind) then self.mode, self.timer = "turn", T.turnTime return end
+    end
+    local step = self.dir * T.speed * dt
+    if self:ahead(solids, step) then self.dir = -self.dir else self.x = self.x + step end
   end
-  if self.daze <= 0 then self.crawl:update(dt) end
+  if self.daze <= 0 and self.mode == "crawl" then self.crawl:update(dt) end
 end
 
 function Beetle:draw()
@@ -151,7 +230,11 @@ function Beetle:draw()
   local tumbling = self.state == "tumble"
   local quad = self.crawl.frames[self.crawl.position]
   if tumbling then quad = flippedQuads[math.floor(self.timer / FLAIL) % 2 + 1]
-  elseif self.daze > 0 then quad = dazedQuad end
+  elseif self.daze > 0 then quad = dazedQuad
+  elseif self.mode == "raise" then quad = raiseQuad
+  elseif self.mode == "scrape" then quad = scrapeQuads[math.floor(self.timer / SCRAPE) % 2 + 1]
+  elseif self.mode == "charge" then quad = chargeQuads[math.floor(self.timer / STRIDE) % 4 + 1]
+  elseif self.mode == "skid" then quad = scrapeQuads[1] end
   local alpha = 1 - self.appear / T.appearTime
   -- blink while fading back in so it reads as "not dangerous yet"
   if self.appear > 0 and math.floor(self.appear * 20) % 2 == 0 then alpha = alpha * 0.4 end

@@ -62,6 +62,7 @@ local T = {
   chargeTime = 0.2,      -- hold this long to ready a swipe
   swipeCooldown = 0.35,  -- after a swipe ends, before the next can be ready (pokes still work)
   hitHop = 260,          -- a tongue hit in the air gives a little lift (and refills dash + double jump)
+  blockedPush = 240,     -- pushed back this fast by a shield that turned the tongue away
   pogoVel = 640,         -- a downward hit in the air bounces the frog off its target
 
   -- getting hurt
@@ -461,6 +462,12 @@ end
 -- toward the wall counts again
 function Player:kickOff(dir)
   self.vx = dir * T.wallJumpX
+  self.wallJumpLock = T.wallJumpLock
+end
+
+-- an attack turned away by a shield: shoved back from it
+function Player:pushBack()
+  self.vx = -self.facing * T.blockedPush
   self.wallJumpLock = T.wallJumpLock
 end
 

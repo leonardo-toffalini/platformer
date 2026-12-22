@@ -288,7 +288,12 @@ local function combatIn(n)
   for _, e in ipairs(q.enemies) do
     if tx and e:isSolidToPlayer() and e.lastSwipe ~= player.swipeId and overlaps(tx, ty, tw, th, e) then
       e.lastSwipe = player.swipeId
-      if e:hit(player) then
+      local what = e:hit(player)
+      if what == "blocked" then -- turned away by a beetle's shield: a spark, and the frog is pushed back
+        atmosphere:hitMark((player.facing > 0 and e.x or e.x + e.w) + n.ox, ty + th / 2 + n.oy, false)
+        Sound.play("tap", 2.2)
+        player:pushBack()
+      elseif what then
         player:tongueHit(e.x + e.w / 2, e.y + e.h / 2)
         -- the marker goes where the tongue meets the mob: the point of the mob nearest the tongue's middle
         local mx = math.max(e.x, math.min(tx + tw / 2, e.x + e.w))
