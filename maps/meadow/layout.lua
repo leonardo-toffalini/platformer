@@ -5,6 +5,7 @@
 --          5 the lid of lily pads on her pool, and its side door, held shut until all three lights (6) are free   7 a false wall, or floor
 --          | iris buds, shut: they open for a light, which only the move won from the guardian can give them (the threads stand in for them)
 --          * mayfly (hangs here for a few seconds): throws the frog up once. A few make a stair
+--          % crested newt, G mole cricket (stand here)
 --          U horsefly (hovers here), which only sees what moves
 -- Places kept for what is still to be made (the game takes them for air):
 --          3 something hidden or left behind   4 a guardian or optional boss
@@ -1175,7 +1176,7 @@ return {
         "######################....####", -- 19
       },
     },
-    { -- Two holes, two coins of light, and between them a fly you hear before you see it, and a beetle. To come: a newt, who will not be hurried
+    { -- Two holes, two coins of light, and between them a fly you hear before you see it, and a crested newt, who will not be hurried
       id = "D3", gx = 4, gy = 3, page = 3, title = "Two Lights Down", place = "willows",
       rows = {
         "#####......########.......####", -- 0
@@ -1191,7 +1192,7 @@ return {
         "..............................", -- 10
         "..............................", -- 11
         ".................g............", -- 12
-        "..g.........B..######..w...f..", -- 13
+        "..g.........%..######..w...f..", -- 13
         "####....######################", -- 14
         "####....######################", -- 15
         "####....######################", -- 16
@@ -1500,7 +1501,7 @@ return {
         "###################777########", -- 19
       },
     },
-    { -- The white roots of the irises come down like pillars. The first soft ground: stakes come up where nothing is rooted, and stop where wood begins. A bagling over the hole. To come: mole crickets
+    { -- The white roots of the irises come down like pillars. The first soft ground: a mole cricket comes up where nothing is rooted, and stops where wood begins. A bagling over the hole
       id = "R1", gx = 3, gy = 4, page = 3, title = "The Fork in the Roots", place = "trunk",
       rows = {
         "######################....####", -- 0
@@ -1516,7 +1517,7 @@ return {
         "..............................", -- 10
         "...........A..................", -- 11
         "...g....................T.S...", -- 12
-        "#########.......VVV..#########", -- 13
+        "#########........G...#########", -- 13
         "#########.....################", -- 14
         "#########.....################", -- 15
         "#########.....################", -- 16
@@ -1775,7 +1776,7 @@ return {
         "##############################", -- 19
       },
     },
-    { -- Low, long, and busy: soft ground on both sides of a root, and the root is the only safe place to stand. To come: two mole crickets
+    { -- Low, long, and busy: soft ground on both sides of a root, and the root is the only safe place to stand: a mole cricket on each side
       id = "R8", gx = 3, gy = 5, page = 3, title = "Mole Alley", place = "trunk",
       rows = {
         "#########.....################", -- 0
@@ -1791,7 +1792,7 @@ return {
         "#.............................", -- 10
         "#.............................", -- 11
         "#.....................g...f...", -- 12
-        "#w......VV..##.VVV..##########", -- 13
+        "#w.......G..##..G...##########", -- 13
         "###....#######################", -- 14
         "###....#######################", -- 15
         "###....#######################", -- 16
@@ -1875,7 +1876,7 @@ return {
         "..............###.............", -- 19
       },
     },
-    { -- One of the white pillars lies across the hall, from wall to wall: walk along it, over the water far below. A beetle has the middle. To come: a newt, who can't be hurried off it
+    { -- One of the white pillars lies across the hall, from wall to wall: walk along it, over the water far below. A crested newt has the middle, and can't be hurried off it
       id = "U3", gx = 7, gy = 5, page = 4, title = "The Root That Broke", place = "trunk",
       rows = {
         "#####.....####################", -- 0
@@ -1887,7 +1888,7 @@ return {
         "...==.........................", -- 6
         "..............................", -- 7
         "..............................", -- 8
-        "............B.................", -- 9
+        "............%.................", -- 9
         "......##############..........", -- 10
         "......##############..........", -- 11
         "......##.......##.............", -- 12
