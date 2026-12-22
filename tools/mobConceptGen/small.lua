@@ -78,7 +78,7 @@ return function(e)
     ground(cv, 0, W, 170)
     for k = 0, 90 do local x = 92 + k local h = 22 * sin(pi * k / 90) ^ 0.8 for q = 0, h / 2 do cv:px(x / 2, 86 - q, MUD[clamp(floor(1 + hash(k, q) * 2.4), 1, 3)]) end end -- the ridge
     dots(cv, { { 150, 138 }, { 166, 130 }, { 176, 144 }, { 134, 134 }, { 186, 154 } }, "#6a5a42", 2)
-    frog(cv, "run", 2, 238, 172)
+    frog(cv, "run", 3, 238, 172)
     put(cv, moleCricket(-0.75, -4, true), 372, 172)
     for i = 1, 26 do local a = -pi * hash(i, 2) dots(cv, { { 352 + cos(a) * 54 * hash(i, 4) * 1.4, 170 + sin(a) * 46 * hash(i, 5) } }, "#6a5a42", 1 + i % 3) end
     put(cv, moleCricket(0, 0), 545, 172)
@@ -199,7 +199,7 @@ return function(e)
     local a = new() sunLeaf(a, -4, -2, -48, -34, 17, 0) sunLeaf(a, 4, -2, 46, -40, 18, 0) sunLeaf(a, 0, -2, -2, -74, 20, 0) put(cv, a:done(), 120, 182)
     for _, p in ipairs({ { 88, 140 }, { 178, 134 }, { 118, 100 } }) do shine(cv, p[1], p[2], 44, 0.3) end
     local d = new() sunLeaf(d, -4, -2, -46, -30, 16, 0) sunLeaf(d, 4, -2, 44, -36, 16, 0) sunLeaf(d, 0, -2, 0, -58, 26, 0.1) put(cv, d:done(), 330, 182) -- caught
-    frog(cv, "fall", 2, 330, 128)
+    frog(cv, "fall", 3, 330, 128)
     local f = new() for i = -2, 2 do f:S({ { i * 11, 34, 1.2 }, { i * 13, 14, 1.2 }, { i * 7, 4, 1 } }, DEWRED, 0.2) f:E(i * 7, 3, 2.4, 2.4, { "#b8606a", "#f0b8b0", "#fff1ea" }, { seam = false }) end put(cv, f:done(), 330, 106)
     local g = new() sunLeaf(g, -4, -2, -46, -32, 16, 0.5) sunLeaf(g, 4, -2, 46, -36, 17, 0.8) sunLeaf(g, 0, -2, 0, -66, 22, 1) put(cv, g:done(), 530, 182)
     save(cv, path)

@@ -23,7 +23,8 @@ end
 local function frog(cv, anim, frame, x, y, flip)
   local img, art = frogSheet()
   local ox = flip and art.cellW - 1 - art.originX or art.originX
-  cv:sprite(img, (frame - 1) * art.cellW, (art.anims[anim].row - 1) * art.cellH, art.cellW, art.cellH, x - ox, y - art.originY, flip)
+  local i, cols = art.anims[anim].first + frame - 2, img:getWidth() / art.cellW
+  cv:sprite(img, i % cols * art.cellW, math.floor(i / cols) * art.cellH, art.cellW, art.cellH, x - ox, y - art.originY, flip)
 end
 local function glowLum(h) return H.GLOW[h] and 1 or 0 end
 
@@ -170,7 +171,7 @@ pictures["1-black-mirror"] = function(path)
     cv:kit(H.skater(), x, WL * 2 - 1, false, glowLum)
     cv:light(x, WL * 2 - 24, 95, { 0.5, 0.52, 0.44 })
   end
-  frog(cv, "fall", 3, 452, 372)
+  frog(cv, "fall", 5, 452, 372)
   cv:light(452, 356, 130, { 0.85, 0.82, 0.7 })
   local out = cv:render({ 0.5, 0.56, 0.64 })
   cv:water(out, WL * 2, 0, 1280, { 0.012, 0.026, 0.034 })

@@ -10,7 +10,8 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 # out: where the .ase and .png go. size: the cell; origin: in it, as the game's code has it. layers: bottom first.
 # tags: each animation's frames and how long one lasts (ms). The game counts frames from 1, in this order.
-# rows: the sheet has one row for each file the script saves; otherwise it is a single row, or "wide" frames across
+# rows: how many files the script saves, one after another in the sheet: Tock with 0 to 3 plates, the frog without and
+# with its throat puffed. wide: this many frames across, instead of all of a file's
 MOBS = {
     "bombardier-beetle": dict(
         out="concept/mobs/sprites/bombardier-beetle", size=(240, 100), origin=(160, 88), wide=4, gif=True,
@@ -32,6 +33,13 @@ MOBS = {
         out="sprites/cradlewood/bagling", size=(120, 130), origin=(60, 40),
         layers="bag silk body feelers head eyes arm",
         tags=[("hang", 4, 260), ("drop", 1, 300), ("dazed", 6, 120)]),
+    # the first 73 frames, then the attacks, whose frames the tongue's boxes in sprites/player/frog.lua go by
+    "frog": dict(
+        out="sprites/player/frog", size=(176, 168), origin=(80, 102), wide=16, rows=2,
+        layers="smear armBack legBack body puff legFront eye armFront wrap tongue",
+        tags=[("idle", 11, 155), ("run", 16, 31), ("rise", 5, 54), ("apex", 3, 57), ("fall", 8, 42), ("land", 5, 32), ("wall", 4, 60)]
+        + [(d, 4, 40) for d in ("dash", "dashUpForward", "dashUp", "dashDownForward", "dashDown")] + [("dead", 1, 500)]
+        + [(kind + " " + d, n, 40) for kind, n in (("swipe", 7), ("poke", 4)) for d in ("forward", "upForward", "up", "downForward", "down")]),
     "tock": dict(
         out="sprites/enemies/tock", size=(240, 132), origin=(114, 112), rows=4,
         layers="legsFar belly shell neck feelers head eye plate1 plate2 plate3 legsNear keys",
@@ -57,7 +65,7 @@ def blank(path, w, h, layers, ms, tags):
         out.write(head.ljust(128, b"\0") + body)
 
 def run(cwd, *args):
-    r = subprocess.run([APP, "-b", *args], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+    r = subprocess.run([APP, "-b", *args], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
     return r.stdout + r.stderr
 
 def build(name):
@@ -75,6 +83,8 @@ def build(name):
                 with open(os.path.join(here, part)) as f:
                     js.write(f.read())
         log = run(tmp, "blank.ase", "--script", "draw.js")
+        if os.environ.get("SHOW"):
+            print(log)
         if "drew %d" % len(ms) not in log:
             sys.exit(name + ": the script did not draw its %d frames:\n%s" % (len(ms), log))
         with open(os.path.join(tmp, "sprite.ase"), "rb") as a, open(out + ".ase", "wb") as b:

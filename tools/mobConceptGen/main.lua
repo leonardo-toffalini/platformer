@@ -34,7 +34,8 @@ local function frog(cv, anim, frame, x, y, flip)
   local img = love.image.newImageData(love.filesystem.newFileData(f:read("*a"), "frog.png")) f:close()
   local art = dofile("sprites/player/frog.lua")
   local ox = flip and art.cellW - 1 - art.originX or art.originX
-  cv:sprite(img, (frame - 1) * art.cellW, (art.anims[anim].row - 1) * art.cellH, art.cellW, art.cellH, x - ox, y - art.originY, flip)
+  local i, cols = art.anims[anim].first + frame - 2, img:getWidth() / art.cellW
+  cv:sprite(img, i % cols * art.cellW, math.floor(i / cols) * art.cellH, art.cellW, art.cellH, x - ox, y - art.originY, flip)
 end
 
 -- a smooth line through points { x, y, r }, as points and radii for Kit:stroke
@@ -620,7 +621,7 @@ pictures["4-spider-pair"] = function(path)
   -- the frog, caught on a wet thread and pulling it out of shape
   local fx, fy = 872, 470
   for _, e in ipairs({ { 742, 398 }, { 1010, 408 }, { 768, 440 }, { 1002, 452 } }) do thread(e[1], e[2], fx + (e[1] < fx and -14 or 14), fy - 8, 6, wet, 0.95, 2, true) end
-  frog(cv, "fall", 2, fx, fy, true)
+  frog(cv, "fall", 3, fx, fy, true)
   for i = -1, 1 do thread(fx + i * 9, fy - 30, fx + i * 34, fy - 74, 0, wet, 0.8, 1, true) end
   frog(cv, "wall", 1, 1164, 330) -- and on the wall
   cv:light(620, 240, 900, { 0.62, 0.58, 0.56 })
@@ -671,7 +672,7 @@ pictures["6-heron-strike"] = function(path)
     cv:px(x, top + y, crack and hex("#17120f") or bark[clamp(floor(1 + y / 6 + noise(x * 0.04, y * 0.5, 8) * 2 - 0.4), 1, 5)])
   end end
   for i = 1, 16 do local a = -pi * hash(i, 2) local d = 14 + 34 * hash(i, 3) for q = 0, 3 do cv:px(294 + cos(a) * d + q, 202 + sin(a) * d * 0.9 + (i % 2) * q * 0.5, bark[1 + i % 3]) end end
-  frog(cv, "run", 2, 640, 342, false) -- up the bill
+  frog(cv, "run", 3, 640, 342, false) -- up the bill
   cv:light(500, 200, 1300, LIGHT)
   local out = cv:render(AMB)
   cv:water(out, WL, 0, 1280, { 0.02, 0.03, 0.035 })

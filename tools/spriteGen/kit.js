@@ -31,6 +31,18 @@ Part.prototype.body = function (cx, cy, rx, ry, rot, ramp, egg, mark) {
     if (typeof k === "number") this.set(x, y, ramp, k); else this.set(x, y, k[0], k[1]);
   }
 };
+// any shape: sdf(x, y) is the distance to its edge, negative inside; round: how far in from the edge it curves.
+// color(x, y, step) gives a step of the ramp or [ramp, step]; at: points it is built on, reach: how far it goes past them
+Part.prototype.shape = function (sdf, round, at, reach, ramp, color) {
+  var xs = at.map(function (p) { return p[0]; }), ys = at.map(function (p) { return p[1]; });
+  for (var y = Math.floor(Math.min.apply(null, ys) - reach); y <= Math.max.apply(null, ys) + reach; y++) for (var x = Math.floor(Math.min.apply(null, xs) - reach); x <= Math.max.apply(null, xs) + reach; x++) {
+    var d = sdf(x, y); if (d >= 0) continue;
+    var e = clamp(1 + d / round, 0, 1), k = light((sdf(x + 0.5, y) - sdf(x - 0.5, y)) * e, (sdf(x, y + 0.5) - sdf(x, y - 0.5)) * e);
+    if (color) k = color(x, y, k);
+    if (k === null) continue;
+    if (typeof k === "number") this.set(x, y, ramp, k); else this.set(x, y, k[0], k[1]);
+  }
+};
 // a limb through points [x, y, r]; fixed: the points are already in place, not turned with the part
 Part.prototype.limb = function (p, ramp, dim, fixed) {
   for (var i = 0; i < p.length - 1; i++) {

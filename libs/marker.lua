@@ -8,15 +8,14 @@ local TOP = 14            -- the frame's top edge; the arrow sits above it
 local HUD_DROP = 52       -- it sits this much lower under the health fireflies...
 local HUD_EASE = 40       -- ...easing down over this distance as it nears them
 local FADE_IN, FADE_OUT = 0.08, 0.15
--- the idle frog's head in its cell, from the feet origin
+-- the idle frog's head in the sheet's first cell, from the feet origin
 local HEAD_X, HEAD_Y, HEAD_W, HEAD_H = -8, -42, 36, 30
 
 function Marker.new(player)
   local art = player.art
-  local row = art.anims.idle.row
   return setmetatable({
     sheet = player.sheet,
-    head = love.graphics.newQuad(art.originX + HEAD_X, (row - 1) * art.cellH + art.originY + HEAD_Y, HEAD_W, HEAD_H,
+    head = love.graphics.newQuad(art.originX + HEAD_X, art.originY + HEAD_Y, HEAD_W, HEAD_H,
       player.sheet:getDimensions()),
     alpha = 0, t = 0, x = 0, facing = 1,
   }, Marker)
