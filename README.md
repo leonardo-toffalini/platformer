@@ -30,6 +30,7 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
 - `just thorntest` is a test room with every kind of thorn (`maps/thorntest/layout.lua`): thorns on both walls of a
   shaft to kick off, floor thorns one, two and three cells tall, and ceiling thorns. Every move is unlocked.
 - `just tangle` (or `just tangle fork`) walks the first draft of the third level: ground, routes and shrines, nothing living in it yet.
+- `just reeds` walks the sketch of the fifth level, the Rushes ([DESIGN.md](maps/reeds/DESIGN.md), [map](concept/reeds/1-map.png)).
 - `just quiet` takes the same names as `just run` but opens the game without focus or sound, for testing while you do
   something else (`tools/quiet.sh`). It leaves your saved settings alone.
 - `just test` runs the tests in `tests/` (each `*_test.lua` is a script of asserts) with [LuaJIT](https://luajit.org),
@@ -82,7 +83,7 @@ All movement tuning lives in the `T` table at the top of `libs/player.lua`.
   Ceiling thorns can't be bounced off.
 
 ### The Hollow
-The first level, in the crown of a great hollow tree: 49 panes (screens) in `maps/hollow/layout.lua`. The old loop runs from the
+The first level, in the crown of a great hollow tree: 52 panes (screens) in `maps/hollow/layout.lua`. The old loop runs from the
 dead lantern at the top, down to Tock's room and back up beside it. Over it is the open crown and under it a hall two panes high,
 both without walls inside. Five shrines.
 
@@ -93,10 +94,12 @@ both without walls inside. Five shrines.
 [Y1 Bark    ] [P Hollow Trunk] [G 1st Lantern] [F Two Knocks ] [E Under Leaves] [X Nobody Swept] [V11 Inside It ]
 [Y2 Dug Up  ] [O Hollow Trunk] [H Bough Stair] [I Still Air  ] [J Deep Step   ] [R Above Thorns] [S 2nd Lantern ]
 [Y3 Winters!] [N Doorkeeper  ] [M Doorstep   ] [L Long Hold  ] [K Leaves Keep ] [U Old Climb   ] [T Dark Fork   ]
-              [W1 His Floor  ] [W2 Ticking   ] [W3 Under L   ] [W4 Lantern    ] [W5 Ledges     ] [W6 Hollow     ]
+              [W1 His Floor  ] [W2 Ticking   ] [W3 Under L   ] [W4 Lantern    ] [W5 Ledges     ] [W6 Hollow     ] [W14 Rollers   ]
               [W7 Low Light* ] [W8 Walks Here] [W9 Way Up    ] [W10 Dry Pool  ] [W11 Thorns    ] [W12 Ground    ] [W13 Doorkeeper!]
+                                              [W15 Swept Away] [W16 Under Thorns]
 ```
-`*` is a light to set free, `!` a place for an optional boss.
+`*` is a light to set free, `!` a place for an optional boss. A shaft joins M and W2. What each pane is for is in
+[maps/hollow/DESIGN.md](maps/hollow/DESIGN.md).
 
 **The open crown is one great tree** (`tree` in the layout, `libs/bigtree.lua`). Its trunk rises out of the wall between D and V9, in the
 middle of the V panes, and its boughs reach out to both sides. The trunk and the big boughs are listed in the layout; every leafy
@@ -155,7 +158,7 @@ of it shows what it is about to do first, costs what thorns cost, and ends in th
 Thorns and enemies get a faint steady light, dimmer than the frog's (`draw` in `main.lua`).
 
 ### The signs
-Seven in the whole level, on purpose: they should feel found, not handed out.
+Eight in the whole level, on purpose: they should feel found, not handed out.
 Small boards in the level; a key floats over one the frog stands by. Interact opens a close-up of its planks, and
 interact, jump, attack or Esc closes it. `libs/carving.lua` draws both, with the words scratched in from its own little
 alphabet (small letters, `.` `,` `'`). A sign in the layout is `{ "words", life = 1, picture = "jump" }`: `life` is how old

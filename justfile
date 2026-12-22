@@ -22,11 +22,7 @@ cradlewood *target="demo": _check-love
 tangle *target="demo": _check-love
     {{love}} . tangle {{target}}
 
-# the fourth level, a first sketch: ground, routes and marks for what will live there
-meadow *target="demo": _check-love
-    {{love}} . meadow {{target}}
-
-# the fifth level, a first sketch like the fourth
+# the fifth level, a first sketch: ground, routes and marks for what will live there
 reeds *target="demo": _check-love
     {{love}} . reeds {{target}}
 
