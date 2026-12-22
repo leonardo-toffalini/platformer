@@ -251,8 +251,8 @@ points at it. You beat her by untying one, and win **the cling**: the power to h
 
 ## The third area: the Tangle
 
-**Theme: being tied.** The shrubs, a red thicket around the web of two spiders who won't let go of each other. A first draft, with the map and its
-routes, is in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md); what you had to do with them is still open.
+**Theme: being tied.** The shrubs, a red thicket around the web of two spiders who won't let go of each other. The map and its
+routes are in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md); what you had to do with them is still open.
 
 ## The fifth area: the Rushes
 

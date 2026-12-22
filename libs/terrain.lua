@@ -358,7 +358,7 @@ local function paintCanopy(cv, job)
   local sky = ramp("#3f6788 #4d7c98 #6196a4 #7bb0ac #9ac8b4 #bcdcc0 #eaf2d8")
   for y = 0, H - 1 do for x = 0, W - 1 do
     local wx, wy = job.wx + x, job.wy + y
-    local l = 1 + (job.below[2] and 0 or y / H * 5) + (noise(wx * 0.005, wy * 0.018, 2) - 0.5) * 3 + (hash(wx, wy) - 0.5) * 0.55
+    local l = 1 + (job.deep and 5 or job.below[2] and 0 or y / H * 5) + (noise(wx * 0.005, wy * 0.018, 2) - 0.5) * 3 + (hash(wx, wy) - 0.5) * 0.55
     cv:px(x, y, sky[clamp(floor(l + 0.5), 1, #sky)])
   end end
   for _, m in ipairs(job.moons) do -- behind the haze; its own pane's and the neighbours', so the glow goes on over the edge
@@ -381,8 +381,9 @@ local function paintCanopy(cv, job)
     for k = floor((job.wx - 220) / L.gap), floor((job.wx + W + 220) / L.gap) do if not job.below[column((k + 0.5) * L.gap - job.wx)] then
       local cx = (k + 0.5 + (hash(k, n * 13) - 0.5) * 0.7) * L.gap - job.wx
       local top, w = L.top + (hash(k, n * 17) - 0.5) * 60, L.w * (0.75 + 0.5 * hash(k, n * 19))
-      for y = floor(top), H - 1 do for x = floor(cx - L.r), floor(cx + L.r) do cv:px(x, y, wood) end end
-      if hash(k, n * 41) > 0.66 then -- a spruce: tier on drooping tier
+      for y = job.deep and 0 or floor(top), H - 1 do for x = floor(cx - L.r), floor(cx + L.r) do cv:px(x, y, wood) end end
+      if job.deep then -- only the trunks come down this far
+      elseif hash(k, n * 41) > 0.66 then -- a spruce: tier on drooping tier
         for tier = 0, 8 do
           local ty, tw = top - w * 1.1 + tier * w * 0.27, w * (0.1 + tier * 0.085)
           for x = floor(cx - tw), floor(cx + tw) do
@@ -400,9 +401,9 @@ local function paintCanopy(cv, job)
     end end
   end
   -- mist pooling far below
-  for y = 200, job.below[2] and 0 or H - 1 do for x = 0, W - 1 do
+  for y = job.deep and 0 or 200, job.below[2] and 0 or H - 1 do for x = 0, W - 1 do
     local wx, wy = job.wx + x, job.wy + y
-    local m = (y - 200) / 160 + (noise(wx * 0.008, wy * 0.03, 40) - 0.5) * 0.5
+    local m = ((job.deep and H or y) - 200) / 160 + (noise(wx * 0.008, wy * 0.03, 40) - 0.5) * 0.5
     if m > 0.12 then cv:px(x, y, sky[5], clamp(m, 0, 0.6)) end
   end end
   -- the near limbs of the tree the frog is in
@@ -660,7 +661,8 @@ function Terrain.paint(job)
   for _, q in ipairs(job.around) do
     if q.place ~= job.place then
       if not kinds[q.place] then
-        local other, b, f = setmetatable({ place = q.place }, { __index = job }), newCanvas(), newCanvas()
+        -- deep: the open air of the pane above goes on here from its foot, not from its top
+        local other, b, f = setmetatable({ place = q.place, deep = q.place == "canopy" and job.above[2] }, { __index = job }), newCanvas(), newCanvas()
         BACKS[q.place](b, other)
         paintGround(f, other, shape, STYLE[q.place])
         kinds[q.place] = {}

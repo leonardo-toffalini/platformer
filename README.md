@@ -10,7 +10,7 @@
 - [x] Remove bug of holding jump
 
 The story and world are in [LORE.md](LORE.md). The second area, the Cradlewood, is described in [maps/cradlewood/DESIGN.md](maps/cradlewood/DESIGN.md),
-and the draft of the third, the Tangle, in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md).
+and the third, the Tangle, in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md).
 How the bosses fight, required and optional, is designed in [concept/bosses](concept/bosses/README.md); only Tock is built.
 
 ### Running
@@ -29,7 +29,8 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
   fast they go is in `T` at the top of the file. A frog that falls never comes back on one that moves.
 - `just thorntest` is a test room with every kind of thorn (`maps/thorntest/layout.lua`): thorns on both walls of a
   shaft to kick off, floor thorns one, two and three cells tall, and ceiling thorns. Every move is unlocked.
-- `just tangle` (or `just tangle fork`) walks the first draft of the third level: ground, routes and shrines, nothing living in it yet.
+- `just tangle` (or `just tangle fork`) plays the third level up to its guardians, who aren't built yet ([map](concept/tangle/1-map.png)). Wind blows in its open air
+  (`wind` in a pane, `libs/wind.lua`), and golden threads lead to its three knots (`threads` in the layout, `libs/thread.lua`).
 - `just reeds` walks the sketch of the fifth level, the Rushes ([DESIGN.md](maps/reeds/DESIGN.md), [map](concept/reeds/1-map.png)).
 - `just quiet` takes the same names as `just run` but opens the game without focus or sound, for testing while you do
   something else (`tools/quiet.sh`). It leaves your saved settings alone.
