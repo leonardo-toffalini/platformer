@@ -5,19 +5,26 @@ function pose(f) {
   var L = {}, i = f.i, bare = f.kind === "bare", left = i === 0, right = i === 4, wood = f.kind === "willow" ? "grey" : "bark", j;
   var top = bare ? 1 : 7, b = L.bough = new Part();
   function edge(x) { return top + (bare ? 0 : Math.sin(x / 32 * 2 * PI) * 1.2); } // the same at both ends of a piece, so that they join
-  function under(x) { return top + 9 + Math.sin(x / 32 * 2 * PI + 1) * 1.4 + Math.sin(x / 16 * 2 * PI) * 0.8; }
+  function under(x) { return top + (bare ? 14 : 9) + Math.sin(x / 32 * 2 * PI + 1) * (bare ? 2.4 : 1.4) + Math.sin(x / 16 * 2 * PI) * 0.8; }
   for (var x = left ? 1 : -1; x <= (right ? 30 : 32); x++) {
     var e = left ? clamp((x + 2) / 9, 0, 1) : right ? clamp((33 - x) / 9, 0, 1) : 1, y0 = edge(x), y1 = y0 + (under(x) - y0) * Math.sqrt(e);
     for (var y = Math.round(y0); y <= y1; y++) {
       var v = (y - y0) / (under(x) - y0), g = Math.sin(y * 1.9 + Math.sin(x / 32 * 2 * PI) * 1.6 + Math.sin(x / 16 * 2 * PI + 2) * 0.8);
-      b.set(x, y, wood, (v < 0.12 ? 4 : v < 0.45 ? 3 : v < 0.75 ? 2 : 1) - (g > 0.7 && v > 0.12 ? 1 : 0));
+      b.set(x, y, wood, (v < 0.12 ? 4 : v < 0.45 ? 3 : v < 0.75 ? 2 : 1) - (g > 0.7 && v > 0.12 ? 1 : 0) + (bare && v < 0.75 ? 1 : 0));
     }
   }
   if (i === 2) { b.body(15, top + 5, 3.4, 2.4, 0, wood, 0, function (u, v) { return u * u + v * v < 0.25 ? 0 : 1; }); }
-  if (bare && i === 3) b.limb([[12, 9, 2.4], [15, 14, 1.6], [14, 18, 0.8]], wood, 1);
+  if (bare && i === 3) b.limb([[12, 13, 2.8], [15, 18, 1.8], [14, 23, 0.9]], wood, 1);
   b.ink(true);
   b.out = b.out.filter(function (o) { var x = o[0] % W - OX; return (left || x >= 0) && (right || x < 32); }); // no line where the next piece goes on
-  if (bare) { for (x = left ? 3 : 0; x < (right ? 29 : 32); x++) if (hash(x, i) > 0.3) b.set(x, 1, wood, hash(x, i + 5) > 0.75 ? 5 : 4); return L; }
+  if (bare) { // the split top is pale, dry wood: it is dark in there, and the ledge has to read as a floor
+    for (x = left ? 1 : 0; x < (right ? 31 : 32); x++) {
+      b.set(x, 0, "reed", hash(x, i + 5) > 0.7 ? 5 : 4); b.set(x, 1, "reed", hash(x, i) > 0.3 ? 4 : 3);
+      b.set(x, 2, "reed", hash(x, i + 2) > 0.5 ? 4 : 3); b.set(x, 3, "reed", hash(x, i + 3) > 0.5 ? 3 : 2); if (hash(x, i + 4) > 0.5) b.set(x, 4, "reed", 2);
+    }
+    b.out = b.out.filter(function (o) { return Math.floor(o[0] / W) - OY > 0; }); // no dark line over it
+    return L;
+  }
   var ramp = f.kind, narrow = ramp === "willow", lf = L.leaf = new Part(), bk = L.back = new Part(), tw = L.twig = new Part();
   var x0 = left ? -1 : 0, x1 = right ? 32 : 31, n = narrow ? 11 : 9;
   for (j = 0; j < n; j++) { // hanging from the underside, behind the bough
