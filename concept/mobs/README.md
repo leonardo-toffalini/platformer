@@ -6,6 +6,7 @@ Designs for creatures that are not in the game yet: the art and a description of
 - **[regular-mobs.md](regular-mobs.md):** sixteen regular mobs, with art.
 - **[wetland-creatures.md](wetland-creatures.md):** the real animals behind them, with photos.
 - **This page:** the bosses and the first elite mobs.
+- **[../bosses](../bosses/README.md):** how the bosses fight. Where it differs from the moves and fights on this page, it is the newer one.
 
 The pictures are at the game's own scale, with the frog in each for size. `love tools/mobConceptGen` paints them all, and
 `love tools/mobConceptGen heron` only those with that word in their name.

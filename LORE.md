@@ -203,6 +203,8 @@ You start with the single jump and the poke, and leave with the double jump.
 
 ### Tock, the Doorkeeper
 
+The fight below is the one in the game. The new design is in [concept/bosses](concept/bosses/hollow.md#tock); the story stays.
+
 An old, half-blind click beetle in bark plates, with a ring of seed-pod keys. He kept the door at your lantern, and caged
 the souls to keep them safe until you came back. Click beetles that land on their backs snap their bodies with a
 click and spring into the air: his attack is the move you win from him.

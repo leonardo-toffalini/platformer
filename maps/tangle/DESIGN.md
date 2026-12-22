@@ -104,6 +104,8 @@ beside you, no danger. You break up through the floor of H, where you stood at t
 
 ## Optional bosses
 
+How all of them fight, and the guardians, is in [concept/bosses](../../concept/bosses/tangle.md).
+
 | Where | Who | How you find them |
 |---|---|---|
 | **P, The Dead End** | **The stick bug** wanted in LORE.md | You get lost, and end up in an empty thicket with one light at the far end. Then one of the branches you stand on moves. No door, no warning |

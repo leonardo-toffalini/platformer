@@ -11,6 +11,7 @@
 
 The story and world are in [LORE.md](LORE.md). The second area, the Cradlewood, is described in [maps/cradlewood/DESIGN.md](maps/cradlewood/DESIGN.md),
 and the draft of the third, the Tangle, in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md).
+How the bosses fight, required and optional, is designed in [concept/bosses](concept/bosses/README.md); only an older Tock is built.
 
 ### Running
 Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `love` on PATH) and [just](https://github.com/casey/just); `just run` says how to install LÖVE if it is missing.

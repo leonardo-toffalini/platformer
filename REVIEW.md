@@ -24,6 +24,8 @@ Each point is tagged `[E# P#]`:
   current fight with Tock is way too single dimensional: it needs a lot more
   work to make it compelling and challenging. Do this before the boss health
   point above, which becomes part of it.
+  Designed, not built: all sixteen, Tock first, in `concept/bosses`. `just test`
+  checks their numbers against the frog. To do: build Tock, playtest.
 
 - [E2 P3] We need to design the special meter. It should be fluid, not bar by
   bar, the player should not feel like the meter is at 2/5 but feel like the

@@ -1,0 +1,61 @@
+# Later: the heron and the stoat
+
+Two bosses with art and no level yet. The rules all bosses share and the full list are in [README.md](README.md). Times are in seconds, distances in pixels (a cell is 32).
+Who they are, and the pictures of their moves, are in [concept/mobs](../mobs/README.md). The tells here are at least as long as the drawn ones.
+
+## The heron
+
+**Guardian of the sparse reeds.** Required. The frog has the double jump, the cling and the dash. The question is place: she is slow, enormous, and takes away the ground you stand on.
+
+**What changes from that draft**
+- **Her health is one number.** Any part of her within reach can be hit, and the brow and the light count twice. No move has to be waited for.
+- **Eight moves, not eleven.** The gust and the shake are out, as suggested there: one only moves you, the other only undoes your climb. The lure is out as well: bait works once.
+- **Nobody hides under water.** The fly-by is jumped or dashed under.
+
+**The room:** one pane wide, open water, six logs of four cells with gaps of two, and her two legs, which can be clung to. A stab splits the log it hits, two stabs sink it, and a sunk one is back after 8 s.
+There are never fewer than three.
+
+| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
+|---|---|---|---|---|---|---|---|
+| **Stab** | any | 1.00 | 0.10 | 1.05 | 3 | Everything stops, the neck folds, and the bill is where you stood. In a log it sticks | One step aside. Then the brow is at your height |
+| **Stomp** | near, mid | 0.95 | 0.90 | 0.80 | 2 | One foot up, and down: a wave both ways, tipping the logs | Jump the wave, or hold on to the other leg |
+| **Wing gate** | mid | 0.80 | 0.50 | 0.90 | 2 | A wing comes down ahead of her and is dragged back over the water | Double jump over the tip, or in under her breast, by the light |
+| **Knee** | near | 0.70 | 0.15 | 0.60 | 1 | You have clung to a leg for more than two seconds: she lifts it sharply | Let go |
+| **Fly-by** (last phase) | far | 0.80 | 1.20 | 0.60 | 1 | Her shadow comes in from one side, then she crosses the room, claws down, at 700 px/s | Under the body, low. Or up and onto a foot |
+| **Feathers** (last phase) | any | 0.75 | 0.80 | 0.60 | 1 | Old feathers fall point first in a row with one gap, always beside you | One log over. They stay stuck in the logs, and hold you |
+| **Dive** (last phase) | any | 0.85 | 0.25 | 1.60 | 4 | Her shadow stops and shrinks to a point. Bill first, straight down | Off that log. The bill is in up to the eyes |
+
+- **First phase:** stab, wing gate, and nothing else. She doesn't move her feet.
+- **Second phase, at a third gone:** she steps. Stomp, knee, and stab → stab. **The tent** comes once, as the change: her wings close over you, only the light shows, and she stabs three times. The eye shuts before each.
+- **Last phase, at two thirds gone:** in the air. Fly-by → dive, feathers → dive, and she lands between with a stomp.
+- **Greed:** the climb. Leg, light, back down is good for four hits; the knee is for those who want six.
+- **The end** stays: she looks at her feet, and flies.
+
+## The stoat
+
+**The Runner,** in her warren. Optional, the hardest fight in the game. All moves but the swipe are expected. The question is all of the others at once, at her speed.
+
+**What changes from that draft**
+- **The dance is no longer beaten by turning your back.** That is a riddle: once solved, there is nothing left in it. It is a rhythm now.
+- **The dodge has a limit.** She dodges a poke thrown at her while she is free, once, and can't again for 2 s. So a second poke lands: pressure works, if you can stay alive in it. **In an opening she never dodges.**
+- **Two coats, two bars.** She has 24 health, falls, gets up white with 24 more. She doesn't heal beyond that: each time she hits you she gets one back, and no more than three in a coat.
+- **She breaks only after the flurry,** when she is out of breath. That is when a loose light comes out of the cage.
+- **Tells are 0.45 and up, not 0.2.** The wind-up as drawn is too short for anyone to see and answer. The drawn frames can be held on their last one.
+
+**The room:** 20 cells wide, 11 high, bare walls, eight mouths. Nothing in it.
+
+| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
+|---|---|---|---|---|---|---|---|
+| **Dash** | mid, far | 0.45 | 0.35 | 0.45 | 1 | Through you at 900 px/s, along the floor | Jump over. She skids |
+| **Off the walls** | far | 0.45 | 0.55 | 0.45 | 1 | From wall to wall at the height of a jump, one to three times | **Don't jump.** Under her |
+| **Claws** (clash) | near | 0.50 | 0.15 | 0.10 | 0 | One paw, the other, teeth: three of these in a row, 0.35 apart, each a step further | Back, back, and over the last. She has 0.5 open after the teeth, 1 hit |
+| **Pounce** | mid | 0.45 | 0.40 | 0.50 | 1 | High, onto where you were | Toward her, under it |
+| **Wheel** | far | 0.50 | 0.70 | 0.80 | 2 | Rolls along the floor at 720, up the wall and over the roof | Jump over, and stay off what she is on |
+| **Burst** | any | 0.65 | 0.25 | 0.55 | 1 | Her light runs to a mouth in the floor under you. The tail in the other hole is only a tail | Off the mouth |
+| **Dance** (clash) | mid | 0.60 | 0.15 | 0.55 | 1 | Three leaps, each closer, as even as a clock. On the fourth beat the bite, always | Step back on the fourth |
+| **Flurry** | any | 0.60 | 0.30 | 2.20 | 4 | From the middle of the room, three passes through where you are, each 0.1 sooner after the last, then up from a mouth. Once in each coat, at 8 health left | Aside from each. Then she pants |
+
+- **First coat:** pairs from the first second: dash → claws, off the walls → pounce, pounce → dash.
+- **Second coat, white:** the same moves in threes: dash → off the walls → claws, pounce → burst, wheel → dance.
+- **Greed:** the second hit. Every opening but two is worth one.
+- **The end** stays. She keeps her light.

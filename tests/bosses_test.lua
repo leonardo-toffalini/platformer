@@ -1,0 +1,399 @@
+-- The boss designs of concept/bosses against the real frog (libs/player.lua). For every move in their tables, in its slowest and
+-- its fastest phase: the wrong thing gets hit, the answer given doesn't, there is time to see it coming (React), and the
+-- opening is long enough to get there and land its hits. Then every chain (a → b), move by move. Then how long a clean fight takes, against the list.
+-- BOSSES=1 luajit tests/run.lua   prints every number.
+-- shortcut: bosses are plain boxes on a flat floor and a chain never starts from a wall; replace with the real ones as they are built
+local Player, Input = require("libs.player"), require("libs.input")
+
+-- a frog without its pictures
+local graphics = love.graphics
+local thing = setmetatable({}, { __index = function() return function() return 4000, 4000 end end })
+love.graphics = setmetatable({}, { __index = function() return function() return thing end end })
+love.filesystem.load = loadfile
+local real, held, before = {}, {}, {}
+for _, f in ipairs({ "down", "pressed", "axisX", "axisY" }) do real[f] = Input[f] end
+Input.down = function(a) return held[a] or false end
+Input.pressed = function(a) return held[a] and not before[a] or false end
+Input.axisX = function() return held.x or 0 end
+Input.axisY = function() return 0 end
+
+local DT, FLOOR = 1 / 120, 1000
+local REACH, POKE = 72, 0.32 -- how far from its middle a poke hits, and how often it can (Player's poke and pokeCooldown)
+local BREAK = 2.2 + 0.8      -- a break, and getting up from it
+local BREAK_HITS, PAUSE = 4, 0.35
+local ABILITIES = { ["single jump"] = {}, ["double jump"] = { "doubleJump" }, ["+ cling"] = { "doubleJump", "wall" },
+  ["+ dash"] = { "doubleJump", "wall", "dash" } }
+
+---------------------------------------------------------------- the answers: what is held, t seconds after starting to
+
+local A = {
+  stay = function() end,
+  jump = function(t, h) h.jump = t < 0.3 end,
+  over = function(t, h) h.jump = t < 0.3 h.x = 1 end,
+  double = function(t, h) h.jump = t < 0.3 or t > 0.32 and t < 0.6 end,
+  toward = function(t, h) if t < 0.45 then h.x = 1 end end,
+  follow = function(_, h) h.x = 1 end,
+  away = function(t, h) if t < 1 then h.x = -1 end end,
+  flee = function(_, h) h.x = -1 end,
+  step = function(t, h) if t < 0.32 then h.x = -1 end end,
+  dash = function(t, h) if t < 0.3 then h.x = 1 end h.dash = t < 0.05 end,
+}
+
+---------------------------------------------------------------- the attacks. The frog starts at 0, the boss is at x > 0, heights are over the floor
+-- each: function(t, aim) -> boxes { x0, x1, y0, y1 }; t runs from the end of the tell, aim is where the frog was when it was fixed
+
+local function run(d, v, w, h, y) -- a body going past
+  return function(t) return { { d - v * t, d - v * t + w, y or 0, (y or 0) + h } } end
+end
+local function strike(x0, x1, y0, y1, on) -- something swung, there for a moment
+  return function(t) return t < (on or 0.12) and { { x0, x1, y0, y1 } } or {} end
+end
+local function drop(w, top, v, from) -- straight down where the frog was
+  return function(t, aim)
+    if t < (from or 0) then return {} end
+    local y = math.max(0, top - v * (t - (from or 0)))
+    return { { aim - w / 2, aim + w / 2, y, y + 80 } }
+  end
+end
+local function rise(w, h, on) return function(t, aim) return t < (on or 0.25) and { { aim - w / 2, aim + w / 2, 0, h } } or {} end end
+local function arc(d, w, h, peak, T, past) -- a leap onto where the frog was, or past it
+  return function(t, aim)
+    local u = math.min(1, t / T)
+    local x, y = d + (aim - (past or 0) - d) * u, 4 * peak * u * (1 - u)
+    return u < 1 and { { x - w / 2, x + w / 2, y, y + h } } or {}
+  end
+end
+local function wave(x, v, h, from) -- both ways along the floor
+  return function(t)
+    t = t - (from or 0)
+    if t < 0 then return {} end
+    return { { x - v * t - 24, x - v * t + 24, 0, h }, { x + v * t - 24, x + v * t + 24, 0, h } }
+  end
+end
+local function both(a, b)
+  return function(t, aim)
+    local l = {}
+    for _, f in ipairs({ a, b }) do for _, x in ipairs(f(t, aim)) do l[#l + 1] = x end end
+    return l
+  end
+end
+
+-- what each move is, its answer, and where the boss is when it is over (to see if the opening can be reached), unless that is where the
+-- move left it. wrong: what must get hit, if not standing still. lock: how long after the tell its aim is fixed
+local MOVES = {
+  ["Tock"] = {
+    Charge = { run(200, 440, 104, 46), "jump" },
+    Toss = { strike(-20, 60, 0, 110), "step", 50 },
+    Hop = { arc(220, 104, 46, 130, 0.6, 180), "stay", wrong = "jump" },
+    Slam = { drop(104, 384, 1250, 0.8), "toward", lock = 0.58 },
+  },
+  ["Latch"] = {
+    Snip = { strike(-25, 65, 0, 34), "jump", 60 },
+    Lift = { strike(-20, 150, 0, 150, 0.2), "step", 60 },
+    Shove = { run(180, 460, 90, 50), "jump" },
+    ["Back kick"] = { strike(-20, 60, 0, 60), "step", 50 },
+    Pin = { drop(90, 280, 900), "toward" },
+  },
+  ["The maybug"] = {
+    Blunder = { run(340, 460, 110, 60, 46), "stay", wrong = "jump" },
+    Plough = { run(230, 420, 100, 90), "double" },
+    ["Up from below"] = { rise(90, 200), "toward", 0 },
+    ["Belly down"] = { both(drop(110, 280, 900), wave(0, 330, 34, 0.31)), "beside", 0 },
+    Rake = { strike(-20, 60, 0, 60, 0.15), "step", 50 },
+  },
+  ["Hush"] = {
+    ["High crossing"] = { run(400, 560, 220, 110, 90), "stay", wrong = "double" },
+    ["Low crossing"] = { run(400, 560, 220, 90), "double" },
+    Haul = { run(300, 700, 200, 50), "over" },
+    Swing = { function(t) -- the bottom of her bag, on 448 px of thread, twice through the middle
+        local a = t < 2 and math.rad(50) * math.cos(math.pi * t / 0.8) or 0 -- and comes to rest there
+        local x, y = 448 * math.sin(a), 448 * (1 - math.cos(a))
+        return { { x - 60, x + 60, y, y + 200 } }
+      end, "away" },
+    Claws = { strike(-25, 80, 0, 130, 0.2), "step", 60 },
+    Scuttle = { run(170, 520, 130, 40), "jump" },
+    ["Let go"] = { drop(110, 300, 900), "toward" },
+  },
+  ["The shrike"] = {
+    Stoop = { function(t) local u = t * 540 return { { 240 - u - 30, 240 - u + 30, math.max(0, 240 - u), math.max(0, 240 - u) + 50 } } end, "toward" }, -- 760 along the slope
+    Skim = { run(400, 560, 80, 40), "jump" },
+    Hammer = { function(t, aim, x, st) -- follows at walking pace, stabbing three times
+        st.x = (st.x or aim) + math.max(-170 * DT, math.min(170 * DT, x - (st.x or aim)))
+        return t % 0.3 < 0.08 and { { st.x - 26, st.x + 26, 0, 120 } } or {}
+      end, "follow", 60 },
+    Wing = { strike(-20, 80, 0, 70, 0.15), "step", 60 },
+    Thorns = { function(t) local l = {} for i = -1, 1 do local x = 200 - (200 + i * 110) * t / 0.5
+        if t < 0.5 then l[#l + 1] = { x - 10, x + 10, math.max(0, 220 - 440 * t), math.max(0, 220 - 440 * t) + 22 } end end return l end, "aside", 170 },
+  },
+  ["The musk beetle"] = {
+    ["Low lash"] = { strike(-110, 120, 0, 24, 0.2), "over", 100 },
+    ["High lash"] = { strike(-110, 120, 45, 150, 0.2), "toward", 100, wrong = "jump" },
+    Crack = { strike(-50, 40, 0, 200, 0.2), "toward", 130 },
+    Bite = { strike(-20, 50, 0, 50, 0.15), "step", 50 },
+    Round = { strike(-190, 190, 0, 30, 0.35), "jump", 40 },
+  },
+  ["The ant queen"] = {
+    Ram = { run(180, 430, 170, 90), "double" },
+    Hurl = { arc(260, 80, 80, 170, 0.6), "toward" },
+    ["Load slam"] = { strike(-25, 60, 0, 160, 0.15), "step", 55 },
+    Rush = { run(170, 520, 100, 44), "jump" },
+    Bite = { strike(-18, 50, 0, 50, 0.15), "step", 50 },
+    Acid = { function(t) return t < 0.4 and { { -130, -50, 0, 60 }, { 50, 130, 0, 60 } } or {} end, "stay", 160, wrong = "away" },
+  },
+  ["The moth"] = {
+    Swoop = { function(t) -- down a wall 300 away, along the floor, up the other one
+        local s = 620 * t
+        if s < 250 then return { { 270, 330, 250 - s, 300 - s } } elseif s < 850 then return { { 550 - s - 35, 550 - s + 35, 0, 50 } } end
+        return { { -330, -270, s - 850, s - 800 } }
+      end, "jump", -100 },
+    ["Three darts"] = { run(170, 620, 70, 60), "over" },
+    Settle = { drop(90, 280, 500), "toward" },
+    Dust = { strike(-400, 400, 0, 90, 0.9), "wall", 0, wall = true },
+    Fan = { strike(-22, 70, 0, 80, 0.15), "step", 55 },
+  },
+  ["The Weaver and the Suitor"] = {
+    ["His pounce"] = { arc(240, 70, 40, 150, 0.5), "toward" },
+    ["His run"] = { run(200, 560, 80, 44), "jump" },
+    ["His gift"] = { strike(-22, 70, 0, 70, 0.15), "step", 55 },
+    ["Her stab"] = { rise(70, 300), "toward", 0 },
+    ["Her sweep"] = { run(200, 560, 60, 36), "jump" },
+    ["Her drop"] = { drop(150, 380, 900), "toward" },
+    ["Her weaving"] = { free = true, 200 },
+    ["She tears it down"] = { run(220, 420, 130, 90), "double" },
+    ["He takes her thorn"] = { run(170, 560, 210, 44), "over" },
+  },
+  ["The stick bug"] = {
+    Spear = { rise(50, 300, 0.2), "toward", 20 },
+    Scythe = { run(190, 620, 40, 36), "jump" },
+    Stamp = { both(strike(-30, 90, 0, 90, 0.15), wave(30, 340, 34)), "stepJump", 40 },
+    Fall = { strike(-300, 300, 0, 44, 0.35), "double", 20 },
+  },
+  ["The old shrew"] = {
+    Rush = { run(150, 640, 70, 34), "jump" },
+    Leap = { arc(200, 60, 36, 110, 0.45), "toward" },
+    Snap = { strike(-18, 50, 0, 120), "step", 0 },
+    ["Out of breath"] = { free = true, 100 },
+  },
+  ["The giant bullfrog"] = {
+    Lash = { strike(-250, 170, 4, 34, 0.2), "jump", 170 },
+    Swipe = { strike(-40, 130, 0, 190, 0.3), "step", 130 },
+    Leap = { both(function(t, aim) -- up fast, over, down where the frog was
+        local u = math.min(1, t / 0.75)
+        local x, y = 300 + (aim - 300) * u, 4 * 330 * u * (1 - u)
+        return u < 1 and { { x - 110, x + 110, y, y + 190 } } or {}
+      end, wave(0, 360, 34, 0.75)), "underJump", 110 },
+    Swallow = { strike(-20, 400, 0, 120, 0.1), "flee", 60, pull = 200, lasts = 1.3 },
+    Kick = { strike(-20, 60, 0, 70, 0.15), "step", 50 },
+  },
+  ["The mole cricket"] = {
+    Burst = { rise(90, 130, 0.35), "toward", 0 },
+    Furrow = { run(300, 380, 60, 36), "jump" },
+    Clap = { strike(-22, 80, 0, 80, 0.15), "step", 60 },
+    Roof = { function(t) -- columns 80 wide: every other one, then the others
+        local l, odd = {}, t < 0.5 and 0 or 1
+        if t % 0.7 < 0.1 then for i = -3, 3 do if i % 2 == odd then l[#l + 1] = { i * 80 - 38, i * 80 + 38, 0, 300 } end end end
+        return l
+      end, "columns", 120 },
+  },
+  ["The mantis"] = {
+    Strike = { strike(-60, 90, 10, 40, 0.1), "jump", 80 },
+    Reap = { strike(-22, 70, 0, 170, 0.25), "step", 60 },
+    Lunge = { run(240, 800, 110, 60), "over" },
+    ["From above"] = { drop(90, 300, 700), "dash" },
+    ["At table"] = { free = true, 80 },
+  },
+  ["The heron"] = {
+    Stab = { rise(60, 400, 0.1), "toward", 40 },
+    Stomp = { both(strike(-30, 60, 0, 60, 0.1), wave(15, 330, 34)), "stepJump", 40 },
+    ["Wing gate"] = { run(200, 560, 60, 100), "double" },
+    Knee = { strike(-20, 40, 0, 120, 0.15), "step", 30 },
+    ["Fly-by"] = { run(420, 700, 300, 200, 46), "stay", wrong = "jump" },
+    Feathers = { function(t) -- 40 px apart but for one gap, a log to the side
+        local l = {}
+        for i = -8, 8 do if (i < 2 or i > 4) and t > 0.4 and t < 0.55 then l[#l + 1] = { i * 40 - 8, i * 40 + 8, 0, 60 } end end
+        return l
+      end, "column", 120 },
+    Dive = { drop(110, 700, 3200), "toward" },
+  },
+  ["The stoat"] = {
+    Dash = { run(200, 900, 90, 30), "jump" },
+    ["Off the walls"] = { run(330, 900, 90, 40, 50), "stay", wrong = "jump" },
+    Claws = { strike(-15, 60, 0, 60, 0.15), "step", 50 },
+    Pounce = { arc(230, 90, 30, 130, 0.4), "toward" },
+    Wheel = { run(330, 720, 60, 60), "jump" },
+    Burst = { rise(60, 160), "toward", 0 },
+    Dance = { strike(-15, 60, 0, 60, 0.15), "step", 50 },
+    Flurry = { run(220, 1100, 60, 60, 0), "over" },
+  },
+}
+-- answers with more than one part, timed from the tell's end (T) rather than from when they start
+A.beside = function(t, h, t0, T) if t < 0.5 then h.x = 1 end h.jump = t + t0 > T + 0.33 and t + t0 < T + 0.63 end
+A.stepJump = function(t, h, t0, T) if t < 0.3 then h.x = -1 end h.jump = t + t0 > T + 0.02 and t + t0 < T + 0.32 end
+A.aside = function(t, h) if t < 0.22 then h.x = -1 end end
+A.wall = function(t, h, _, _, p) h.x = -1 h.jump = t < 0.3 or p.wallSliding and p.vy > 100 end
+A.underJump = function(t, h, t0, T) if t + t0 < T + 0.55 then h.x = 1 end h.jump = t + t0 > T + 0.78 and t + t0 < T + 1.08 end
+A.columns = function(t, h, t0, T, p) local x = p.x + 13 local want = t + t0 < T + 0.12 and 80 or 160 if math.abs(x - want) > 6 then h.x = x < want and 1 or -1 end end
+A.column = function(_, h, _, _, p) if p.x + 13 < 116 then h.x = 1 end end
+
+---------------------------------------------------------------- playing one
+
+-- after: the frog as it was when the move before this one in a chain ended. Everything is measured from where it is then
+local function play(boss, m, k, tell, lasts, answer, t0, after, wall)
+  local p = after and setmetatable({}, getmetatable(after)) or Player(0, 0)
+  for key, v in pairs(after or {}) do p[key] = v end
+  p.x = -13
+  if not after then
+    p.y = FLOOR - 28
+    p:setAbilities(boss.can)
+  end
+  held, before = {}, {}
+  local solids = { { x = -4000, y = FLOOR, w = 8000, h = 200 } }
+  if m.wall or wall then solids[2] = { x = (wall or -100) - 40, y = 0, w = 40, h = FLOOR } end
+  local T, state, aim = tell * k, {}, 0
+  local fixed = m.lock and (tell + m.lock) * k or T * 0.6
+  for i = 0, math.ceil((T + lasts * k) / DT) do
+    local t = i * DT
+    before, held = held, {}
+    if t >= t0 then answer(t - t0, held, t0, T, p) end
+    if m.pull and t > T and t < T + m.lasts * k then p.x = p.x + m.pull * DT end
+    p:update(solids, DT)
+    if t <= fixed then aim = p.x + 13 end
+    local at = (t - T) / k
+    if m.pull then at = at - m.lasts + 0.1 end -- the mouth shuts at the end
+    if at >= 0 then
+      for _, b in ipairs(m[1](at, aim, p.x + 13, state)) do
+        local feet = FLOOR - p.y - 28
+        if p.x + 26 > b[1] and p.x < b[2] and feet + 28 > b[3] and feet < b[4] then return true, p end
+      end
+    end
+  end
+  return false, p
+end
+
+---------------------------------------------------------------- reading the pages
+
+local function cells(line)
+  local out = {}
+  for c in line:gmatch("|([^|]*)") do out[#out + 1] = c:match("^%s*(.-)%s*$") end
+  return out
+end
+local bosses, order, pages = {}, {}, {}
+for line in io.lines("concept/bosses/README.md") do
+  local name, page = line:match("^| %[(.-)%]%((%a+%.md)#")
+  if name then
+    local c = cells(line)
+    local n = function(i) return assert(tonumber(c[i]), name .. ": not a number: " .. tostring(c[i])) end
+    bosses[name] = { can = assert(ABILITIES[c[3]], name .. ": has what?"), health = n(4), brk = n(5), faster = n(6), react = n(7), clean = n(8), moves = {}, chains = {} }
+    order[#order + 1], pages[page] = name, true
+  end
+end
+assert(#order == 16, "bosses in the list: " .. #order)
+for page in pairs(pages) do
+  local boss
+  for line in io.lines("concept/bosses/" .. page) do
+    local h = line:match("^## (.+)")
+    if h then boss = bosses[h] end
+    if boss and not line:find("^|") then
+      for part in line:gsub("%b()", ""):gmatch("[^,.;:]+") do if part:find("→") then boss.chains[#boss.chains + 1] = part end end
+    end
+    local name = line:match("^| %*%*(.-)%*%*")
+    if name and boss then
+      local c = cells(line)
+      boss.moves[#boss.moves + 1] = { name = name, tell = tonumber(c[3]), lasts = tonumber(c[4]), open = tonumber(c[5]), hits = tonumber(c[6]), late = c[1]:find("phase") }
+    end
+  end
+end
+
+---------------------------------------------------------------- the checks
+
+-- the last moment an answer still works, how long it has worked by then, and the frog after one given well inside that time
+local function window(boss, m, how, k, after)
+  local last, width = nil, 0
+  for i = math.ceil((m.tell + m.lasts) * k / DT), 0, -1 do
+    if not play(boss, how, k, m.tell, m.lasts, A[how[2]], i * DT, after) then last = last or i * DT width = width + DT elseif last then break end
+  end
+  if not last then return nil, 0 end
+  local _, p = play(boss, how, k, m.tell, m.lasts, A[how[2]], last - math.min(width, 0.3) / 2, after)
+  return last, width, p
+end
+
+local wrong, show, played, chained = {}, os.getenv("BOSSES"), 0, 0
+local function check(ok, ...) if not ok then wrong[#wrong + 1] = string.format(...) end end
+for _, name in ipairs(order) do
+  local boss, time, hits, attacks = bosses[name], 0, 0, 0
+  for key in pairs(MOVES[name]) do
+    local found
+    for _, m in ipairs(boss.moves) do found = found or m.name == key end
+    check(found, "%s: %s is not in its table", name, key)
+  end
+  for _, m in ipairs(boss.moves) do
+    local how = MOVES[name][m.name]
+    check(how, "%s: no shape for %s", name, m.name)
+    time, hits, attacks = time + m.tell + m.lasts + m.open + PAUSE, hits + m.hits, attacks + 1
+    if how then
+      local edge, far = how.free and how[1] or how[3]
+      if not edge then
+        local b = how[1](m.lasts, 0, 0, {})[1] or { 0, 0 }
+        edge, far = b[1], b[2]
+      end
+      if m.hits > 0 then -- from where the frog stands after the answer
+        local x = 0
+        if not how.free then local _, p = play(boss, how, 1, m.tell, m.lasts, A[how[2]], how.at and m.tell + how.at or m.tell * 0.4) x = p.x + 13 end
+        local gap = far and math.max(edge - x, x - far) or math.abs(edge - x)
+        local need = math.max(0, gap - REACH) / 260 + 0.1 + (m.hits - 1) * POKE
+        check(need <= m.open + 0.001, "%s, %s: %d hits need %.2f, open %.2f", name, m.name, m.hits, need, m.open)
+      end
+      if not how.free then
+        for _, k in ipairs(m.late and { boss.faster } or { 1, boss.faster }) do
+          played = played + 1
+          local ends, hurt = (m.tell + m.lasts) * k
+          for t0 = 0, how.wrong and ends or 0, 0.05 do hurt = hurt or play(boss, how, k, m.tell, m.lasts, A[how.wrong or "stay"], t0) end
+          check(hurt, "%s, %s: can't hurt anyone (x%.2f)", name, m.name, k)
+          local last, width = window(boss, m, how, k)
+          check(last and last >= boss.react - 0.001, "%s, %s: %.2f to react (x%.2f), wanted %.2f", name, m.name, last or -1, k, boss.react)
+          check(width >= 0.12, "%s, %s: %.2f to get it right in (x%.2f)", name, m.name, width, k)
+          if show then print(("%-26s %-20s x%.2f  react %.2f  window %.2f"):format(name, m.name, k, last or -1, width)) end
+        end
+      end
+    end
+  end
+  -- no habit gets through a whole fight: something always hits a frog that only jumps, and one that only backs off
+  for habit, does in pairs({ ["jumping"] = function(t, h) h.jump = t % 0.7 < 0.3 end, ["backing off"] = { A.flee, -80 } }) do -- it has a wall behind it before long
+    local caught, wall = {}
+    if type(does) == "table" then does, wall = does[1], does[2] end
+    for _, m in ipairs(boss.moves) do
+      local how, safe = MOVES[name][m.name], false
+      if not how.free then
+        for t0 = 0, 0.7, 0.05 do safe = safe or not play(boss, how, 1, m.tell, m.lasts, does, t0, nil, wall) end
+        if not safe then caught[#caught + 1] = m.name end
+      end
+    end
+    check(#caught > 0, "%s: %s beats every move", name, habit)
+    if show then print(("%-26s %s is caught by: %s"):format(name, habit, table.concat(caught, ", "))) end
+  end
+  for _, chain in ipairs(boss.chains) do -- at the pace of the second phase
+    local after, said = nil, {}
+    for part in (chain:gsub("→", "\1")):gmatch("[^\1]+") do
+      local m -- the longest name in it
+      for _, x in ipairs(boss.moves) do if (" " .. part:lower() .. " "):find("[^%a]" .. x.name:lower():gsub("%-", "%%-") .. "[^%a]") and (not m or #x.name > #m.name) then m = x end end
+      said[#said + 1] = m and m.name or "?"
+      check(m, "%s: no move in '%s'", name, part)
+      if m and not MOVES[name][m.name].free then
+        local last, width, p = window(boss, m, MOVES[name][m.name], boss.faster, after)
+        chained = chained + 1
+        check(last and last >= boss.react - 0.001 and width >= 0.1, "%s, %s: %.2f to react, %.2f to get it right in", name, table.concat(said, " > "), last or -1, width)
+        if show then print(("%-26s %-40s react %.2f  window %.2f"):format(name, table.concat(said, " > "), last or -1, width)) end
+        after = p
+      end
+    end
+  end
+  local breaks = math.ceil(boss.health / boss.brk) - 1
+  local clean = (boss.health - breaks * BREAK_HITS) / (hits / attacks) * (time / attacks) + breaks * BREAK
+  check(math.abs(clean - boss.clean) <= 5, "%s: a clean fight takes %.0f, the list says %d", name, clean, boss.clean)
+end
+
+love.graphics = graphics
+love.filesystem.load = nil
+for f, was in pairs(real) do Input[f] = was end
+if show then print(played .. " attacks played alone, " .. chained .. " in chains") end
+assert(#wrong == 0, #wrong .. " wrong:\n      " .. table.concat(wrong, "\n      "))

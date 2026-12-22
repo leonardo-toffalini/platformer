@@ -165,6 +165,8 @@ but moving things, and out through the roof of a pane by the water. None can be 
 
 ## Hush, the Cradlekeeper
 
+Her fight is worked out, with numbers, in [concept/bosses](../../concept/bosses/cradlewood.md#hush), and so are the four optional ones. Where they differ from this page, they are newer.
+
 A huge, soft, pale caterpillar in a bag of willow twigs, thorns and shed bark. Only her head and front claws show.
 
 **The arena:** the hollow foot of the willow. The floor is a woven mat with black water under it, the walls are smooth, and dozens of
