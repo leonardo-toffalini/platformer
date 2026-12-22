@@ -392,6 +392,48 @@ pictures["10-heron-fly-by"] = function(path) pool(path, 79, function(cv, WL)
   log(cv, 40, 600, 322) frog(cv, "run", 3, 1010, 644)
 end) end
 
+-- the stoat's bank in the wet meadow: grass over soil, with her holes in it. night: how dark, 0 or 1
+local SOIL, TURF = ramp("#6e5844 #574536 #43352b #322823 #261f1d"), ramp("#93a65c #728a4a #546e3e #3b5333")
+local function meadow(path, seed, night, holes, draw)
+  local cv, G = night and board("#101a2c", "#3a5368") or dusk(), 600
+  reeds(cv, 0, 640, 304, 120, 120, ramp(night and "#33495a #2b3f4f" or "#a3a98c #8d9a80"), seed)
+  reeds(cv, 0, 640, 304, 90, 70, ramp(night and "#2a4244 #22373a" or "#7f9062 #6b7f58"), seed + 9)
+  for x = 0, 639 do
+    local top = 300 + floor(noise(x * 0.09, seed) * 2)
+    for y = top, 359 do cv:px(x, y, SOIL[clamp(floor(1 + (y - top) / 14 + noise(x * 0.05, y * 0.12, seed) * 2 - 0.5), 1, 5)]) end
+    for y = -floor(hash(x, seed) ^ 3 * 7), 3 + floor(hash(x, 4) * 4) do cv:px(x, top + y, TURF[clamp(floor(2 + y / 3 + hash(x, y + 9) * 1.5), 1, 4)]) end
+  end
+  for _, x in ipairs(holes) do for q = -20, 20 do for y = -4, 4 do
+    local d = (q / 20) ^ 2 + (y / 4.4) ^ 2
+    if d < 1 then cv:px(x / 2 + q, G / 2 + y, d > 0.6 and SOIL[y < 0 and 1 or 2] or hex("#0f0c0e")) end
+  end end end
+  draw(cv, G)
+  cv:light(500, 200, 1300, night and { 0.12, 0.15, 0.2 } or LIGHT)
+  cv:save(cv:render(night and { 0.24, 0.28, 0.38 } or AMB), path)
+end
+pictures["11-stoat"] = function(path) meadow(path, 12, false, { 1090 }, function(cv, G)
+  mob(cv, "stoat", "look", 1, 560, G, true) shine(cv, 562, G - 106, 90, 0.5) frog(cv, "idle", 1, 380, G)
+  mob(cv, "stoat-dance", "dance", 3, 920, G, true)
+end) end
+pictures["12-stoat-dash"] = function(path) meadow(path, 27, false, { 130 }, function(cv, G)
+  mob(cv, "stoat-dash", "dash", 1, 620, G) shine(cv, 716, G - 30, 100, 0.6)
+  for i = 1, 6 do shine(cv, 620 - i * 60, G - 40, 60, 0.3 - i * 0.04) end
+  frog(cv, "apex", 1, 800, G - 130, true)
+end) end
+pictures["13-stoat-burrows"] = function(path) meadow(path, 41, false, { 640 }, function(cv, G)
+  mob(cv, "stoat-burrow", "tail", 2, 300, G) mob(cv, "stoat-burrow", "peek", 1, 980, G, true) shine(cv, 976, G - 28, 80, 0.5)
+  frog(cv, "idle", 1, 430, G, true)
+end) end
+pictures["14-stoat-winter"] = function(path) meadow(path, 58, true, { 1120 }, function(cv, G)
+  mob(cv, "stoat-white", "dash", 2, 700, G, true) cv:light(600, G - 30, 260, { 0.8, 0.5, 0.18 }) shine(cv, 604, G - 30, 120, 0.8)
+  for i = 1, 8 do cv:light(700 + i * 56, G - 40, 110, { 0.35 - i * 0.03, 0.2 - i * 0.018, 0.06 }) end
+  frog(cv, "rise", 1, 420, G - 110)
+end) end
+pictures["15-stoat-asleep"] = function(path) meadow(path, 73, true, {}, function(cv, G)
+  mob(cv, "stoat-asleep", "sleep", 1, 640, G) cv:light(660, G - 30, 330, { 0.42, 0.26, 0.09 }) shine(cv, 661, G - 31, 110, 0.3)
+  frog(cv, "idle", 1, 510, G)
+end) end
+
 -- the regular mobs, in concept/mobs/small
 for n, f in pairs(require("small")({ Cv = Cv, frog = frog, mob = mob, shine = shine, reeds = reeds })) do pictures["small/" .. n] = f end
 

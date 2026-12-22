@@ -156,6 +156,20 @@ for move, tags in {
     "heron-dive": [("turn", 2, 170), ("fall", 4, 55)],
 }.items():
     CONCEPTS[move] = dict(concept((920, 850), (330, 825), HERON, tags, wide=4, gif=1), script="heron")
+# the stoat, in the same way
+for move, tags in {
+    "stoat": [("look", 4, 260), ("run", 8, 45)],
+    "stoat-dash": [("wind up", 4, 90), ("dash", 4, 40), ("skid", 2, 130)],
+    "stoat-dance": [("dance", 10, 85)],
+    "stoat-pounce": [("crouch", 1, 260), ("leap", 4, 80), ("land", 2, 140)],
+    "stoat-wheel": [("tuck", 1, 200), ("roll", 8, 35)],
+    "stoat-burrow": [("dive", 3, 70), ("tail", 4, 160), ("peek", 3, 220), ("burst", 1, 160)],
+    "stoat-winter": [("change", 7, 90), ("white", 1, 700)],
+    "stoat-white": [("run", 8, 40), ("wind up", 4, 70), ("dash", 4, 35), ("skid", 2, 110)],
+    "stoat-tired": [("pant", 4, 130)],
+    "stoat-asleep": [("sleep", 4, 450)],
+}.items():
+    CONCEPTS[move] = dict(concept((400, 260), (210, 210), "back tail legsFar body legsNear jaw head face eye cage fx", tags, wide=4, gif=2), script="stoat")
 for name, mob in CONCEPTS.items():
     mob["out"] = "concept/mobs/sprites/" + name
 MOBS.update(CONCEPTS)

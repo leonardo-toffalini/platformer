@@ -25,6 +25,7 @@ The creatures in them are sprites drawn with LibreSprite, in [sprites](sprites):
 | 3 | [Dragonfly](#3-dragonfly) | Flying enemy, thief | Wet meadow | Starting point |
 | 4 | [The spider pair](#4-the-spider-pair) | Guardians (dual boss) | Shrubs or wet meadow | Role decided, fight is a starting point |
 | 5 | [Blue heron](#5-blue-heron) | Guardian (boss) | Sparse reeds | Role decided, fight is a starting point |
+| 6 | [The stoat](#6-the-stoat) | Guardian (boss), small and very fast | Wet meadow | Starting point |
 
 ## 1. Giant bullfrog
 
@@ -185,6 +186,62 @@ New moves come one or two at a time, and she never starts a second attack before
 - **What she gives:** open.
 - **To settle:** her light; whether eleven moves are too many for one fight (the gust and the shake are the first to go); and whether you can
   hide in water at all, which the fly-by needs.
+
+## 6. The stoat
+
+![The stoat standing up over the frog, and in the middle of her dance](11-stoat.png)
+
+![The stoat looking round and running](sprites/stoat.gif)
+
+[Layered file](sprites/stoat.ase)
+
+Working name: **the Runner**. She is the heron turned round: the heron waited until she could not move, and this one cannot stop.
+
+- **In nature:** stoats dance, leaping and twisting in front of a rabbit until it only stares. They go down any hole their head fits.
+  In winter they turn white, all but the black tip of the tail, and hawks strike at the tip and miss the stoat.
+- **Look:** long and low, chestnut over cream, with a black-tipped tail. Standing up she is about four frogs tall; running, she is
+  hardly taller than one. At her throat hangs a small wicker cage with a light in it.
+- **The light is how you follow her.** It draws a line behind her wherever she goes, so even at full speed you can see where she went.
+
+**The arena:** one pane of grassy bank between two old willow trunks, solid to the top, with three burrows in the
+ground and a low bough on each side. It is small on purpose: she crosses it in about half a second.
+
+**You cannot outrun her. You make her stop.** Pokes at a running stoat glance off. Every move below ends in a moment when she stands
+still, and that is when she can be hurt. The moments are short, so take one poke and go; only the last kind is long enough for a swipe.
+
+### Her moves
+
+| Move | You see | It does | You answer | It leaves open |
+|---|---|---|---|---|
+| **[Dash](sprites/stoat-dash.gif)** | She drops flat, ears back, haunches winding: about a third of a second | Across the whole pane at frog height | Jump over it | The skid at the far end, facing the wall |
+| **[Wheel](sprites/stoat-wheel.gif)** | She tucks her nose under | Rolls, and comes back off each wall one bounce higher | Under the high one, over the low one. Three bounces, always three | She unrolls dizzy |
+| **[Pounce](sprites/stoat-pounce.gif)** | Flat again, but looking up at you | A high arc that comes down where you were when she left | Move toward her, under the arc | Her nose is in the grass |
+| **[Burrow](sprites/stoat-burrow.gif)** | She dives down a hole, and her tail stays up, waving | The tail is a decoy. She comes up out of another hole, teeth first | Watch for the hole that glows before she bursts out | Stand beside the right hole and poke as she looks out |
+| **[Dance](sprites/stoat-dance.gif)** | Her tail bristles and she starts to leap and twist, coming closer | Face her for too long and the frog only stares, for a moment, and she bites | **Turn your back.** It is the only attack you beat by looking away | She stops, puzzled, standing right behind you |
+
+![The stoat dashing along the ground with the frog jumping over her](12-stoat-dash.png)
+![The stoat's tail waving in one burrow while she looks out of another behind the frog](13-stoat-burrows.png)
+
+### The fight
+
+- **Phase 1, one thing at a time.** Dash, pounce, wheel, with a look round after each. It teaches the rhythm: move, stop, poke.
+- **Phase 2, she joins them up.** A dash goes straight down a hole, a wheel ends in a pounce, never more than three in a row. The dance comes
+  in here. It is slow, and after the speed it is a trap for a player who has stopped thinking.
+- **Phase 3, her winter.** She [shakes off her summer coat](sprites/stoat-winter.gif) and is [white](sprites/stoat-white.gif), the sky goes dark, and her wind-up
+  is a fifth shorter. By now the light is what you read, not her. Her chains grow to five, and after each she has to
+  [stop and pant](sprites/stoat-tired.gif) while the light in the cage flickers. That is the long opening.
+- **The end:** the last blow doesn't knock her down. She stops, and waits for the light to go out. It doesn't. She looks at it for a while,
+  unhooks it, sets it on the grass, and [goes to sleep around it](sprites/stoat-asleep.gif), with the brown coming back into her coat.
+
+![The stoat, white, dashing through the dark with her light](14-stoat-winter.png)
+![The stoat asleep around her light, with the frog beside her](15-stoat-asleep.png)
+
+- **In the story:** she was the runner who carried new souls to the nearest lantern. Then that one was dark, so she ran on to the next, and the
+  next. Someone once told her not to stop until it was safe, and she believes the light lives only as long as she runs.
+- **What she gives:** suggestion: the **dash**. It is how she fights, and Tock and Hush both give the move they fight with. It is promised to
+  the spider pair at the moment, and the silk in [the Tangle](../../maps/tangle/DESIGN.md) counts on that, so moving it changes that level.
+- **To settle:** the dash; whether taking her light at the end, while she sleeps around it, is too cruel or exactly right; and every
+  number here, since speed can only be judged by playing.
 
 ## Set aside
 
