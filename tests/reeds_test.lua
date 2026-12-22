@@ -1,4 +1,4 @@
--- Walks the draft of the Rushes (maps/reeds/layout.lua): every way gets where it should, the nest's door stays shut until the
+-- Walks the Rushes (maps/reeds/layout.lua): every way gets where it should, the nest's door stays shut until the
 -- wrapped lights are torn open, what needs the breath stays shut after that, the bosses are really hidden, and nowhere is the frog stuck.
 -- What is assumed: 5 cells up, 7 across with the double jump, 10 where a way is said to need the dash, and that any stem can be clung to.
 -- shortcut: jumps are counted in cells and never touch thorns; how hard a way feels needs playing.
@@ -22,6 +22,9 @@ for _, p in ipairs(L.layout.panes) do
     if L.grid[p.gx + s[1] .. "," .. p.gy + s[2]] or not p.openTop and s[2] ~= 1 or p.dry then edge(s[1], s[2], s[3]) end
   end
 end
+
+-- no place is kept any more for a mob (1) or an obstacle (2)
+for _, p in ipairs(L.layout.panes) do for _, row in ipairs(p.rows) do assert(not row:find("[12]"), p.id .. ": a mark that nothing stands in for") end end
 
 local DOOR, BREATH = { ["5"] = true }, { ["5"] = true, ["|"] = true }
 local AFTER = { R = true, U1 = true, U2 = true, U3 = true, U4 = true, U5 = true, U6 = true, U7 = true, X = true, V = true }
