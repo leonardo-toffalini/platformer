@@ -3,6 +3,7 @@ local Atmosphere = {}
 Atmosphere.__index = Atmosphere
 
 local Breeze = require("libs.breeze")
+local Undertow = require("libs.undertow")
 local random = love.math.random
 
 function Atmosphere.new(w, h, lighting)
@@ -16,6 +17,7 @@ function Atmosphere.new(w, h, lighting)
   self.splashes = {}
   self.sparks = {}
   self.marks = {}
+  self.undertow = Undertow.new() -- the light of what a poke hit, on its way into the frog
   -- a few fireflies in the air, in the world: they stay where they are as the view moves, and the ones it leaves
   -- behind come back in on its other side
   for _ = 1, 10 do
@@ -44,6 +46,7 @@ function Atmosphere:reset(water, level)
   self.waterY = level or self.h - 26
   self.mirror = level ~= nil
   self.sparks, self.splashes, self.marks = {}, {}, {}
+  self.undertow:clear()
 end
 
 -- the frog walked into the next pane: what is flying about moves with the world
@@ -52,6 +55,7 @@ function Atmosphere:shift(dx, dy)
   for _, list in ipairs({ self.fireflies, self.motes, self.sparks, self.splashes, self.marks }) do
     for _, p in ipairs(list) do p.x, p.y = p.x + dx, p.y + dy end
   end
+  self.undertow:shift(dx, dy)
 end
 
 function Atmosphere:splash(x)

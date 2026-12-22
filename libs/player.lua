@@ -1,5 +1,6 @@
 local Object = require("libs.classic")
 local anim8 = require("libs.anim8")
+local Undertow = require("libs.undertow")
 local Input = require("libs.input")
 
 local Player = Object:extend()
@@ -491,11 +492,12 @@ function Player:killed() self.swallowing = self.attackKind == "poke" end
 -- how much health the attack under way takes off a mob
 function Player:attackDamage() return self.damage * (self.attackKind == "swipe" and 2 or 1) end
 
-function Player:tongueHit(x, y)
+-- light: it hit something alive with a poke, whose light shows the hit instead of the ring (libs/undertow.lua)
+function Player:tongueHit(x, y, light)
   self.hitSwipe = self.swipeId -- this attack hit something
   self.canDash = true
   self.airJumps = T.airJumps
-  self.flash = 0.12
+  self.flash = light and 0.03 or 0.12 -- fainter, or it would bleach the swollen tongue
   self.shake = math.max(self.shake, self.attackKind == "swipe" and 0.08 or 0.04)
   local down = self.attackDir == "down" or self.attackDir == "downForward"
   if down and not self.grounded then
@@ -507,13 +509,41 @@ function Player:tongueHit(x, y)
   elseif not self.grounded and self.vy > -T.hitHop then
     self.vy = -T.hitHop
   end
-  self:ring(x, y, 10, 200, hitColor)
+  if not light then self:ring(x, y, 10, 200, hitColor) end
 end
 
 -- where the mouth is, in world space (prey caught on the tongue is pulled here)
 function Player:mouthPosition()
   local m = self.art[self.attackKind][self.attackDir].mouth
   return self.x + self.w / 2 + self.facing * m[1], self.y + self.h + m[2]
+end
+
+-- where the lips are whatever the frog is doing, roughly: what a poke took runs in there even after it has ended
+function Player:lips()
+  if self.attacking then return self:mouthPosition() end
+  local x, y = 18, -25
+  if not self.grounded then if self.vy < -150 then x, y = 13, -39 else x, y = 24, -23 end end
+  return self.x + self.w / 2 + self.facing * x, self.y + self.h + y
+end
+
+-- the direction a poke points in, from the mouth: they all end 64 px from the body's middle (tools/spriteGen/frog.js)
+local POKE = { forward = 0, upForward = -45, up = -68, downForward = 45, down = 90 }
+function Player:pokeDirection()
+  local a, m = math.rad(POKE[self.attackDir]), self.art.poke[self.attackDir].mouth
+  local dx, dy = math.cos(a) * 64 - m[1], -14 + math.sin(a) * 64 - m[2]
+  local d = math.sqrt(dx * dx + dy * dy)
+  return self.facing * dx / d, dy / d
+end
+
+-- the light on a poke's tongue, over the lit scene. ox, oy: where the world is on screen
+function Player:drawPokeLight(ox, oy)
+  if not self.attacking or self.attackKind ~= "poke" then return end
+  local a = self.anim
+  local i = a.position
+  local k = i - 1 + math.min(1, (a.timer - a.intervals[i]) / a.durations[i])
+  local x, y = self:mouthPosition()
+  local dx, dy = self:pokeDirection()
+  Undertow.crests(x + ox, y + oy, dx, dy, k)
 end
 
 -- swallowed something: a happy throat bulge

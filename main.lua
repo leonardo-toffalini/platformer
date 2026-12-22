@@ -341,12 +341,17 @@ local function combatIn(n)
         Sound.play("tap", 2.2)
         player:pushBack()
       elseif what then
-        player:tongueHit(e.x + e.w / 2, e.y + e.h / 2)
+        local poke = player.attackKind == "poke"
+        player:tongueHit(e.x + e.w / 2, e.y + e.h / 2, poke)
         -- the marker goes where the tongue meets the mob: the point of the mob nearest the tongue's middle
         local mx = math.max(e.x, math.min(tx + tw / 2, e.x + e.w))
         local my = math.max(e.y, math.min(ty + th / 2, e.y + e.h))
         local killed = e.hp and e.hp <= 0
-        atmosphere:hitMark(mx + n.ox, my + n.oy, killed)
+        if poke then -- its light runs back into the frog
+          local dx, dy = player:pokeDirection()
+          atmosphere.undertow:hit(mx + n.ox, my + n.oy, dx, dy, player.facing)
+        end
+        if killed or not poke then atmosphere:hitMark(mx + n.ox, my + n.oy, killed) end
         if killed then player:killed() end
         hitstop = player.attackKind == "swipe" and 0.07 or 0.035
         if e.is and e:is(Knot) then knotOpened() end
@@ -639,6 +644,7 @@ function love.update(dt)
   marker:update(dt, player, not fall, -math.floor(cam.x), -math.floor(cam.y))
   lighting:update(dt)
   atmosphere:update(dt, cam.x, cam.y)
+  atmosphere.undertow:update(dt, player.x + player.w / 2, player.y + player.h / 2, player:lips())
 end
 
 -- the plain signs of the training room; the levels' are carved (libs/carving.lua). ox, oy: the world on screen
@@ -825,6 +831,10 @@ function love.draw()
     love.graphics.setBlendMode("alpha")
   end
   atmosphere:drawGlowing(wx, wy)
+  if not death then
+    player:drawPokeLight(wx, wy)
+    atmosphere.undertow:draw(lighting, player.x + player.w / 2, player.y + player.h / 2, wx, wy)
+  end
 
   if player.showHitbox then
     love.graphics.push()

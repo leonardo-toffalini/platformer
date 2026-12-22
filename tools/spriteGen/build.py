@@ -177,7 +177,7 @@ def build(name):
         blank(os.path.join(tmp, "blank.ase"), w, h, layers, ms, tags)
         with open(os.path.join(tmp, "draw.js"), "w") as js:
             js.write("var W = %d, H = %d, OX = %d, OY = %d, LAYERS = %s;\n" % (w, h, *mob["origin"], layers))
-            for part in ["kit.js"] + [mob["with"] + ".js"] * ("with" in mob) + [name + ".js"]:
+            for part in ["kit.js"] + [mob.get("with", "") + ".js"] * ("with" in mob) + [name + ".js"]:
                 with open(os.path.join(here, part)) as f:
                     js.write(f.read())
         log = run(tmp, "blank.ase", "--script", "draw.js")

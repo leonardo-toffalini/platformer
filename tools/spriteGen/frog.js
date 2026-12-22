@@ -123,6 +123,19 @@ function dive(a) { return function (open) {
   p.legF = leg([-12, -15], [-27, -8], 1, [-1, 0.3], SPREAD); p.legB = leg([-12, -17], [-34, -22], 1, [-1, -0.2], SPREAD);
   p.armF = arm(p.sf, [p.sf[0] + 6, p.sf[1] + 12], 1, [1, 0.6], SPREAD); p.armB = arm(p.sb, [p.sb[0] + 10, p.sb[1] + 10], 1, [1, 0.4], SPREAD);
   return turned(p, a, 0, -16, -4, -10); }; }
+// a swollen tongue from the mouth m: thin at the lips, q.fat thick near its end
+function fatTongue(m, q) {
+  var p = new Part(), l = q.l + 8, A = q.a * PI / 180, c = Math.cos(A), s = Math.sin(A); p.keep = true;
+  for (var y = Math.floor(m[1] - l - 20); y < m[1] + l + 20; y++) for (var x = Math.floor(m[0] - 20); x < m[0] + l + 20; x++) {
+    var u = (x - m[0]) * c + (y - m[1]) * s, v = -(x - m[0]) * s + (y - m[1]) * c; if (u < -1 || u > l) continue;
+    var h = 2.4 + (q.fat - 2.4) * Math.pow(Math.sin(PI / 2 * clamp(u / (l - q.fat), 0, 1)), 1.5), d = v - 2.2 * Math.sin(u * 0.075 + q.bend) * Math.sin(PI * clamp(u / l, 0, 1));
+    if (u > l - q.fat) h *= Math.sqrt(Math.max(0, 1 - Math.pow((u - l + q.fat) / q.fat, 2)));
+    var z = d / h, k = z < -0.62 ? 4 : z < -0.1 ? 3 : z < 0.5 ? 2 : 1, row = Math.floor(d + 40); if (Math.abs(d) >= h) continue;
+    if (u > 8 && u < l - q.fat && hash(row, 3) > 0.62 && z > -0.5 && Math.floor(u / 11 + hash(row, 5) * 9) % 2) k--; // wet streaks along it
+    p.set(x, y, "tongue", z < -0.45 && z > -0.72 && u > l * 0.5 && u < l - 4 ? 5 : k);
+  }
+  return p.ink();
+}
 function mouthOf(p) { var r = rot(5, 3.4, p.headRot); return [p.head[0] + r[0], p.head[1] + r[1]]; }
 // a tongue at an angle (degrees, 90 = down), bent back by lag; from: the angle it has just swept from
 function lick(p, angle, length, lag, from) { p.lick = { a: angle, l: length, lag: lag, from: from }; return p; }
@@ -130,9 +143,10 @@ function swipe(q, a, s) { // wind-up, lash out, three sweeping, recoil, snap bac
   return [q[0](false), lick(q[1](true), a[0], 36 - s, -6), lick(q[2](true), a[1], 54 - s, 10, a[0]), lick(q[3](true), a[2], 62 - s, 10, a[1]),
     lick(q[4](true), a[3], 54 - s, 6, a[2]), lick(q[4](true), a[3] - 4, 26, -8), lick(q[4](true), a[3], 8, 0)];
 }
-function poke(pose, angle) { // a straight jab, stopping 64 px from the body's middle whatever the direction
+function poke(pose, angle) { // a straight jab with a swollen tongue, stopping 64 px from the body's middle whatever the direction
   var m = mouthOf(pose(true)), a = angle * PI / 180, dx = Math.cos(a) * 64 - m[0], dy = -14 + LIFT + Math.sin(a) * 64 - m[1], d = Math.atan2(dy, dx) * 180 / PI, l = Math.sqrt(dx * dx + dy * dy) - 4;
-  return [lick(pose(true), d, l * 0.75, 0), lick(pose(true), d, l, 0), lick(pose(true), d, l * 0.6, 3), lick(pose(true), d, 6, 0)];
+  var list = [lick(pose(true), d, l * 0.75, 0), lick(pose(true), d, l, 0), lick(pose(true), d, l * 0.6, 3), lick(pose(true), d, 6, 0)];
+  [6, 8.4, 5].forEach(function (w, i) { list[i].lick.fat = w; list[i].lick.bend = [0, 0.9, 2.7][i]; }); return list;
 }
 
 // ---- drawing
@@ -243,7 +257,8 @@ function pose(p) {
   band.shape(function (x, y) { return cone(x, y, a, b, 2.4, 3); }, 2.6, [a, b], 5, "reed", function (x, y, k) { var up = -(x - a[0]) * vy + (y - a[1]) * vx, s = (x - a[0]) * vx + (y - a[1]) * vy + up * 0.5; return (s + 30) % 3 < 1 ? 1 : k + 1; });
   wrap.stamp(band.ink());
 
-  if (p.lick) {
+  if (p.lick && p.lick.fat) L.tongue = fatTongue(mouthOf(p), p.lick);
+  else if (p.lick) {
     var q = p.lick, m = mouthOf(p), A = q.a * PI / 180, tip = [m[0] + Math.cos(A) * q.l, m[1] + Math.sin(A) * q.l], reach = Math.min(14, q.l * 0.45), pts = [];
     if (q.from !== undefined) { // a crescent along the path the tip just swept, brightest at the leading edge
       var sm = L.smear = new Part(), steps = Math.max(2, Math.floor(Math.abs(q.a - q.from) * 2.5)); sm.keep = true;
