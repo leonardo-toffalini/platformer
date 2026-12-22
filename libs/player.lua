@@ -359,6 +359,17 @@ function Player:groundJump()
   self:dust(self.x + self.w / 2, self.y + self.h, 6, 160, 60)
 end
 
+-- thrown up by what it landed on (libs/obstacle.lua): always the full height, and the double jump and dash are back
+function Player:spring(v)
+  self:endDash()
+  self.vy = -v
+  self.grounded, self.canCutJump = false, false
+  self.coyote, self.jumpBuffer = 0, 0
+  self.airJumps, self.canDash = T.airJumps, true
+  self:squash(0.7, 1.4)
+  self:dust(self.x + self.w / 2, self.y + self.h, 6, 160, 60)
+end
+
 function Player:wallJump(dir)
   self:endDash()
   local climbing = Input.axisX() == dir

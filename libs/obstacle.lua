@@ -1,6 +1,8 @@
 -- Obstacles that never hurt: they are only in the way, or a hard place to stand. Two lie still, a felled log (l) and a
 -- stump (t); four move: a log swinging on two vines (a), a log drifting on the water (d), a heavy bole that sinks to the
--- ground and is pulled up again (u), and a leaf that folds under the frog's weight (e). They have a collision box and no
+-- ground and is pulled up again (u), and a leaf that folds under the frog's weight (e). Harder ones: rollers that drag the
+-- frog one way and then the other (b), a ram that shoves it along (p), night flowers that are only there while they are
+-- open (n, and N on the other beat), a cap that throws it up (M), and a wheel of three logs (O, its hub). They have a collision box and no
 -- hitbox. The moving ones carry the frog; where it is in the way they wait for it, so nothing is ever crushed.
 local Decor = require("libs.decor")
 
@@ -12,14 +14,20 @@ local CELL, COLS, ROWS = 32, 30, 20
 local SIZES = {
   l = { ["3x1"] = 0, ["4x2"] = 1 }, t = { ["1x1"] = 2, ["1x2"] = 3, ["1x3"] = 4 },
   a = { ["3x1"] = 5 }, u = { ["2x2"] = 6 }, d = { ["3x1"] = 7 }, e = { ["2x1"] = 16 },
+  p = { ["3x1"] = 24 }, b = { ["4x1"] = 25 }, O = { ["1x1"] = 29 }, n = { ["2x1"] = 38 }, N = { ["2x1"] = 38 }, M = { ["2x1"] = 41 },
 }
-local GREY = 8        -- the same again in the grey wood of the Cradlewood
-local LEAF_FRAMES = 4 -- flat, bent, hanging, folded; then the willow's
+-- how many frames on the same is again as it looks in the Cradlewood; the flowers and the cap look the same in both
+local WILLOW = { l = 8, t = 8, a = 8, u = 8, d = 8, e = 4, p = 7, b = 7, O = 7, n = 0, N = 0, M = 0 }
 local T = {
   swing = 64, swingTime = 3.4,       -- how far to each side, and there and back
   drift = 4 * CELL, driftSpeed = 90, -- how far to each side at most, and the fastest it goes
   float = 14,                        -- how much of the drifting log is above the water
   up = 1.1, fall = 0.5, down = 0.9, rise = 1.4, -- the bole: how long it hangs, sinks, lies and is pulled up
+  ram = 3 * CELL, ramTime = 2.8,     -- how far to each side at most, and there and back
+  roll = 170, rollTime = 4.4,        -- how fast the rollers drag (the frog runs 260), and one way and back again
+  open = 1.4, shut = 1.2, warn = 0.4, -- the flowers; they tremble this long before they close
+  spring = 950,                      -- how fast the cap throws the frog up: six cells
+  wheel = 80, wheelTime = 7,         -- how far its logs are from the hub, and once round
   hold = 0.55, gone = 1.5,           -- the leaf: how long it carries the frog, and how long it stays folded
 }
 local LOG_H = 22 -- the swinging and drifting logs are thinner than a cell
@@ -39,7 +47,7 @@ function Obstacle.find(cells, willow, waterY)
       local frame = SIZES[ch][w .. "x" .. h]
       assert(frame, ("no obstacle %s of %dx%d cells (column %d, row %d)"):format(ch, w, h, c, r))
       local o = { ch = ch, x = c * CELL, y = r * CELL, w = w * CELL, h = h * CELL,
-        frame = frame + (willow and (ch == "e" and LEAF_FRAMES or GREY) or 0) }
+        frame = frame + (willow and WILLOW[ch] or 0) }
       local function free(d) -- the cells free to one side, as far as the pane goes
         local n = 0
         while true do
@@ -47,8 +55,9 @@ function Obstacle.find(cells, willow, waterY)
           n = n + 1
         end
       end
-      if ch == "a" then
-        o.h, o.swing = LOG_H, math.min(T.swing, free(-1), free(1))
+      if ch == "a" or ch == "p" or ch == "b" then -- hung on vines
+        o.h = ch == "p" and CELL or LOG_H
+        o.swing, o.time = math.min(ch == "p" and T.ram or T.swing, free(-1), free(1)), ch == "p" and T.ramTime or T.swingTime
         local top = r
         while top > 0 and at(c, top - 1) ~= "#" do top = top - 1 end
         o.top = top * CELL
@@ -60,10 +69,19 @@ function Obstacle.find(cells, willow, waterY)
         while top > 0 and at(c, top - 1) ~= "#" do top = top - 1 end
         while not solid(c, r + h + n) and not solid(c + 1, r + h + n) do n = n + 1 end
         o.top, o.drop = top * CELL, n * CELL
-      elseif ch == "e" then -- its stalk grows from the ground below, or from below the pane
+      elseif ch == "e" or ch == "n" or ch == "N" then -- its stalk grows from the ground below, or from below the pane
         local n = r + 1
         while n < ROWS and not solid(c, n) and not solid(c + 1, n) do n = n + 1 end
         o.h, o.foot, o.stalk = 6, n * CELL + 6, willow and { 0.25, 0.32, 0.235 } or { 0.12, 0.275, 0.22 }
+      elseif ch == "M" then o.h = 12
+      elseif ch == "O" then -- the logs, and the frog on the top one, need this much room
+        for i = -4, 3 do for j = -4, 4 do assert(at(c + j, r + i) ~= "#", ("no room for the wheel at column %d, row %d"):format(c, r)) end end
+        o.x, o.w, o.h, o.hub = o.x + CELL / 2 - CELL, 2 * CELL, LOG_H, { x = o.x + CELL / 2, y = o.y + CELL / 2 }
+        local top = r
+        while top > 0 and at(c, top - 1) ~= "#" do top = top - 1 end
+        o.top = top * CELL
+        for k = 1, 2 do local more = { k = k } for f, v in pairs(o) do more[f] = v end found.moving[#found.moving + 1] = more end
+        o.k = 0 -- last, so that the hub is drawn over all the spokes
       end
       local list = (ch == "l" or ch == "t") and found.still or found.moving
       list[#list + 1] = o
@@ -76,11 +94,12 @@ end
 function Obstacle.new(o)
   local self = setmetatable({ o = o, load = 0 }, Obstacle)
   -- slick: not to be clung to. moving: never a safe place to come back to
-  self.solid = { x = o.x, y = o.y, w = o.w, h = o.h, oneway = o.ch ~= "u", slick = true, moving = true, draw = function(s)
+  self.solid = { x = o.x, y = o.y, w = o.w, h = o.h, oneway = o.ch ~= "u" and o.ch ~= "p", slick = true, moving = true, draw = function(s)
     love.graphics.rectangle("line", s.x, s.y, s.w, s.h)
   end }
   self.t = o.x * 0.013 -- so that two in a row don't move as one
-  if o.ch == "u" then self.t = 0 end
+  if ("unNO"):find(o.ch) then self.t = 0 end -- these keep time with each other
+  self.turned = 0
   self.solid.x, self.solid.y = self:at(self.t)
   return self
 end
@@ -88,8 +107,11 @@ end
 -- where it is at time t, in whole pixels, so that the frog on it doesn't tremble
 function Obstacle:at(t)
   local o, x, y = self.o, self.o.x, self.o.y
-  if o.ch == "a" then
-    local dx = math.sin(t / T.swingTime * 2 * math.pi) * o.swing
+  if o.ch == "O" then
+    local a = (t / T.wheelTime + o.k / 3) * 2 * math.pi
+    x, y = o.hub.x - o.w / 2 + math.cos(a) * T.wheel, o.hub.y - o.h / 2 + math.sin(a) * T.wheel
+  elseif o.ch == "a" or o.ch == "p" then
+    local dx = math.sin(t / o.time * 2 * math.pi) * o.swing
     local len = math.max(o.y - o.top, o.swing * 1.5)
     x, y = x + dx, y - (len - math.sqrt(len * len - dx * dx))
   elseif o.ch == "d" then
@@ -113,13 +135,42 @@ function Obstacle:updateLeaf(dt, rides)
   self.solid.y = self.load > T.hold and 1e6 or self.o.y -- folded: nothing there to land on
 end
 
+-- seconds into being open (up to T.open), then into being shut
+function Obstacle:beat()
+  local k = (self.t + (self.o.ch == "N" and T.open or 0)) % (T.open + T.shut)
+  if k < T.open then return k end
+  return nil, k - T.open
+end
+
+-- how hard the rollers drag right now, -1..1: they slow down before they turn
+function Obstacle:drag() return math.max(-1, math.min(1, math.sin(self.t / T.rollTime * 2 * math.pi) * 3)) end
+
 -- before the frog moves. still: what the frog collides with that doesn't move, in the frog's coordinates; ox, oy: where
 -- the obstacle's pane lies in them
 function Obstacle:update(dt, player, still, ox, oy)
   local s, feet = self.solid, player.y + player.h
   local function over(x) return player.x + player.w > x + ox and player.x < x + ox + s.w end
   local rides = player.grounded and player.vy >= 0 and math.abs(feet - s.y - oy) < 1 and over(s.x)
-  if self.o.ch == "e" then return self:updateLeaf(dt, rides) end
+  local ch = self.o.ch
+  if ch == "e" then return self:updateLeaf(dt, rides)
+  elseif ch == "n" or ch == "N" then
+    self.t = self.t + dt
+    s.y = self:beat() and self.o.y or 1e6
+    return
+  elseif ch == "M" then
+    self.load = math.max(0, self.load - dt)
+    if over(s.x) and player.vy >= 0 and math.abs(feet - s.y - oy) < 1 then
+      player:spring(T.spring)
+      self.load = 0.2
+    end
+    return
+  elseif ch == "b" then
+    self.t = self.t + dt
+    local dx = self:drag() * T.roll * dt
+    self.turned = self.turned + dx
+    if rides then player:moveX(still, dx) end
+    return
+  end
   local x, y = self:at(self.t + dt)
   local dx, dy = x - s.x, y - s.y
   -- coming up under falling feet, it catches them as if they had landed
@@ -129,14 +180,34 @@ function Obstacle:update(dt, player, still, ox, oy)
     if up < player.y and player:solidAt(still, player.x, up) then return end -- no room over the frog: it waits
     if up > player.y then player:moveY(still, up - player.y) else player.y = up end
     player:moveX(still, dx)
-  elseif not s.oneway and over(x) and feet > y + oy and player.y < y + oy + s.h then return end -- the frog is in the way
+  elseif not s.oneway and over(x) and feet > y + oy and player.y < y + oy + s.h then -- the frog is in the way
+    if over(s.x) or dx == 0 then return end
+    -- beside it: shoved along, unless there is a wall behind
+    player:moveX(still, dx > 0 and x + ox + s.w - player.x or x + ox - player.w - player.x)
+    if over(x) then return end
+  end
   s.x, s.y, self.t = x, y, self.t + dt
 end
 
 function Obstacle:draw()
   local o, s, frame = self.o, self.solid, self.o.frame
   local x, y = s.x + s.w / 2, s.y
-  if o.ch == "a" then for d = -1, 1, 2 do Decor.vine(o.x + o.w / 2 + d * 34, o.top - 8, x + d * 34, y + 4) end
+  if o.ch == "a" or o.ch == "p" or o.ch == "b" then
+    local d = o.ch == "b" and 60 or 34
+    for i = -d, d, 2 * d do Decor.vine(o.x + o.w / 2 + i, o.top - 8, x + i, y + 4) end
+    if o.ch == "b" then frame = frame + math.floor(self.turned / 11 / (math.pi / 2) * 4) % 4 end
+  elseif o.ch == "O" then
+    if o.k == 1 then for i = -3, 3, 6 do Decor.vine(o.hub.x + i, o.top - 8, o.hub.x + i, o.hub.y) end end -- the first one drawn
+    Decor.spoke(o.hub.x, o.hub.y, x, y + o.h / 2)
+    if o.k == 0 then Decor.sprite("obstacles", frame, o.hub.x, o.hub.y) end
+    frame = frame + 1
+  elseif o.ch == "n" or o.ch == "N" then
+    local open, shut = self:beat()
+    y = o.y
+    if open and open > T.open - T.warn then x, frame = x + math.floor(open * 30) % 2, frame + (open > T.open - 0.12 and 1 or 0)
+    elseif shut then frame = frame + (shut > T.shut - 0.15 and 1 or 2) end
+    Decor.vine(x + 2, y + 68, x - 3, o.foot, o.stalk)
+  elseif o.ch == "M" then frame = frame + (self.load > 0.08 and 1 or 0)
   elseif o.ch == "u" then
     local k = self.t % (T.up + T.fall + T.down + T.rise)
     if k > T.up - 0.35 and k < T.up then x = x + math.floor(k * 30) % 2 end -- it shivers before it goes
@@ -155,7 +226,7 @@ end
 
 -- a faint light, so that it is seen where it goes
 function Obstacle:light()
-  return { x = self.solid.x + self.o.w / 2, y = (self.o.ch == "e" and self.o.y or self.solid.y) + 10, radius = 80, color = { 0.42, 0.42, 0.36 } }
+  return { x = self.solid.x + self.o.w / 2, y = (self.solid.y < 1e5 and self.solid.y or self.o.y) + 10, radius = 80, color = { 0.42, 0.42, 0.36 } }
 end
 
 return Obstacle

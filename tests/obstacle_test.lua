@@ -71,6 +71,71 @@ p.grounded = false
 for _ = 1, 120 do o:update(DT, p, {}, 0, 0) end
 assert(o.solid.y == 8 * 32 and o.load == 0, "it did not come back")
 
+-- the harder ones ------------------------------------------------------------
+local function one(row, extra)
+  local rows = { [0] = wall, [12] = row }
+  for r, t in pairs(extra or {}) do rows[r] = t end
+  return Obstacle.find(cellsOf(rows), false).moving
+end
+
+-- the ram shoves the frog along, and stops at one with its back to a wall
+o = Obstacle.new(one("#.........ppp.................#")[1])
+o.t = 0 o.solid.x, o.solid.y = o:at(0)
+p = frog(o.solid.x + 96 + 20, 13 * 32)
+local from = p.x
+for _ = 1, 60 do
+  o:update(DT, p, {}, 0, 0)
+  assert(p.x >= o.solid.x + 96 or p.y >= o.solid.y + 32, "the ram went into the frog")
+end
+assert(p.x > from + 30, "it was not shoved")
+o.t = 0 o.solid.x, o.solid.y = o:at(0)
+p = frog(o.solid.x + 96 + 4, 13 * 32)
+side = { x = p.x + 30, y = 0, w = 32, h = 640 }
+for _ = 1, 400 do
+  o:update(DT, p, { side }, 0, 0)
+  assert(p.x + p.w <= side.x and o.solid.x + 96 <= p.x, "squeezed against a wall")
+end
+
+-- the rollers drag both ways, no faster than the frog can run
+o = Obstacle.new(one("#.........bbbb................#")[1])
+p = frog(o.solid.x + 50, o.solid.y)
+local least, most = 0, 0
+for _ = 1, 300 do local x = p.x o:update(DT, p, {}, 0, 0) least, most = math.min(least, p.x - x), math.max(most, p.x - x) end
+assert(least < -2 and most > 2 and most < 260 * DT, "rollers")
+
+-- the two beats take turns, with a moment when both are open to cross in
+local a, b = Obstacle.new(one("#...nn........................#")[1]), Obstacle.new(one("#...NN........................#")[1])
+p = frog(800, 100)
+local both, turns = 0, 0
+for _ = 1, 600 do
+  a:update(DT, p, {}, 0, 0) b:update(DT, p, {}, 0, 0)
+  local x, y = a.solid.y < 1e5, b.solid.y < 1e5
+  both, turns = both + (x and y and 1 or 0), turns + (x ~= y and 1 or 0)
+end
+assert(both > 10 and turns > 400, "the flowers don't take turns")
+
+-- the wheel: three logs, always as far apart, and one of them carries the frog all the way round
+local logs = one("#..............O..............#")
+assert(#logs == 3)
+for i = 1, 3 do logs[i] = Obstacle.new(logs[i]) end
+p = frog(logs[1].solid.x + 20, logs[1].solid.y)
+lo, hi = 1e9, -1e9
+for _ = 1, 60 * 7 do
+  for i = 1, 3 do logs[i]:update(DT, p, {}, 0, 0) end
+  assert(p.y + p.h == logs[1].solid.y, "the wheel lost the frog")
+  lo, hi = math.min(lo, p.y), math.max(hi, p.y)
+end
+assert(hi - lo > 150)
+assert(not pcall(one, "#..O..........................#"), "a wheel in a wall must be refused")
+
+-- the cap throws up what lands on it, not what jumps up past it
+o = Obstacle.new(one("#...MM........................#")[1])
+local thrown = 0
+p = frog(o.solid.x + 20, o.solid.y)
+p.spring = function(self, v) thrown = thrown + 1 self.vy = -v end
+o:update(DT, p, {}, 0, 0) o:update(DT, p, {}, 0, 0)
+assert(thrown == 1)
+
 -- every layout asks only for obstacles there is art for
 for _, level in ipairs({ "hollow", "cradlewood", "platformtest" }) do
   local layout = dofile("maps/" .. level .. "/layout.lua")

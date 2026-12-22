@@ -1,6 +1,7 @@
 // The obstacles that don't hurt (libs/obstacle.lua), the origin at the middle of the top of the box they collide with: a felled log,
 // a felled trunk, stumps one to three cells tall, a log on two vines, a heavy bole on its rope, a log afloat; all of it
-// again in the grey wood of the Cradlewood; then a big leaf that folds, in four frames, for each. Their tops are pale and
+// again in the grey wood of the Cradlewood; then a big leaf that folds, in four frames, for each; a ram, rollers in four
+// frames, a hub and a log of its wheel, in both woods; a night flower open, closing and shut; a cap at rest and pressed. Their tops are pale and
 // flat, so that they read as something to stand on; no hooks and no red, so that they don't read as something that hurts
 function endface(p, cx, cy, rx, ry, wood) { // the sawn end, with its rings
   p.body(cx, cy, rx, ry, 0, "reed", 0, function (u, v) { var d = Math.sqrt(u * u + v * v); return d > 0.86 ? [wood, 1] : d < 0.16 ? 1 : Math.sin(d * ry * 1.25) > 0.35 ? 2 : u < 0 ? 4 : 3; });
@@ -95,7 +96,58 @@ function bigleaf(L, k, green) {
   b.ink(true); if (k === 0) flat(b);
   if (k < 2) for (x = -20; x <= 20; x += 10) n.line([[x, 3], [x + (x < 0 ? -4 : 4), 7]], green, 1);
 }
+function ram(L, wood, green) { // blunt at both ends, bound where it hangs, its face worn by what it has hit
+  var b = L.wood = new Part(), m = L.moss = new Part(), t = L.back = new Part();
+  lying(b, -46, 47, 32, wood, 11, false); lit(b, -38, 38, 11);
+  [-1, 1].forEach(function (d) { for (var y = 0; y < 32; y++) { var in_ = Math.round(Math.pow((y - 15.5) / 15.5, 2) * 5); for (var x = 0; x < 11 - in_; x++) b.set(d * (47 - in_ - x) + (d < 0 ? 0 : 0), y, "reed", x === 0 ? 2 : (x + (y >> 2)) % 4 === 0 ? 1 : y < 12 ? 4 : y < 22 ? 3 : 2); } });
+  knot(b, 6, 16, 4.5, wood); b.ink(true); flat(b);
+  bands(t, -34, -5, 34); bands(t, 34, -5, 34); t.ink(true);
+  var f = new Part(); bands(f, -30, 0, 31); bands(f, 30, 0, 31); f.ink(true); m.stamp(f);
+  for (var i = 0; i < 5; i++) m.leaf(-16 + i * 8, 29, PI / 2 + (hash(i, 2) - 0.5) * 0.8, 6 + hash(i, 5) * 6, 1.8, green, i % 2);
+}
+function rollers(n) { return function (L, wood) { // six logs seen from their ends, turning; n: a quarter of a turn in four steps
+  var b = L.wood = new Part(), m = L.moss = new Part(), t = L.back = new Part(), i;
+  t.limb([[-62, 11, 2.4], [62, 11, 2.4]], wood, 2); t.ink(true);
+  for (i = 0; i < 6; i++) { var p = new Part(), a = (n / 4 + (i % 2) * 0.5) * PI / 2; (function (a) {
+    p.body(-53 + i * 21.2, 11, 11, 11, 0, "reed", 0, function (u, v) {
+      var d = Math.sqrt(u * u + v * v), q = Math.atan2(v, u) - a, spoke = Math.abs(Math.sin(q * 2)) * d;
+      if (d > 0.8) return [wood, v < -0.3 ? 4 : v < 0.4 ? 3 : 1]; if (d < 0.2) return [wood, 0]; if (spoke < 0.16) return [wood, 1];
+      return (d > 0.45 && d < 0.56 ? 2 : 3) + (v < 0 ? 1 : 0);
+    }); })(a); p.ink(true); b.stamp(p); }
+  [-60, 60].forEach(function (x) { m.limb([[x, -5, 1.6], [x + 1, 11, 1.8], [x, 25, 1.4]], "reed", 1); }); m.ink(true);
+}; }
+function hub(L, wood, green) {
+  var b = L.wood = new Part(), m = L.moss = new Part(); b.body(0, 0, 15, 15, 0, "reed", 0, function (u, v) { var d = Math.sqrt(u * u + v * v); return d > 0.82 ? [wood, v < 0 ? 3 : 1] : d < 0.22 ? [wood, 0] : Math.sin(d * 19) > 0.4 ? 2 : v < 0 ? 4 : 3; }); b.ink(true);
+  for (var i = 0; i < 3; i++) m.limb([[-14, -5 + i * 5, 1.4], [0, -2 + i * 5, 1.5], [14, -6 + i * 5, 1.4]], "reed", i > 1 ? 2 : 1); m.ink(true);
+}
+function wheellog(L, wood, green) { var b = L.wood = new Part(), m = L.moss = new Part(); lying(b, -30, 31, 22, wood, 13, true); lit(b, -24, 26, 13); b.ink(true); flat(b); m.limb([[-3, 1, 1.5], [-2, 11, 1.6], [-3, 21, 1.5]], "reed", 1); m.limb([[2, 1, 1.5], [3, 11, 1.6], [2, 21, 1.5]], "reed", 2); m.ink(true); flat(m); for (var i = 0; i < 4; i++) m.leaf(8 + i * 5, 19, PI / 2 + (hash(i, 4) - 0.5), 7 + hash(i, 1) * 4, 1.7, green, i % 2); }
+function flower(L, k) { // k: 0 open, flat on top; 1 closing; 2 a bud
+  var b = L.wood = new Part(), s = L.back = new Part(), n = L.moss = new Part(), i, x;
+  s.limb([[0, 6, 2.4], [3, 26, 2], [-2, 48, 1.6], [2, 70, 1.2]], "oak", 1); [[2, 26, 0.4], [0, 44, 2.6]].forEach(function (q) { s.leaf(q[0], q[1], q[2], 15, 2.8, "oak", 1); }); s.ink(true);
+  if (k === 0) {
+    for (i = 0; i < 6; i++) { var p = new Part(), d = i % 2 ? 1 : -1, r = Math.floor(i / 2); p.leaf(d * 3, 9, d > 0 ? 0.05 + r * 0.36 : PI - 0.05 - r * 0.36, 29 - r * 5, 4.4, "lilac", r === 0 ? 0 : 1); p.ink(true); b.stamp(p); }
+    for (x = -32; x < 32; x++) { var e = 1 - Math.abs(x + 0.5) / 32; for (i = 0; i < 2 + e * 5; i++) b.set(x, i, "lilac", i === 0 ? 5 : i === 1 ? 4 : (Math.abs(x) + i) % 8 === 0 ? 1 : 3); }
+    b.ink(true); flat(b); n.body(0, 5, 9, 3.5, 0, "teal", 0, function (u, v) { return u * u + v * v < 0.4 ? 5 : 3; });
+  } else {
+    var a = k === 1 ? [0.95, 0.55, 0.15] : [0.24, 0.12, 0.02], len = k === 1 ? 24 : 25;
+    a.forEach(function (q, j) { [-1, 1].forEach(function (d) { var p = new Part(); p.leaf(d * 1.5, 14, -PI / 2 + d * q, len - j * 2, k === 1 ? 4.6 : 4, "lilac", j === 0 ? 2 : 1); p.ink(true); b.stamp(p); }); });
+    n.leaf(-1, 16, -PI / 2 - 0.5, 10, 2.4, "oak", 0); n.leaf(1, 16, -PI / 2 + 0.5, 10, 2.4, "oak", 1); n.ink(true);
+  }
+}
+function cap(L, k) { // fat and tight; pressed flat for a moment as it throws
+  var b = L.wood = new Part(), s = L.back = new Part(), n = L.moss = new Part(), y0 = k * 9, h = 20 - k * 6, w = 31 + k * 3, x, y;
+  s.limb([[0, y0 + h - 4, 9], [0, 24, 10], [0, 36, 12]], "pale", 1); for (x = -8; x <= 8; x += 4) s.line([[x, y0 + h], [x * 1.1, 31]], "pale", 1); s.ink(true);
+  for (y = 0; y < h; y++) for (x = -w; x < w; x++) {
+    var v = y / h, r = w * Math.pow(Math.sin(Math.min(1, v * 0.78 + 0.3) * PI / 2), 0.8), u = (x + 0.5) / r; if (Math.abs(u) > 1) continue;
+    b.set(x, y + y0, v > 0.84 ? "pale" : "glow", v > 0.84 ? (x % 4 === 0 ? 1 : 2) : v < 0.14 ? 4 : v < 0.45 && u < 0.4 ? 3 : v < 0.7 ? 2 : 1);
+  }
+  [[-15, 0.4, 4], [2, 0.3, 5], [18, 0.5, 3.4], [-4, 0.66, 2.6]].forEach(function (q) { b.body(q[0], y0 + h * q[1], q[2], q[2] * 0.55, 0, "pale", 0, function (u, v) { return v < 0 ? 5 : 4; }); });
+  b.ink(true); if (!k) flat(b);
+  for (x = 0; x < 5; x++) n.leaf(-14 + x * 7, 34, -PI / 2 + (hash(x, 6) - 0.5) * 1.5, 9, 1.8, "oak", x % 2); n.ink(true);
+}
 var frames = [];
 ["bark", "grey"].forEach(function (w) { [log(96, 32), log(128, 64), stump(32), stump(64), stump(96), hung, bole, afloat].forEach(function (f) { frames.push([f, w, w === "bark" ? "oak" : "willow"]); }); });
 ["oak", "willow"].forEach(function (g) { for (var k = 0; k < 4; k++) frames.push([bigleaf, k, g]); });
+["bark", "grey"].forEach(function (w) { [ram, rollers(0), rollers(1), rollers(2), rollers(3), hub, wheellog].forEach(function (f) { frames.push([f, w, w === "bark" ? "oak" : "willow"]); }); });
+[0, 1, 2].forEach(function (k) { frames.push([flower, k]); }); [0, 1].forEach(function (k) { frames.push([cap, k]); });
 draw(frames, function (f) { var L = {}; f[0](L, f[1], f[2]); return L; });

@@ -20,7 +20,10 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
 - `just platformtest` is a test room with every obstacle that doesn't hurt (`libs/obstacle.lua`, `maps/platformtest/layout.lua`):
   felled logs and stumps to get over; and moving ones that carry the frog: a log swinging on vines, a log drifting on
   water, a bole that sinks across the way and is pulled up again (and waits if the frog is under it), and a leaf that
-  folds half a second after it is stepped on and opens again. The letters are in the Hollow's legend. How far and how
+  folds half a second after it is stepped on and opens again. The third
+  pane has the harder ones: rollers that drag the frog one way and then the other, a ram that shoves it off a ledge,
+  night flowers that open and close on two beats, a cap that throws it six cells up, and a wheel of three logs. The
+  letters are in the Hollow's legend. How far and how
   fast they go is in `T` at the top of the file. A frog that falls never comes back on one that moves.
 - `just thorntest` is a test room with every kind of thorn (`maps/thorntest/layout.lua`): thorns on both walls of a
   shaft to kick off, floor thorns one, two and three cells tall, and ceiling thorns. Every move is unlocked.

@@ -136,6 +136,16 @@ function Decor.vine(x0, y0, x1, y1, color)
   love.graphics.setColor(1, 1, 1)
 end
 
+-- a branch of the wheel (libs/obstacle.lua), from its hub to a log
+function Decor.spoke(x0, y0, x1, y1)
+  local n = math.max(math.abs(x1 - x0), math.abs(y1 - y0)) / 2
+  for pass = 1, 2 do
+    if pass == 1 then love.graphics.setColor(0.12, 0.07, 0.125) else love.graphics.setColor(0.4, 0.27, 0.2) end
+    for i = 0, n do love.graphics.rectangle("fill", math.floor(x0 + (x1 - x0) * i / n) - 4 + pass, math.floor(y0 + (y1 - y0) * i / n) - 4 + pass, 8 - 2 * pass, 8 - 2 * pass) end
+  end
+  love.graphics.setColor(1, 1, 1)
+end
+
 -- one frame of a sheet, its origin at x, y
 function Decor.sprite(sheet, frame, x, y, flip, angle)
   local s = load(sheet)

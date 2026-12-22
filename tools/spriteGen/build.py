@@ -79,7 +79,9 @@ PLACES = {
     "obstacles": dict(
         out="sprites/places/obstacles", size=(176, 160), origin=(88, 40), wide=8,
         layers="back wood moss", tags=each(200, 1, *(wood + thing for wood in ("", "grey ") for thing in (
-            "log", "trunk", "stump 1", "stump 2", "stump 3", "swinging", "bole", "drifting"))) + each(120, 4, "leaf", "willow leaf")),
+            "log", "trunk", "stump 1", "stump 2", "stump 3", "swinging", "bole", "drifting"))) + each(120, 4, "leaf", "willow leaf")
+        + [(wood + thing, n, 100) for wood in ("", "grey ") for thing, n in (("ram", 1), ("rollers", 4), ("hub", 1), ("wheel log", 1))]
+        + [("flower", 3, 300), ("cap", 2, 200)]),
     "shrine": dict(
         out="sprites/shrine/lantern", size=(96, 128), origin=(68, 20),
         layers="post plants rope inside weave", tags=each(200, 1, "post", "empty", "dim") + [("lit", 4, 160)]),

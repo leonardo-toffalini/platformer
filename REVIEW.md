@@ -62,7 +62,10 @@ Each point is tagged `[E# P#]`:
 - [E3 P3] Moving obstacles.
   In the game now (`libs/obstacle.lua`, `just platformtest`): a swinging log, a log
   drifting on water, a bole that sinks across the way, and a leaf that folds under
-  you. Hollow H, K, L, O, T, U; Cradlewood 2L, 3E, 3K, 3N. To do: playtest.
+  you. Hollow H, K, L, O, T, U; Cradlewood 2L, 3E, 3K, 3N.
+  Harder ones: rollers (Hollow J; 2G, 4A), a ram (Hollow R; 2O), night flowers on
+  two beats (Hollow J, R; 3A, 3L), a cap that throws you up (Hollow U; 2I) and a
+  wheel of logs (Hollow P; 2M, 4G). To do: playtest.
 
 - [E3 P3] There should be more collideable obstacles, so not obstacles that are
   like thorns that damage you, but some obstacles like a felled log on the road
