@@ -74,6 +74,11 @@ Each point is tagged `[E# P#]`:
   In the game now: felled logs, a big trunk and stumps. Hollow A, T; Cradlewood 2D.
   To do: playtest, then more of them.
 
+- Hazards besides emberthorn, in the game now (`libs/blade.lua`, `just thorntest`):
+  splinters and cutgrass, a lashing cane (Hollow J, T; 2P, 4C), a swinging bough
+  (Hollow I; 3E), stakes (Hollow E; 3D, 4D), falling chestnuts (Hollow K, U; 2K,
+  3K, 4L) and teasels to bounce on (4D, 4R). To do: playtest.
+
 - [E4 P3] Obstacles that can be disabled by doing something elsewhere, like a
   lever switch or something is hanging over the obstacle and you have to
   destroy something that is holding up that other something but you have to

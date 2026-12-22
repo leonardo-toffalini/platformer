@@ -37,6 +37,35 @@ function pose(f) {
   far.ink(); hf.ink(); far.stamp(hf); c.ink(); h.ink();
   return L;
 }
+// Two more kinds in the same places, just as long. Splinters: heartwood that broke along the grain, inside the great trunks
+R.split = ["#2a1a22", "#5c3a34", "#9a6a4c", "#d4a878", "#f4deb0", "#fffbe8"];
+R.razor = ["#1a2a30", "#34504a", "#6a8a68", "#b8cc98", "#eef8d0", "#ffffff"];
+function sharp(f, each) {
+  var L = {}, A = { floor: 0, ceiling: PI, wall: PI / 2 }[f.dir], v = f.v;
+  function part() { return new Part().turn(A, 0, 0); }
+  L.far = part(); L.cane = part(); L.hook = part();
+  each(L, 18 + (f.n - 1) * 32, function (i) { return hash(i + v * 11, f.n * 7 + 3); });
+  L.far.ink(); L.cane.ink(); L.hook.ink();
+  return L;
+}
+function splinters(f) { return sharp(f, function (L, reach, rnd) {
+  function shard(p, x, len, w, lean, dim) { // one flat face catching the light, one in the shade, bark at its foot
+    for (var d = -13; d <= len; d += 0.5) { var t = (d + 13) / (len + 13), half = w * Math.pow(1 - t, 0.8) + 0.3, cx = x + lean * d;
+      for (var q = -half; q <= half; q += 0.5) p.dot(cx + q, -d, "split", (t > 0.86 ? 5 : q < -half * 0.1 ? 4 - (Math.round(q * 2 + d * 0.3) % 5 === 0 ? 1 : 0) : 2) - (d < 3 ? 2 : 0) - dim); }
+  }
+  for (var i = 0; i < 3; i++) shard(L.far, -12 + i * 12 + rnd(i) * 4, reach * (0.55 + rnd(i + 3) * 0.3), 3.5 + f.n * 0.4, (rnd(i + 6) - 0.5) * 0.5, 1);
+  for (i = 0; i < 3; i++) shard(i === 1 ? L.hook : L.cane, -10 + i * 10 + (rnd(i + 9) - 0.5) * 5, reach * [0.8, 1, 0.72][(i + f.v) % 3] + 1, 4 + f.n * 0.6, (rnd(i + 12) - 0.5) * 0.36, 0);
+}); }
+// Cutgrass: stiff blades of sedge with a saw for an edge, down by the water where no emberthorn grows
+function cutgrass(f) { return sharp(f, function (L, reach, rnd) {
+  function blade(p, x, len, a, r, dim) { // folded along the middle: dark in the fold, both edges pale and toothed
+    for (var d = -12; d <= len; d += 0.5) { var t = Math.max(0, d) / len, half = r * (1 - Math.pow(t, 1.6)) + 0.4, cx = x + a * len * t * t;
+      for (var q = -half; q <= half; q += 0.5) p.dot(cx + q, -d, "razor", clamp((t > 0.8 ? 5 : Math.abs(q) > half - 1 ? 4 : q < 0 ? 2 : 1) - dim - (d < 2 ? 2 : 0), 0, 5));
+      if (d > 4 && d % 4 === 0) [-1, 1].forEach(function (s) { p.dot(cx + s * (half + 1), -d, "razor", 5 - dim); p.dot(cx + s * (half + 1), -d - 1, "razor", 5 - dim); });
+    } }
+  for (var i = 0; i < 3; i++) blade(L.far, -11 + i * 11, reach * (0.62 + rnd(i) * 0.25), (i - 1) * 0.42, 2.6, 2);
+  for (i = 0; i < 3; i++) blade(i === 1 ? L.hook : L.cane, -10 + i * 10, reach * (i === 1 ? 1 : 0.72 + rnd(i + 5) * 0.2), (i - 1) * 0.26 + (rnd(i + 8) - 0.5) * 0.16, 3.2 + f.n * 0.35, 0);
+}); }
 var frames = [];
-["floor", "ceiling", "wall"].forEach(function (d) { for (var n = 1; n < 4; n++) for (var v = 0; v < 3; v++) frames.push({ dir: d, n: n, v: v }); });
-draw(frames, pose);
+[pose, splinters, cutgrass].forEach(function (kind) { ["floor", "ceiling", "wall"].forEach(function (d) { for (var n = 1; n < 4; n++) for (var v = 0; v < 3; v++) frames.push({ kind: kind, dir: d, n: n, v: v }); }); });
+draw(frames, function (f) { return f.kind(f); });

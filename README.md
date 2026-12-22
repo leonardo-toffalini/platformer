@@ -111,6 +111,17 @@ grown over with leaves; inside the hollow trunk they are bare. The thorns are st
 grow out of the ground beside them:
 `^` from the floor, `v` from a ceiling, `>` from a wall on their left and `<` from one on their right. Thorn cells
 stacked away from their ground make one taller bramble (`libs/thorns.lua`, shared by the drawing and the hit areas).
+A pane can have other spikes than emberthorn (`spikes` in the layout): `splinters`, heartwood broken along the grain, or
+`cutgrass`, sedge with a toothed edge, for the low rooms of the Cradlewood. They hurt and bounce the frog just the same.
+
+What hurts and moves is in `libs/blade.lua` (sprites from `tools/spriteGen/blades.js`), every timing in its `T` table. All
+of it shows what it is about to do first, costs what thorns cost, and ends in the pale points nothing harmless has:
+- `H` a lash, a cane on a floor or under a ceiling that draws back and whips over to its other side.
+- `j` a reaper, a broken bough that swings from the ceiling. A poke from above bounces off it.
+- `V` stakes that come up half a second after the frog steps on them: running across works, stopping doesn't.
+- `I` a horned chestnut that drops when the frog passes below, and grows again.
+- `E` a teasel, which only stands there, to be bounced on.
+
 Thorns and enemies get a faint steady light, dimmer than the frog's (`draw` in `main.lua`).
 
 ### The signs

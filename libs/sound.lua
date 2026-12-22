@@ -35,10 +35,12 @@ local makers = {
   crack = function() local n = dull(0.5) return make(0.35, function(t)
     local snaps = (t < 0.03 or t > 0.06 and t < 0.08 or t > 0.13 and t < 0.145) and 1 or 0.18
     return n() * snaps * math.exp(-t * 9) * 1.1 end) end,
+  -- a cane cutting the air
+  whip = function() local n = dull(0.45) return make(0.2, function(t) return n() * math.sin(math.pi * t / 0.2) ^ 3 * 0.5 end) end,
   -- one claw drawn down a wall
   scratch = function() local n = dull(0.75) return make(0.16, function(t) return n() * math.sin(math.pi * t / 0.16) * 0.22 end) end,
 }
-local volume = { click = 0.7, thud = 0.8, tap = 0.4, crack = 0.6, scratch = 0.5 }
+local volume = { click = 0.7, thud = 0.8, tap = 0.4, crack = 0.6, scratch = 0.5, whip = 0.5 }
 local sources = {}
 
 -- somebody humming a slow tune to herself, over and over: the notes, in half tones, one each beat (false: breath)

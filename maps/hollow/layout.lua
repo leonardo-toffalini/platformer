@@ -19,6 +19,10 @@
 --            where it hangs highest)   d a log drifting on water (3x1, in the column it starts near)
 --          b rollers that drag the frog one way, then the other (4x1)   p a ram that shoves it (3x1)
 --          n a night flower, there only while it is open, N one on the other beat (2x1)   M a cap that throws it up (2x1)
+--          What hurts and moves (libs/blade.lua): H a cane that whips over, on a floor or under a ceiling   V stakes that come up
+--          when stepped on   j a hooked bough swinging from the ceiling (the cell it hangs in)   I a chestnut that drops
+--          when something passes below   E a teasel, to bounce on
+--          spikes: what the thorns of a pane are, "splinters" or "cutgrass", if not emberthorn
 --          O the hub of a wheel of three logs (needs 4 cells free on each side and above, 3 below)
 -- place: how it is painted: "canopy" (the open top of the great tree), "boughs" (down inside its crown) or "trunk"
 -- (inside the hollow trunk).
@@ -150,7 +154,7 @@ return {
         ".....................====...##", -- 12
         ".................i..........##", -- 13
         "............................##", -- 14
-        "..g..m.o.f..T........^^^^^^^##", -- 15
+        "..g..m.o.f..T.VVV....^^^^^^^##", -- 15
         "##############################", -- 16
         "##############################", -- 17
         "##############################", -- 18
@@ -183,7 +187,7 @@ return {
       },
     },
     {
-      id = "G", gx = 1, gy = 1, title = "The First Lantern", place = "boughs",
+      id = "G", gx = 1, gy = 1, title = "The First Lantern", place = "boughs", spikes = "splinters",
       signs = { { "Rest here.\nIt burns because someone left.", life = 1, firefly = true } },
       rows = {
         "##############################", -- 0
@@ -234,7 +238,7 @@ return {
       },
     },
     {
-      id = "I", gx = 2, gy = 2, title = "Still Air", place = "boughs",
+      id = "I", gx = 2, gy = 2, title = "Still Air", place = "boughs", spikes = "splinters",
       rows = {
         "#############..###############", -- 0
         "#############>.###############", -- 1
@@ -246,7 +250,7 @@ return {
         ".......................F......", -- 7
         ".............i................", -- 8
         "..............m...............", -- 9
-        ".............##..........o....", -- 10
+        ".............##.....j....o....", -- 10
         ".........g...##.........##....", -- 11
         ".g.T....###..##..f.B.r..##..##", -- 12
         "######..###..##..#####..##..##", -- 13
@@ -275,7 +279,7 @@ return {
         ".T..g...........###.nn....####", -- 11
         "######..........###.......####", -- 12
         "######....g.B...###.......####", -- 13
-        "######...#####.......bbbb.####", -- 14
+        "######...#####...H...bbbb.####", -- 14
         "######...#####............####", -- 15
         "######...#####.km..f..B...####", -- 16
         "######..^#####################", -- 17
@@ -284,7 +288,7 @@ return {
       },
     },
     {
-      id = "R", gx = 4, gy = 2, title = "Above the Thorns", place = "boughs",
+      id = "R", gx = 4, gy = 2, title = "Above the Thorns", place = "boughs", spikes = "splinters",
       rows = {
         "#######################...####", -- 0
         "#######################...####", -- 1
@@ -352,7 +356,7 @@ return {
         ".................uu.......####", -- 13
         "............F.i..uu.......####", -- 14
         "......................llll####", -- 15
-        "..g.T.^^^.............llll####", -- 16
+        "..g.T..H..............llll####", -- 16
         "##############################", -- 17
         "##############################", -- 18
         "##############################", -- 19
@@ -364,7 +368,7 @@ return {
         "##############################", -- 0
         "##############################", -- 1
         "##############################", -- 2
-        "..........###.................", -- 3
+        "..........###..I..............", -- 3
         "..........###.................", -- 4
         "..........###......T.......L..", -- 5
         ".....L....###.F...###....F....", -- 6
@@ -390,7 +394,7 @@ return {
         "######..######################", -- 1
         "######>.######################", -- 2
         "######..######################", -- 3
-        "........##....................", -- 4
+        "........##...........I........", -- 4
         "........##....................", -- 5
         "....L...##.......L............", -- 6
         "........##..........F.........", -- 7

@@ -11,7 +11,7 @@ local CELL, COLS, ROWS = 32, 30, 20
 -- the sheets, as in build.py: the size of a cell and its origin
 local SHEETS = {
   flora = { w = 96, h = 96, ox = 48, oy = 72 }, shelf = { w = 64, h = 56, ox = 16, oy = 10 },
-  trail = { w = 72, h = 112, ox = 36, oy = 6 }, thorns = { w = 200, h = 200, ox = 100, oy = 100 },
+  trail = { w = 72, h = 112, ox = 36, oy = 6 }, thorns = { w = 200, h = 200, ox = 100, oy = 100 }, blades = { w = 232, h = 232, ox = 116, oy = 116 },
   hanging = { w = 64, h = 72, ox = 32, oy = 10 }, bough = { w = 152, h = 112, ox = 76, oy = 22 },
   gates = { w = 144, h = 144, ox = 72, oy = 132 }, obstacles = { w = 176, h = 160, ox = 88, oy = 40 },
 }
@@ -45,6 +45,9 @@ local function hash(a, b, c)
   return v - math.floor(v)
 end
 
+-- what the thorn cells of a pane are, by its spikes: emberthorn if it doesn't say
+local SPIKES = { splinters = 27, cutgrass = 54 }
+
 -- what a pane holds: under is drawn before the ground, over after it. at(c, r) gives a cell, looking into the panes around;
 -- nil past the edge of the world
 function Decor.place(p, at)
@@ -62,7 +65,7 @@ function Decor.place(p, at)
     put(list, "flora", (k[1] + math.floor(rnd(c, r, 1) * k[2])) * 4, x, y, { sway = true, flip = flip })
   end
   local function solid(c, r) local ch = at(c, r) return ch == nil or ch == "#" end
-  local function thorny(c, r) for d = -1, 1 do if Thorns.is(at(c + d, r) or "") then return true end end end
+  local function thorny(c, r) for d = -1, 1 do if (Thorns.is(at(c + d, r) or "") or at(c + d, r) == "V") then return true end end end
   local function eachCell(fn) for r = 0, ROWS - 1 do for c = 0, COLS - 1 do fn(p.cells[r][c], c, r, (c + 0.5) * CELL, (r + 1) * CELL) end end end
 
   if leaf then eachCell(function(ch, c, r, x) -- hanging from the undersides, where there is room
@@ -108,7 +111,7 @@ function Decor.place(p, at)
   end
   for _, b in ipairs(Thorns.find(function(c, r) return p.cells[r] and p.cells[r][c] end, 0, COLS - 1, 0, ROWS - 1)) do
     -- shortcut: drawn up to three cells tall, like the tallest there are; draw a taller one if a layout ever has it
-    local tall = (math.min(3, b.n) - 1) * 3
+    local tall = (math.min(3, b.n) - 1) * 3 + (SPIKES[p.spikes] or 0)
     for i = 0, b.len - 1 do
       local variant = math.floor(rnd(b.c + i, b.r + i, 12) * 3)
       local along = (i + 0.5) * CELL

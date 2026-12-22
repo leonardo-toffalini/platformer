@@ -61,7 +61,12 @@ PLACES = {
         layers="back leaf", tags=each(120, 4, "willow 1", "willow 2", "willow 3", "lichen 1", "lichen 2")),
     "thorns": dict(
         out="sprites/places/thorns", size=(200, 200), origin=(100, 100), wide=9,
-        layers="far cane hook", tags=each(200, 3, *("%s %d" % (d, n) for d in ("floor", "ceiling", "wall") for n in (1, 2, 3)))),
+        layers="far cane hook", tags=each(200, 3, *("%s%s %d" % (kind, d, n) for kind in ("", "splinter ", "cutgrass ") for d in ("floor", "ceiling", "wall") for n in (1, 2, 3)))),
+    # libs/blade.lua counts these
+    "blades": dict(
+        out="sprites/places/blades", size=(232, 232), origin=(116, 116), wide=9,
+        layers="back wood edge", tags=[("lash", 9, 60), ("lash above", 9, 60), ("reaper", 10, 80), ("grey reaper", 10, 80),
+            ("stakes 1", 4, 120), ("stakes 2", 4, 120), ("chestnut", 5, 200), ("teasel", 1, 200), ("willow teasel", 1, 200)]),
     "hanging": dict(
         out="sprites/places/hanging", size=(64, 72), origin=(32, 10),
         layers="inside light cage top", tags=each(180, 4, "pod", "cage")),

@@ -8,6 +8,7 @@ local Cradle = require("libs.cradle")
 local Lantern = require("libs.lantern")
 local Decor = require("libs.decor")
 local Obstacle = require("libs.obstacle")
+local Blade = require("libs.blade")
 local Breeze = require("libs.breeze")
 local Skater = require("libs.skater")
 local Bagling = require("libs.bagling")
@@ -97,6 +98,8 @@ local function wakePane(p)
     p.movers[i] = Obstacle.new(o)
     p.collision[#p.collision + 1] = p.movers[i].solid
   end
+  p.blades = {}
+  for i, o in ipairs(p.bladeSpots) do p.blades[i] = Blade.new(o) end
   p.water = room:neighbour(p, 0, 1) == nil and not p.dry -- water only where nothing lies below
   p.enemies = {}
   for _, q in ipairs(p.perches) do q.by = nil end
@@ -334,18 +337,25 @@ local function combatIn(n)
   -- and toward them, which also pushes the frog off the wall. Ceiling thorns can't
   local down = player.attackDir == "down" or player.attackDir == "downForward"
   local diagonal = player.attackDir == "downForward" and player.facing
+  local function bounceOff(hz, box, wall)
+    if not tx or player.grounded or hz.lastSwipe == player.swipeId or not overlaps(tx, ty, tw, th, box) then return end
+    hz.lastSwipe = player.swipeId
+    local hx = math.max(box.x, math.min(tx + tw / 2, box.x + box.w))
+    local hy = math.max(box.y, math.min(ty + th / 2, box.y + box.h))
+    player:tongueHit(hx, hy)
+    if wall then player:kickOff(-wall) end
+    atmosphere:hitMark(hx + n.ox, hy + n.oy, false)
+    hitstop = player.attackKind == "swipe" and 0.05 or 0.03
+    return true
+  end
+  for _, b in ipairs(q.blades) do
+    local box = down and b:bounceBox()
+    if box and bounceOff(b, box) then b:bounced() end
+  end
   for _, hz in ipairs(q.hazards) do
     local wall = (hz.grows == ">" and -1) or (hz.grows == "<" and 1) -- which side of the frog they are on
     local bounces = (hz.grows == "^" and down) or (wall and diagonal == wall)
-    if tx and bounces and not player.grounded and hz.lastSwipe ~= player.swipeId and overlaps(tx, ty, tw, th, hz) then
-      hz.lastSwipe = player.swipeId
-      local hx = math.max(hz.x, math.min(tx + tw / 2, hz.x + hz.w))
-      local hy = math.max(hz.y, math.min(ty + th / 2, hz.y + hz.h))
-      player:tongueHit(hx, hy)
-      if wall then player:kickOff(-wall) end
-      atmosphere:hitMark(hx + n.ox, hy + n.oy, false)
-      hitstop = player.attackKind == "swipe" and 0.05 or 0.03
-    end
+    if bounces then bounceOff(hz, hz, wall) end
   end
   for _, hz in ipairs(q.hazards) do
     -- floor thorns hurt from the frog's feet up as before; the others give a 2 px grace all round
@@ -354,6 +364,9 @@ local function combatIn(n)
     if hurt then
       return "fall", player.x + player.w / 2 + n.ox, player.y + player.h + n.oy
     end
+  end
+  for _, b in ipairs(q.blades) do
+    if b:hurts(player) then return "fall", player.x + player.w / 2 + n.ox, player.y + player.h / 2 + n.oy end
   end
 end
 
@@ -372,6 +385,9 @@ local function trackSafeGround()
   if not player.grounded or player.stun > 0 or player:onOneWayOnly(solids) then return end
   for _, hz in ipairs(pane.hazards) do
     if overlaps(player.x - 40, player.y - 40, player.w + 80, player.h + 80, hz) then return end
+  end
+  for _, b in ipairs(pane.blades) do
+    if overlaps(player.x - 24, player.y - 24, player.w + 48, player.h + 48, b:reach()) then return end
   end
   if player.x < 0 or player.x + player.w > windowWidth then return end
   -- near a ledge the last safe spot stays, so the frog comes back a few steps before where it fell
@@ -554,6 +570,7 @@ function love.update(dt)
   if not fall then -- first, so that the frog moves on from where they carried it
     local still = gatherSolids(true)
     for _, n in ipairs(near) do for _, o in ipairs(n.pane.movers) do o:update(dt, player, still, n.ox, n.oy) end end
+    for _, n in ipairs(near) do inPane(n, function() for _, b in ipairs(n.pane.blades) do b:update(dt, player) end end) end
   end
   solids = gatherSolids()
   if fall then
@@ -665,6 +682,7 @@ function love.draw()
   eachPane(function(n)
     Decor.draw(n.pane.decor, "under")
     for _, o in ipairs(n.pane.movers) do o:draw() end
+    for _, b in ipairs(n.pane.blades) do b:draw() end
   end)
   eachPane(function(n) room:drawFront(n.pane) end)
   eachPane(function(n)
@@ -708,6 +726,7 @@ function love.draw()
       end
     end
     for _, o in ipairs(q.movers) do add(o:light(), ox, oy) end
+    for _, b in ipairs(q.blades) do add(b:light(), ox, oy) end
     for _, e in ipairs(q.enemies) do
       if e.addLights then
         local own = {}
@@ -778,6 +797,7 @@ function love.draw()
     for _, s in ipairs(solids) do s:draw() end
     eachPane(function(n)
       for _, hz in ipairs(n.pane.hazards) do hz:draw() end
+      for _, b in ipairs(n.pane.blades) do b:drawDebug() end
       for _, e in ipairs(n.pane.enemies) do e:drawDebug() end
     end)
     player:drawDebug()

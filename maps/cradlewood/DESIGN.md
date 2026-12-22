@@ -99,7 +99,7 @@ ledge you came in on, and there is a ledge below. Then west over thorns, down, a
 but moving things, and out through the roof of a pane by the water. None can be climbed back up.
 - **3Q**, from 3A to 3P: past the rest of stretch 3 and all of 4. Night flowers, a swinging log, rollers.
 - **3R**, from 3H to 3I: past all of 4. A wheel, two folding leaves, a night flower.
-- **4R**, from 4G to 4K: past 4H, 4I and 4J. Rollers, a leaf, and two swinging logs with thorns above.
+- **4R**, from 4G to 4K: past 4H, 4I and 4J. Rollers, a teasel to bounce off, and two swinging logs with thorns above.
 
 **The two tied doors** (`*`), for optional bosses that are still to be decided. Each is two panes off the main way:
 - **2Q:** in 2G, The Fly Road, there is a gap in the thorns under the longest log. Dropping into it leads to 2P, thorns and

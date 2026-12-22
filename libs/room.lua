@@ -9,6 +9,7 @@ local Platform = require("libs.platform")
 local Carving = require("libs.carving")
 local Terrain = require("libs.terrain")
 local Thorns = require("libs.thorns")
+local Blade = require("libs.blade")
 local Decor = require("libs.decor")
 local Obstacle = require("libs.obstacle")
 
@@ -82,7 +83,7 @@ function Room:ready(p)
 end
 
 local function newPane(def)
-  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, hum = def.hum or 0, page = def.page or 1, signTexts = def.signs or {} }
+  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, spikes = def.spikes, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, hum = def.hum or 0, page = def.page or 1, signTexts = def.signs or {} }
   p.cells = {}
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -258,6 +259,8 @@ function Room:build(p)
   for _, o in ipairs(p.obstacles) do p.solids[#p.solids + 1] = Platform(o.x, o.y, o.w, o.h, { 255, 0, 0 }) end
 
   -- objects -------------------------------------------------------------------
+  p.bladeSpots = Blade.find(cells, p.place == "willows", self.waterY)
+
   p.spawns, p.signs, p.shrines, p.cradleSpots, p.perches = {}, {}, {}, {}, {}
   -- the ceiling above a thing that hangs, on the screen
   local function hangsFrom(c, r)
