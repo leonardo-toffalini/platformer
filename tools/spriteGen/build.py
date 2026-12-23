@@ -91,7 +91,7 @@ MOBS = {
         tags=[("calm", 2, 250, 16), ("jaws", 3, 120, -10), ("bite", 3, 60, -7), ("dazed", 2, 200, 14), ("limp", 1, 500, 1), ("door", 4, 60, -10), ("back door", 3, 500, -13),
               ("ring", 192, 50, 192), ("ring limp", 24, 500, 24), ("tail", 96, 300, 96), ("lunging", 24, 100, 24), ("turning", 24, 100, 24), ("falling", 24, 100, 24)]),
     "rime": dict(
-        out="sprites/enemies/rime", size=(330, 250), origin=(165, 196), rows=4, across=6144, **{"with": "critters"}, base="flap", apart="hang, stir, dive, wrap, call, limp, bell, stuck, back, forth, turn, plunge, tumble",
+        out="sprites/enemies/rime", size=(330, 290), origin=(165, 196), rows=4, across=6144, **{"with": "critters"}, base="flap", apart="hang, stir, dive, wrap, call, limp, bell, stuck, back, forth, turn, plunge, tumble",
         layers="wingFar legs body wingNear head eyes frost1 frost2 frost3", joins=["rear>dive", "breath>call", "call>flap", "spread>wrap", "wrap>pant", "dive>pant", "glide>pant", "limp>pant"],
         tags=[("hang", 2, 700, 12), ("stir", 4, 160, -16), ("flap", 6, 70, 18), ("rear", 3, 90, -10), ("dive", 2, 70, 5), ("glide", 2, 120, 7), ("breath", 2, 200, -9), ("call", 2, 80, 6), ("bell", 2, 90, -8), ("stuck", 2, 160, 10),
               ("spread", 3, 100, -12), ("wrap", 2, 60, -6), ("pant", 4, 180, 16), ("limp", 2, 500, 10),
