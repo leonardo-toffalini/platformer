@@ -200,7 +200,7 @@ local function enterPane(p, seamless)
   Sound.hum(boss and boss:isDead() and 0 or p.hum)
   for _, sign in ipairs(p.signs) do sign.alpha = 0 end
   reading.open, reading.k, reading.visit = false, 0, 0
-  if not seenPane[p.id] then
+  if p.title ~= "" and not seenPane[p.id] then -- no title: the other half of a hall
     seenPane[p.id] = true
     caption.text, caption.t = p.title, 2.6
   end
@@ -558,13 +558,16 @@ local function updateSoul(dt)
     boss.justDied = false
     local x, y = boss:soulAt()
     soul = { pane = pane, x = x, y = y, t = 0, of = boss }
+    for _, n in ipairs(near) do if n.pane.keeper == boss then soul.pane = n.pane end end -- the frog may be in the other half of its hall
     Sound.hum(0)
   end
   if soul then
     soul.t = soul.t + dt
     Sound.hold("glow", 1)
-    if soul.t > 1.2 and soul.pane == pane and overlaps(player.x, player.y, player.w, player.h, { x = soul.x - 22, y = soul.y - 22, w = 44, h = 80 }) then
-      atmosphere:burst(soul.x, soul.y)
+    local ox, oy
+    for _, n in ipairs(near) do if n.pane == soul.pane then ox, oy = n.ox, n.oy end end
+    if soul.t > 1.2 and ox and overlaps(player.x, player.y, player.w, player.h, { x = soul.x + ox - 22, y = soul.y + oy - 22, w = 44, h = 80 }) then
+      atmosphere:burst(soul.x + ox, soul.y + oy)
       player:gulp("soul")
       local of = soul.of
       soul = nil
@@ -658,12 +661,28 @@ local function reach(dx, dy, along)
   return best
 end
 
+-- a boss's hall that goes on in the next pane (arenaAround in libs/room.lua), if the frog is in one: where the view stands in it. It moves
+-- only as far as it must to have a wall at its edge when the frog gets there, so as much of the hall as can be is seen
+local HALL = 72 -- so much of the wall is seen
+local function hallView(cx, cy)
+  if cy < 0 or cy > PH then return end
+  for _, n in ipairs(near) do
+    local a = n.pane.arena
+    if a and a.wide and n.oy == 0 and cx > a.x0 + n.ox - PW / 4 and cx < a.x1 + n.ox + PW / 4 then
+      local u = math.max(0, math.min(1, (cx - a.x0 - n.ox) / (a.x1 - a.x0)))
+      return a.x0 + n.ox - HALL + (a.x1 - a.x0 + 2 * HALL - PW) * u, 0
+    end
+  end
+end
+
 -- the view follows the frog, but only looks past the sides of its pane where there is a way through, nearby
 local function updateCamera(dt)
   local cx, cy = player.x + player.w / 2, player.y + player.h / 2
   local x = math.max(-PW * reach(-1, 0, cy), math.min(PW * reach(1, 0, cy), cx - PW / 2))
   local y = math.max(-PH * reach(0, -1, cx), math.min(PH * reach(0, 1, cx), cy - PH / 2))
   if boss and boss.wall and boss == pane.enemies[1] then x, y = 0, 0 end -- a fight: the whole room, so that no warning is out of sight
+  local hx, hy = hallView(cx, cy)
+  if hx then x, y = hx, hy end
   local k = cam.snap and 1 or math.min(1, 10 * dt)
   cam.x, cam.y = cam.x + (x - cam.x) * k, cam.y + (y - cam.y) * k
   -- the distance also shifts a little with the frog, as the view itself stands still in most panes

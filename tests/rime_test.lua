@@ -3,12 +3,12 @@
 local Rime, F = require("libs.rime"), require("tests.fight")
 F.begin()
 local step = F.step
-local ARENA = { x0 = 128, x1 = 832, floor = 512, top = 64 }
+local ARENA = { x0 = -544, x1 = 832, floor = 512, top = 32 }
 
 local function room()
-  local f = { solids = { { x = 0, y = 512, w = 960, h = 128 }, { x = 0, y = 0, w = 128, h = 512 }, { x = 832, y = 0, w = 128, h = 512 },
+  local f = { solids = { { x = -960, y = 512, w = 1920, h = 128 }, { x = -960, y = 0, w = 416, h = 512 }, { x = 832, y = 0, w = 128, h = 512 }, { x = -544, y = 0, w = 672, h = 32 }, { x = 352, y = 0, w = 480, h = 32 },
     { x = 352, y = 192, w = 64, h = 12, oneway = true }, { x = 192, y = 352, w = 64, h = 12, oneway = true } }, t = 0, lost = 0, by = {} }
-  f.boss = setmetatable({ home = { x = 560, y = 512 }, door = { x = 128, y = 0, w = 224, h = 32 }, arena = ARENA, w = 84, h = 58 }, { __index = Rime })
+  f.boss = setmetatable({ home = { x = 464, y = 512 }, door = { x = 128, y = 0, w = 224, h = 32 }, arena = ARENA, w = 84, h = 58 }, { __index = Rime })
   f.boss:reset()
   f.frog = F.frog(300, 230, { "doubleJump" })
   return f
@@ -59,7 +59,7 @@ local function answers(f, h)
   if bad(px) > 0 then -- the nearest place to be
     for far = 4, 320, 4 do
       local l, r = bad(px - far) <= 0, bad(px + far) <= 0
-      if l or r then h.x = l and r and (f.way or p.vx < 0 and -1 or 1) or l and -1 or 1 f.way = h.x break end
+      if l or r then h.x = l and r and (f.way or px < (a.x0 + a.x1) / 2 and 1 or -1) or l and -1 or 1 f.way = h.x break end
     end
   else f.way = nil end
   for _, w in ipairs(k.waves) do
@@ -83,7 +83,7 @@ end
 -- every move, from everywhere and on a shelf too: she ends on the floor and inside the room, where she can be hit
 local f
 for _, m in ipairs({ "swoop", "glide", "hail", "drop", "wrap" }) do
-  for x = 140, 800, 60 do for _, bare in ipairs({ false, true }) do
+  for x = -500, 800, 100 do for _, bare in ipairs({ false, true }) do
     f = room()
     f.boss.met, f.frog.y, f.frog.invuln = true, 484, 99
     while f.boss.state ~= "gap" do step(f) end

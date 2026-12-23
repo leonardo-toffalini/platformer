@@ -3,11 +3,11 @@
 local Latch, F = require("libs.latch"), require("tests.fight")
 F.begin()
 local step = F.step
-local ARENA = { x0 = 96, x1 = 864, floor = 512, top = 160, wake = 206 }
+local ARENA = { x0 = 96, x1 = 1504, floor = 512, top = 64, wake = 208 }
 
 local function room()
-  local f = { solids = { { x = 0, y = 512, w = 960, h = 128 }, { x = 0, y = 0, w = 96, h = 512 }, { x = 864, y = 0, w = 96, h = 512 }, { x = 0, y = 0, w = 960, h = 160 } }, t = 0, lost = 0, by = {} }
-  f.boss = setmetatable({ home = { x = 592, y = 512 }, door = { x = 64, y = 416, w = 32, h = 96 }, arena = ARENA, w = 60, h = 46 }, { __index = Latch })
+  local f = { solids = { { x = 0, y = 512, w = 1600, h = 128 }, { x = 0, y = 0, w = 96, h = 512 }, { x = 1504, y = 0, w = 96, h = 512 }, { x = 0, y = 0, w = 1600, h = 64 } }, t = 0, lost = 0, by = {} }
+  f.boss = setmetatable({ home = { x = 848, y = 512 }, door = { x = 64, y = 416, w = 32, h = 96 }, arena = ARENA, w = 60, h = 46 }, { __index = Latch })
   f.boss:reset()
   f.frog = F.frog(150, 484, {})
   return f
@@ -57,7 +57,7 @@ local function answers(f, h)
         end
       elseif r.kind == "vault" then -- over his head: stay down
       elseif since > 0 and y > a.floor - 70 and ahead > -300 then -- he comes along the floor
-        if ahead > 60 and ahead < 175 / k:pace() and p.grounded and not f.up then f.leaps, h.jump = f.t, true end
+        if ahead > 60 and ahead < 215 / k:pace() and p.grounded and not f.up then f.leaps, h.jump = f.t, true end
         if not p.grounded then -- over him, toward his tail, but not onto the trapdoor or the ring that shines already
           local lean = -r.side
           for _, c in ipairs(k.passes) do
@@ -85,7 +85,7 @@ local function answers(f, h)
   end
   if not best then return end
   local toward, d = best.x > px and 1 or -1, math.abs(best.x - px)
-  if d < 14 then h.x = px < 480 and 1 or -1 elseif d > 60 or p.facing ~= toward then h.x = toward end
+  if d < 14 then h.x = px < 800 and 1 or -1 elseif d > 60 or p.facing ~= toward then h.x = toward end
   h.attack = d < 75 and f.t % 0.1 < 0.05
 end
 
@@ -101,7 +101,7 @@ local function awake(x, breaks, kind, times)
   local f = room()
   f.boss.met = true
   while f.boss.state ~= "gap" do step(f, answers) end
-  f.boss.breaks, f.boss.x, f.frog.x, f.frog.vx, f.frog.hp, f.lost = breaks or 0, x < 480 and 700 or 200, x, 0, 3, 0
+  f.boss.breaks, f.boss.x, f.frog.x, f.frog.vx, f.frog.hp, f.lost = breaks or 0, x < 800 and 1300 or 300, x, 0, 3, 0
   if kind then
     f.boss.pick = function(self, px, vx, last)
       local r
@@ -119,7 +119,7 @@ local WAYS = { run = "stand", plunge = "stand", vault = "jump", leap = "jump", c
 local both = false
 for kind, wrong in pairs(WAYS) do for _, breaks in ipairs({ kind == "cross" and 1 or 0, 3 }) do
   local safe, caught, n = 0, 0, 0
-  for x = 110, 820, 71 do if kind == "leap" and x > 300 and x < 650 or (kind == "column" or kind == "cross") and math.abs(math.abs(x - 467) - 192) < 100 or kind ~= "leap" and kind ~= "column" and kind ~= "cross" then
+  for x = 110, 1460, 90 do if kind == "leap" and x > 330 and x < 1210 or (kind == "column" or kind == "cross") and math.abs(math.abs(x - 787) - 304) < 100 or kind ~= "leap" and kind ~= "column" and kind ~= "cross" then
     n = n + 1
     math.randomseed(x * 10 + breaks)
     local f = awake(x, breaks, kind)
@@ -228,7 +228,7 @@ end
 if show then for m, n in pairs(seen) do print(m, n) end print("split", split, "wins", wins, "lights lost each", lost / N, "seconds each", time / N) end
 assert(split > N / 3 and split < N, "sometimes there are two of him, and sometimes not: " .. split)
 assert(wins >= N - 3 and lost <= N, ("the answers should win: %d of %d, %d lights lost"):format(wins, N, lost)) -- the hardest of the Hollow: even the answers cost a light now and then
-assert(time / N > 40 and time / N < 85, ("a clean fight should take about a minute, not %.0f s"):format(time / N))
+assert(time / N > 50 and time / N < 95, ("a clean fight should take about a minute and a half, not %.0f s"):format(time / N))
 assert(longest == Latch.T.all, "he never goes through all his doors")
 for _, m in ipairs({ "weave", "snap", "run", "vault", "leap", "plunge", "column", "cross", "arch", "drop", "skid" }) do assert(seen[m], "he never does: " .. m) end
 

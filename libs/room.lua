@@ -357,7 +357,8 @@ function Room:arenaAround(p, c, r)
     local function box(d) return d and { x = d[1] * T, y = d[2] * T, w = d[3] * T, h = d[4] * T } end
     local coils = {} -- what of the boss can be stood on
     for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "+" end)) do coils[#coils + 1] = { x = rc.x, y = rc.y, w = rc.w } end
-    return { x0 = f[1] * T, x1 = f[2] * T, top = f[3] * T, floor = f[4] * T, door = box(f.door), other = box(f.other), pool = f.pool and { f.pool[1] * T, f.pool[2] * T }, water = self.waterY, coils = coils }
+    return { x0 = f[1] * T, x1 = f[2] * T, top = f[3] * T, floor = f[4] * T, door = box(f.door), other = box(f.other), pool = f.pool and { f.pool[1] * T, f.pool[2] * T }, water = self.waterY, coils = coils, wake = f.wake and f.wake * T,
+      wide = f[1] < 0 or f[2] > COLS }
   end
   if cells[r][0] ~= "#" then
     local r0, c0, c1 = r, 0, c

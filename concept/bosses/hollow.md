@@ -42,32 +42,32 @@ A house centipede in old lock plates, with light in the keyholes. Tock was given
 opened every other door there is, looking for the one that goes out. He goes in at one and pours out of another, and the rest of him follows, so he can be in
 two places at once. The fight asks **what comes after this**: he doesn't stop for you between one door and the next.
 
-**The room:** 24 cells wide, 11 high, flat. Eight double doors, set into the wood: two in each side wall, one low and one high, two trapdoors in the ceiling and two in the floor. The one low on the left is the way in, and falls shut behind the frog. They rattle one after another when he wakes. **He only ever comes and goes by these**, and there is none that he doesn't use.
+**The room:** a hall 44 cells wide, a screen and a half, and 14 high, flat. (It goes on into W18; the view follows the frog through it.) Eight double doors, set into the wood: two in each side wall, one low and one high, two trapdoors in the ceiling and two in the floor. When one that is out of view is about to open, its light comes in at the edge of the screen, at its height. The one low on the left is the way in, and falls shut behind the frog. They rattle one after another when he wakes. **He only ever comes and goes by these**, and there is none that he doesn't use.
 
 **His body:** what is seen of him is what counts. The tongue can hit any piece of him, and any piece hurts, but **only while he attacks**: then his keyholes burn. Between attacks, and while he makes for a door, he can be touched.
 
 **The weave** is nearly all he does. He leaves by the nearest door, and then goes through the room again and again, out of one door and in at another, and only
-after the last does he lie there. **Two ways through before the last, three after one break, four after two.** Never the same way twice in a row.
-The next door shines while he is still on his way to the one before, 0.55 s before he comes out of it (0.7 for the first), and the door he is going to shows a small cold light. After the first break he sometimes
-waits 0.22 s behind the door: it goes on shining until he comes, so it is the light to go by, and no rhythm.
+after the last does he lie there. **Four ways through before the last, five after one break, six after two.** He comes out of the trapdoors in the floor too, and goes in at the first low door past the frog. Once all of him is past, he hurries off, so that the next one comes sooner. Never the same way twice in a row.
+The next door shines while he is still on his way to the one before, 0.42 s before he comes out of it (0.7 for the first), and the door he is going to shows a small cold light. After the first break he sometimes
+waits 0.3 s behind the door: it goes on shining until he comes, so it is the light to go by, and no rhythm.
 
-**All his doors:** from the second break on, each third time he goes through six before the last, and they rattle before it. He lies there for 1.8 s after it.
+**All his doors:** from the second break on, each third time he goes through seven before the last, and they rattle before it. He lies there for 1.8 s after it.
 
 **Two of him:** every ring is a lock with 6 health of its own, and glows as it gives way. Break one in the middle (from the third to the eighth of eleven) and he falls in two. The hind part grows a face.
-That counts as a break. The health that is left is shared out by length, and each half dies on its own. **They weave together:** the second sets out 0.85 s after the first, so that both are in the room at once, but only one of them lies there at the end.
+That counts as a break. The health that is left is shared out by length, and each half dies on its own. **They weave together:** the second sets out 0.65 s after the first, so that both are in the room at once, but only one of them lies there at the end.
 There are never more than two. Going for the head alone works as well, and he stays whole.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Run** | any | 0.55 | 1.15 | 0 | 0 | Low door to low door, along the floor at 1000 px/s, all of him | Jump, best of all toward him: standing still there is 0.16 s to get it right in |
-| **Vault** | any | 0.55 | 1.35 | 0 | 0 | Out of a low door, and over the frog to the high one opposite | **Don't jump.** It starts like a run, but the cold light is high |
-| **Leap** | room behind the frog | 0.55 | 1.20 | 0 | 0 | Out of a high door, over the frog, down on a ring behind it | **Don't jump** |
-| **Plunge** | any | 0.55 | 1.15 | 0 | 0 | Out of a high door, down on a ring 270 px **before** the frog, and on along the floor | Jump, toward him. The ring tells it from a leap |
-| **Column** | near a trapdoor | 0.55 | 0.75 | 0 | 0 | From a trapdoor to the one right over or under it | Off the trapdoor, to either side |
-| **Cross** | near a trapdoor | 0.55 | 0.90 | 0 | 0 | After the first break: from a trapdoor to the one over or under the **other** | Off it, on the side he doesn't lean to |
-| **Arch** | any | 0.55 | 1.20 | 0 | 0 | Out of the trapdoor that is farther away, down on the frog, and on to the wall | Back under him, toward where he came from |
-| **Drop** | any | 0.55 | 0.40 | 1.15 | 2 | The last: a ring runs along the floor **ahead of you**, and stops. He drops onto it and lies there | Turn back when it stops |
-| **Skid** | any | 0.55 | 0.60 | 1.15 | 2 | The last: along the floor, and he stops 170 px past you | Jump over his head. Once it is past you he only brakes |
+| **Run** | any | 0.42 | 1.15 | 0 | 0 | Low door or trapdoor to the next, along the floor at 1320 px/s, all of him | Jump, best of all toward him: standing still there is about 0.2 s to get it right in |
+| **Vault** | any | 0.42 | 1.35 | 0 | 0 | Out of a low door, and over the frog to the high one opposite | **Don't jump.** It starts like a run, but the cold light is high |
+| **Leap** | room behind the frog | 0.42 | 1.20 | 0 | 0 | Out of a high door, over the frog, down on a ring behind it | **Don't jump** |
+| **Plunge** | any | 0.42 | 1.15 | 0 | 0 | Out of a high door, down on a ring 270 px **before** the frog, and on along the floor | Jump, toward him. The ring tells it from a leap |
+| **Column** | near a trapdoor | 0.42 | 0.75 | 0 | 0 | From a trapdoor to the one right over or under it | Off the trapdoor, to either side |
+| **Cross** | near a trapdoor | 0.42 | 0.90 | 0 | 0 | After the first break: from a trapdoor to the one over or under the **other** | Off it, on the side he doesn't lean to |
+| **Arch** | any | 0.42 | 1.20 | 0 | 0 | Out of the trapdoor that is farther away, down on the frog, and on to the wall | Back under him, toward where he came from |
+| **Drop** | any | 0.42 | 0.40 | 1.15 | 2 | The last: a ring runs along the floor **ahead of you**, and stops. He drops onto it and lies there | Turn back when it stops |
+| **Skid** | any | 0.42 | 0.60 | 1.15 | 2 | The last: along the floor, and he stops 170 px past you | Jump over his head. Once it is past you he only brakes |
 | **Snap** | near | 0.60 | 0.14 | 0 | 0 | He rears up and strikes with both poison claws. Then **again, 0.36 s later, coming after you**, then he crouches for 0.55 s and runs, and then a drop or a skid | Step back, and keep going back, and jump |
 
 - **Each break makes him 5% faster,** down to 0.85 at the third.
@@ -85,17 +85,17 @@ A long-eared bat who hung herself up to sleep for one winter, and asked somebody
 wears them: a crown, icicles along her wings, a mantle. She is not wrong that it is winter, because it is wherever she is. Her call can be seen, and brings
 the ice down. Where she falls, frost runs along the floor.
 
-**The room:** 22 cells wide, 14 high, with three shelves. The only way out is the shaft you came down, and roots close it. She comes to the height you stand at, so no shelf is safe.
+**The room:** a hall 43 cells wide, a screen and a half, and 15 high, with three shelves. (It goes on into Y4.) The only way out is the shaft you came down, and roots close it. She comes to the height you stand at, so no shelf is safe.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Swoop** | any | 0.50 | 0.68 | 1.20 | 2 | Flies off for a run-up, rears, then comes down and along the floor with her wings high | Double jump over |
-| **Glide** | any | 0.50 | 0.70 | 1.20 | 2 | Comes down level with a jump, wings flat, and passes a frog's height over the floor | **Don't jump.** Let her pass |
+| **Swoop** | any | 0.50 | 0.74 | 1.20 | 2 | Flies off for a run-up, rears, then comes down and along the floor with her wings high | Double jump over |
+| **Glide** | any | 0.50 | 0.76 | 1.20 | 2 | Comes down level with a jump, wings flat, and passes a frog's height over the floor | **Don't jump.** Let her pass |
 | **Hail** | any | 0.60 | 0.86 | 1.20 | 2 | Icicles grow over you and to both sides. She calls, and they fall one after another, from the middle outward | One small step, to stand between two |
 | **Drop** | any | 0.60 | 1.25 | 1.20 | 2 | Wraps herself up over **where you are going**, stops, and falls like a bell. Frost runs out both ways, knee high | Keep moving, turn back when she stops, then jump the frost |
 | **Wrap** | near | 0.55 | 0.16 | 1.20 | 2 | Lands beside you, wings wide, and closes them. Never where a wall is close behind you | Step back |
 
-She is only open after the last of a string. Until then the next attack begins this long after the one before it began: swoop 1.0 s, glide 0.6, hail 0.85, drop 0.95,
+She is only open after the last of a string. Until then the next attack begins this long after the one before it began: swoop 1.08 s, glide 0.6, hail 0.85, drop 1.0,
 wrap 0.55, if somebody is free to do it.
 
 - **She doesn't rest between attacks.** A string is four of them at first, five after one break, six after two. Then she is out of breath for 1.2 s. Everything may

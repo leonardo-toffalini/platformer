@@ -17,7 +17,7 @@ Rime.MAGIC = "rime-magic"
 
 local T = {
   wakeTime = 2.6, metTime = 0.8,
-  health = 48, breakEvery = 8, coats = 3,  -- a coat of frost comes off with each break, and flies on its own from then on
+  health = 44, breakEvery = 8, coats = 3,  -- a coat of frost comes off with each break, and flies on its own from then on
   quicker = 0.05,                          -- each coat gone takes this share off the time of all she does
   gap = 0.25,                              -- between moves: shorter than the others' (Boss.R.gap)
   swoop = { tell = 0.5, from = 20, to = 480 },
@@ -26,14 +26,14 @@ local T = {
   drop = { tell = 0.6, from = -200, to = 1000 },
   wrap = { tell = 0.55, from = -200, to = 150 },
   links = { 4, 5, 6, 6 },                  -- so many attacks before she rests, by breaks
-  beat = { swoop = 1, glide = 0.6, hail = 0.85, drop = 0.95, wrap = 0.55 }, -- after each of them the next begins this much later, if anybody is free to do it
+  beat = { swoop = 1.08, glide = 0.6, hail = 0.85, drop = 1, wrap = 0.55 }, -- after each of them the next begins this much later, if anybody is free to do it
   open = 1.2, long = 1.8,                  -- she is out of breath; and longer after all four winters
   every = 3, falls = 0.8,                  -- from the second break on, each so many-th time all four winters drop on the frog, this far apart
-  winterFar = 250, winterFade = 0.3,       -- one of them gathers this far beside the frog
+  winterFar = 300, winterFade = 0.3,       -- one of them gathers this far beside the frog
   stands = 7, riseSpeed = 1500, riseHigh = 300, riseFirst = 0.5, -- ice that fell stays in the floor so long, and at her next call shoots up again, that much before the new falls
-  hoverHigh = 105, hoverFar = 185, hoverSpeed = 480, -- between moves: her feet over the frog's, and how far beside it
-  swoopTime = 0.68, swoopPast = 210, wings = 26,      -- wings: they stand this far over her back
-  glideHigh = 50, glideTime = 0.7, glidePast = 230,
+  hoverHigh = 105, hoverFar = 230, hoverSpeed = 620, -- between moves: her feet over the frog's, and how far beside it
+  swoopTime = 0.74, swoopPast = 270, wings = 26,      -- wings: they stand this far over her back
+  glideHigh = 50, glideTime = 0.76, glidePast = 290,
   iceApart = 112, iceEach = 0.07, iceFall = 2600, iceWide = 22, iceHigh = 44, hailTime = 0.86,
   lead = 0.35,                             -- she hangs over where the frog will be this much later, and drops there
   dropFrom = 270, dropSpeed = 1100, waveSpeed = 330, waveLife = 1, waveHigh = 34, waveWide = 44,
@@ -253,7 +253,7 @@ function Rime:act(dt, player)
       for n = #self.ice, 1, -1 do if not self.ice[n].stood and not self.ice[n].wait then table.remove(self.ice, n) end end
       for n = -6, 6 do
         local x = self.aim + n * T.iceApart
-        if x > a.x0 + 8 and x < a.x1 - 8 then self.ice[#self.ice + 1] = { x = x, y = x < self.door.x + self.door.w and self.door.y + self.door.h or a.top, n = n } end -- also from the roots over the way in
+        if x > a.x0 + 8 and x < a.x1 - 8 then self.ice[#self.ice + 1] = { x = x, y = x > self.door.x and x < self.door.x + self.door.w and self.door.y + self.door.h or a.top, n = n } end -- also from the roots over the way in
       end
     end
   elseif st == "hail" then
@@ -561,7 +561,7 @@ end
 function Rime:addLights(list)
   local a, k = self.arena, self.state == "dead" and 0.5 or 1
   list[#list + 1] = { x = self:middle(), y = self.y + 20, radius = 230, color = { 0.72 * k, 0.88 * k, 1.05 * k } }
-  for i = 1, 3 do list[#list + 1] = { x = a.x0 + (a.x1 - a.x0) * (i - 0.5) / 3, y = a.top + 150 + (i % 2) * 130, radius = 260, color = { 0.34, 0.42, 0.52 } } end
+  for i = 1, 5 do list[#list + 1] = { x = a.x0 + (a.x1 - a.x0) * (i - 0.5) / 5, y = a.top + 150 + (i % 2) * 130, radius = 260, color = { 0.34, 0.42, 0.52 } } end
   for _, w in ipairs(self.waves) do list[#list + 1] = { x = w.x, y = a.floor - 16, radius = 90, color = { 0.5, 0.7, 0.85 } } end
   for i = 1, #self.ice, 2 do list[#list + 1] = { x = self.ice[i].x, y = self.ice[i].y + 24, radius = 90, color = { 0.45, 0.6, 0.72 } } end
 end

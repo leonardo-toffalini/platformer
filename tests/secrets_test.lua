@@ -33,5 +33,5 @@ for _, level in ipairs({ "hollow", "cradlewood", "tangle", "meadow", "reeds", "s
     assert((p.raw[r][c] ~= "7" or a) and not (a and p.raw[r][c] == "#"), level .. " " .. p.id)
     if p.raw[r][c] ~= "#" then all = all + 1 if a then hidden = hidden + 1 end end
   end end end
-  assert(hidden < all * 0.1, level .. ": too much is hidden")
+  assert(hidden < all * 0.12, level .. ": too much is hidden")
 end

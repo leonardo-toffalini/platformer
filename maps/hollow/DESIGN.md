@@ -35,9 +35,9 @@ gy-1                   [V4 ][V1 ][V2 ][V3 ]
 gy 0 [Q  ][A  ][B  ][C  ][D  ][V9 ][V10]
 gy 1 [Y1 ][P  ][G  ][F  ][E  ][X  ][V11]
 gy 2 [Y2 ][O  ][H  ][I  ][J  ][R  ][S  ]
-gy 3 [Y3!][N  ][M  ][L  ][K  ][U  ][T  ]
+gy 3 [Y3!][N  ][M  ][L  ][K  ][U  ][T  ]     Y4, the other half of Y3's hall, is to its left (gx -2)
 gy 4      [W1 ][W2 ][W3 ][W4 ][W5 ][W6 ][W14]     page 2 from here down
-gy 5      [W7*][W8 ][W9 ][W10][W11][W12][W13][W17!]
+gy 5      [W7*][W8 ][W9 ][W10][W11][W12][W13][W17!][W18]
 gy 6                     [W15][W16]
 ```
 
@@ -93,8 +93,8 @@ Panes of the crown (V1 to V8) all have the one idea of the tree: thin shelves, l
 | W16 | **Short hops:** thorns above and below |
 | Y1 | A log to a hidden ledge, or down |
 | Y2 | **Four floors, four lights,** like four winters. The first is safe, then splinters, more splinters, a lash |
-| W17 | Latch, in a room full of doors |
-| Y3 | Rime, asleep under the ceiling; one flower, one lamp |
+| W17, W18 | Latch, in a hall full of doors, a screen and a half wide |
+| Y3, Y4 | Rime, asleep under the ceiling of a hall a screen and a half wide |
 | O | **The first big leaps:** four ledges, each one double jump from the last |
 | P | **Play:** left the plain ledges, in the middle the wheel, right two caps and a log |
 
