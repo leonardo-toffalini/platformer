@@ -583,8 +583,6 @@ local function checkPaneExit()
   cam.x, cam.y = cam.x - dx * PW, cam.y - dy * PH
   atmosphere:shift(-dx * PW, -dy * PH)
   spit:shift(-dx * PW, -dy * PH)
-  -- going up: a little lift so the frog clears the edge instead of dropping straight back
-  if dy == -1 then player.vy = math.min(player.vy, -560) end
   enterPane(n, true)
   solids = gatherSolids() -- the rest of this step works in the new pane's coordinates
 end
