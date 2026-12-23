@@ -136,7 +136,7 @@ gaps ask for the double jump. Falling lands in the pane below (or in its thorns,
 
 ### The long loop
 
-Its panes are named by stretch and letter. On the map the pages lie as they do here, and left and right leaf through them. Out over the crowns, back along the water:
+Its panes are named by stretch and letter. On the map the regions lie as they do here. Out over the crowns, back along the water:
 ```
       4: The Far End                       3: The Thin Crown                    2: The Low Boughs
 gy 0  [4H][4G][4F][4C][4B][4A]    <-   [3H][3G][3D][3C][3B][3A]    <-   [2H][2G][2F][2C][2B][2A]    <- I

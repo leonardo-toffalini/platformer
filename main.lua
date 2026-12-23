@@ -680,8 +680,11 @@ function love.update(dt)
   if map.open then
     -- the game waits while the map is open
     Input.update()
-    if Input.pressed("map") then map:toggle() end
-    if Input.pressed("left") then map:leaf(-1) elseif Input.pressed("right") then map:leaf(1) end
+    if Input.pressed("map") then map:toggle() return end
+    local x, y, zoom = Input.axisX(), Input.axisY(), (Input.down("zoomIn") and 1 or 0) - (Input.down("zoomOut") and 1 or 0)
+    if x ~= 0 or y ~= 0 then map:pan(x * 800 * dt, y * 800 * dt) end
+    if zoom ~= 0 then map:zoomBy(math.exp(zoom * 2 * dt)) end
+    if Input.pressed("jump") then map:home() end
     return
   end
   hud:update(dt, player.hp, player.maxHp)
@@ -716,7 +719,7 @@ function love.update(dt)
   updateLeaving(dt)
   if leaving then return end
   Input.update()
-  if Input.pressed("map") and not fall then map:toggle(pane) return end
+  if Input.pressed("map") and not fall then map:toggle(pane, player.x + player.w / 2, player.y + player.h / 2) return end
   if Input.pressed("interact") and not fall and signInReach() then
     reading.sign, reading.open = signInReach(), true
     Sound.play("carving")
@@ -1049,8 +1052,7 @@ function love.draw()
   if reading.visit > 0 then visit = { slot = reading.sign.carving.life, x = reading.x, y = reading.y, k = reading.visit } end
   hud:draw(death and 1 - death:darkness() or 1, visit)
   if death then death:draw(windowWidth, windowHeight) end
-  map:draw(pane, player.x + player.w / 2, player.y + player.h / 2,
-    function(sh) return checkpoint and checkpoint.shrine == sh end,
+  map:draw(function(sh) return checkpoint and checkpoint.shrine == sh end,
     function(...)
       love.graphics.setBlendMode("add")
       lighting:glowAt(...)
@@ -1080,6 +1082,25 @@ function love.keypressed(key)
   elseif key == "r" and not settings.open then
     restart()
   end
+end
+
+-- how the picture lies in the window: its scale, as large as fits, and its top-left corner, centred
+local function fitted()
+  local w, h = love.graphics.getDimensions()
+  local k = math.min(w / windowWidth, h / windowHeight)
+  return k, (w - windowWidth * k) / 2, (h - windowHeight * k) / 2
+end
+
+-- the mouse drags the map and its wheel zooms it
+function love.mousemoved(_, _, dx, dy)
+  if not map.open or not love.mouse.isDown(1) then return end
+  local k = fitted()
+  map:pan(-dx / k, -dy / k)
+end
+function love.wheelmoved(_, y)
+  if not map.open then return end
+  local k, left, top = fitted()
+  map:zoomBy(1.15 ^ y, (love.mouse.getX() - left) / k, (love.mouse.getY() - top) / k)
 end
 
 -- Locked frame rate: the game always steps at exactly 60 updates per second, so movement
@@ -1112,10 +1133,8 @@ function love.run()
       love.graphics.clear(love.graphics.getBackgroundColor())
       love.draw()
       love.graphics.setCanvas()
-      -- as large as fits, centred; the rest stays black
-      local w, h = love.graphics.getDimensions()
-      local k = math.min(w / windowWidth, h / windowHeight)
-      love.graphics.draw(frame, (w - windowWidth * k) / 2, (h - windowHeight * k) / 2, 0, k, k)
+      local k, left, top = fitted() -- the rest stays black
+      love.graphics.draw(frame, left, top, 0, k, k)
       love.graphics.present()
     end
     love.timer.sleep(0.001)

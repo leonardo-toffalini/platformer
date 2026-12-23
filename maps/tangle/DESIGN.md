@@ -358,7 +358,6 @@ What stands in for them now is in the pane; each wants its own creature once tha
 6. The bundle and the lid (a cage of light hangs in the bundle's place in E2, and the lid is open).
 7. What a cut knot sets off (wind, water, crickets).
 8. The way in from the Cradlewood, once Hush is there.
-9. Pages of the map above and below each other (planned in README.md). Until then the four are leafed through in a row.
 
 ## To decide
 

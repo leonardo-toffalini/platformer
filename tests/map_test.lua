@@ -1,0 +1,36 @@
+-- The map's view: it opens around the frog, stays on the board, and zooms towards a point of the screen
+love.filesystem.load = loadfile
+love.math.noise = function() return 0.5 end
+package.loaded["libs.sound"] = { play = function() end }
+local Room = require("libs.room")
+local Map = require("libs.map")
+local function near(a, b) return math.abs(a - b) < 0.01 end
+local function settle(map) for _ = 1, 120 do map:update(1 / 60) end end
+
+for _, level in ipairs({ "hollow", "cradlewood", "tangle", "meadow", "reeds", "sparse", "intro" }) do
+  local room = Room.new("maps/" .. level .. "/layout.lua")
+  local map = Map.new(room)
+  for _, p in pairs(room.panes) do
+    map:toggle(p, 480, 320)
+    assert(math.abs(map.fx - map.x) * map.zoom < 480 and math.abs(map.fy - map.y) * map.zoom < 320, level .. " " .. p.id .. ": the frog is off the screen")
+    map:toggle()
+  end
+  map:toggle(room:startPane(), 480, 320)
+  map:zoomBy(0) settle(map)
+  assert(map.w * map.zoom <= 960 and map.h * map.zoom <= 640, level .. ": the furthest zoom doesn't show all of it")
+end
+
+local room = Room.new("maps/tangle/layout.lua")
+local map = Map.new(room)
+local pane = room:findPane("W6")
+map:toggle(pane, 480, 320)
+local x, y = map.x, map.y
+map:pan(30, -60) assert(near(map.x, x + 10) and near(map.y, y - 20), "it moves by screen pixels")
+local function under(sx, sy) return map.x + (sx - 480) / map.zoom, map.y + (sy - 320) / map.zoom end
+local ax, ay = under(600, 200)
+map:zoomBy(1.5, 600, 200) settle(map)
+local bx, by = under(600, 200)
+assert(near(map.zoom, 4.5) and near(ax, bx) and near(ay, by), "what is under the pointer should stay there")
+map:zoomBy(100) settle(map) assert(map.zoom == 6, "it stops at the closest")
+map:pan(1e6, 1e6) local ex = map.x map:pan(1e6, 0) assert(map.x == ex and ex < map.w, "it can't be dragged off the board")
+map:home() settle(map) assert(near(map.x, x) and near(map.y, y) and map.zoom == 3, "home is where it opened")

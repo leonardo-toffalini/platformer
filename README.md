@@ -202,15 +202,20 @@ one was used last. With `firefly = true`, as on the sign before the first lanter
 at the mark after a second.
 
 ### The map
-A big level has several boards (`page` in the layout); left and right leaf through them. M, Tab or the gamepad's Back button opens it (`libs/map.lua`); it is drawn from the layout, so it never needs updating by
-hand. It is carved into planks with the same tools as the signs
-(`libs/carving.lua`), again each time there is more to show. It shows the panes the frog has been in, with shrines (the lit one glows), the dead lantern, the sealed door and
-the frog. A dotted trail marks a way out that hasn't been taken yet. Restarting clears it.
+One big board for the whole level (`libs/map.lua`), opened with M, Tab or the gamepad's Back button. It opens around the frog,
+whose pane is framed in green.
 
-**Planned, not built yet:** the pages of a level don't have to lie in a row. They can be tiled in all four directions, like the
-panes are, with a small ">" on each side of the map that has a page beyond it (left, right, up, down) to go there. Today
-`libs/map.lua` only leafs left and right, and the Cradlewood's four pages are one row. Its layout stays as it is for now; new
-levels can be planned with pages above and below each other.
+| Action | Mouse | Keyboard | Gamepad |
+| --- | --- | --- | --- |
+| Move | drag | direction keys | left stick / d-pad |
+| Zoom | wheel, towards the pointer | E / Q (or + / -) | right / left bumper |
+| Back to the frog | | jump | A |
+
+Close by, every pane has its name; from further off, every region has (`pages` in the layout, and `page` in its panes). The
+furthest zoom shows the whole level. The map is drawn from the layout, so it never needs updating by hand. It is carved into planks
+with the same tools as the signs (`libs/carving.lua`), again each time there is more to show: bluish under the open sky, dark inside
+a trunk. It shows the panes the frog has been in, with shrines (the lit one glows), the dead lantern, the sealed door and
+the frog. A dotted trail marks a way out that hasn't been taken yet. Restarting clears it.
 
 ### Tock
 The boss of the Hollow (`libs/tock.lua`; every number is in its `T` table). `just tock` starts at his door, skipping the level.
@@ -239,7 +244,7 @@ sound goes with what a mob, hazard or obstacle does, `libs/ambience.lua` what ea
 and to the side the further off they are. `luajit tools/soundGen/forest.lua` (and `frog.lua`) writes them to `concept/sound/` to listen to.
 
 ### The Cradlewood
-The second area, willows standing in still water: 98 panes on four pages of the map, in
+The second area, willows standing in still water: 98 panes in four regions of the map, in
 `maps/cradlewood/layout.lua`. West over the crowns, by the boughs or by the open high crown above them, and back along the water to
 Hush's door, which opens when three of four lights are free. Three hard rooms cut it short (3Q, 3R and 4R, in its DESIGN.md). `just cradlewood` starts
 there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet (what lies behind Hush) is listed at the top of its

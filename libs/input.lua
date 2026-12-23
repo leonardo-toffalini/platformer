@@ -13,6 +13,8 @@ local keys = {
   spit = { "f", "u" },
   map = { "m", "tab" },
   interact = { "e" },
+  zoomIn = { "e", "=", "kp+" }, -- the map's
+  zoomOut = { "q", "-", "kp-" },
 }
 
 local padButtons = {
@@ -26,6 +28,8 @@ local padButtons = {
   spit = {},
   map = { "back" },
   interact = { "dpup" },
+  zoomIn = { "rightshoulder" },
+  zoomOut = { "leftshoulder" },
 }
 
 local stickDeadzone = 0.4
