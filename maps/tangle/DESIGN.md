@@ -355,7 +355,7 @@ What stands in for them now is in the pane; each wants its own creature once tha
 2. The knots and the web's doors work, but look like the Hollow's root cages.
 3. A painted style for the shrubs. The Hollow's stand in.
 4. The creatures above.
-5. Pictures of their own for the spider pair and their chairs and lamps. The fight is built (`libs/spiders.lua`).
+5. The spider pair's fight, their chairs and their lamps are built and drawn (`libs/spiders.lua`). To do: a person playing it.
 6. The bundle and the lid (a cage of light hangs in the bundle's place in E2, and the lid is open), then the optional bosses.
 7. What a cut knot sets off (wind, water, crickets).
 8. The way in from the Cradlewood, once Hush is there.

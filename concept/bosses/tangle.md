@@ -5,7 +5,7 @@ The frog has the double jump and the cling, and only against the mantis the dash
 
 ## The Weaver and the Suitor
 
-**The guardians,** B. Required, and won without the dash. **Built** (`libs/spiders.lua`), with the concept's pictures. They float over your head on the two ends of one golden thread, turning round each other, and from the ground you get only what
+**The guardians,** B. Required, and won without the dash. **Built** (`libs/spiders.lua`). They float over your head on the two ends of one golden thread, turning round each other, and from the ground you get only what
 they let fall. The question is height: get up there, and stay up there, with two of them to watch.
 
 ### Why they float

@@ -1,5 +1,6 @@
 local Boss = require("libs.boss")
 local Sound = require("libs.sound")
+local smear = require("libs.smear")
 local Decor = require("libs.decor")
 
 -- Tock, the Doorkeeper. A click beetle: turned on his back, he snaps himself into the air with a click. The fight is
@@ -60,8 +61,7 @@ local STAND, SLEEP, CLAW, BRACE, RUN, DAZED, BACK, BENT, FLY, UNFOLD, SWOOP, TOS
   1, 9, 11, 15, 18, 26, 30, 34, 36, 42, 44, 46, 52, 55, 57, 60, 62, 64, 65
 
 local EYE_HIGH, EYE = 36, { chargeTell = 9, tossTell = 4, tollTell = 62 } -- his eye above his feet, and where a tell takes it
-local SMEAR = 440                          -- the canvas he is smeared on: he fits in it turned any way
-local sheet, quads, barkImg, smear, canvas
+local sheet, quads, barkImg
 
 local function load()
   if sheet then return end
@@ -625,46 +625,9 @@ function Tock:draw()
   if long > 3 then self:drawSmeared(self.goX / speed * long, self.goY / speed * long) else self:drawBody() end
 end
 
--- drags him out behind himself, in rough strokes as a brush would: dx, dy is how far he is ahead of the end of it
-function Tock:drawSmeared(dx, dy)
-  local lg = love.graphics
-  smear = smear or lg.newShader([[
-    extern vec2 go; // in pixels of the canvas
-    extern number size, seed;
-    vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen) {
-      vec4 own = Texel(tex, uv);
-      vec2 d = normalize(go);
-      number stroke = floor(dot(uv * size, vec2(-d.y, d.x)) / 3.0);
-      number reach = 0.3 + 0.7 * fract(sin(stroke * 12.9898 + seed) * 43758.5453);
-      vec4 behind = vec4(0.0);
-      for (int i = 1; i <= 16; i++) {
-        number f = float(i) / 16.0;
-        vec4 c = Texel(tex, uv + go / size * f * reach);
-        if (c.a > 0.6) {
-          behind = vec4(mix(c.rgb, vec3(0.95, 0.72, 0.38), 0.15 + 0.35 * f), 1.0) * (1.0 - 0.75 * f);
-          break;
-        }
-      }
-      return (own + behind * (1.0 - own.a)) * color;
-    }
-  ]])
-  canvas = canvas or lg.newCanvas(SMEAR, SMEAR)
+function Tock:drawSmeared(dx, dy) -- dx, dy: how far he is ahead of the end of it
   local x, y = math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - BODY
-  lg.push("all")
-  lg.setCanvas(canvas)
-  lg.clear(0, 0, 0, 0)
-  lg.origin()
-  lg.translate(SMEAR / 2 - x, SMEAR / 2 - y)
-  self:drawBody()
-  lg.pop()
-  lg.push("all")
-  lg.setBlendMode("alpha", "premultiplied")
-  smear:send("go", { dx, dy })
-  smear:send("size", SMEAR)
-  smear:send("seed", math.floor(self.t * 20) % 7)
-  lg.setShader(smear)
-  lg.draw(canvas, x - SMEAR / 2, y - SMEAR / 2)
-  lg.pop()
+  smear(x, y, dx, dy, math.floor(self.t * 20), function() self:drawBody() end)
 end
 
 function Tock:drawBody()

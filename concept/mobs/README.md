@@ -26,7 +26,7 @@ The creatures in them are sprites drawn with LibreSprite, in [sprites](sprites):
 | 1 | [Giant bullfrog](#1-giant-bullfrog) | Guardian (boss) | The Cradlewood | Built: he is [Hush](../bosses/cradlewood.md#hush) |
 | 2 | [Water scorpion](#2-water-scorpion) | Elite mob, several of them | Dense reeds | Starting point |
 | 3 | [Dragonfly](#3-dragonfly) | Flying enemy, thief | Wet meadow | Starting point |
-| 4 | [The spider pair](#4-the-spider-pair) | Guardians (dual boss) | Shrubs or wet meadow | Role decided, [fight designed](../bosses/tangle.md#the-weaver-and-the-suitor) |
+| 4 | [The spider pair](#4-the-spider-pair) | Guardians (dual boss) | Shrubs or wet meadow | Built, and redrawn for the game: [the Weaver and the Suitor](../bosses/tangle.md#the-weaver-and-the-suitor) |
 | 5 | [Blue heron](#5-blue-heron) | Guardian (boss) | Sparse reeds | Role decided, fight is a starting point |
 | 6 | [The stoat](#6-the-stoat) | Optional boss, the hardest fight in the game | Under the wet meadow | Parked: an easier duel is [built](../bosses/later.md#the-stoats-duel-as-built) and not placed |
 

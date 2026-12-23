@@ -123,8 +123,8 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 2. **Tock:** built. To do: a person playing him.
 3. **Hush:** built, a third time: the giant bullfrog, with the bullfrog's drawings. The leap, the swipe and the open mouth borrow his sitting ones (`Hush:pose`). To do: a person playing him.
    The stoat, who was Hush before, is built and parked (`libs/stoat.lua`).
-4. **The spider pair:** built, with their room (the tied chairs and lamps are in `libs/obstacle.lua`) and silk that the dash tears. They borrow the concept's pictures (`Spiders:pose`): his present is still in his arms
-   while it is on its way to you, and chairs, lamps and thorn are plain shapes. A bot that stays on the net takes about 80 s. To do: a person playing them.
+4. **The spider pair:** built, with their room (the tied chairs and lamps are in `libs/obstacle.lua`) and silk that the dash tears. They have pictures of their own: `weaver`, `suitor` and
+   `spider-house` in `tools/spriteGen`. A bot that stays on the net takes about 80 s. To do: a person playing them.
 5. Next the optional ones of the Hollow, which are small.
 
 **The levels need, for this:**

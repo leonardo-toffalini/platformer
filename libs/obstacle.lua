@@ -261,21 +261,17 @@ function Obstacle:draw()
   Decor.sprite(o.sheet, frame, x, y)
 end
 
-local WOOD, EDGE, GOLD = { 0.44, 0.3, 0.23 }, { 0.66, 0.5, 0.36 }, { 1, 0.82, 0.42 }
+-- the chairs and lamps, from the sheet of the spiders' house (tools/spriteGen/spider-house.js): its cell, its origin, frames across
+local HOUSE = { w = 160, h = 280, ox = 80, oy = 180, wide = 9 }
 function Obstacle:drawTwin(x, y)
   local lg, o = love.graphics, self.o
-  local function box(c, bx, by, w, h) lg.setColor(c) lg.rectangle("fill", x + bx, y + by, w, h) end
+  if not HOUSE.img then HOUSE.img = lg.newImage("sprites/enemies/spider-house.png") HOUSE.quad = lg.newQuad(0, 0, 1, 1, HOUSE.img:getDimensions()) end
   if o.tie.house ~= "down" or o.ch == "8" then for d = -1, 1, 2 do Decor.vine(o.x + o.w / 2 + d * 26, o.top - 8, x + d * 26, y + 2, { 0.62, 0.58, 0.5 }) end end
-  if o.ch == "8" then
-    box(WOOD, -o.side * 28 - 3, -34, 6, 34) box(EDGE, -o.side * 28 - 3, -34, 6, 3) box(WOOD, -o.side * 14 - 14, -28, 28, 6) -- its back
-    for d = -1, 1, 2 do box(WOOD, d * 24 - 3, 8, 6, 20) end
-  else
-    for i = 0, 2 do box(WOOD, -20 + i * 18, 8, 4, 26) end
-    box(GOLD, -13, 12, 26, 18) box({ 1, 0.95, 0.75 }, -7, 16, 14, 10)
-    box(WOOD, -22, 32, 44, 5)
-  end
-  box(WOOD, -32, 0, 64, 10) box(EDGE, -32, 0, 64, 3)
+  local f = o.ch == "8" and (o.side > 0 and 0 or 1) or (o.side > 0 and 2 or 6) + math.floor(self.t * 6) % 4
+  local high = math.min(HOUSE.h, HOUSE.oy + o.ground - y) -- a lamp that lies on the net has gone through it: only its roof shows
+  HOUSE.quad:setViewport(f % HOUSE.wide * HOUSE.w, math.floor(f / HOUSE.wide) * HOUSE.h, HOUSE.w, high)
   lg.setColor(1, 1, 1)
+  lg.draw(HOUSE.img, HOUSE.quad, math.floor(x + 0.5), math.floor(y + 0.5), 0, 1, 1, HOUSE.ox, HOUSE.oy)
 end
 
 -- a faint light, so that it is seen where it goes

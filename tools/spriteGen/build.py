@@ -46,6 +46,23 @@ MOBS = {
         tags=[("stand", 8, 100), ("sleep", 2, 700), ("claw", 4, 110), ("brace", 3, 90), ("run", 8, 45), ("dazed", 4, 200), ("back", 4, 80),
               ("bent", 2, 200), ("fly", 6, 25), ("unfold", 2, 60), ("swoop", 2, 40), ("toss", 6, 60), ("crouch", 3, 100), ("land", 2, 120),
               ("rear", 3, 100), ("toll", 2, 60), ("sorry", 2, 250), ("air", 1, 300), ("dead", 1, 800)]),
+    # the guardians of the Tangle: libs/spiders.lua counts these. The Suitor's first four rows are without his present
+    "weaver": dict(
+        out="sprites/enemies/weaver", size=(420, 380), origin=(210, 180), wide=10, **{"with": "critters spiders"},
+        layers="legsFar pins abdomen legsNear ruff knit needles arms face eyes slit",
+        tags=[("knit", 8, 130), ("stand", 4, 200), ("walk", 8, 90), ("raise", 4, 100), ("pierce", 2, 60), ("stuck", 4, 130), ("hem", 3, 110), ("stitch", 4, 45),
+              ("wide", 4, 100), ("hug", 2, 60), ("rope", 6, 150), ("yank", 4, 110), ("tear", 6, 50), ("dazed", 4, 180), ("limp", 2, 700), ("hold", 4, 300),
+              ("low raise", 4, 100), ("low pierce", 2, 60), ("low stuck", 4, 130), ("low hem", 3, 110), ("low stitch", 4, 45), ("low wide", 4, 100), ("low hug", 2, 60), ("slump", 4, 180)]),
+    "suitor": dict(
+        out="sprites/enemies/suitor", size=(260, 240), origin=(130, 135), wide=11, rows=2, **{"with": "critters spiders"},
+        layers="fan legsFar belly legsNear head eyes scarf gift hands",
+        tags=[("hover", 8, 110), ("show", 4, 130), ("aim", 4, 90), ("dive", 2, 40), ("offer", 4, 120), ("reel", 4, 60), ("skid", 2, 50), ("cling", 2, 120),
+              ("ball", 2, 50), ("stuck", 4, 130), ("grief", 4, 260), ("limp", 2, 700), ("hold", 4, 300)]),
+    "spider-house": dict(
+        out="sprites/enemies/spider-house", size=(160, 280), origin=(80, 180), wide=9, **{"with": "critters spiders"},
+        layers="back light front",
+        tags=[("chair", 2, 500), ("lamp", 4, 160), ("other lamp", 4, 160), ("needle", 3, 60), ("slit", 3, 120), ("stitch", 2, 60), ("burst", 4, 50),
+              ("present", 4, 120), ("knot", 2, 300), ("net", 2, 500), ("shutter", 1, 500)]),
 }
 
 # the places: what grows, hangs and stands in them. libs/decor.lua counts their frames in this order
