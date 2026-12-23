@@ -237,7 +237,7 @@ Optional, and neither explains itself.
 
 **Latch, the other doorkeeper.** A house centipede behind a false wall, in a room with a broom, a stool and tally marks like Tock's. His door leads nowhere:
 it was only ever a door, put up so that he would have something to keep. He has opened every other one since, looking for the one that goes out. Beaten, he
-lets go of what was behind them. His own stays tied.
+lets go of what was behind them. Cut in two he goes on looking, both ways at once.
 
 **Rime.** A bat under the floor of the hollow trunk. She hung herself up to sleep for one winter and asked somebody to wake her when it was over. Nobody
 came, and four of them have settled on her. It is winter wherever she is, so she has never had a reason to doubt it.

@@ -21,7 +21,7 @@ local SWALLOW = 0.26      -- the light on its way to the mouth...
 local ECHO = 0.016        -- ...each of the copies behind it this much later
 local REFILL = 0.9        -- the darkness on what is left fades over this long
 local LIFE = 1.6
-local SIZE = 440          -- of the canvases: every creature's picture fits, turned any way
+local SIZE = 640          -- of the canvases: every creature's picture fits, turned any way
 local shader, scratch     -- made when first needed: tests load this file without graphics
 
 local function random(a, b) return a + (b - a) * love.math.random() end
@@ -149,6 +149,12 @@ function Impact:drawEnemy(e)
   e:draw()
 end
 
+-- the middle of it, or of the piece of it that was hit (found, as in libs/latch.lua)
+local function middle(e)
+  e = e.found or e
+  return floor(e.x + e.w / 2), floor(e.y + e.h / 2)
+end
+
 -- the creature all in white, in the middle of a canvas
 local function outline(h, canvas)
   local lg, e = love.graphics, h.e
@@ -157,7 +163,8 @@ local function outline(h, canvas)
   lg.setCanvas(canvas)
   lg.clear(0, 0, 0, 0)
   lg.origin()
-  lg.translate(SIZE / 2 - floor(e.x + e.w / 2), SIZE / 2 - floor(e.y + e.h / 2))
+  local x, y = middle(e)
+  lg.translate(SIZE / 2 - x, SIZE / 2 - y)
   squeeze(h)
   lg.setShader(shader)
   e.outlined = true -- only the creature: not its doors or its pool (libs/boss.lua)
@@ -174,7 +181,8 @@ local function tint(h, c, a)
   outline(h, scratch)
   lg.setBlendMode("alpha", "premultiplied")
   lg.setColor(c[1] * a, c[2] * a, c[3] * a, a)
-  lg.draw(scratch, floor(e.x + e.w / 2) - SIZE / 2, floor(e.y + e.h / 2) - SIZE / 2)
+  local x, y = middle(e)
+  lg.draw(scratch, x - SIZE / 2, y - SIZE / 2)
   lg.setBlendMode("alpha")
 end
 
@@ -259,7 +267,8 @@ function Impact:draw(lighting, ox, oy, offsetOf)
           tint(h, PALE, 1)
           h.light = h.light or lg.newCanvas(SIZE, SIZE)
           outline(h, h.light)
-          h.lightX, h.lightY = h.e.x + h.e.w / 2 + px, h.e.y + h.e.h / 2 + py
+          local x, y = middle(h.e)
+          h.lightX, h.lightY = x + px, y + py
         else tint(h, HOLLOW, 0.9 * max(0, 1 - t / REFILL)) end
       elseif h.t < h.freeze * 0.7 then tint(h, WHITE, h.e.flash or 1)
       elseif t < 0.02 then tint(h, INK, 0.85)

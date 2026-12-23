@@ -46,10 +46,12 @@ function F.step(f, does)
   local function lose(why) p:loseHealth() f.lost = f.lost + 1 f.by[#f.by + 1] = why .. (k.chained and "+" or "") .. (" %.2f"):format(k.t) k:stung() end
   local function hurt(from, what) if p:hurt(from) then lose(what or (from == k:middle() or k.parts) and k.state or "cage") end end
   for _, e in ipairs({ k, unpack(k.parts or {}) }) do -- a pair has no body of its own
-    if x and e.isSolidToPlayer and e:isSolidToPlayer() and e.lastSwipe ~= p.swipeId and F.touching({ x = x, y = y, w = w, h = h }, e.x, e.y, e.w, e.h) then
+    local at = x and e.isSolidToPlayer and e:isSolidToPlayer() and e.lastSwipe ~= p.swipeId
+    if at then if e.hitAt then at = e:hitAt(x, y, w, h) else at = F.touching({ x = x, y = y, w = w, h = h }, e.x, e.y, e.w, e.h) and e end end
+    if at then
       e.lastSwipe = p.swipeId
       local what = e:hit(p)
-      if what == "blocked" then p:pushBack() elseif what then p:tongueHit(e.x + e.w / 2, e.y, true) end
+      if what == "blocked" then p:pushBack() elseif what then p:tongueHit(at.x + at.w / 2, at.y, true) end
     elseif e.isSolidToPlayer and e:isSolidToPlayer() and not e:isHarmless() and (e.hurts and e:hurts(p) or not e.hurts and F.touching(p, e.x, e.y, e.w, e.h)) then
       hurt(e == k and k:middle() or e.x + e.w / 2)
       if e.stung and e ~= k and k.mercy then e:stung(p) end
