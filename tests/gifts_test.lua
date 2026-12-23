@@ -38,4 +38,10 @@ for _, p in ipairs({ angry, calm }) do p:hurt(50) end
 assert(angry:attackDamage() == 2 * calm:attackDamage(), "twice, after a hurt")
 angry.sinceHurt = 5
 assert(angry:attackDamage() == calm:attackDamage(), "and not for long")
+
+local quick = frog("swift")
+quick.sinceDash = 0.2
+local first = quick:attackDamage()
+quick:tongueHit(0, 0, true)
+assert(first == 2 * quick:attackDamage(), "twice right after a dash, once")
 F.done()

@@ -77,6 +77,10 @@ dirge: _check-love
 cleave: _check-love
     {{love}} . tangle M
 
+# go straight to the fight of the wet meadow's optional boss
+fleet: _check-love
+    {{love}} . meadow N
+
 # the sixth level, so far its guardian and the ways to and from her
 sparse *target="demo": _check-love
     {{love}} . sparse {{target}}

@@ -22,7 +22,7 @@ local Shrine = require("libs.shrine")
 local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush"), spiders = require("libs.spiders"), latch = require("libs.latch"), rime = require("libs.rime"),
   briar = require("libs.briar"), vesper = require("libs.vesper"), molt = require("libs.molt"), stilt = require("libs.stilt"),
   withy = require("libs.withy"), snarl = require("libs.snarl"), eddy = require("libs.eddy"), dirge = require("libs.dirge"), cleave = require("libs.cleave"),
-  heron = require("libs.heron") } -- by the name in the layout (boss)
+  heron = require("libs.heron"), fleet = require("libs.fleet") } -- by the name in the layout (boss)
 local Map = require("libs.map")
 local Settings = require("libs.settings")
 local Looks = require("libs.looks")
@@ -143,7 +143,7 @@ local function wakePane(p)
   end
   local k = p.keeper
   if k then
-    p.enemies[1], k.kind, k.movers = k, p.guardian, p.movers
+    p.enemies[1], k.kind, k.movers, k.mouths = k, p.guardian, p.movers, p.mouths
     for _, part in ipairs(k.parts or {}) do p.enemies[#p.enemies + 1] = part end -- what else of it can be hit
   end
   for _, c in ipairs(p.cradles) do

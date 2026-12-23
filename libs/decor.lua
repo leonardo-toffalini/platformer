@@ -221,10 +221,26 @@ local function torn(it, solids)
 end
 
 -- list: a pane's under or over. solids: the pane's, whose torn silk isn't drawn
+-- the mouth of a tunnel in the wall behind, around x, y: dark, with a worn rim that catches the light from above
+function Decor.mouth(x, y)
+  local lg = love.graphics
+  for j = -36, 34, 2 do
+    local wide = math.sqrt(math.max(0, 1 - (j / 29) ^ 2)) * 34 + 1.5 * math.sin(j * 0.25 + x)
+    local out = math.sqrt(math.max(0, 1 - (j / 37) ^ 2)) * 44
+    local function row(w, r, g, b) w = math.floor(w / 2) * 2 lg.setColor(r, g, b) lg.rectangle("fill", x - w, y + j, 2 * w, 2) end
+    if j < 0 then row(out, 0.85, 0.7, 0.58) else row(out, 0.5, 0.4, 0.38) end
+    if math.abs(j) < 34 then row(out - 4, 0.42, 0.32, 0.3) end
+    if math.abs(j) < 31 then row(wide + 3, 0.2, 0.15, 0.17) end
+    if math.abs(j) < 29 then row(wide, 0.02, 0.015, 0.03) end
+  end
+  lg.setColor(1, 1, 1)
+end
+
 function Decor.draw(decor, list, solids)
   love.graphics.setColor(1, 1, 1)
   for _, it in ipairs(decor[list]) do
     if it.silk and solids and torn(it, solids) then -- gone
+    elseif it.mouth then Decor.mouth(it.mouth[1], it.mouth[2])
     elseif it.vine then Decor.vine(unpack(it.vine))
     elseif it.alive then Decor.cage(it.x, it.y, it.seed, it.top, it.kit)
     else Decor.sprite(it.sheet, it.frame + (it.sway and Decor.lean(it.x + decor.wx, it.seed) or 0), it.x, it.y, it.flip) end

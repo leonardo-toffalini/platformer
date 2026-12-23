@@ -180,7 +180,7 @@ function Map:carve()
   return Carving.finish(img)
 end
 
-local OPTIONAL = { rime = true, briar = true, vesper = true, molt = true, stilt = true, withy = true, snarl = true, eddy = true, dirge = true, cleave = true } -- bosses off the main way: marked
+local OPTIONAL = { rime = true, briar = true, vesper = true, molt = true, stilt = true, withy = true, snarl = true, eddy = true, dirge = true, cleave = true, fleet = true } -- bosses off the main way: marked
 
 -- the pane's name on a small board of its own
 local function nameBoard(title)

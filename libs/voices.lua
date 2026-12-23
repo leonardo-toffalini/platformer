@@ -36,6 +36,7 @@ local SAY = {
   eddy = { wake = "waveLift", slideTell = "waveFall", twirlTell = { "waveLift", 1.2 }, rainTell = "inhale", rain = "steam", spoutTell = "under", slapTell = { "snakeDraw", 0.8 }, dying = { "letGo", 0.9 } },
   dirge = { wake = "hushTell", tuneTell = { "hushTell", 1.2 }, pipesTell = "swell", breathTell = "inhale", breath = "hushWake", tollTell = "earthOut", swatTell = "scrape", dying = { "letGo", 0.8 } },
   cleave = { wake = { "thornDraw", 0.8 }, drawTell = "thornDraw", hemTell = { "thornDraw", 1.2 }, crossTell = { "snakeDraw", 1.2 }, weaveTell = { "thornDraw", 1.4 }, table = "leafFold", reapTell = { "snakeDraw", 1.4 }, dying = { "letGo", 1.3 } },
+  fleet = { wake = "sniff", flingTell = { "snakeDraw", 1.3 }, way = "patter", kickTell = { "scrape", 1.4 }, diveTell = { "snakeDraw", 1.5 }, clawsTell = { "newtRear", 1.2 }, pounceTell = { "snakeDraw", 1.2 }, ringTell = { "inhale", 1.3 }, hop = { "jump", 0.9 }, trip = "flung", winter = "shiver", dying = { "letGo", 1.2 } },
 
   H = { draw = "lashDraw", whip = "lash" }, j = { there = "swing", back = { "swing", 0.92 } },
   V = { tremble = "shiver", rise = "stakes", sink = { "creak", 1.5 } }, I = { shiver = "shiver", stick = "nutLand", crumble = "rustle" },

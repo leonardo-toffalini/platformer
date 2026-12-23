@@ -138,6 +138,13 @@ MOBS = {
         out="sprites/enemies/dirge", size=(240, 200), origin=(120, 158), **{"with": "critters"}, base="stand", apart="limp, roar",
         layers="armFar legs body armNear head", joins=["raise>sing", "raise>pant", "sing>pant", "inhale>roar", "roar>pant", "drop>swat", "swat>pant", "limp>pant"],
         tags=[("asleep", 2, 700, 14), ("stand", 2, 250, 10), ("sing", 3, 200, 15), ("inhale", 2, 300, -11), ("roar", 2, 70, 6), ("raise", 2, 200, -9), ("drop", 1, 200, 1), ("swat", 2, 120, -8), ("pant", 4, 200, 16), ("limp", 2, 500, 10)]),
+    "fleet": dict(
+        out="sprites/enemies/fleet", size=(640, 460), origin=(340, 300), rows=2, **{"with": "critters stoat"},
+        layers="tail legsFar bristle body legsNear jaw head face eye cage",
+        base="calm", apart="flow, climb, cling, ball, throw, paw, other, teeth, limp, sleep, lamp, skid, bow",
+        joins=["coil>throw", "throw>flow", "throw>climb", "flow>skid", "skid>calm", "skid>pant", "rear>paw", "paw>other", "other>teeth", "teeth>pant", "teeth>calm", "limp>calm", "run>coil", "run>rear", "calm>bow", "limp>bow", "bow>sleep", "run>skid", "pant>run", "limp>run"],
+        tags=[("calm", 2, 600, 12), ("run", 8, 40, 16), ("flow", 8, 30, 16), ("coil", 2, 200, -7), ("throw", 2, 80, -5), ("climb", 4, 35, 10), ("cling", 2, 200, 8), ("rear", 2, 200, -7), ("paw", 2, 60, -5),
+              ("other", 2, 60, -5), ("teeth", 2, 60, -5), ("ball", 4, 40, 12), ("skid", 2, 120, -6), ("pant", 4, 160, 16), ("limp", 2, 400, 12), ("bow", 3, 300, -14), ("sleep", 2, 900, 14), ("lamp", 2, 200, 8)]),
     "heron-boss": dict(
         out="sprites/enemies/heron", across=8192, size=(640, 590), origin=(244, 572), **{"with": "critters heron"},
         layers="wingFar legFar tail body glow legNear neck plumes wing crest bill head eye",

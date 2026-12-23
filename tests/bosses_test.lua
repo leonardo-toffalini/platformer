@@ -293,15 +293,14 @@ local MOVES = {
       end, "fin", 150, wrong = "jump" },
     Dive = { function(t, aim) return t > 1.6 and t < 1.75 and { { aim - 44, aim + 44, 0, 230 } } or {} end, "toward", 0, lock = 1.25 },
   },
-  ["The stoat"] = {
-    Dash = { run(200, 900, 90, 30), "jump" },
-    ["Off the walls"] = { run(330, 900, 90, 40, 50), "stay", wrong = "jump" },
-    Claws = { strike(-15, 60, 0, 60, 0.15), "step", 50 },
-    Pounce = { arc(230, 90, 30, 130, 0.4), "toward" },
-    Wheel = { run(330, 720, 60, 60), "jump" },
-    Burst = { rise(60, 160), "toward", 0 },
-    Dance = { strike(-15, 60, 0, 60, 0.15), "step", 50 },
-    Flurry = { run(220, 1100, 60, 60, 0), "over" },
+  ["The stoat"] = { -- the whole fight is in tests/fleet_test.lua
+    Fling = { run(330, 760, 126, 44), "jump", 80 },
+    ["Kick off"] = { run(330, 860, 126, 44, 58), "stay", wrong = "jump" },
+    Dive = { arc(330, 126, 44, 200, 0.4), "toward" },
+    Claws = { strike(-15, 60, 0, 90, 0.12), "step", 50 },
+    Pounce = { arc(230, 126, 44, 170, 0.55), "toward" },
+    Ring = { run(330, 800, 126, 44), "jump", 100 },
+    Flurry = { arc(200, 126, 44, 200, 0.3), "toward" },
   },
 }
 -- answers with more than one part, timed from the tell's end (T) rather than from when they start

@@ -1,6 +1,6 @@
 # Later: the heron and the stoat
 
-The heron is built, with a small level of her own. The stoat is built, and in no level yet. The rules all bosses share and the full list are in [README.md](README.md). Times are in seconds, distances in pixels (a cell is 32).
+The heron is built, with a small level of her own. The stoat is built too, in the wet meadow. The rules all bosses share and the full list are in [README.md](README.md). Times are in seconds, distances in pixels (a cell is 32).
 Who they are, and the pictures of their moves, are in [concept/mobs](../mobs/README.md). The tells here are at least as long as the drawn ones.
 
 ## The heron
@@ -33,58 +33,32 @@ The question is the ground: what is about to come out of it, and where it has ju
 
 ## The stoat
 
-**The Runner,** in her warren. **Parked:** an easier duel with her is built and tested, but no level has her yet ([below](#the-stoats-duel-as-built)).
-Optional, the hardest fight in the game. All moves but the swipe are expected. The question is all of the others at once, at her speed.
+**Fleet, the Runner,** in her warren under the wet meadow (N). Optional. The frog has the double jump, the cling and the dash. Built: `libs/fleet.lua`, `just fleet`.
 
-**What changes from that draft**
-- **The dance is no longer beaten by turning your back.** That is a riddle: once solved, there is nothing left in it. It is a rhythm now.
-- **The dodge has a limit.** She dodges a poke thrown at her while she is free, once, and can't again for 2 s. So a second poke lands: pressure works, if you can stay alive in it. **In an opening she never dodges.**
-- **Two coats, two bars.** She has 24 health, falls, gets up white with 24 more. She doesn't heal beyond that: each time she hits you she gets one back, and no more than three in a coat.
-- **She breaks only after the flurry,** when she is out of breath. That is when a loose light comes out of the cage.
-- **Tells are 0.45 and up, not 0.2.** The wind-up as drawn is too short for anyone to see and answer. The drawn frames can be held on their last one.
+You told her once not to stop until it was safe, and gave her a light to carry. She has run with it for so long that **she is wherever it is.** She throws it, and a moment later she is there too.
+Her tail burns out into light, and the marks on her flanks have never gone dark. The question is all your answers at once, at her speed, and the light tells you which.
 
-**The room:** 20 cells wide, 11 high, bare walls, eight mouths. Nothing in it.
+**The room:** 20 cells wide, 11 high, flat, two bare walls, eight mouths where her tunnels end, and one shaft of daylight. Nothing in it: if you lose, you know to what. Roots shut the way in.
 
-| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
-|---|---|---|---|---|---|---|---|
-| **Dash** | mid, far | 0.45 | 0.35 | 0.45 | 1 | Through you at 900 px/s, along the floor | Jump over. She skids |
-| **Off the walls** | far | 0.45 | 0.55 | 0.45 | 1 | From wall to wall at the height of a jump, one to three times | **Don't jump.** Under her |
-| **Claws** (clash) | near | 0.50 | 0.15 | 0.10 | 0 | One paw, the other, teeth: three of these in a row, 0.35 apart, each a step further | Back, back, and over the last. She has 0.5 open after the teeth, 1 hit |
-| **Pounce** | mid | 0.45 | 0.40 | 0.50 | 1 | High, onto where you were | Toward her, under it |
-| **Wheel** | far | 0.50 | 0.70 | 0.80 | 2 | Rolls along the floor at 720, up the wall and over the roof | Jump over, and stay off what she is on |
-| **Burst** | any | 0.65 | 0.25 | 0.55 | 1 | Her light runs to a mouth in the floor under you. The tail in the other hole is only a tail | Off the mouth |
-| **Dance** (clash) | mid | 0.60 | 0.15 | 0.55 | 1 | Three leaps, each closer, as even as a clock. On the fourth beat the bite, always | Step back on the fourth |
-| **Flurry** | any | 0.60 | 0.30 | 2.20 | 4 | From the middle of the room, three passes through where you are, each 0.1 sooner after the last, then up from a mouth. Once in each coat, at 8 health left | Aside from each. Then she pants |
+**Between moves** she prowls, 100 to 190 px off. **A poke thrown at her while she is free makes her hop back,** unhurt, and the answer comes at once. Then she can't for 2 s, so a second poke lands. She never does it in an opening.
 
-- **First coat:** pairs from the first second: dash → claws, off the walls → pounce, pounce → dash.
-- **Second coat, white:** the same moves in threes: dash → off the walls → claws, pounce → burst, wheel → dance.
-- **Greed:** the second hit. Every opening but two is worth one.
-- **The end** stays. She keeps her light.
-
-## The stoat's duel, as built
-
-She was the Cradlewood's guardian for a while, and this is that fight: `libs/stoat.lua`, played by `tests/stoat_test.lua`, with her sheets in `sprites/enemies/stoat`. It is balanced for the double jump alone,
-56 health and a break every 10, about a minute. A pane gets her with `boss = "stoat"` in its layout and a line in `BOSSES` (`main.lua`).
-**To settle when she gets a place:** which level, how much of the harder fight above goes in, and what she leaves. For now her light still gives the cling.
-
-**The room:** 26 cells of flat floor and two bare walls. Nothing in it. If you lose, you know to what.
-
-**Between moves** she prowls, keeping 100 to 190 px off, quick to back away. **A poke thrown at her while she is free makes her hop back** 150 px, unhurt, and the answer comes at once. Then she can't for
-2.5 s, so a second poke lands. She never does it in an opening, nor with a wall behind her.
+**Her light** leaves her throat when 0.6 of a tell is over, which is when the spot is settled, and is there when the tell ends. **Poked out of the air it trips her:** she falls over her own feet and lies open for 1.7 s.
+A ring round the light says that it can be. After that she holds on to it for 8 s, and there is no ring. It is never needed. It is for whoever comes back to a fight they love.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Dash** | any, with room behind her | 0.60 | 0.45 | 0.75 | 2 | Flat to the ground, backing off. Then through you at 760 px/s, and a skid 80 px behind you | Jump over |
-| **Kick off** | far | 0.60 | 0.90 | 0.10 | 0 | She runs to the wall further from you, a little way up it, and looks back over her shoulder. Then across the room at 860, at the height of a jump. She always goes on to a dive | **Don't jump.** She goes over you |
-| **Dive** | any | 0.62 | 0.80 | 0.90 | 2 | From high on the other wall: out over the floor, then down where you were | Toward her, under her |
-| **Claws** | near, with room behind you | 0.72 | 0.92 | 0.80 | 2 | She rears up. One paw, the other, each a step further, 0.36 apart, then the teeth, low and three times as far | Back, back, and jump over the teeth |
-| **Pounce** | mid | 0.60 | 0.55 | 0.85 | 2 | Flat again, but looking up: a high arc onto where you were | Toward her, under it |
-| **Wheel** (second phase) | any, with room behind her | 0.65 | 1.90 | 1.40 | 3 | Rolled up, along the floor at 700 to the wall, up it and down, and back again | Jump, land clear of the wall, and jump again. She unrolls dizzy |
-| **Flurry** (second phase) | any | 0.80 | 2.60 | 2.00 | 5 | She leaps to the middle of the room and hangs there, rolled round her light. Three times down at where you are, each wait shorter than the last | Aside, as soon as she stops turning with you. Three times. Then she is spent |
+| **Fling** | any, with room behind her | 0.65 | 0.45 | 0.75 | 2 | Flat to the ground, backing off. The light goes past you along the floor, and she goes after it at 760 px/s | Jump over |
+| **Kick off** | far | 0.62 | 0.75 | 0.10 | 0 | She runs to the wall further from you and a little way up it. The light flies across at the height of a jump, and she after it. She always goes on to a dive | **Don't jump.** She goes over you |
+| **Dive** | any | 0.62 | 0.80 | 0.90 | 2 | From high on the other wall, down to the light, which is where you were | Toward her, under her |
+| **Claws** | near, with room behind you | 0.72 | 0.92 | 0.80 | 2 | She rears up. One paw, the other, 0.36 apart, then the teeth, low and three times as far | Back, back, and jump over the teeth |
+| **Pounce** | mid | 0.65 | 0.55 | 0.85 | 2 | The light goes up in an arc and comes down where you were, and she takes the same way | Toward her, under it |
+| **Ring** (second phase) | any, with room behind her | 0.75 | 3.30 | 1.40 | 3 | The light runs round the whole room, floor, wall, roof and wall, and she runs after it, and past you a second time | Jump, get away from the walls, and jump again |
+| **Flurry** (second phase) | any | 0.80 | 2.60 | 2.00 | 5 | She leaps to the middle of the room and hangs there, rolled up. The light drops to where you are and she drops on it, three times, each wait shorter | Aside each time. Then she is spent |
 
-- **First phase:** dash, walls (kick off → dive), claws and pounce, from the first second.
-- **Second phase, at the second break:** it opens with the flurry, and that comes back after three other moves at the soonest. The wall takes two kicks before the dive.
-  Dash → claws, dive → pounce, pounce → dash.
-  **In a chain** her body does no harm while she winds up the second move: there is no opening to get clear of her in.
-- **Greed:** the third hit. Only the wheel and the flurry pay for more than two.
-- **The end:** she bows, and leaves the light where she stood. Then she runs to the left wall, up it, and out through the hole in the roof. Her light gives the cling, and that is your way out too.
+- **Second phase, at the second break: winter.** She shakes off her summer coat and is white, and snow comes down the shaft. It does nothing to you. She is faster, and opens with the ring and then the flurry. The wall takes two kicks before the dive.
+  Joined up: fling → claws, dive → pounce, pounce → fling. **In a chain** her body does no harm while she winds up the second move.
+- **Greed:** the third hit. Only the ring, the flurry and a trip pay for more than two.
+- **The end:** she bows. Then, for once, she stops: she lies down round her light and sleeps, and all her tunnels glow.
+- **Her light:** the first poke within 0.6 s of a dash counts twice.
+
+**What went from the older drafts:** turning your back on her dance, the tail that is only a tail, the two bars of health and the light she wins back by hitting you. They were riddles, or made a long fight longer. The clash of claws became the light you can poke out of the air.

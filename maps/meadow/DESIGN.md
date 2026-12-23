@@ -296,7 +296,7 @@ What is built. Breathers and views, on purpose without anything that hurts: A, H
 | R11 | The Skin | A tunnel with a shed skin in it: dry, clear, and as wide as the walls. It is not her newest. The scales point right, and there something breathes in and out and shoves you back: a ram, for now. The end of it is not a wall |
 | K | Too Big to Swallow | To come: optional boss, the old toad. He puffed himself up when she came for him, as toads do, and it worked, and he has not dared to let the air out since. Now he doesn't fit through his own door |
 | N1 | The Lamp Beside the Door | Shrine, close by, because you will need it. No mobs. Before the tied door the ground is stakes: run and don't stop, that is all there is to learn about her. Every few seconds a light goes past behind the wall |
-| N | The Warren | To come: optional boss, the stoat. The room is concept/bosses/later.md: 20 wide, 11 high, bare walls, eight mouths, a shaft of daylight, and nothing in it. The way in falls shut |
+| N | The Warren | Optional boss, Fleet the stoat (`libs/fleet.lua`). The room is concept/bosses/later.md: 20 wide, 11 high, bare walls, eight mouths, a shaft of daylight, and nothing in it. The way in falls shut |
 
 ### The bottom
 
@@ -396,7 +396,7 @@ Tiles of 32 px. Worked out from `libs/player.lua`; the rows marked + were also j
 6. Horsefly, mayflies and mole cricket, then the rest.
 7. The guardian: her fight, then her in the other panes (F5, D4, R3, U2).
 8. The spit, and what light opens.
-9. The optional bosses. The stoat's drawings and fight are the furthest along.
+9. The optional bosses. The stoat is built; the others are to come.
 10. The way in from the Tangle's X, and on to the Rushes from X here.
 
 ## To decide

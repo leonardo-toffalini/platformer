@@ -274,7 +274,12 @@ The guardian of the sixth level, the sparse reeds, which for now is only her wat
 - From the second break on she flies: over you, then her reflection back under the water, and then the **dive**.
 - Her light gives the swipe. She is drawn by `tools/spriteGen/heron-boss.js`, on the concept's bird in `heron.js`.
 
-**The stoat** (`libs/stoat.lua`) is an optional boss, finished and parked: no level has her yet.
+### The runner
+**Fleet** (`libs/fleet.lua`, `just fleet`), a stoat, is the optional boss of the wet meadow (N, the Warren).
+- She throws the light she carries, and a moment later she is where it is: watch the light. Poke it out of the air while it has a ring round it, and she trips.
+- She **flings** it past you (jump), kicks off the **walls** (don't jump) and **dives** (toward her), **claws** twice and bites (back, back, jump), and **pounces** (toward her).
+- From the second break on it is winter: she runs a **ring** round the whole room (jump twice) and comes down in a **flurry** of three (aside each time).
+- Your first poke right after a dash counts twice. She is drawn by `tools/spriteGen/fleet.js`, on the concept's stoat in `stoat.js`.
 
 While a boss's door is shut the camera holds on its room, so that no warning is out of sight.
 

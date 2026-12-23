@@ -69,6 +69,7 @@ local T = {
   longPad = 16,          -- pokePad with Withy's light (libs/withy.lua)
   hoardEvery = 10,       -- with Snarl's light (libs/snarl.lua) every so many mobs finished off give a firefly back
   gulpCooldown = 0.12,   -- swallowCooldown with Eddy's light (libs/eddy.lua)
+  swiftTime = 0.6,       -- with Fleet's light (libs/fleet.lua) the first poke this soon after a dash began counts twice
   encoreTime = 4,        -- with Dirge's light (libs/dirge.lua) pokes count twice for so long after a hurt
   attackBuffer = 0.1,    -- attack pressed this early before the tongue is free still pokes
   chargeTime = 0.2,      -- hold this long to ready a swipe
@@ -91,7 +92,7 @@ local T = {
 }
 
 -- the small gifts of optional bosses: they go along into the next level (main.lua)
-Player.GIFTS = { quick = true, warm = true, sharp = true, farsight = true, steady = true, grip = true, long = true, hoard = true, gulp = true, encore = true, keen = true }
+Player.GIFTS = { quick = true, warm = true, sharp = true, farsight = true, steady = true, grip = true, long = true, hoard = true, gulp = true, encore = true, keen = true, swift = true }
 
 local function sign(v) return v > 0 and 1 or (v < 0 and -1 or 0) end
 
@@ -203,6 +204,7 @@ function Player:respawn()
   self.charge = nil       -- how long attack has been held, nil when it isn't
   self.swipeReady = false -- throat puffed up: letting go swipes
   self.sinceHurt = 0
+  self.sinceDash = 99
   self.stun, self.invuln = 0, 0
   self.dropTimer = 0
 end
@@ -439,6 +441,7 @@ function Player:startDash(ix, iy)
 
   self.dashDirX, self.dashDirY = dx, dy
   self.dashTimer = T.dashTime
+  self.sinceDash = 0
   self.dashCooldown = self.can.keen and T.keenCooldown or T.dashCooldown
   self.canDash = false
   self.canCutJump = false
@@ -526,13 +529,15 @@ end
 function Player:attackDamage()
   local sharp = self.can and self.can.sharp and self.attackKind == "poke" and self.landed % T.sharpEvery == T.sharpEvery - 1
   local encore = self.can and self.can.encore and (self.sinceHurt or 99) < T.encoreTime
-  return self.damage * ((self.attackKind == "swipe" or sharp or encore) and 2 or 1)
+  local swift = self.can and self.can.swift and (self.sinceDash or 99) < T.swiftTime
+  return self.damage * ((self.attackKind == "swipe" or sharp or encore or swift) and 2 or 1)
 end
 
 -- light: it hit something alive with a poke, whose light shows the hit instead of the ring (libs/undertow.lua)
 function Player:tongueHit(x, y, light)
   self.hitSwipe = self.swipeId -- this attack hit something
   if self.attackKind == "poke" then self.landed = self.landed + 1 end
+  self.sinceDash = 99
   self.canDash = true
   self.airJumps = T.airJumps
   self.flash = light and 0.03 or 0.12 -- fainter, or it would bleach the swollen tongue
@@ -617,6 +622,7 @@ function Player:update(solids, dt)
   self.wallCoyote = math.max(self.wallCoyote - dt, 0)
   self.wallJumpLock = math.max(self.wallJumpLock - dt, 0)
   self.sinceHurt = (self.sinceHurt or 99) + dt
+  self.sinceDash = (self.sinceDash or 99) + dt
   self.dashCooldown = math.max(self.dashCooldown - dt, 0)
   self.shake = math.max(self.shake - dt, 0)
   self.flash = math.max(self.flash - dt, 0)
