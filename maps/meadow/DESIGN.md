@@ -151,7 +151,7 @@ and then the next.
 act done by you: every other move so far came from keeping a light, this one is made of giving one up. In the layout, what waits for it is `|`: **iris buds, shut and
 knitted across the way.** They open when light falls on them.
 
-**Nothing here needs the tongue swipe,** which nobody gives yet (it was the bullfrog's, who is Hush now).
+**Nothing here needs the tongue swipe,** which comes later, from the heron.
 
 ## Optional bosses
 

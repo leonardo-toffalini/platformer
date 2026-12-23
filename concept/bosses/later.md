@@ -1,35 +1,35 @@
 # Later: the heron and the stoat
 
-Two bosses with art and no level yet. The rules all bosses share and the full list are in [README.md](README.md). Times are in seconds, distances in pixels (a cell is 32).
+The heron is built, with a small level of her own. The stoat is built, and in no level yet. The rules all bosses share and the full list are in [README.md](README.md). Times are in seconds, distances in pixels (a cell is 32).
 Who they are, and the pictures of their moves, are in [concept/mobs](../mobs/README.md). The tells here are at least as long as the drawn ones.
 
 ## The heron
 
-**Guardian of the sparse reeds.** Required. The frog has the double jump, the cling and the dash. The question is place: she is slow, enormous, and takes away the ground you stand on.
+**Guardian of the sparse reeds.** Required. The frog has the double jump, the cling and the dash. Built: `libs/heron.lua`, her water in `maps/sparse/layout.lua`, `just heron`.
 
-**What changes from that draft**
-- **Her health is one number.** Any part of her within reach can be hit, and the brow and the light count twice. No move has to be waited for.
-- **Eight moves, not eleven.** The gust and the shake are out, as suggested there: one only moves you, the other only undoes your climb. The lure is out as well: bait works once.
-- **Nobody hides under water.** The fly-by is jumped or dashed under.
+She waited for the light to come back, and stood so still that the water forgot it was water. **It holds whoever walks on it, like ice.** Her reflection has had enough of standing still: she strikes from above, and it strikes from below.
+The question is the ground: what is about to come out of it, and where it has just been broken.
 
-**The room:** one pane wide, open water, six logs of four cells with gaps of two, and her two legs, which can be clung to. A stab splits the log it hits, two stabs sink it, and a sunk one is back after 8 s.
-There are never fewer than three.
+**The room:** one pane wide, open sky, a mirror from edge to edge, and nothing to stand on but the water. Her two legs are always within reach, and never hurt by themselves. Roots shut both sides.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Stab** | any | 1.00 | 0.10 | 1.05 | 3 | Everything stops, the neck folds, and the bill is where you stood. In a log it sticks | One step aside. Then the brow is at your height |
-| **Stomp** | near, mid | 0.95 | 0.90 | 0.80 | 2 | One foot up, and down: a wave both ways, tipping the logs | Jump the wave, or hold on to the other leg |
-| **Wing gate** | mid | 0.80 | 0.50 | 0.90 | 2 | A wing comes down ahead of her and is dragged back over the water | Double jump over the tip, or in under her breast, by the light |
-| **Knee** | near | 0.70 | 0.15 | 0.60 | 1 | You have clung to a leg for more than two seconds: she lifts it sharply | Let go |
-| **Fly-by** (last phase) | far | 0.80 | 1.20 | 0.60 | 1 | Her shadow comes in from one side, then she crosses the room, claws down, at 700 px/s | Under the body, low. Or up and onto a foot |
-| **Feathers** (last phase) | any | 0.75 | 0.80 | 0.60 | 1 | Old feathers fall point first in a row with one gap, always beside you | One log over. They stay stuck in the logs, and hold you |
-| **Dive** (last phase) | any | 0.85 | 0.25 | 1.60 | 4 | Her shadow stops and shrinks to a point. Bill first, straight down | Off that log. The bill is in up to the eyes |
+| **Stab** | any | 0.90 | 0.16 | 1.20 | 3 | The neck folds, and the bill is where you stood. It sticks. Pulled out, it leaves a hole | One step aside. Her brow is down here now, and counts twice. Then off the cracks |
+| **Stomp** | mid, far | 0.85 | 0.50 | 0.85 | 2 | One foot up, and down: a wave both ways | Out from under the foot, and jump the wave |
+| **Wing gate** | mid | 0.85 | 0.95 | 0.95 | 2 | A wing comes down behind you and is dragged back to her feet | Jump over it |
+| **Kick** | near | 0.75 | 0.16 | 0.75 | 1 | You are at her legs: one of them folds, and goes round | Step back |
+| **The other one** | any | 0.95 | 1.86 | 1.00 | 2 | She stands stock-still and shuts her eye. Her reflection looks at you, and its bill comes up under you, three times | Keep walking |
+| **Fly-by** (second phase) | any | 0.75 | 4.05 | 1.00 | 2 | She crosses the room, claws at the height of a jump. Then her reflection comes back the other way, a wing cutting the water | Don't jump. Then jump |
+| **Dive** (second phase) | any | 0.70 | 1.75 | 1.70 | 4 | A light on the water follows you, stops, and she is there, bill first | Off that spot. The longest opening she has, and the biggest hole |
 
-- **First phase:** stab, wing gate, and nothing else. She doesn't move her feet.
-- **Second phase, at a third gone:** she steps. Stomp, knee, and stab → stab. **The tent** comes once, as the change: her wings close over you, only the light shows, and she stabs three times. The eye shuts before each.
-- **Last phase, at two thirds gone:** in the air. Fly-by → dive, feathers → dive, and she lands between with a stomp.
-- **Greed:** the climb. Leg, light, back down is good for four hits; the knee is for those who want six.
-- **The end** stays: she looks at her feet, and flies.
+- **Holes:** the cracks spread for 0.6 s, then it is open for 4.2 s and hurts, and then it closes. Never more than three. Nobody falls in.
+- **Crowding her:** whoever stays at her legs after an opening is kicked.
+- **Second phase, from the second break:** she opens her wings and the night in them fills the room. That does nothing to you. She flies first, then dives. Faster, and joined up: stab → stab, stomp → wing gate, wing gate → stab.
+- **Greed:** the last hit on the brow is the one that leaves you standing on the cracks.
+- **The end:** she looks at her feet, sees that the moss has let go, and flies.
+- **Her light:** the swipe. Her wing gate is one.
+
+**What went from the older draft:** the logs that split and sink, the knee, the feathers, the lure, the gust and the shake. They were ways to be moved about, and none of them was hers. The reflection is.
 
 ## The stoat
 

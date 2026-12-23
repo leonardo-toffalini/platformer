@@ -138,6 +138,14 @@ MOBS = {
         out="sprites/enemies/dirge", size=(240, 200), origin=(120, 158), **{"with": "critters"}, base="stand", apart="limp, roar",
         layers="armFar legs body armNear head", joins=["raise>sing", "raise>pant", "sing>pant", "inhale>roar", "roar>pant", "drop>swat", "swat>pant", "limp>pant"],
         tags=[("asleep", 2, 700, 14), ("stand", 2, 250, 10), ("sing", 3, 200, 15), ("inhale", 2, 300, -11), ("roar", 2, 70, 6), ("raise", 2, 200, -9), ("drop", 1, 200, 1), ("swat", 2, 120, -8), ("pant", 4, 200, 16), ("limp", 2, 500, 10)]),
+    "heron-boss": dict(
+        out="sprites/enemies/heron", across=8192, size=(640, 590), origin=(244, 572), **{"with": "critters heron"},
+        layers="wingFar legFar tail body glow legNear neck plumes wing crest bill head eye",
+        base="calm", apart="struck, slam, sweep, kick, fly, fall, pierced, spear, asleep, limp, crouch",
+        joins=["fold>struck", "struck>calm", "struck>fold", "lift>slam", "slam>calm", "raise>sweep", "sweep>calm", "draw up>kick", "kick>calm", "crouch>fly", "fly>calm", "pierced>calm", "calm>limp", "struck>limp", "asleep>calm", "calm>crouch"],
+        tags=[("calm", 2, 700, 10), ("step", 4, 120, 10), ("still", 2, 400, 4), ("fold", 3, 200, -6), ("struck", 3, 60, -7), ("lift", 3, 200, -6), ("slam", 2, 100, -4), ("raise", 3, 200, -6),
+            ("sweep", 4, 120, -8), ("draw up", 2, 200, -4), ("kick", 3, 80, -6), ("crouch", 2, 200, -4), ("fly", 6, 95, 12), ("fall", 2, 60, 2), ("pierced", 2, 200, 4), ("limp", 2, 500, 6),
+            ("wide", 2, 300, 6), ("bow", 2, 500, -5), ("asleep", 2, 900, 6), ("spear", 2, 60, -4)]),
     "cleave": dict(
         out="sprites/enemies/cleave", size=(320, 240), origin=(160, 200), **{"with": "critters"}, base="stand", apart="limp, dash, leap, fall, reap",
         layers="wingFar legsFar bladeFar abdomen legsNear chest wingNear head bladeNear",
@@ -362,7 +370,7 @@ def run(cwd, *args):
 def pack(tmp, name, files, out, mob, keys, joins, count, marks):
     for i, f in enumerate(files): # under short names, so that the list of pictures comes out in this order
         os.rename(f, os.path.join(tmp, "%03d.ase" % i))
-    run(tmp, *("%03d.ase" % i for i in range(len(files))), "--trim", "--shape-padding", "1", "--sheet", out + ".png", "--sheet-type", "rows", "--sheet-width", "4096", "--data", "sheet.json", "--format", "json-array")
+    run(tmp, *("%03d.ase" % i for i in range(len(files))), "--trim", "--shape-padding", "1", "--sheet", out + ".png", "--sheet-type", "rows", "--sheet-width", str(mob.get("across", 4096)), "--data", "sheet.json", "--format", "json-array")
     with open(os.path.join(tmp, "sheet.json")) as f:
         frames = json.load(f)["frames"]
     def place(f):

@@ -35,6 +35,7 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
   (`wind` in a pane, `libs/wind.lua`), and golden threads lead to its three knots (`threads` in the layout, `libs/thread.lua`).
 - `just meadow` plays the fourth level, the Flagmead, up to its guardian, who isn't built yet ([DESIGN.md](maps/meadow/DESIGN.md), [map](concept/meadow/1-map.png)).
 - `just reeds` plays the fifth level, the Rushes, up to its guardian, who isn't built yet either ([DESIGN.md](maps/reeds/DESIGN.md), [map](concept/reeds/1-map.png)).
+- `just sparse` plays the start of the sixth level, the sparse reeds: only its guardian so far, the heron.
 - `just quiet` takes the same names as `just run` but opens the game without focus or sound, for testing while you do
   something else (`tools/quiet.sh`). It leaves your saved settings alone.
 - `just test` runs the tests in `tests/` (each `*_test.lua` is a script of asserts) with [LuaJIT](https://luajit.org),
@@ -261,6 +262,14 @@ In the Tangle, made like those four.
 - **Eddy** (U10, `just eddy`), a drowned otter under moss. He throws his pool at the roof, and one dry place walks through the rain. You swallow faster.
 - **Dirge** (G13, `just dirge`), a blind mole. The floor is his organ, and you can see what he sings coming. After a hurt your pokes count twice for a while.
 - **Cleave** (M, `just cleave`, after the spiders), a mantis whose cuts hang in the air and open a moment later. Your dash is back sooner.
+
+### The heron
+The guardian of the sixth level, the sparse reeds, which for now is only her water and the ways to and from it (`maps/sparse/layout.lua`). `just heron` starts at her, `just sparse` at the shrine before.
+- You fight on a mirror (`glass` in a layout: water that holds). Where her bill comes out of it, it cracks, and then hurts for four seconds.
+- She **stabs** (step aside; her brow counts twice while the bill is stuck), **stomps** (jump the wave), drags a **wing** back to her feet (jump), and **kicks** whoever stays at her legs.
+- When she stands stock-still, her **reflection** strikes from below: keep walking.
+- From the second break on she flies: over you, then her reflection back under the water, and then the **dive**.
+- Her light gives the swipe. She is drawn by `tools/spriteGen/heron-boss.js`, on the concept's bird in `heron.js`.
 
 **The stoat** (`libs/stoat.lua`) is an optional boss, finished and parked: no level has her yet.
 

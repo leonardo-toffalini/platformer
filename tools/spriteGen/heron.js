@@ -6,50 +6,60 @@ R.white = ["#445068", "#76869a", "#a2b2ba", "#c6d2ce", "#e4e8dc", "#fafaf0"];
 R.bill = ["#4e2a1c", "#9a5a20", "#d8922c", "#f6c04a", "#ffe28c", "#fff8d0"];
 R.shank = ["#241c26", "#4a3c36", "#766248", "#a28a60", "#ccb688", "#f0e0b8"];
 R.plume = ["#6e5a56", "#a08a78", "#c6b094", "#dccaa8", "#ece0c2", "#fbf4dc"];
-// one feather in place: a dark rim, a pale shaft
-function feather(p, x, y, a, len, w, ramp, dim) { p.body(x + Math.cos(a) * len / 2, y + Math.sin(a) * len / 2, len / 2, w, a, ramp, 0.12, function (u, v, k) { if (u * u + v * v > 0.8 && u > -0.55) return 0; if (Math.abs(v) < 0.09 && u < 0.7) return k + 1 - dim; return ((u * 9 + Math.abs(v) * 3 + 30) % 1 < 0.2 ? k - 1 : k) - dim; }); }
+// Z: how big she is drawn. GRAND: the guardian in the game (heron-boss.js), with the night sky in her wings
+var Z = 1, GRAND = false;
+R.sky = ["#0a0a24", "#141640", "#20245c", "#343a80", "#5a62ac", "#a4b4ec"];
+R.star = ["#5a62ac", "#8c9ce0", "#b8c8f8", "#dce8ff", "#f4faff", "#ffffff"];
+// one feather in place: a dark rim, a pale shaft. sky: a number for the stars in it
+function feather(p, x, y, a, len, w, ramp, dim, sky) { if (GRAND && sky !== undefined) { p.body(x + Math.cos(a) * len / 2, y + Math.sin(a) * len / 2, len / 2, w, a, "sky", 0.12, function (u, v, k) { if (u * u + v * v > 0.8 && u > -0.55) return 0; var h = hash(Math.round(u * 22) + sky * 31, Math.round(v * 4)); if (h > 0.985) return ["star", 5]; if (h > 0.955) return ["star", 2]; return clamp((u < 0.1 ? 3 : 2) - (Math.abs(v) > 0.5 ? 1 : 0) - dim, 0, 4); }); return; }
+  p.body(x + Math.cos(a) * len / 2, y + Math.sin(a) * len / 2, len / 2, w, a, ramp, 0.12, function (u, v, k) { if (u * u + v * v > 0.8 && u > -0.55) return 0; if (Math.abs(v) < 0.09 && u < 0.7) return k + 1 - dim; return ((u * 9 + Math.abs(v) * 3 + 30) % 1 < 0.2 ? k - 1 : k) - dim; }); }
 // neck: points [x, y, r]; head: x, y, angle, true if it stays put while the body moves; gape; foot, foot2: where each leg
 // stands [x, up, how its lifted toes point]; tilt, dx, dy: the body's lean and shift; fly: the feet are carried along with it;
 // wing, wing2: an open wing, near and far: joints s, e, w and the way its feathers point at body, wrist and tip (a), size k
 function pose(o) {
   var L = {}, b = o.breath || 0, i, j, h = o.head, w = o.wing, dy = o.dy || 0, tilt = o.tilt || 0; function part() { return turned(tilt, 0, -230, o.dx || 0, dy - b); }
+  function own() { return Z === 1 ? part() : big(turned(tilt, 0, -230 * Z, (o.dx || 0) * Z, (dy - b) * Z), Z); }
+  function plain() { return Z === 1 ? new Part() : big(new Part(), Z); }
   function leg(p, hip, f, bend, dim) { var hp = part().at(hip[0], hip[1]), ft = o.fly ? part().at(f[0], -f[1]) : [f[0], -f[1]], ta = f[2] === undefined ? null : f[2] + (o.fly ? tilt : 0), k = knee(hp, ft, 92, 112, bend);
     p.tube([o.fly ? [hp[0], hp[1], 24] : [hp[0], hp[1] - 24, 25], [mix(hp[0], k[0], 0.45), mix(hp[1], k[1], 0.45), 13], [k[0], k[1] - 6, 8]], "shank", function (t, v, q, s) { return t < 0.35 ? ["white", clamp(q - dim, 0, 4)] : s % 8 < 1.5 ? q - 1 - dim : q - dim; }); p.body(k[0], k[1], 11, 12, 0, "shank", 0, function (u, v, q) { return q - dim; });
     p.tube([[k[0], k[1], 8], [mix(k[0], ft[0], 0.5), mix(k[1], ft[1], 0.5), 7], [ft[0], ft[1], 8]], "shank", function (t, v, q, s) { var m = hash(Math.floor(s / 4), Math.floor((v + 1) * 3)); if (t > 0.42 + m * 0.3) return ["moss", clamp(q + (m > 0.6 ? 1 : 0) - dim, 0, 4)]; return s % 9 < 1.5 ? q - 1 - dim : q - dim; });
-    if (ta !== null) [[2.6, 26], [-0.42, 50], [0.42, 48], [0, 60]].forEach(function (z) { var a = ta + z[0], c = Math.cos(a), n = Math.sin(a), l = z[1]; // toes, and a claw on each
+    if (ta !== null) [[2.6, 26], [-0.42, 50], [0.42, 48], [0, 60]].forEach(function (z) { var a = ta + z[0], c = Math.cos(a), n = Math.sin(a), l = z[1] * (f[3] === undefined ? 1 : f[3]); if (l < 8) return; // toes, and a claw on each
       p.limb([[ft[0], ft[1], 6], [ft[0] + c * l * 0.5, ft[1] + n * l * 0.5 - 3, 5], [ft[0] + c * l, ft[1] + n * l, 3.4]], "shank", dim); p.limb([[ft[0] + c * l, ft[1] + n * l, 3], [ft[0] + c * (l + 14), ft[1] + n * (l + 14) + 5, 0.8]], "night", 0); });
-    for (var j = 0; j < 9; j++) { var t = 0.55 + j * 0.05, sd = j % 2 ? 1 : -1; p.limb([[mix(k[0], ft[0], t) + sd * 7, mix(k[1], ft[1], t), 2.6], [mix(k[0], ft[0], t) + sd * (10 + hash(j, 3) * 4), mix(k[1], ft[1], t) + 7 + hash(j, 5) * 9, 0.9]], "moss", dim); } }
+    for (var j = 0; j < 9; j++) { var t = 0.55 + j * 0.05, sd = j % 2 ? 1 : -1; p.limb([[mix(k[0], ft[0], t) + sd * 7, mix(k[1], ft[1], t), 2.6], [mix(k[0], ft[0], t) + sd * (10 + hash(j, 3) * 4), mix(k[1], ft[1], t) + 7 + hash(j, 5) * 9, 0.9]], "moss", dim); }
+    if (GRAND) [[0.5, 9, 0], [0.68, -9, 2]].forEach(function (z) { var x = mix(k[0], ft[0], z[0]) + z[1], y = mix(k[1], ft[1], z[0]); for (var j = 0; j < 5; j++) p.body(x + Math.cos(j * 1.26 + z[2]) * 4.5, y + Math.sin(j * 1.26 + z[2]) * 4, 3.4, 2.4, j * 1.26 + z[2], "star", 0, function (u, v, k) { return clamp(k + 1 - dim * 2, 0, 5); }); p.dot(x, y, "glow", 4); }); } // it has flowered
   function openWing(p, g, dim) { // flight feathers from the wrist and the forearm, two rows of coverts over them, then the arm
     var S = g.s || [128, -352], E = g.e, F = g.w, a = g.a, z = g.k || 1;
     function row(n, f, len, wid, ramp, up) { for (var i = n; i >= 0; i--) { var t = i / n, u = Math.min(1, t * 1.7), x, y, d; // t: from the body to the tip of the wing
       if (u < 0.5) { x = mix(S[0], E[0], u * 2); y = mix(S[1], E[1], u * 2); } else { x = mix(E[0], F[0], u * 2 - 1); y = mix(E[1], F[1], u * 2 - 1); }
       d = t < 0.59 ? mix(a[0], a[1], t / 0.59) : mix(a[1], a[2], (t - 0.59) / 0.41);
-      feather(p, x, y, d, len * z * f(t), wid, ramp, dim - (up && i % 3 === 0 ? 1 : 0)); } }
+      feather(p, x, y, d, len * z * f(t), wid, ramp, dim - (up && i % 3 === 0 ? 1 : 0), up ? undefined : i + (wid > 12 ? 0 : 40)); } }
     row(20, function (t) { return 0.62 + 0.42 * Math.sin(Math.min(1, t * 1.12) * 1.75); }, 196, 13, "night"); row(18, function (t) { return 0.75 + 0.3 * Math.sin(t * 1.9); }, 112, 12, "slate"); row(15, function (t) { return 0.8 + 0.2 * Math.sin(t * 2); }, 66, 11, "slate", true);
     p.tube([[S[0], S[1], 27], [mix(S[0], E[0], 0.6), mix(S[1], E[1], 0.6), 22], [E[0], E[1], 17], [mix(E[0], F[0], 0.6), mix(E[1], F[1], 0.6), 13], [F[0], F[1], 11], [F[0] + Math.cos(a[2]) * 30 * z, F[1] + Math.sin(a[2]) * 30 * z, 4]], "slate", function (t, v, k, s) { return (s + Math.abs(v) * 7) % 10 < 1.8 ? k - 1 - dim : k - dim + (t < 0.3 ? 0 : 1); }); }
-  if (o.wing2) { var wf = L.wingFar = part(); openWing(wf, o.wing2, 1); if (!o.fly) wf.cut(1); wf.ink(); }
-    var lf = L.legFar = new Part(); leg(lf, [-28, -205], o.foot2 || [-58, 0], -1, 1); if (!o.fly) lf.cut(1); lf.ink();
-    var tl = L.tail = part(); for (i = 0; i < 6; i++) feather(tl, -130 + i * 6, -232 + i * 4 - 10, 2.42 - i * 0.07, 118, 12, "night", 0); tl.ink();
-    var bd = L.body = part(); bd.tube([[-120, -232, 26], [-60, -262, 52], [20, -285, 72], [100, -306, 74], [160, -322, 54]], "white", function (t, v, k, s) { return v < -0.1 ? ["slate", clamp(k - ((s + Math.abs((v * 30 + 300) % 12 - 6) * 1.3) % 15 < 1.7 ? 1 : 0), 0, 4)] : (s * 0.8 + v * 40 + 400) % 13 < 1.6 ? k - 1 : k; });
+  if (o.wing2) { var wf = L.wingFar = own(); openWing(wf, o.wing2, 1); if (!o.fly) wf.cut(1); wf.ink(); }
+    var lf = L.legFar = plain(); leg(lf, [-28, -205], o.foot2 || [-58, 0], -1, 1); if (!o.fly) lf.cut(1); lf.ink();
+    var tl = L.tail = own(); for (i = 0; i < 6; i++) feather(tl, -130 + i * 6, -232 + i * 4 - 10, 2.42 - i * 0.07, 118, 12, "night", 0); tl.ink();
+    var bd = L.body = own(); bd.tube([[-120, -232, 26], [-60, -262, 52], [20, -285, 72], [100, -306, 74], [160, -322, 54]], "white", function (t, v, k, s) { return v < -0.1 ? ["slate", clamp(k - ((s + Math.abs((v * 30 + 300) % 12 - 6) * 1.3) % 15 < 1.7 ? 1 : 0), 0, 4)] : (s * 0.8 + v * 40 + 400) % 13 < 1.6 ? k - 1 : k; });
   if (w) for (j = 3; j >= 0; j--) for (i = 11; i >= 0; i--) { var c0 = i / 11; feather(bd, mix(120, -92, c0) - j * 7, mix(-366, -262, c0 * c0 * 0.5 + c0 * 0.5) + j * 17, 2.72, mix(48, 66, c0), 11, c0 > 0.75 ? "night" : "slate", j === 0 ? -1 : 0); } // her back, which the folded wing hides
   bd.ink();
-  var nk = L.neck = part(), q = o.neck; // soft white, a double row of dashes down the front
+  var nk = L.neck = own(), q = o.neck; // soft white, a double row of dashes down the front
   nk.tube(q, "white", function (t, v, k, s) { var d = Math.abs(v - 0.42), e = Math.abs(v - 0.02); if (s > 45 && d < 0.13 && s % 15 < 9 || s > 45 && e < 0.1 && (s + 7) % 15 < 8) return ["night", 1]; var f = (s + Math.abs(v) * 9 + Math.floor((v + 1) * 6) * 5) % 12; return f < 1.4 ? k - 1 : k; }); nk.ink();
-  var hc = h[3] ? h : part().at(h[0], h[1]); function hp() { return turned(h[2] + (h[3] ? 0 : tilt), 0, 0, hc[0], hc[1]); }
+  var hc = h[3] ? h : part().at(h[0], h[1]); function hp() { var p = turned(h[2] + (h[3] ? 0 : tilt), 0, 0, hc[0] * Z, hc[1] * Z); return Z === 1 ? p : big(p, Z); }
   var bl = L.bill = hp(), g = o.gape || 0; bl.keep = true;
   bl.tube([[24, 9, 11], [80, 10 + g * 9, 7.5], [140, 9 + g * 20, 3.6], [186, 6 + g * 28, 1]], "bill", function (t, v, k) { return k - 1; }); bl.ink(); var up = hp(); up.tube([[24, -2, 14], [80, 1, 10], [140, 4 - g * 2, 5], [192, 6 - g * 4, 1]], "bill", function (t, v, k, s) { if (v > 0.72) return 0; if (Math.abs(v + 0.05) < 0.09 && t > 0.1 && t < 0.42) return 0; return s % 23 < 1.2 && v > 0.1 ? k - 1 : k; }); up.ink(); bl.stamp(up);
   var hd = L.head = hp(); hd.body(2, 0, 46, 27, 0, "white", 0.16, function (u, v, k) { if (v < -0.42 + u * 0.25 && u < 0.86) return ["night", clamp(k, 1, 4)]; return hash(Math.round(u * 22), Math.round(v * 9)) > 0.9 ? k - 1 : k; }); hd.limb([[22, -4, 5], [40, 0, 4]], "bill", 0); hd.ink();
-  var ey = L.eye = hp(); ey.eye(18, -4, 9.5, "bill", 0.35, 0, o.lid || 0, 0, "white"); if (!o.lid) ey.limb([[4, -13, 2], [30, -10, 1.6]], "night", 1);
+  if (GRAND) hd.body(-2, -13, 11, 11, 0, "star", 0, function (u, v) { var a = u - 0.45, c = v + 0.3; return a * a + c * c < 0.62 ? null : 4; }); // a thin moon on her brow
+  var ey = L.eye = hp(); ey.eye(18 * Z, -4 * Z, (GRAND ? 11 : 9.5) * Z, "bill", 0.35, 0, o.lid || 0, 0, "white"); if (!o.lid) ey.limb([[4, -13, 2], [30, -10, 1.6]], "night", 1);
   var cr = L.crest = hp(), t0 = o.t || 0, bk = o.crest || 0; [[-15, 0], [-5, 0.3]].forEach(function (z, n) { cr.tube([[4 - n * 6, -18 + n * 8, 7], [-48, -26 + n * 14 - bk * 16 + wave(t0 + z[1]) * 2, 6], [-104, -20 + n * 24 - bk * 40 + wave(t0 + z[1] + 0.15) * 5, 4], [-150 + n * 20, -4 + n * 34 - bk * 62 + wave(t0 + z[1] + 0.3) * 8, 1]], "night", function (t, v, k, s) { return v < -0.3 ? k + 1 : k; }); }); cr.ink();
-  var gl = L.glow = part(); gl.keep = true; if (Math.abs(o.blow || 0) < 0.7) gl.body(192, -262, 40, 52, 0.1, "glow", 0, function (u, v, k) { return clamp(Math.round(4.8 - Math.sqrt(u * u + v * v) * 4 + 0.4 * wave(t0)), 0, 5); });
-  var pl = L.plumes = part(); for (j = 0; j < 2; j++) for (i = 0; i < 15; i++) { var x = 138 + i * 7.6 + j * 3, y = -330 + Math.abs(i - 7) * -1.5 + j * 14 - (i < 4 ? (4 - i) * -6 : 0), l = 128 + hash(i, j + 2) * 52 - Math.abs(i - 8) * 7, s0 = wave(t0 + i * 0.07 + j * 0.3) * 5 + (o.blow || 0) * 40, lit = 1 - Math.abs(i - 7.5) / 5; // long loose plumes with the light coming through
+  if (GRAND) [[0, -148, -4], [1, -128, 30]].forEach(function (z) { cr.keep = true; cr.body(z[1], z[2] - bk * 62 + wave(t0 + z[0] * 0.3 + 0.3) * 8, 7, 7, 0, "star", 0, function (u, v) { return clamp(Math.round(5.4 - Math.sqrt(u * u + v * v) * 4), 1, 5); }); });
+  var gl = L.glow = own(); gl.keep = true; if (Math.abs(o.blow || 0) < 0.7) gl.body(192, -262, 40, 52, 0.1, "glow", 0, function (u, v, k) { return clamp(Math.round(4.8 - Math.sqrt(u * u + v * v) * 4 + 0.4 * wave(t0)), 0, 5); });
+  var pl = L.plumes = own(); for (j = 0; j < 2; j++) for (i = 0; i < 15; i++) { var x = 138 + i * 7.6 + j * 3, y = -330 + Math.abs(i - 7) * -1.5 + j * 14 - (i < 4 ? (4 - i) * -6 : 0), l = 128 + hash(i, j + 2) * 52 - Math.abs(i - 8) * 7, s0 = wave(t0 + i * 0.07 + j * 0.3) * 5 + (o.blow || 0) * 40, lit = 1 - Math.abs(i - 7.5) / 5; // long loose plumes with the light coming through
       pl.tube([[x, y, 5.5], [x + s0 * 0.3 + 1, y + l * 0.45, 5.2], [x + s0 * 0.7 - 1, y + l * 0.78, 3.8], [x + s0 - 2, y + l, 0.8]], "plume", (function (lit) { return function (t, v, k, s) { if (Math.abs(v) > 0.8 || t > 0.98) return t < 0.97 ? 0 : k; if (lit > 0.1 && t > 0.3 && t < 0.9 && Math.abs(v) < lit * 0.9) return ["glow", clamp(Math.round(2.2 + lit * 2.6 - Math.abs(t - 0.6) * 3), 2, 5)]; return (s + Math.abs(v) * 5) % 7 < 1.3 ? k - 1 : k + 1; }; })(lit)); }
     pl.ink(true);
-  var ln = L.legNear = new Part(); leg(ln, [48, -202], o.foot || [50, 0], -1, 0); if (!o.fly) ln.cut(1); ln.ink();
-  var wg = L.wing = part();
+  var ln = L.legNear = plain(); leg(ln, [48, -202], o.foot || [50, 0], -1, 0); if (!o.fly) ln.cut(1); ln.ink();
+  var wg = L.wing = own();
   if (w) openWing(wg, w, 0);
   else { // folded: rows of feathers like shingles, the tail end first, darker and longer toward it
-    for (j = 11; j >= 0; j--) { var c = j / 11, n = Math.round(mix(5, 3, c)); for (i = n; i >= 0; i--) { var fx = mix(142, -118, c) + (i % 2) * 5 - i * 4, fy = mix(-388, -286, c * c * 0.4 + c * 0.6) + i * mix(24, 15, c) + wave(t0) * 0.6, a = mix(2.5, 2.62, c) + i * -0.02; feather(wg, fx, fy, a, mix(62, 104, c), mix(14, 11, c), c > 0.62 ? "night" : "slate", i === 0 && c < 0.6 ? -1 : i > 3 ? 1 : 0); } }
+    for (j = 11; j >= 0; j--) { var c = j / 11, n = Math.round(mix(5, 3, c)); for (i = n; i >= 0; i--) { var fx = mix(142, -118, c) + (i % 2) * 5 - i * 4, fy = mix(-388, -286, c * c * 0.4 + c * 0.6) + i * mix(24, 15, c) + wave(t0) * 0.6, a = mix(2.5, 2.62, c) + i * -0.02; feather(wg, fx, fy, a, mix(62, 104, c), mix(14, 11, c), c > 0.62 ? "night" : "slate", i === 0 && c < 0.6 ? -1 : i > 3 ? 1 : 0, c > 0.4 - i * 0.03 ? j * 7 + i : undefined); } }
     [[150, -290, 1.95], [164, -308, 1.95], [174, -328, 1.98], [180, -350, 2.02], [180, -372, 2.08], [172, -392, 2.16]].forEach(function (f) { feather(wg, f[0] - 12, f[1], f[2], 62, 15, "night", -1); }); } // the dark shoulder
   if (!o.fly) wg.cut(1); wg.ink();
   if (o.fx) { L.fx = new Part(); L.fx.keep = true; o.fx(L.fx); }
@@ -116,4 +126,4 @@ var MOVES = {
   "heron-dive": function () { var o = { neck: [[142, -326, 50], [214, -330, 44], [282, -334, 34], [336, -338, 28], [366, -340, 26]], head: [396, -342, 0], tilt: 1.02, fly: true, foot: [-150, 190, 3.0], foot2: [-222, 200, 3.0], blow: -1.5, crest: -0.1, dx: -40, dy: -232 }, g = { e: [40, -400], w: [6, -372], a: [2.9, 2.85, 2.8], k: 1.1 };
     return [add(add({}, flying), { tilt: 0.05, dy: -60, dx: 60, wing: UP, wing2: far(UP), head: [262, -444, 0.9] }), add(add({}, o), { tilt: 0.6, dy: -170, dx: -10, wing: BACK, wing2: far(BACK) })].concat(seq(4, function (t, i) { return add(add({}, o), { t: t, wing: { e: g.e, w: g.w, a: [2.9, 2.85, 2.8 + wave(t) * 0.05], k: g.k }, wing2: far(g, 10), fx: function (p) { for (var j = 0; j < 9; j++) { var x = -330 + hash(j, 2) * 500, y = -640 + ((hash(j, 4) - t + 1) % 1) * 460; p.line([[x, y], [x + 26, y + 44]], "drop", 3); } } }); })); }
 };
-draw(MOVES[NAME](), pose);
+if (MOVES[NAME]) draw(MOVES[NAME](), pose);

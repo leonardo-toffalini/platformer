@@ -272,18 +272,26 @@ local MOVES = {
     ["At table"] = { free = true, 100 },
     Reap = { strike(-19, 85, 0, 108, 0.14), "step", 55 },
   },
-  ["The heron"] = {
-    Stab = { rise(60, 400, 0.1), "toward", 40 },
-    Stomp = { both(strike(-30, 60, 0, 60, 0.1), wave(15, 330, 34)), "stepJump", 40 },
-    ["Wing gate"] = { run(200, 560, 60, 100), "double" },
-    Knee = { strike(-20, 40, 0, 120, 0.15), "step", 30 },
-    ["Fly-by"] = { run(420, 700, 300, 200, 46), "stay", wrong = "jump" },
-    Feathers = { function(t) -- 40 px apart but for one gap, a log to the side
+  ["The heron"] = { -- the whole fight is in tests/heron_test.lua
+    Stab = { rise(48, 150, 0.12), "toward", 40 },
+    Stomp = { both(strike(28, 92, 0, 110), wave(60, 400, 30)), "stepJump", 40 },
+    ["Wing gate"] = { run(-129, -442, 60, 66), "jump", 185 }, -- from behind
+    Kick = { strike(-49, 195, 0, 90, 0.16), "step", 62 },
+    ["The other one"] = { function(t, _, x, st) -- three, each where the frog was when it was marked
         local l = {}
-        for i = -8, 8 do if (i < 2 or i > 4) and t > 0.4 and t < 0.55 then l[#l + 1] = { i * 40 - 8, i * 40 + 8, 0, 60 } end end
+        for i = 1, 3 do
+          local since = t - (i - 1) * 0.55
+          if since >= 0 then st[i] = st[i] or x end
+          if since >= 0.52 and since < 0.76 then l[#l + 1] = { st[i] - 24, st[i] + 24, 0, 190 } end
+        end
         return l
-      end, "column", 120 },
-    Dive = { drop(110, 700, 3200), "toward" },
+      end, "follow", 700 }, -- toward her
+    ["Fly-by"] = { function(t) -- over the frog one way, and under the water the other
+        if t < 0.95 then return {} end
+        local x, back = 646 - 780 * (t - 0.95), -416 + 540 * (t - 2.45)
+        return { { x - 74, x + 74, 58, 190 }, t > 2.45 and { back - 20, back + 20, 0, 40 } or nil }
+      end, "fin", 150, wrong = "jump" },
+    Dive = { function(t, aim) return t > 1.6 and t < 1.75 and { { aim - 44, aim + 44, 0, 230 } } or {} end, "toward", 0, lock = 1.25 },
   },
   ["The stoat"] = {
     Dash = { run(200, 900, 90, 30), "jump" },
@@ -298,6 +306,7 @@ local MOVES = {
 }
 -- answers with more than one part, timed from the tell's end (T) rather than from when they start
 A.beside = function(t, h, t0, T) if t < 0.5 then h.x = 1 end h.jump = t + t0 > T + 0.33 and t + t0 < T + 0.63 end
+A.fin = function(t, h, t0, T) local u = (t + t0 - T) / T * 0.75 h.jump = u > 3.05 and u < 3.3 end -- its tell is 0.75
 A.stepJump = function(t, h, t0, T) if t < 0.3 then h.x = -1 end h.jump = t + t0 > T + 0.02 and t + t0 < T + 0.32 end
 A.skip = function(t, h, _, T) h.jump = t % (0.9 * T) < 0.25 end -- its tell is 1.0, so T is also how much faster it goes
 A.twice = function(t, h, t0, T) local at, again = t + t0 - T + 0.17, 0.95 * T / 0.8 h.jump = at > 0 and at < 0.3 or at > again and at < again + 0.3 end -- its tell is 0.8

@@ -96,7 +96,7 @@ function Room:ready(p)
 end
 
 local function newPane(def)
-  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, look = def.look, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, fight = def.fight, guardian = def.boss or "tock", signTexts = def.signs or {} }
+  local p = { id = def.id, glass = def.glass, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, look = def.look, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, fight = def.fight, guardian = def.boss or "tock", signTexts = def.signs or {} }
   p.cells, p.raw = {}, {} -- raw: as in the layout
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -292,6 +292,15 @@ function Room:build(p)
     local s = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 0, 0 })
     s.silk = self.silk -- the dash tears it (main.lua)
     p.solids[#p.solids + 1] = s
+  end
+  if p.glass then -- water that holds the frog, from ground to ground
+    local r, c = math.floor(self.waterY / (TS * SCALE)), 0
+    while c < COLS do
+      local c0 = c
+      while c < COLS and cells[r][c] ~= "#" do c = c + 1 end
+      if c > c0 then p.solids[#p.solids + 1] = Platform(c0 * TS * SCALE, self.waterY, (c - c0) * TS * SCALE, TS * SCALE, { 120, 200, 255 }) end
+      c = c + 1
+    end
   end
   p.doors = mergeRects(cells, function(ch) return ch == "5" end) -- held shut by the knots: solid until those are open (main.lua)
   for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "=" end, 0, 6)) do

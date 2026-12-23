@@ -56,7 +56,7 @@ for name, look in pairs(Looks) do if type(look) == "table" then
   local by = place(name)
   if look.kit then for _, sheet in ipairs({ "flora", "shelf", "thorns" }) do assert(by[sheet .. "-wilds"] and not by[sheet], name .. " still has the old " .. sheet) end end
 end end
-for _, level in ipairs({ "hollow", "cradlewood", "tangle", "meadow", "reeds" }) do
+for _, level in ipairs({ "hollow", "cradlewood", "tangle", "meadow", "reeds", "sparse" }) do
   local layout = dofile("maps/" .. level .. "/layout.lua")
   for _, def in ipairs(layout.panes) do Looks.of(layout, def) end
 end

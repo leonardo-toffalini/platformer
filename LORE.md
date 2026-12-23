@@ -143,7 +143,7 @@ reach, go round, and come back to it with the move that opens it.
 | 3 | **Shrubs** (the Tangle) | Low thickets, red twigs, the last dry footing |
 | 4 | **Wet meadow** | Grasses and irises, open sky |
 | 5 | **Dense reeds** | Cattails taller than anyone, dark water between them |
-| 6 | **Sparse reeds** | More water than reed |
+| 6 | **Sparse reeds** | More water than reed. It has stood still so long that it holds whoever walks on it |
 | 7 | **Underwater plants** | Lily pads seen from below |
 | 8 | **The lake** | Nothing grows. The last lantern |
 

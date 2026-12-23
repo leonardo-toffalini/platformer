@@ -13,7 +13,7 @@ Everything here is a **proposal**: the names, the theme, the guardian, the bosse
 |---|---|
 | Place | The dense reeds: cattails taller than anyone, dark water between them |
 | Theme | **Hiding.** The creatures hid themselves and the souls, from the dark and from you |
-| You arrive with | Double jump, cling, dash, and whatever the meadow gives (the spit, a proposal). The swipe has nobody to give it yet, so nothing here needs it |
+| You arrive with | Double jump, cling, dash, and whatever the meadow gives (the spit, a proposal). The swipe comes from the heron, one level on, so nothing here needs it |
 | You leave with | **The breath**: black water no longer hurts, you can go under |
 | Guardian | **The Papermaker**, queen of the paper wasps |
 | Optional bosses | Five: four behind false stems, one only after the guardian |

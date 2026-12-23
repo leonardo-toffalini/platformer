@@ -144,7 +144,7 @@ o:update(DT, p, {}, 0, 0) o:update(DT, p, {}, 0, 0)
 assert(thrown == 1)
 
 -- every layout asks only for obstacles there is art for
-for _, level in ipairs({ "hollow", "cradlewood", "platformtest", "tangle", "meadow", "reeds" }) do
+for _, level in ipairs({ "hollow", "cradlewood", "platformtest", "tangle", "meadow", "reeds", "sparse" }) do
   local layout = dofile("maps/" .. level .. "/layout.lua")
   for _, pane in ipairs(layout.panes) do
     local rows = {}

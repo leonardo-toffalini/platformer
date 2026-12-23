@@ -21,7 +21,8 @@ local Marker = require("libs.marker")
 local Shrine = require("libs.shrine")
 local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush"), spiders = require("libs.spiders"), latch = require("libs.latch"), rime = require("libs.rime"),
   briar = require("libs.briar"), vesper = require("libs.vesper"), molt = require("libs.molt"), stilt = require("libs.stilt"),
-  withy = require("libs.withy"), snarl = require("libs.snarl"), eddy = require("libs.eddy"), dirge = require("libs.dirge"), cleave = require("libs.cleave") } -- by the name in the layout (boss)
+  withy = require("libs.withy"), snarl = require("libs.snarl"), eddy = require("libs.eddy"), dirge = require("libs.dirge"), cleave = require("libs.cleave"),
+  heron = require("libs.heron") } -- by the name in the layout (boss)
 local Map = require("libs.map")
 local Settings = require("libs.settings")
 local Looks = require("libs.looks")
@@ -251,8 +252,8 @@ local function loadLevel(level, name)
   room:startPainting(startPane)
 end
 
-local LEVELS = { "hollow", "cradlewood", "tangle", "meadow", "reeds" } -- in the order they are played; "level 2" is the second
--- args: "level" and its number, or "intro" first for the old training room, "cradlewood" for the second level, "tangle" for the third, "meadow" and "reeds" for the drafts of the fourth and fifth, "thorntest" and "platformtest" for the
+local LEVELS = { "hollow", "cradlewood", "tangle", "meadow", "reeds", "sparse" } -- in the order they are played; "level 2" is the second
+-- args: "level" and its number, or "intro" first for the old training room, "cradlewood" for the second level, "tangle" for the third, "meadow", "reeds" and "sparse" for the drafts of the fourth, fifth and sixth, "thorntest" and "platformtest" for the
 -- test rooms, else the Hollow; then the pane to
 -- start in (its id or a word of its title, e.g. "thorns"), or "demo" for the start
 function love.load(args)
@@ -273,7 +274,7 @@ function love.load(args)
       os.exit(1)
     end
     table.remove(args, 1) table.remove(args, 1)
-  elseif args[1] == "intro" or args[1] == "cradlewood" or args[1] == "tangle" or args[1] == "meadow" or args[1] == "reeds" or args[1] == "thorntest" or args[1] == "platformtest" then level = table.remove(args, 1) end
+  elseif args[1] == "intro" or args[1] == "cradlewood" or args[1] == "tangle" or args[1] == "meadow" or args[1] == "reeds" or args[1] == "sparse" or args[1] == "thorntest" or args[1] == "platformtest" then level = table.remove(args, 1) end
   loadLevel(level, args[1])
   lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
   atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)

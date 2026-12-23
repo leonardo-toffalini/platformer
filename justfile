@@ -77,6 +77,14 @@ dirge: _check-love
 cleave: _check-love
     {{love}} . tangle M
 
+# the sixth level, so far its guardian and the ways to and from her
+sparse *target="demo": _check-love
+    {{love}} . sparse {{target}}
+
+# go straight to the heron's fight
+heron: _check-love
+    {{love}} . sparse H
+
 # go straight to Hush's fight
 hush: _check-love
     {{love}} . cradlewood hush

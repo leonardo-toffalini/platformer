@@ -41,7 +41,8 @@ return function(path, opts)
         local d, n = Thorns.DIR[ch], 1
         while at(X + c + d[1] * n, Y + r + d[2] * n) == ch do n = n + 1 end
         assert(at(X + c + d[1] * n, Y + r + d[2] * n) == "#", ("%s: thorn in the air at %d,%d"):format(p.id, c, r))
-      elseif WOOD[ch] or not (wet and r >= layout.water) then
+      elseif WOOD[ch] or not (wet and r >= layout.water + (p.glass and 1 or 0)) then
+        if p.glass and r == layout.water then ch = "#" end -- water that holds
         cells[k], owner[k] = WOOD[ch] and "#" or SHELF[ch] and "=" or (HELD[ch] or ch == "sky" or ch == "6") and ch or ".", p.id
         if ch == "y" then cradles[#cradles + 1] = k end
         if ch == "O" then for dx = -3, 3 do cells[k + dx] = "=" end end -- the wheel's logs come by
