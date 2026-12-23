@@ -216,7 +216,8 @@ One big board for the whole level (`libs/map.lua`), opened with M, Tab or the ga
 | Back to the frog | | jump | A |
 
 The furthest zoom shows the whole level. Small red dots are the enemies: where they are now near the frog, where they live
-further off. The game waits, so they only stir on the spot. That a level is made of panes is not for the player to know, so the map
+further off. The game waits, so from there each only plays at moving like its mob (`WALKS` and
+`MOVES`): a beetle paces its ledge, a fly buzzes, a ring of whirligigs turns. That a level is made of panes is not for the player to know, so the map
 shows neither their edges nor their names. The map is drawn from the layout, so it never needs updating by hand. It is carved into planks
 with the same tools as the signs (`libs/carving.lua`), again each time there is more to show: bluish under the open sky, dark inside
 a trunk. It shows the panes the frog has been in, with shrines (the lit one glows), the dead lantern, the sealed door and

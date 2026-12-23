@@ -42,10 +42,38 @@ for _, q in pairs(room.panes) do if #q.spawns == 1 and not q.areas and not q.bos
 assert(count(p) == 1, "an enemy that sleeps is missing")
 local e = { x = 90, y = 100, w = 20, h = 20, state = "crawl" }
 p.enemies = { e }
-assert(select(2, count(p)) == 100, "it should be where it is now")
+map.time = 0 assert(select(2, count(p)) == 100, "it should be where it is now")
 e.state = "tumble" assert(count(p) == 0, "a beaten enemy shows")
 local hollow = Room.new("maps/hollow/layout.lua")
 map = Map.new(hollow)
 p = hollow:findPane("W13")
 p.spawns, p.enemies = { { x = 10.5 * 32, y = 10.5 * 32 } }, nil
 assert(count(p) == 0, "an enemy behind a false wall gives it away")
+
+-- the dots: walkers stay on the ground of their ledge and get about on it; every other mob moves too, but for the snake
+local WALKERS, moved = { beetle = true, bombardier = true, cricket = true, leech = true, newt = true, shrew = true }, {}
+for _, level in ipairs({ "hollow", "cradlewood", "tangle", "meadow", "reeds", "sparse" }) do
+  local R = Room.new("maps/" .. level .. "/layout.lua")
+  local M = Map.new(R)
+  for _, a in ipairs(R.areas) do R:reveal(a, true) end
+  for _, q in pairs(R.panes) do
+    local first = {}
+    for t = 0, 30, 0.5 do
+      M.time = t
+      local i = 0
+      M:eachEnemy(q, function(x, y)
+        i = i + 1
+        local sp = q.spawns[i]
+        first[i] = first[i] or { x, y }
+        if x ~= first[i][1] or y ~= first[i][2] then moved[sp.type] = true end
+        moved[sp.type] = moved[sp.type] or false
+        if WALKERS[sp.type] then
+          local c, r = math.floor(x / 32), math.floor((sp.y - 1) / 32)
+          assert(y == sp.y - 8 and R:cellAt(q, c, r) ~= "#", level .. " " .. q.id .. ": a " .. sp.type .. " walks through wood")
+          if x ~= sp.x then assert(("#="):find(R:cellAt(q, c, r + 1) or "#", 1, true), level .. " " .. q.id .. ": a " .. sp.type .. " walks on air") end
+        end
+      end)
+    end
+  end
+end
+for kind, did in pairs(moved) do assert(did == (kind ~= "snake"), kind .. (did and " should lie still" or " never moves")) end

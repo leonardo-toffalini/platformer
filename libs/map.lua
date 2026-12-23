@@ -56,7 +56,7 @@ function Map:toggle(pane, x, y)
   self.open = not self.open
   Sound.play(self.open and "uiOpen" or "uiClose")
   if not self.open then return end
-  self.pane = pane
+  self.pane, self.time = pane, 0
   self.fx = (pane.gx - self.gx) * PW + math.max(4, math.min(PW - 4, x / (32 / CELL)))
   self.fy = (pane.gy - self.gy) * PH + math.max(4, math.min(PH, y / (32 / CELL)))
   self.x, self.y, self.zoom, self.goal, self.back = self.fx, self.fy, START, START, nil
@@ -231,15 +231,59 @@ local KNOT = { "..xxxx..", ".xooxxx.", "xoxooxxx", "xxooooxx", "xxooooxx", "xxxo
 local FROG = { "....xxx..", "..xxgwkx.", ".xgggkkgx", "xggggggx.", "xgxgggx..", "xggxggxx.", "xxxxxxxxx" }
 local GREEN = { x = { 0.07, 0.12, 0.05 }, g = { 0.45, 0.85, 0.27 }, k = { 0.8, 0.14, 0.1 }, w = { 1, 0.95, 0.85 } }
 
--- each enemy still about in pane p: fn(x, y), its middle in the pane's pixels. The panes around the frog know where theirs are
--- now; in the others they are back where they live
+-- How the enemies' dots move, each a little like its mob, t seconds after the map was opened. They start from where the mob is.
+local WALKS = { beetle = 55, bombardier = 40, cricket = 70, leech = 48, newt = 36, shrew = 190 } -- along its ledge, as fast as it does
+local sin, cos = math.sin, math.cos
+local MOVES = { -- how far off, in pixels; the snake plays dead
+  fly = function(t) return sin(t * 2.3) * 14 + sin(t * 7.1) * 9, sin(t * 3.7) * 8 + sin(t * 9.3) * 6 end,
+  horsefly = function(t) return sin(t * 1.8) * 48, (cos(t * 1.8) - 1) * 14 end, -- circles
+  mayfly = function(t) t = t % 9 return 0, t < 5.5 and sin(t * 2) * 3 or t < 7 and (t - 5.5) * 50 or t < 8 and 75 or (9 - t) * 75 end, -- hangs, drifts down, rises
+  bagling = function(t) return sin(t * 1.5) * 5, 0 end, -- sways on its thread
+}
+
+-- there and back between lo and hi, from x on
+local function pace(x, lo, hi, way)
+  local span = hi - lo
+  if span <= 0 then return x end
+  return hi - math.abs((x - lo + way) % (2 * span) - span)
+end
+
+-- how far it is clear to the left and right of x, y in pane p, as the middles of the outermost cells; floored: and there is ground to walk on
+function Map:clear(p, x, y, floored)
+  local c, r = floor(x / 32), floor(y / 32)
+  local function free(q) return self.room:cellAt(p, q, r) ~= "#" and (not floored or ("#="):find(self.room:cellAt(p, q, r + 1) or "#", 1, true)) end
+  if not free(c) then return x, x end
+  local a, b = c, c
+  while a > 0 and free(a - 1) do a = a - 1 end
+  while b < COLS - 1 and free(b + 1) do b = b + 1 end
+  return math.min(x, a * 32 + 16), math.max(x, b * 32 + 16)
+end
+
+-- each enemy still about in pane p: fn(x, y), its middle in the pane's pixels. The panes around the frog know where theirs are;
+-- in the others they are back where they live
 local BEATEN = { tumble = true, caught = true, gone = true }
 function Map:eachEnemy(p, fn)
   for i, sp in ipairs(p.spawns) do
-    local e, x, y = p.enemies and p.enemies[i], sp.x, sp.y - 8
-    if e then x, y = e.x + e.w / 2, e.y + e.h / 2 end
+    local e, x, y, t = p.enemies and p.enemies[i], sp.x, sp.y - 8, self.time
+    if e then x, y = e.x + e.w / 2, e.y + e.h / 2 else t = t + (sp.x * 0.37 + p.gx * 5.3) % 20 end -- not all in step
     local beaten = e and (e == p.keeper or BEATEN[e.state] or e.alive and not e:alive())
-    if not beaten and self.room:shown(p, x, y) > 0 then fn(x, y) end
+    if not beaten and self.room:shown(p, x, y) > 0 then
+      local speed, dir = WALKS[sp.type], e and e.dir == -1 and -1 or 1
+      if speed then
+        local lo, hi = self:clear(p, x, e and e.y + e.h - 1 or sp.y - 1, true)
+        x = pace(x, lo, hi, speed * t * dir)
+      elseif sp.type == "skater" then -- to and fro over its stretch of water
+        local lo, hi = self:clear(p, x, y)
+        x = pace(x, math.max(lo, math.min(x, sp.x - 80)), math.min(hi, math.max(x, sp.x + 80)), 62 * t * dir)
+      elseif sp.type == "whirligig" then -- a ring that turns
+        local a = (e and e.angle or sp.top * 2 * math.pi) + 1.1 * t
+        x, y = sp.x + cos(a) * 84, sp.y - 8 + sin(a) * 8
+      elseif MOVES[sp.type] then
+        local dx, dy = MOVES[sp.type](t)
+        x, y = x + dx * dir, y + dy
+      end
+      fn(x, y)
+    end
   end
 end
 
@@ -276,11 +320,8 @@ function Map:draw(isLit, glow)
       if p.deadLantern then put(p.deadLantern, LANTERN, SHUT) end
       local fought = p.bossDoor or OPTIONAL[p.guardian] and p.boss
       if shown(fought) then put(fought, KNOT, STAIN) end
-      -- the game waits, so they only stir about where they are
       self:eachEnemy(p, function(x, y)
-        local t = self.time + x * 0.37 + y * 0.11
-        x = floor(x0 + (x / (32 / CELL) + math.sin(t * 1.3) * 1.6) * z)
-        y = floor(y0 + (y / (32 / CELL) + math.sin(t * 2.9) * 0.4) * z)
+        x, y = floor(x0 + x / (32 / CELL) * z), floor(y0 + y / (32 / CELL) * z)
         lg.setColor(ink)
         lg.rectangle("fill", x - s, y - s, 2 * s + 1, 2 * s + 1)
         lg.setColor(FOE)
