@@ -33,9 +33,9 @@ leech` draws one again from its script, which replaces edits made by hand. The d
 | [Caddisfly larva](#caddisfly-larva) | Friendly NPC | Everywhere, one per area | Can't be hurt |
 | [Pond turtle](#pond-turtle) | Neutral, a moving platform | Sparse reeds, the lake | Can't be hurt |
 
-**What each can do that no real animal can** is under its own heading, as its *power*, for the mobs that are in the game. The mole cricket,
-water shrew and bombardier beetle are being given theirs in the game itself, so they are not designed again here. These are designs: how
-long, how strong and how it looks in the light is for whoever builds them. Every power
+**What each can do that no real animal can** is under its own heading, as its *power*, for the mobs that are in the game. Three have theirs
+in the game already (README.md, Enemies): the mole cricket swims in the earth like a shark, the water shrew's shell is bigger inside than
+out and whirls off with it, and the bombardier beetle aims its boiling jet. The other ten are designs: how long, how strong and how it looks in the light is for whoever builds them. Every power
 
 - comes from something the animal really does, or from what it already wears;
 - can be read before it matters, from its colors or its pose;
