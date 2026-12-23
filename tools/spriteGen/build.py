@@ -200,6 +200,11 @@ PLACES = {
         out="sprites/places/blades", size=(232, 232), origin=(116, 116), wide=9,
         layers="back wood edge", tags=[("lash", 9, 60), ("lash above", 9, 60), ("reaper", 10, 80), ("grey reaper", 10, 80),
             ("stakes 1", 4, 120), ("stakes 2", 4, 120), ("chestnut", 5, 200), ("teasel", 1, 200), ("willow teasel", 1, 200)]),
+    # libs/toy.lua counts these
+    "toys": dict(
+        out="sprites/places/toys", size=(80, 96), origin=(40, 72), wide=8, layers="back stem leaf bloom",
+        tags=[("reed 1", 4, 120), ("reed 2", 4, 120), ("reed 3", 4, 120), ("seed clock", 4, 120), ("bare clock", 4, 120), ("puffball", 6, 90), ("heap", 3, 200),
+            ("brown leaf", 4, 90), ("green leaf", 4, 90), ("shy fern", 6, 60), ("bells", 4, 80), ("chime", 4, 200), ("seed", 2, 200)]),
     "hanging": dict(
         out="sprites/places/hanging", size=(64, 72), origin=(32, 10),
         layers="inside light cage top", tags=each(180, 4, "pod", "cage")),

@@ -169,6 +169,18 @@ of it shows what it is about to do first, costs what thorns cost, and ends in th
 - `I` a horned chestnut that drops when the frog passes below, and grows again.
 - `E` a teasel, which only stands there, to be bounced on.
 
+What there is to play with in the Hollow is in `libs/toy.lua` (sprites from `tools/spriteGen/toys.js`). It gives nothing, hurts nothing and
+blocks nothing, and is as it was when the frog comes back to the pane:
+- `0` reeds. The tongue cuts each stalk where it hits, and running through bends them.
+- `1` a seed clock: its seeds fly off on the breeze when it is struck or run into.
+- `2` a puffball that blows its spores when it is struck or landed on, and fills again.
+- `3` swept leaves, scattered in two kicks or one landing.
+- `4` a shy fern that rolls up at a touch.
+- `;` bells of light. Those in the same pane answer the one that is struck, the nearest first.
+- `!` a chime, whose husks swing and knock together.
+
+In every level the plants of `libs/decor.lua` give way to the frog and its tongue, and hanging lanterns swing when they are hit.
+
 Thorns and enemies get a faint steady light, dimmer than the frog's (`draw` in `main.lua`).
 
 ### The signs
