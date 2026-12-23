@@ -202,8 +202,7 @@ one was used last. With `firefly = true`, as on the sign before the first lanter
 at the mark after a second.
 
 ### The map
-One big board for the whole level (`libs/map.lua`), opened with M, Tab or the gamepad's Back button. It opens around the frog,
-whose pane is framed in green.
+One big board for the whole level (`libs/map.lua`), opened with M, Tab or the gamepad's Back button. It opens around the frog.
 
 | Action | Mouse | Keyboard | Gamepad |
 | --- | --- | --- | --- |
@@ -211,8 +210,9 @@ whose pane is framed in green.
 | Zoom | wheel, towards the pointer | E / Q (or + / -) | right / left bumper |
 | Back to the frog | | jump | A |
 
-Close by, every pane has its name; from further off, every region has (`pages` in the layout, and `page` in its panes). The
-furthest zoom shows the whole level. The map is drawn from the layout, so it never needs updating by hand. It is carved into planks
+The furthest zoom shows the whole level. Small red dots are the enemies: where they are now near the frog, where they live
+further off. The game waits, so they only stir on the spot. That a level is made of panes is not for the player to know, so the map
+shows neither their edges nor their names. The map is drawn from the layout, so it never needs updating by hand. It is carved into planks
 with the same tools as the signs (`libs/carving.lua`), again each time there is more to show: bluish under the open sky, dark inside
 a trunk. It shows the panes the frog has been in, with shrines (the lit one glows), the dead lantern, the sealed door and
 the frog. A dotted trail marks a way out that hasn't been taken yet. Restarting clears it.

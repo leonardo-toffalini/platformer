@@ -5,10 +5,10 @@ local Thorns = require("libs.thorns")
 
 -- The map: one big board of planks with the whole level scratched into it, in the same hand as the signs
 -- (libs/carving.lua). The ways through are scraped down to the bare wood, with a wandering cut around them: bluish under
--- the open sky, dark inside a trunk. Only the panes the frog has been in are there; an open way that hasn't been followed
--- yet goes on as a few dots. It carries the Writer's mark.
--- It opens around the frog, and can be dragged and zoomed with the mouse, the keys or the gamepad. Close by, every pane
--- has its name; from further off, every region (pages in the layout, page in its panes).
+-- the open sky, dark inside a trunk. Only where the frog has been is there; an open way that hasn't been followed yet goes
+-- on as a few dots. It carries the Writer's mark. Small red dots are the enemies.
+-- That a level is made of panes is not for the player to know: nothing on it may show their edges or names.
+-- It opens around the frog, and can be dragged and zoomed with the mouse, the keys or the gamepad.
 -- M, Tab or the gamepad's Back button opens and closes it, and the game waits meanwhile.
 local Map = {}
 Map.__index = Map
@@ -16,12 +16,11 @@ Map.__index = Map
 local COLS, ROWS = 30, 20
 local VW, VH = 960, 640      -- the screen
 local START, CLOSEST = 3, 6  -- zoom: screen pixels per art pixel, when it opens and at most
-local NAMED = 2.8            -- from this zoom on the panes have their names, below it the regions
-local HEAD, FOOT = 64, 34    -- screen pixels kept free for the board with the pane's name and for the keys
-local TITLE = 2              -- screen pixels per art pixel of that board
+local FOOT = 34              -- screen pixels kept free for the keys at the bottom
 local CELL = 2               -- art pixels per cell
 local PW, PH = COLS * CELL, ROWS * CELL
 local SIDE, TOP, BOTTOM = 26, 24, 26 -- bare wood around the level
+local PLANK = 34             -- how wide one is: not as high as a pane, so that they don't show where those meet
 local LIFE = 2               -- the kind of wood (Carving.WOOD)
 local SEED = 31
 
@@ -31,16 +30,17 @@ local SKY = { { 0.62, 0.74, 0.77 }, { 0.57, 0.69, 0.73 }, { 0.52, 0.63, 0.68 } }
 local DEEP = { { 0.68, 0.53, 0.52 }, { 0.63, 0.48, 0.48 }, { 0.57, 0.43, 0.44 } }
 local BARE = { canopy = SKY, trunk = DEEP, heart = DEEP }
 local STAIN = { 0.72, 0.16, 0.24 }  -- the thorns, rubbed with berry
+local FOE = { 1, 0.16, 0.12 }
 local EMPTY, WARM, SHUT = { 0.6, 0.45, 0.3 }, { 1, 0.78, 0.3 }, { 0.2, 0.13, 0.09 }
 
 function Map.new(room)
-  local self = setmetatable({ room = room, seen = {}, names = {}, time = 0, open = false, fade = 0, grid = {} }, Map)
+  local self = setmetatable({ room = room, seen = {}, time = 0, open = false, fade = 0, grid = {} }, Map)
   local x0, x1, y0, y1 = math.huge, -math.huge, math.huge, -math.huge
   for _, p in pairs(room.panes) do x0, x1, y0, y1 = math.min(x0, p.gx), math.max(x1, p.gx), math.min(y0, p.gy), math.max(y1, p.gy) end
   self.gx, self.gy = x0, y0
   self.w, self.h = (x1 - x0 + 1) * PW, (y1 - y0 + 1) * PH
   for _, p in pairs(room.panes) do self.grid[(p.gy - y0) * 100 + p.gx - x0] = p end
-  self.furthest = math.min(START, VW / (self.w + 2 * SIDE), (VH - HEAD - FOOT) / (self.h + TOP + BOTTOM)) -- all of it
+  self.furthest = math.min(START, VW / (self.w + 2 * SIDE), (VH - FOOT) / (self.h + TOP + BOTTOM)) -- all of it
   return self
 end
 
@@ -68,7 +68,7 @@ function Map:hold()
   local function within(v, lo, hi, half) return hi - lo <= 2 * half and (lo + hi) / 2 or math.max(lo + half, math.min(hi - half, v)) end
   local z = self.zoom
   self.x = within(self.x, -SIDE, self.w + SIDE, VW / 2 / z)
-  self.y = within(self.y, -TOP - HEAD / z, self.h + BOTTOM + FOOT / z, VH / 2 / z)
+  self.y = within(self.y, -TOP, self.h + BOTTOM + FOOT / z, VH / 2 / z)
 end
 
 -- moves the view by screen pixels
@@ -148,7 +148,7 @@ function Map:carve()
   local w, h = self.w + 2 * SIDE, self.h + TOP + BOTTOM
   local img, px = Carving.blank(w + 4, h + 4)
   local ends = {}
-  for y = PH, self.h - 1, PH do ends[#ends + 1] = TOP + y end -- the planks meet between the rows of panes
+  for y = PLANK, h - PLANK / 2, PLANK do ends[#ends + 1] = y end
   ends[#ends + 1] = h
   Carving.planks(px, LIFE, w, ends, SEED)
   local X, Y = SIDE + 2, TOP + 2
@@ -209,18 +209,7 @@ function Map:carve()
   return board
 end
 
-local OPTIONAL = { rime = true, briar = true, vesper = true, molt = true, stilt = true, withy = true, snarl = true, eddy = true, dirge = true, cleave = true, fleet = true } -- bosses off the main way: marked
-
--- the pane's name on a small board of its own
-local function nameBoard(title)
-  local w, h = Carving.widthOf(title:lower()) + 18, 19
-  local img, px = Carving.blank(w + 4, h + 4)
-  Carving.planks(px, LIFE, w, { h }, SEED + #title)
-  local cuts = {}
-  Carving.write(function(x, y) cuts[#cuts + 1] = { x + 2, y + 2 } end, title, 9, 5, SEED, #title)
-  Carving.carve(px, LIFE, cuts)
-  return Carving.finish(img)
-end
+local OPTIONAL = { latch = true, rime = true, briar = true, vesper = true, molt = true, stilt = true, withy = true, snarl = true, eddy = true, dirge = true, cleave = true, fleet = true } -- bosses off the main way: marked
 
 -- stands on x, y (screen pixels); s: screen pixels per art pixel
 local function icon(x, y, rows, colors, s)
@@ -242,28 +231,26 @@ local KNOT = { "..xxxx..", ".xooxxx.", "xoxooxxx", "xxooooxx", "xxooooxx", "xxxo
 local FROG = { "....xxx..", "..xxgwkx.", ".xgggkkgx", "xggggggx.", "xgxgggx..", "xggxggxx.", "xxxxxxxxx" }
 local GREEN = { x = { 0.07, 0.12, 0.05 }, g = { 0.45, 0.85, 0.27 }, k = { 0.8, 0.14, 0.1 }, w = { 1, 0.95, 0.85 } }
 
-local small, large -- fonts
--- words on a dark strip, from x, y or centred on it
-local function label(font, text, x, y, centred)
-  local w, h = font:getWidth(text) + 8, font:getHeight() + 2
-  if centred then x, y = x - w / 2, y - h / 2 end
-  x, y = floor(x), floor(y)
-  love.graphics.setColor(0.05, 0.04, 0.04, 0.78)
-  love.graphics.rectangle("fill", x, y, w, h)
-  love.graphics.setColor(0.98, 0.92, 0.8)
-  love.graphics.setFont(font)
-  love.graphics.print(text, x + 4, y + 1)
+-- each enemy still about in pane p: fn(x, y), its middle in the pane's pixels. The panes around the frog know where theirs are
+-- now; in the others they are back where they live
+local BEATEN = { tumble = true, caught = true, gone = true }
+function Map:eachEnemy(p, fn)
+  for i, sp in ipairs(p.spawns) do
+    local e, x, y = p.enemies and p.enemies[i], sp.x, sp.y - 8
+    if e then x, y = e.x + e.w / 2, e.y + e.h / 2 end
+    local beaten = e and (e == p.keeper or BEATEN[e.state] or e.alive and not e:alive())
+    if not beaten and self.room:shown(p, x, y) > 0 then fn(x, y) end
+  end
 end
 
+local font
 -- lit: is this shrine lit now; glow(x, y, radius, r, g, b, a) draws a light
 function Map:draw(isLit, glow)
   if self.fade <= 0 then return end
   local lg, a, z = love.graphics, self.fade, self.zoom
-  small, large = small or lg.newFont(12), large or lg.newFont(18)
+  font = font or lg.newFont(12)
   local ink = Carving.WOOD[LIFE].cut
   self.board = self.board or self:carve()
-  local title = self.pane.title
-  self.names[title] = self.names[title] or nameBoard(title)
   lg.setColor(0.01, 0.02, 0.03, 0.74 * a)
   lg.rectangle("fill", 0, 0, VW, VH)
   lg.push()
@@ -273,19 +260,7 @@ function Map:draw(isLit, glow)
   lg.setColor(0.94, 0.9, 0.84, a)
   lg.draw(self.board, ox - (SIDE + 2) * z, oy - (TOP + 2) * z, 0, z)
   if a < 0.6 then lg.pop() return end
-  local regions = {}
-  for _, p in pairs(self.grid) do
-    if self.seen[p.id] then
-      local x0, y0 = ox + (p.gx - self.gx) * PW * z, oy + (p.gy - self.gy) * PH * z
-      lg.setColor(ink[1], ink[2], ink[3], 0.3)
-      lg.rectangle("line", floor(x0) + 0.5, floor(y0) + 0.5, PW * z, PH * z)
-      if z >= NAMED then label(small, p.title, x0 + 2, y0 + PH * z - small:getHeight() - 4) end
-      local r = regions[p.page] or { x = 0, y = 0, n = 0 }
-      regions[p.page] = r
-      r.x, r.y, r.n = r.x + x0 + PW * z / 2, r.y + y0 + PH * z / 2, r.n + 1
-    end
-  end
-  local s = z < 1 and 1 or z < NAMED and 2 or 3
+  local s = z < 1 and 1 or z < 2.8 and 2 or 3
   for _, p in pairs(self.grid) do
     if self.seen[p.id] then
       local x0, y0 = ox + (p.gx - self.gx) * PW * z, oy + (p.gy - self.gy) * PH * z
@@ -301,30 +276,31 @@ function Map:draw(isLit, glow)
       if p.deadLantern then put(p.deadLantern, LANTERN, SHUT) end
       local fought = p.bossDoor or OPTIONAL[p.guardian] and p.boss
       if shown(fought) then put(fought, KNOT, STAIN) end
+      -- the game waits, so they only stir about where they are
+      self:eachEnemy(p, function(x, y)
+        local t = self.time + x * 0.37 + y * 0.11
+        x = floor(x0 + (x / (32 / CELL) + math.sin(t * 1.3) * 1.6) * z)
+        y = floor(y0 + (y / (32 / CELL) + math.sin(t * 2.9) * 0.4) * z)
+        lg.setColor(ink)
+        lg.rectangle("fill", x - s, y - s, 2 * s + 1, 2 * s + 1)
+        lg.setColor(FOE)
+        lg.rectangle("fill", x - s + 1, y - s + 1, 2 * s - 1, 2 * s - 1)
+      end)
       if shown(p.wayDown) then put(p.wayDown, p.wayDown.open and ARCH or DOOR, SHUT) end
     end
   end
-  if z < NAMED and self.room.pageNames then
-    for page, r in pairs(regions) do label(large, self.room.pageNames[page], r.x / r.n, r.y / r.n, true) end
-  end
-  -- where the frog is: its pane framed, and itself in a light
   local beat = 0.5 + 0.5 * math.sin(self.time * 4)
-  lg.setColor(0.6, 1, 0.3, 0.55 + 0.45 * beat)
-  lg.setLineWidth(3)
-  lg.rectangle("line", ox + (self.pane.gx - self.gx) * PW * z, oy + (self.pane.gy - self.gy) * PH * z, PW * z, PH * z)
-  lg.setLineWidth(1)
   local fx, fy = ox + self.fx * z, oy + self.fy * z
-  glow(fx, fy - 4, 44 + 12 * beat, 0.5, 1, 0.3, 0.8)
-  icon(fx, fy + 2 * z - (self.time % 1.2 < 0.6 and 0 or 2), FROG, GREEN, z < 1 and 2 or 3)
-  -- over the board: the name of the pane the frog is in, and the keys
-  local name = self.names[title]
-  local nx = floor((VW - name:getWidth() * TITLE) / 2)
-  lg.setColor(0, 0, 0, 0.5)
-  lg.draw(name, nx + 4, 12, 0, TITLE)
-  lg.setColor(0.94, 0.9, 0.84)
-  lg.draw(name, nx, 6, 0, TITLE)
-  label(small, Input.pad and "stick: move    LB / RB: zoom    A: back to the frog    Back: close"
-    or "drag or arrows: move    wheel or Q / E: zoom    Space: back to the frog    M: close", VW / 2, VH - 16, true)
+  glow(fx, fy - 3, 28 + 8 * beat, 0.5, 1, 0.3, 0.8)
+  icon(fx, fy + 2 * z - (self.time % 1.2 < 0.6 and 0 or 2), FROG, GREEN, 2)
+  local keys = Input.pad and "stick: move    LB / RB: zoom    A: back to the frog    Back: close"
+    or "drag or arrows: move    wheel or Q / E: zoom    Space: back to the frog    M: close"
+  local w = font:getWidth(keys) + 12
+  lg.setColor(0.05, 0.04, 0.04, 0.78)
+  lg.rectangle("fill", floor((VW - w) / 2), VH - 25, w, 18)
+  lg.setColor(0.98, 0.92, 0.8)
+  lg.setFont(font)
+  lg.print(keys, floor((VW - w) / 2) + 6, VH - 24)
   lg.pop()
   lg.setColor(1, 1, 1)
 end

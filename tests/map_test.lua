@@ -34,3 +34,18 @@ assert(near(map.zoom, 4.5) and near(ax, bx) and near(ay, by), "what is under the
 map:zoomBy(100) settle(map) assert(map.zoom == 6, "it stops at the closest")
 map:pan(1e6, 1e6) local ex = map.x map:pan(1e6, 0) assert(map.x == ex and ex < map.w, "it can't be dragged off the board")
 map:home() settle(map) assert(near(map.x, x) and near(map.y, y) and map.zoom == 3, "home is where it opened")
+
+-- the enemies: where they live, or where they are while their pane is awake; not those beaten or behind a false wall
+local function count(p) local n, at = 0, nil map:eachEnemy(p, function(x) n, at = n + 1, x end) return n, at end
+local p
+for _, q in pairs(room.panes) do if #q.spawns == 1 and not q.areas and not q.boss then p = q end end
+assert(count(p) == 1, "an enemy that sleeps is missing")
+local e = { x = 90, y = 100, w = 20, h = 20, state = "crawl" }
+p.enemies = { e }
+assert(select(2, count(p)) == 100, "it should be where it is now")
+e.state = "tumble" assert(count(p) == 0, "a beaten enemy shows")
+local hollow = Room.new("maps/hollow/layout.lua")
+map = Map.new(hollow)
+p = hollow:findPane("W13")
+p.spawns, p.enemies = { { x = 10.5 * 32, y = 10.5 * 32 } }, nil
+assert(count(p) == 0, "an enemy behind a false wall gives it away")
