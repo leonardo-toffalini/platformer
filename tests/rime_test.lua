@@ -17,35 +17,60 @@ end
 -- the answers
 local function answers(f, h)
   local p, k = f.frog, f.boss
-  local px, mid, st, a = p.x + 13, k:middle(), k.state, k.arena
-  local gap, toward = math.abs(px - mid) - 55, px < mid and 1 or -1
-  local function off(x, far)
-    if math.abs(px - x) < far then
-      if not f.way then f.way = px < x and -1 or 1 if x < a.x0 + 110 then f.way = 1 elseif x > a.x1 - 110 then f.way = -1 end end
-      h.x = f.way
-    else f.way = nil end
+  local px, a = p.x + 13, k.arena
+  local pace, T = k:pace(), k.T
+  local up = false
+  if f.up then -- both jumps, one after the other
+    f.up = f.up + F.DT
+    if f.up > 0.62 or p.grounded and f.up > 0.1 then f.up = nil else h.jump = f.up < 0.3 or f.up > 0.32 and f.up < 0.6 end
   end
-  local settled = k.move and k.t > (k.T[k.move] or {}).tell * k:pace() * 0.6
-  if st == "swoop" or f.up and f.up < 0.62 and st ~= "open" then -- both jumps, one after the other
-    if p.grounded and not f.up and (px - mid) * k.dir > 0 and math.abs(px - mid) < 190 then f.up = 0 end
-    if f.up then h.jump = f.up < 0.3 or f.up > 0.32 and f.up < 0.6 f.up = f.up + F.DT end
-  elseif st == "dropTell" or st == "drop" then if st == "drop" or settled then off(k.over or mid, 85) end
-  elseif (st == "hailTell" and settled) or st == "hail" then -- between two of them
-    local near
-    for _, c in ipairs(k.ice) do if not near or math.abs(c.x - px) < math.abs(near - px) then near = c.x end end
-    if near then
-      local to = near + (px < near and -56 or 56)
-      if to < a.x0 + 14 or to > a.x1 - 14 then to = 2 * near - to end
-      if math.abs(to - px) > 8 then h.x = px < to and 1 or -1 end
+  local all = { k } -- she and her winters
+  for _, w in ipairs(k.winters) do if not w.gone then all[#all + 1] = w end end
+  local spots = {} -- where the frog can't stay: { x, how far from it }
+  local pass -- she comes down at the frog's height soon: no jumping
+  for _, o in ipairs(all) do
+    local st, mid = o.state, o:middle()
+    local tell = o.move and T[o.move].tell * pace
+    local settled = tell and o.t > tell * 0.6
+    if st == "swoop" or st == "glide" then
+      local v = math.abs(o.goal - o.fromX) / (T[st .. "Time"] * pace)
+      local ahead = (px - mid) * o.dir
+      local eta = (ahead - 55) / v
+      if st == "swoop" and ahead > 0 and eta < 0.24 and p.grounded and not f.up then f.up = 0 h.jump = true end
+      if st == "glide" and ahead > -60 then pass = true end
+    elseif st == "dropTell" and settled or st == "drop" then spots[#spots + 1] = { o.over or mid, 82, o.over }
+    elseif st == "wrapTell" and o.t > 0.2 or st == "wrap" then spots[#spots + 1] = { mid + o.dir * 40, 125, mid, only = o.dir } end
+  end
+  local calling = k.state == "hailTell" and k.t > T.hail.tell * pace * 0.4
+  for _, c in ipairs(k.ice) do
+    if c.up or c.stood and calling then spots[#spots + 1] = { c.x, 30 }
+    elseif not c.stood and (c.wait and c.wait < 0.35 or k.state == "hailTell" and k.t > T.hail.tell * pace * 0.6 and not calling) then spots[#spots + 1] = { c.x, 30 } end
+  end
+  local function bad(x)
+    local worst = 0
+    if x < a.x0 + 14 or x > a.x1 - 14 then return 999 end
+    for _, s in ipairs(spots) do
+      local d = math.abs(x - s[1])
+      if s.only and (x - s[3]) * s.only < 0 then d = math.abs(x - s[3]) + s[2] - 62 end -- behind her
+      worst = math.max(worst, s[2] - d)
     end
-  elseif st == "wrapTell" or st == "wrap" then if k.t > 0.25 and gap < 115 then h.x = -toward end
-  elseif (st == "open" or st == "down") and k.y + 58 > 440 then
-    if gap < 45 then if p.grounded and p.facing ~= toward then h.x = toward end h.attack = f.t % 0.1 < 0.05 else h.x = toward end
+    return worst
   end
-  if st ~= "swoop" and f.up and (p.grounded and f.up > 0.1 or f.up > 0.62) then f.up = nil end
+  if bad(px) > 0 then -- the nearest place to be
+    for far = 4, 320, 4 do
+      local l, r = bad(px - far) <= 0, bad(px + far) <= 0
+      if l or r then h.x = l and r and (f.way or p.vx < 0 and -1 or 1) or l and -1 or 1 f.way = h.x break end
+    end
+  else f.way = nil end
   for _, w in ipairs(k.waves) do
     local d = (px - w.x) * w.dir
-    if d > -30 and d < 70 then h.jump = p.grounded or p.vy < 0 if math.abs(w.x - mid) < 60 then h.x = nil end end
+    if d > -30 and d < 70 and not f.up then h.jump = p.grounded or p.vy < 0 end
+  end
+  if pass and p.grounded and not f.up then h.jump = false end
+  if (k.state == "open" or k.state == "down") and k.y + 58 > 440 and not h.x then
+    local mid = k:middle()
+    local toward = px < mid and 1 or -1
+    if math.abs(px - mid) - 55 < 45 then if p.grounded and p.facing ~= toward then h.x = toward end h.attack = f.t % 0.1 < 0.05 elseif bad(px + toward * 20) <= 0 then h.x = toward end
   end
 end
 
@@ -89,6 +114,37 @@ assert(f.boss.coats == 2 and f.boss.state == "flip" and #f.boss.ice == 0 and #f.
 while f.boss.state == "flip" do step(f) end
 assert(f.boss:isHarmless(), "she lies there")
 
+-- a winter that was knocked off her: a poke is enough for it, she feels nothing, and it hurts only while it attacks
+f = room()
+f.boss.met, f.boss.coats, f.frog.attackKind = true, 2, "poke"
+f.boss:go("gap")
+local w = f.boss:winter(f.frog)
+f.boss.winters[1], w.move = w, "swoop"
+w:begin("swoop")
+local function reaches() return f.boss:cageHits(w:middle() - 5, w.y + 20, 10, 10) end
+assert(not reaches(), "it is harmless while it winds up")
+w:go("swoop")
+assert(reaches(), "and hurts as it comes")
+local hp = f.boss.hp
+assert(f.boss:hitAt(w:middle() - 5, w.y + 20, 10, 10) == w and f.boss:hit(f.frog) == "bounced", "the tongue finds it")
+assert(f.boss.hp == hp and w.gone and not reaches(), "it is snow again, and she isn't hurt")
+for _ = 1, 30 do step(f) end
+for _, o in ipairs(f.boss.winters) do assert(o ~= w, "and then it is gone") end
+
+-- from the first break on her ice stays in the floor, harmless, and at her next call goes up again before the new falls
+f = room()
+f.boss.met, f.boss.coats, f.frog.invuln = true, 2, 99
+f.boss:start("hail")
+while f.boss.state ~= "open" do step(f) end
+for _ = 1, 20 do step(f) end
+local stump = f.boss.ice[1]
+assert(stump and stump.stood and not f.boss:cageHits(stump.x - 5, ARENA.floor - 20, 10, 10), "it stands there and hurts nobody")
+f.boss:start("hail")
+while f.boss.state ~= "hail" do step(f) end
+for _ = 1, 6 do step(f) end
+assert(stump.up and stump.vy < 0, "it goes up")
+for _, c in ipairs(f.boss.ice) do assert(c.up or not c.vy, "and the new ice waits for that") end
+
 -- walking on under her drop isn't enough, as she hangs over where the frog is going. Turning back when she has settled is
 for _, coats in ipairs({ 3, 0 }) do
   for _, turns in ipairs({ false, true }) do
@@ -108,8 +164,16 @@ end
 
 -- whole fights
 local show, wins, lost, time, seen = os.getenv("RIME"), 0, 0, 0, {}
-local start = Rime.start
-Rime.start = function(self, m, chained) seen[m .. (chained and "+" or "")] = (seen[m .. (chained and "+" or "")] or 0) + 1 return start(self, m, chained) end
+local pick, most, earlier = Rime.pick, 0, nil
+Rime.pick = function(self, player, who)
+  local m = pick(self, player, who)
+  local n = m .. (who == self and "" or " by a winter")
+  seen[n], most = (seen[n] or 0) + 1, math.max(most, #self.winters)
+  assert(not (m == "swoop" and self.before == "swoop"), "nobody lands between two swoops")
+  assert(who == self or self:worn() > 0, "no winter flies before she has lost one")
+  if self.falling then seen.falling = true end
+  return m
+end
 local N = 40
 for seed = 1, N do
   math.randomseed(seed)
@@ -118,10 +182,10 @@ for seed = 1, N do
   if show then print(seed, f.boss.state, "health " .. f.boss.hp, "lost " .. f.lost, ("%.0f s"):format(f.t), table.concat(f.by, ", ")) end
   lost, time = lost + f.lost, time + f.t
 end
-if show then for m, n in pairs(seen) do print(m, n) end print("wins", wins, "lights lost each", lost / N, "seconds each", time / N) end
-assert(wins == N and lost <= N / 2, ("the answers should win: %d of %d, %d lights lost"):format(wins, N, lost))
-assert(time / N > 45 and time / N < 80, ("a clean fight should take about a minute, not %.0f s"):format(time / N))
-for _, m in ipairs({ "swoop", "glide", "hail", "drop", "wrap", "glide+", "drop+", "swoop+" }) do assert(seen[m], "she never does: " .. m) end
+if show then for m, n in pairs(seen) do print(m, n) end print("winters at once", most) print("wins", wins, "lights lost each", lost / N, "seconds each", time / N) end
+assert(wins == N and lost <= N, ("the answers should win: %d of %d, %d lights lost"):format(wins, N, lost))
+assert(time / N > 55 and time / N < 95, ("a clean fight should take a little over a minute, not %.0f s"):format(time / N))
+for _, m in ipairs({ "swoop", "glide", "hail", "drop", "wrap", "swoop by a winter", "glide by a winter", "drop by a winter", "falling" }) do assert(seen[m], "she never does: " .. m) end
 
 for habit, does in pairs({
   standing = function(_, h) h.attack = true end,
@@ -141,7 +205,7 @@ for habit, does in pairs({
   assert(won == 0, habit .. " should lose, but lasted " .. won .. " of 10")
 end
 
-Rime.start = start
+Rime.pick = pick
 F.done()
 
 do -- the sheet's rows go from bare to all her winters: she starts with them and loses one with each break

@@ -20,7 +20,8 @@ Mechanics only: looks, effects, sound and music are made elsewhere. **All of the
    and the fight can be won without it.
 3. **One tell, one answer.** The same start always ends the same way, and the answer always works. No feints.
 4. **You take your turn.** Every move ends in an opening priced in hits. One more than the price is greed, and the next move collects.
-   (Latch, an optional boss, goes through several doors before he rests, and sometimes waits behind one. The door's light still tells the truth.)
+   (Latch, an optional boss, goes through several doors before he rests, and sometimes waits behind one. The door's light still tells the truth.
+   Rime, the other one, attacks four to six times before she rests, and what was knocked off her attacks in between.)
 5. **No single habit wins.** Each boss has a move that punishes jumping, one that punishes standing still, and one that punishes keeping away.
 6. **It gets harder by joining moves you know,** not by new rules. A second phase is faster, in chains, with one or two new moves.
 7. **It asks one question,** which nobody before it asked.
@@ -75,7 +76,7 @@ mistake, in seconds. A first win takes two to three times that.
 |---|---|---|---|---|---|---|---|---|
 | [Tock](hollow.md#tock) | N | single jump | 56 | 8 | 0.85 | 0.35 | 65 | Over, under, and when to hit |
 | [Latch](hollow.md#latch) | W17, optional | single jump | 56 | 10 | 0.85 | 0.30 | 77 | One answer right after another, with the next one shining already |
-| [Rime](hollow.md#rime) | Y3, optional | double jump | 70 | 8 | 0.85 | 0.30 | 80 | The double jump, and when not to use it |
+| [Rime](hollow.md#rime) | Y3, optional | double jump | 48 | 8 | 0.85 | 0.30 | 75 | The double jump, and when not to use it, while the last attack is still flying |
 | [Hush](cradlewood.md#hush) | N | double jump | 60 | 10 | 0.85 | 0.35 | 96 | Where to stand next to something that size |
 | [Briar](cradlewood.md#briar) | 2Q, optional | double jump | 64 | 8 | 0.85 | 0.30 | 84 | Off the line, and what comes back along it |
 | [Vesper](cradlewood.md#vesper) | 4Q, optional | double jump | 72 | 8 | 0.85 | 0.30 | 81 | Where she is looking |
@@ -91,7 +92,7 @@ mistake, in seconds. A first win takes two to three times that.
 | [The Swallower](later.md#the-swallower) | wet meadow, B | + dash | 60 | 10 | 0.85 | 0.30 | 72 | Where the rest of her is |
 | [The stoat](later.md#the-stoat) | wet meadow, optional | + dash | 64 | 13 | 0.85 | 0.30 | 85 | Everything, at speed, and watching her light |
 
-The clean times are for someone who never misses, and leave out the soft spots. Latch's is the bot's: he only rests after several moves, so the table can't tell. (A bot that plays the built Tock takes about 51 s, Latch 77, Rime 59, Hush about 53, Briar 68, Vesper 58, Molt 72, Stilt 59, Withy 68, Snarl 60, Eddy 65, Dirge 70, Cleave 74, the heron 65 and the Swallower 76: it gets more hits in than the table promises, and Hush can be hit all through his bellow.) The first lamplighter is not here: nothing about that fight is decided, and there is no art. Neither are the
+The clean times are for someone who never misses, and leave out the soft spots. Latch's and Rime's are the bot's: they only rest after several moves, so the table can't tell. (A bot that plays the built Tock takes about 51 s, Latch 77, Rime 75, Hush about 53, Briar 68, Vesper 58, Molt 72, Stilt 59, Withy 68, Snarl 60, Eddy 65, Dirge 70, Cleave 74, the heron 65 and the Swallower 76: it gets more hits in than the table promises, and Hush can be hit all through his bellow.) The first lamplighter is not here: nothing about that fight is decided, and there is no art. Neither are the
 guardians of the dense reeds, the water plants and the lake.
 
 **How the order teaches.** Tock: over, under, when. Hush: where to stand. The pair: the air, and two of them. The Swallower: ground that is part of her. The heron: ground that breaks. The optional ones each take one of those further.
@@ -138,7 +139,7 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 
 ## Assumed, and easy to change
 
-1. **Optional bosses are harder than the boss of their level.** Latch is, by far. The others were not made harder yet.
+1. **Optional bosses are harder than the boss of their level.** Latch and Rime are, by far. The others were not made harder yet.
 2. **Tripping her by her light is new,** for the stoat only.
 3. **All four optional bosses of the Cradlewood are new animals:** Briar, Vesper, Molt and Stilt for a plain shrike, a musk beetle, an ant queen and a grown-up bagworm. **In the Tangle** Snarl and Dirge took the places of an old water shrew and an old mole cricket, who crawl about there in small. The stick bug and the mantis stayed, with powers they didn't have. Eddy is new, for the island the bullfrog left.
 4. **The bullfrog is Hush, and gives the cling.** The pair give the dash, the Swallower the spit. The heron gives the swipe, so nothing before her may need it.

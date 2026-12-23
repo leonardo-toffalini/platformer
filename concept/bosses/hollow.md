@@ -89,16 +89,27 @@ the ice down. Where she falls, frost runs along the floor.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Swoop** | mid | 0.50 | 0.68 | 0.85 | 2 | Rears up, then comes down and along the floor with her wings high | Double jump over |
-| **Glide** | mid | 0.50 | 0.70 | 0.90 | 2 | Comes down level with a jump, wings flat, and passes a frog's height over the floor | **Don't jump.** Let her pass |
-| **Hail** | any | 0.60 | 0.86 | 0.90 | 2 | Icicles grow over you and to both sides. She calls, and they fall one after another, from the middle outward | One small step, to stand between two |
-| **Drop** | any | 0.60 | 1.25 | 1.00 | 2 | Wraps herself up over **where you are going**, stops, and falls like a bell. Frost runs out both ways, knee high | Keep moving, turn back when she stops, then jump the frost |
-| **Wrap** | near | 0.65 | 0.16 | 0.80 | 1 | Lands beside you, wings wide, and closes them | Step back |
+| **Swoop** | any | 0.50 | 0.68 | 1.20 | 2 | Flies off for a run-up, rears, then comes down and along the floor with her wings high | Double jump over |
+| **Glide** | any | 0.50 | 0.70 | 1.20 | 2 | Comes down level with a jump, wings flat, and passes a frog's height over the floor | **Don't jump.** Let her pass |
+| **Hail** | any | 0.60 | 0.86 | 1.20 | 2 | Icicles grow over you and to both sides. She calls, and they fall one after another, from the middle outward | One small step, to stand between two |
+| **Drop** | any | 0.60 | 1.25 | 1.20 | 2 | Wraps herself up over **where you are going**, stops, and falls like a bell. Frost runs out both ways, knee high | Keep moving, turn back when she stops, then jump the frost |
+| **Wrap** | near | 0.55 | 0.16 | 1.20 | 2 | Lands beside you, wings wide, and closes them. Never where a wall is close behind you | Step back |
 
+She is only open after the last of a string. Until then the next attack begins this long after the one before it began: swoop 1.0 s, glide 0.6, hail 0.85, drop 0.95,
+wrap 0.55, if somebody is free to do it.
+
+- **She doesn't rest between attacks.** A string is four of them at first, five after one break, six after two. Then she is out of breath for 1.2 s. Everything may
+  follow nearly everything: swoop → glide, glide → drop, hail → swoop, drop → drop. But never a swoop on a swoop: nobody has landed from the double jump by then.
+- **Her winters fight too.** A winter that is knocked off her doesn't melt. It is made of snow, has her shape, and flies in between her attacks: a swoop, a glide or a
+  drop (without frost), with the same tell and the same answer. It gathers on the other side of you, while she is still flying past. One poke and it is snow again;
+  that costs her nothing, but it spares you the attack. There is one of them at a time, so two attacks at most.
+- **The ice stays.** From the first break on, what fell stands in the floor for 7 s and hurts nobody. At her next call it goes back up **first**, and half a second later the new
+  ice comes down: step off the stumps that shine, then between the icicles.
+- **All four winters.** From the second break on, every third string is only drops: three winters and then she herself, one every 0.8 s, each over where you are
+  going. She lies there for 1.8 s after it.
 - **From the air:** between moves she hovers just over a single jump. A double jump reaches her there, and a hit gives the double jump back.
-- **The openings are on the ground:** after every move she sinks to the floor, out of breath, or stands stuck in it.
 - **Breaks:** each takes a winter off her: the crown, the icicles, the mantle.
-- **Each winter gone makes her 5% faster,** down to 0.85 without any, and from the first one on she joins moves: swoop → glide, glide → drop, hail → swoop, drop → drop.
+- **Each winter gone makes her 5% faster,** down to 0.85 without any.
 - **Greed:** jumping up at her as she winds up. Winding up she is harmless, but the glide is meant for whoever is in the air.
 - **The end:** she lies down with her wings out, and the winters go up as snow. The roots over the shaft let go.
 - **Her light:** you stay safe for longer after a hurt (1.6 s and not 1.1).

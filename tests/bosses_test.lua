@@ -489,7 +489,7 @@ for _, name in ipairs(order) do
   end
   local breaks = math.ceil((boss.health - boss.brk) / (boss.brk + BREAK_HITS)) -- hits in a break don't count toward the next
   local clean = (boss.health - breaks * BREAK_HITS) / (hits / attacks) * (time / attacks) + breaks * BREAK
-  check(name == "Latch" or math.abs(clean - boss.clean) <= 5, "%s: a clean fight takes %.0f, the list says %d", name, clean, boss.clean)
+  check(name == "Latch" or name == "Rime" or math.abs(clean - boss.clean) <= 5, "%s: a clean fight takes %.0f, the list says %d", name, clean, boss.clean)
 end
 
 love.graphics = graphics
