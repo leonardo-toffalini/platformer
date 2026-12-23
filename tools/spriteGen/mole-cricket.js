@@ -19,6 +19,12 @@ function pose(o) {
     e.ink();
   }
   if (o.burst != null) { var d = L.clods = new Part(); d.spray(0, -4, 16, o.burst, 58, 74, "soil", 3, 2.6); d.ink(); }
+  if (o.fin != null) { // like a shark's: its cap and its lamp cut through the earth
+    var fin = L.cap = new Part(), fy = -14 - o.fin;
+    fin.body(4, fy, 17, 12, 0.12, "acorn", 0, function (u, v, k) { if (v > 0.2) return null; var r = Math.floor((v + 1) * 5), q = (u * 6 + r * 0.5 + 20) % 1; return q < 0.2 || (v + 1) * 5 % 1 < 0.2 ? k - 1 : k; });
+    fin.limb([[0, fy - 11, 2], [-6, fy - 17, 1.4]], "acorn"); fin.ink();
+    var fl = L.lamp = new Part(); fl.keep = true; fl.body(22, fy + 1, 4.2, 3.8, 0.2, "glow", 0, function (u, v) { return clamp(Math.round(4.6 - (u * u + v * v) * 2.6), 0, 5); }); fl.ink();
+  }
   if (o.under) return L;
   var g = function (i) { return o.walk == null ? [0, 0] : gait(o.walk + i, 7, 4); };
   function legs(p, dim, s) { // short running legs in the middle, the big jumping leg behind
@@ -57,5 +63,8 @@ var f = seq(6, function (t, i) { return { under: true, ridge: 0.75 + 0.1 * wave(
   .concat([{ ridge: 0.9, a: -1.05, dx: -4, dy: 40, hands: 1, burst: 0.12 }, { ridge: 0.6, a: -1, dx: 0, dy: 8, hands: 1, burst: 0.4 }, { a: -0.75, dx: 6, dy: -20, ridge: 0.35, hands: 0.9, burst: 0.62 }, { a: -0.3, dx: 6, dy: -8, hands: 0.5, burst: 0.85 }])
   .concat(seq(4, function (t, i) { return { squint: i !== 2, wag: wave(t) * 2, dimmed: i % 2 ? 0.6 : 0 }; }))
   .concat(seq(6, function (t) { return { walk: t, wag: wave(t) * 1.5 }; }))
-  .concat([{ a: 0.35, dx: 2, dy: 4, hands: 0, ridge: 0.2, burst: 0.3 }, { a: 0.75, dx: 4, dy: 22, ridge: 0.55, burst: 0.5 }, { a: 0.95, dx: 6, dy: 50, ridge: 0.8, burst: 0.7 }]);
+  .concat([{ a: 0.35, dx: 2, dy: 4, hands: 0, ridge: 0.2, burst: 0.3 }, { a: 0.75, dx: 4, dy: 22, ridge: 0.55, burst: 0.5 }, { a: 0.95, dx: 6, dy: 50, ridge: 0.8, burst: 0.7 }])
+  .concat(seq(6, function (t, i) { return { under: true, ridge: 0.5 + 0.1 * wave(t), shift: i * 7, fin: 2 * wave(t) }; }))
+  .concat(seq(11, function (t, i) { return { a: (i - 5) * 0.27, dx: 0, dy: 0, hands: 1 - Math.abs(i - 5) * 0.12, wag: wave(i / 4) * 2 }; })) // straight up to straight down
+  .concat(seq(4, function (t, i) { return { under: true, ridge: 0.7 - i * 0.2, burst: 0.15 + i * 0.24 }; }));
 draw(f, pose);

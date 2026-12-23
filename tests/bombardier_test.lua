@@ -45,6 +45,35 @@ assert(b.state == "tumble" and b.vx > 0 and not b:isSolidToPlayer(), "six pokes 
 run(b, { FLOOR }, 10, f)
 assert(b.state == "tumble", "it should not come back while the pane is live")
 
+-- it aims up and down at a slant, both ways, and follows the frog until just before the shot
+local HIGH = { { x = 0, y = 400, w = 500, h = 40 } } -- a ledge: below it, on the right, there is air
+for _, w in ipairs({ { 540, 250, 45 }, { 260, 250, 45 }, { 570, 330, 22.5 }, { 230, 330, 22.5 }, { 560, 505, -45 } }) do
+  b, f = beetle(), frog(w[1], nil, w[2])
+  if w[3] < 0 then b.x = 411 end -- at the edge
+  assert(run(b, HIGH, 3, f, "fire"), "it should fire at a frog at " .. w[1] .. ", " .. w[2])
+  assert(b.aim[1] * w[3] > 0, "aimed at a slant: " .. b.aim[1])
+  run(b, HIGH, 0.15, f)
+  assert(b:hurts(f), "and hit it")
+end
+b = beetle()
+assert(run(b, { FLOOR }, 2, frog(260), "aim"))
+run(b, { FLOOR }, 0.3, frog(260, nil, 250))
+assert(b.aim[1] == 45, "the cannon should follow the frog")
+run(b, { FLOOR }, 0.3, frog(260, nil, 250)) run(b, { FLOOR }, 0.1, frog(260))
+assert(b.aim[1] == 45, "and hold still before the shot")
+
+-- it waits until a shot down gets past its own ledge
+b, f = beetle(), frog(615, nil, 462)
+b.x = 363
+b:update(HIGH, 1 / 60, f)
+assert(b.mode == "crawl", "it should not fire into its own ledge")
+
+-- a frog right over it: it scurries out from under it, then fires up
+b, f = beetle(), frog(400, nil, 270)
+assert(run(b, { FLOOR }, 1, f, "over") and run(b, { FLOOR }, 2, f, "fire"), "it should find a place to aim from")
+run(b, { FLOOR }, 0.15, f)
+assert(b.aim[1] == 45 and b:hurts(f), "and hit a frog over it")
+
 -- the jet stops at a wall
 b = beetle()
 b.mode, b.timer = "aim", 0

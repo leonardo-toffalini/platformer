@@ -127,3 +127,40 @@ Each point is tagged `[E# P#]`:
 - [E1 P2] Each sign should have a more cohesive text on it. Currently there are
   texts that are two different short sentences put back to back, in these cases
   i think it would be better if it was one coherent single sentence.
+
+## Mobs
+
+- [EX PY] the mole crickets need to be a bit more dangerous, currently they are
+  just underground where they are not dangerous then they burrow out really
+  slowly and are two taps. The mole cricket needs a rework to have more
+  personality and have at least a bit more dangerous, maybe it does not hop out
+  and stay on the ground but it only lunges out of the ground and dives back in,
+  like a shark.
+  In the game now: its cap and lamp follow you like a fin, it leaps at where you
+  are heading and dives back in, mostly twice, and can only be hit in the air (3
+  health). Roots are still safe. To do: playtest (`just tangle R3`).
+
+- [EX PY] The water shrew is really easy to beat and has no personality and is
+  one dimensional. Currently the only thing it does is it sees you and it dives
+  towards you. Even the beetle from level 1 is more complex as it dashes towards
+  you with its shield up. I dont know yet how to make the water shrew better
+  but we could possible give it some fantastical powers, maybe something
+  pertraining to the snail shell it carries on its back.
+  In the game now: it is sucked into the shell, which whirls and hops after you
+  until it falls out dizzy. Hit while it runs, it hides in there at once. 3 health.
+  To do: playtest (`just tangle W2`).
+
+- [EX PY] The bombardier beetles attack is really great, i really like how its
+  attack is not realistic but fantastical while still keeping in line with the
+  'bombardier' aspect. The only thing i would change is to have it aim it's
+  cannon, because right now it can only shoot horizontally so jumping over it or
+  pogoing on it is an easy way to beat it, i want it to at least be able to
+  shoot diagonally up and down in both directions. I dont think shooting up
+  should be done because a beatle cannot look straight up for its but to be
+  pointing in the sky. But it could somehow be smart enough to move over if the
+  player is directly above it so it would be able to aim at it diagonally up.
+  In the game now: the cannon follows you, level or two slants up or down, and
+  stops just before the shot. It scurries out from under you. To do: playtest
+  (`just tangle E7`).
+
+- [EX PY] 

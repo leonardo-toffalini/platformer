@@ -17,6 +17,8 @@ The creatures in them are sprites drawn with LibreSprite, in [sprites](sprites):
 **The rules for a design**
 - It starts from a real animal: its shape, and at least one true habit that becomes how it fights or behaves.
 - Whatever it wears or carries is grown, shed, found or carved from the swamp. No metal, glass or cut stone.
+- It can do at least one thing that no real animal can, and that thing grows out of its habit or of what it carries. If only the picture is
+  fantastical, it isn't done.
 - Its tell can be seen before it can hurt you.
 
 | | Creature | Role | Where | Status |

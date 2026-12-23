@@ -22,9 +22,9 @@ MOBS = {
         layers="legsFar belly wings feelers head eye neck shell spots legsNear",
         tags=[("crawl", 8, 45), ("dazed", 4, 150), ("back", 4, 70), ("raise", 3, 40), ("scrape", 4, 75), ("charge", 6, 45), ("skid", 1, 500)]),
     "bombardier": dict(
-        out="sprites/enemies/bombardier", size=(336, 100), origin=(256, 88), wide=4, script="bombardier-beetle", **{"with": "critters"},
+        out="sprites/enemies/bombardier", size=(336, 360), origin=(256, 216), wide=6, script="bombardier-beetle", **{"with": "critters"},
         layers="jet legsFar pod mouth belly chest shell head feelers legsNear eye",
-        tags=[("walk", 6, 90), ("aim", 5, 150), ("fire", 5, 90), ("spent", 4, 130)]),
+        tags=[("walk", 6, 90)] + [(k + d, 5, ms) for d in ("", " up", " high", " down", " low") for k, ms in (("aim", 150), ("fire", 90))] + [("spent", 4, 130)]),
     "skater": dict(
         out="sprites/cradlewood/skater", size=(260, 90), origin=(120, 70),
         layers="legsFar abdomen chest cape feelers head eye lance arm legsNear",
@@ -123,12 +123,13 @@ def concept(size, origin, layers, tags, wide=8, gif=4):
 CONCEPTS = {
     "bombardier-beetle": concept((240, 100), (160, 88), "jet legsFar pod mouth belly chest shell head feelers legsNear eye", wide=4, tags=
         [("walk", 6, 90), ("aim", 5, 120), ("fire", 5, 90)]),
-    "mole-cricket": concept((230, 160), (115, 128), "earth legsFar tail abdomen wings handFar chest feelers head cap eye lamp legsNear hand clods",
-        [("ridge", 6, 90), ("lamp", 3, 140), ("burst", 4, 80), ("dazzled", 4, 200), ("walk", 6, 80), ("dig", 3, 110)]),
+    "mole-cricket": concept((230, 210), (115, 122), "earth legsFar tail abdomen wings handFar chest feelers head cap eye lamp legsNear hand clods",
+        [("ridge", 6, 90), ("lamp", 3, 140), ("burst", 4, 80), ("dazzled", 4, 200), ("walk", 6, 80), ("dig", 3, 110),
+         ("swim", 6, 70), ("leap", 11, 60), ("splash", 4, 80)]),
     "grass-snake": concept((320, 180), (140, 168), "body tongue jaw head eye flowers",
         [("sway", 6, 150), ("draw back", 2, 160), ("strike", 3, 80), ("play dead", 4, 260), ("slide", 6, 90)]),
     "water-shrew": concept((200, 90), (100, 78), "tail legsFar body jaw head face whiskers eye legsNear shell fly",
-        [("run", 8, 45), ("sniff", 4, 130), ("bite", 3, 90), ("eat", 4, 120)]),
+        [("run", 8, 45), ("sniff", 4, 130), ("bite", 3, 90), ("eat", 4, 120), ("tuck", 4, 90), ("whirl", 6, 35), ("dizzy", 4, 130)]),
     "sundew": concept((190, 130), (95, 122), "back stalks pads hairs drops",
         [("open", 6, 160), ("fold", 5, 180), ("shut", 2, 400), ("unfold", 3, 200)]),
     "whirligig-beetle": concept((100, 72), (50, 46), "wake legs under shell head eye",
@@ -202,6 +203,33 @@ STOAT.update({
 })
 for move, tags in STOAT.items():
     CONCEPTS[move] = dict(concept((400, 260), (210, 210), "tail legsFar body legsNear jaw head face eye cage fx", tags, wide=4, gif=2), script="stoat")
+# what each mob in the game can do that no real animal can: drawn around the mob, whose own script comes first. For
+# looking at: whoever builds a power in libs/ picks what to pack for the game
+def power(mob, size, origin, layers, tags, gif=3):
+    return dict(concept(size, origin, layers, tags, gif=gif), script="powers/" + mob, **{"with": "critters powers/kit " + {
+        "newt": "crested-newt", "whirligig": "whirligig-beetle", "snake": "grass-snake"}.get(mob, mob)})
+CONCEPTS.update({
+    "newt-partner": power("newt", (372, 160), (112, 148), "back crest legsFar body head eye legsNear fire",
+        [("call", 3, 120), ("she rises", 4, 120), ("dance", 8, 130), ("join", 4, 100), ("alone", 4, 150)]),
+    "leech-frog": power("leech", (130, 100), (65, 90), "body suckers light",
+        [("full", 4, 90), ("take shape", 5, 110), ("sit", 4, 160), ("hop", 6, 75), ("give back", 4, 130)]),
+    "mayfly-day": power("mayfly", (140, 130), (72, 74), "sun tails wingFar body legs head eye wingNear",
+        [("dawn", 4, 70), ("noon", 4, 70), ("dusk", 4, 70), ("spend the day", 6, 130), ("night", 6, 150)]),
+    "whirligig-well": power("whirligig", (270, 130), (135, 96), "behind well front",
+        [("ring", 6, 90), ("open", 4, 90), ("well", 6, 70), ("close", 3, 100)]),
+    "horsefly-thief": power("horsefly", (170, 140), (86, 66), "ring wingFar abdomen legsFar chest legsNear beak head eye going wingNear",
+        [("drink", 6, 110), ("full", 6, 50), ("let go", 4, 90)]),
+    "snake-skin": power("snake", (520, 190), (140, 178), "skin snake", gif=2, tags=
+        [("dead", 2, 400), ("slip out", 5, 130), ("get up", 2, 130), ("sway", 6, 150), ("strike", 1, 300), ("crumple", 4, 130)]),
+    "fly-mirage": power("fly", (170, 110), (85, 56), "others fly light",
+        [("scatter", 3, 60), ("three", 16, 55), ("gone", 4, 90)], gif=4),
+    "beetle-blows": power("beetle", (150, 96), (44, 86), "legsFar belly wings feelers head eye neck shell spots legsNear blow", gif=4, tags=
+        [("guard", 2, 200), ("one", 3, 150), ("two", 3, 150), ("three", 3, 150), ("full", 1, 200), ("give back", 5, 80)]),
+    "skater-wave": power("skater", (290, 150), (130, 134), "water skater foam",
+        [("lift", 4, 120), ("ride", 8, 90), ("break", 4, 100)]),
+    "bagling-dream": power("bagling", (170, 160), (54, 72), "thread bag silk body feelers head eyes arm dream",
+        [("sleep", 4, 260), ("dream", 4, 180), ("flutter", 8, 90), ("wake", 3, 200)]),
+})
 for name, mob in CONCEPTS.items():
     mob["out"] = "concept/mobs/sprites/" + name
 MOBS.update(CONCEPTS)

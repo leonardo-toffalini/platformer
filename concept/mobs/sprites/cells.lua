@@ -1,9 +1,9 @@
 -- written by tools/spriteGen/build.py: each sheet's cell, its origin in it, frames across, and the first frame of each tag
 return {
   ["bombardier-beetle"] = { w = 240, h = 100, ox = 160, oy = 88, wide = 4, tags = { ["walk"] = 1, ["aim"] = 7, ["fire"] = 12 } },
-  ["mole-cricket"] = { w = 230, h = 160, ox = 115, oy = 128, wide = 8, tags = { ["ridge"] = 1, ["lamp"] = 7, ["burst"] = 10, ["dazzled"] = 14, ["walk"] = 18, ["dig"] = 24 } },
+  ["mole-cricket"] = { w = 230, h = 210, ox = 115, oy = 122, wide = 8, tags = { ["ridge"] = 1, ["lamp"] = 7, ["burst"] = 10, ["dazzled"] = 14, ["walk"] = 18, ["dig"] = 24, ["swim"] = 27, ["leap"] = 33, ["splash"] = 44 } },
   ["grass-snake"] = { w = 320, h = 180, ox = 140, oy = 168, wide = 8, tags = { ["sway"] = 1, ["draw back"] = 7, ["strike"] = 9, ["play dead"] = 12, ["slide"] = 16 } },
-  ["water-shrew"] = { w = 200, h = 90, ox = 100, oy = 78, wide = 8, tags = { ["run"] = 1, ["sniff"] = 9, ["bite"] = 13, ["eat"] = 16 } },
+  ["water-shrew"] = { w = 200, h = 90, ox = 100, oy = 78, wide = 8, tags = { ["run"] = 1, ["sniff"] = 9, ["bite"] = 13, ["eat"] = 16, ["tuck"] = 20, ["whirl"] = 24, ["dizzy"] = 30 } },
   ["sundew"] = { w = 190, h = 130, ox = 95, oy = 122, wide = 8, tags = { ["open"] = 1, ["fold"] = 7, ["shut"] = 12, ["unfold"] = 14 } },
   ["whirligig-beetle"] = { w = 100, h = 72, ox = 50, oy = 46, wide = 8, tags = { ["circle"] = 1, ["fast"] = 5, ["scattered"] = 9 } },
   ["backswimmer"] = { w = 150, h = 140, ox = 75, oy = 68, wide = 8, tags = { ["hang"] = 1, ["strike"] = 7, ["fall"] = 11 } },
@@ -58,4 +58,14 @@ return {
   ["stoat-winter"] = { w = 400, h = 260, ox = 210, oy = 210, wide = 4, tags = { ["change"] = 1, ["white"] = 8 } },
   ["stoat-tired"] = { w = 400, h = 260, ox = 210, oy = 210, wide = 4, tags = { ["pant"] = 1 } },
   ["stoat-asleep"] = { w = 400, h = 260, ox = 210, oy = 210, wide = 4, tags = { ["sleep"] = 1 } },
+  ["newt-partner"] = { w = 372, h = 160, ox = 112, oy = 148, wide = 8, tags = { ["call"] = 1, ["she rises"] = 4, ["dance"] = 8, ["join"] = 16, ["alone"] = 20 } },
+  ["leech-frog"] = { w = 130, h = 100, ox = 65, oy = 90, wide = 8, tags = { ["full"] = 1, ["take shape"] = 5, ["sit"] = 10, ["hop"] = 14, ["give back"] = 20 } },
+  ["mayfly-day"] = { w = 140, h = 130, ox = 72, oy = 74, wide = 8, tags = { ["dawn"] = 1, ["noon"] = 5, ["dusk"] = 9, ["spend the day"] = 13, ["night"] = 19 } },
+  ["whirligig-well"] = { w = 270, h = 130, ox = 135, oy = 96, wide = 8, tags = { ["ring"] = 1, ["open"] = 7, ["well"] = 11, ["close"] = 17 } },
+  ["horsefly-thief"] = { w = 170, h = 140, ox = 86, oy = 66, wide = 8, tags = { ["drink"] = 1, ["full"] = 7, ["let go"] = 13 } },
+  ["snake-skin"] = { w = 520, h = 190, ox = 140, oy = 178, wide = 8, tags = { ["dead"] = 1, ["slip out"] = 3, ["get up"] = 8, ["sway"] = 10, ["strike"] = 16, ["crumple"] = 17 } },
+  ["fly-mirage"] = { w = 170, h = 110, ox = 85, oy = 56, wide = 8, tags = { ["scatter"] = 1, ["three"] = 4, ["gone"] = 20 } },
+  ["beetle-blows"] = { w = 150, h = 96, ox = 44, oy = 86, wide = 8, tags = { ["guard"] = 1, ["one"] = 3, ["two"] = 6, ["three"] = 9, ["full"] = 12, ["give back"] = 13 } },
+  ["skater-wave"] = { w = 290, h = 150, ox = 130, oy = 134, wide = 8, tags = { ["lift"] = 1, ["ride"] = 5, ["break"] = 13 } },
+  ["bagling-dream"] = { w = 170, h = 160, ox = 54, oy = 72, wide = 8, tags = { ["sleep"] = 1, ["dream"] = 5, ["flutter"] = 9, ["wake"] = 17 } },
 }

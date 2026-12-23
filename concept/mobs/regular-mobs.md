@@ -33,8 +33,58 @@ leech` draws one again from its script, which replaces edits made by hand. The d
 | [Caddisfly larva](#caddisfly-larva) | Friendly NPC | Everywhere, one per area | Can't be hurt |
 | [Pond turtle](#pond-turtle) | Neutral, a moving platform | Sparse reeds, the lake | Can't be hurt |
 
+**What each can do that no real animal can** is under its own heading, as its *power*, for the mobs that are in the game. The mole cricket,
+water shrew and bombardier beetle are being given theirs in the game itself, so they are not designed again here. These are designs: how
+long, how strong and how it looks in the light is for whoever builds them. Every power
+
+- comes from something the animal really does, or from what it already wears;
+- can be read before it matters, from its colors or its pose;
+- can be turned to the frog's use, or undone with one good poke;
+- is about holding on to something, like everyone else in the swamp.
+
 **How they could be paired:** a shrew and flies; a bombardier beetle at the end of a corridor of sundews; whirligigs in front and
 backswimmers under the gaps; a crayfish in a pane with a wall on one side only.
+
+## The mobs from the first two areas
+
+In the game since before this page, so only their powers are here. They are the first mobs anybody meets: let each be met once or twice
+as it is now, and show its power only after that.
+
+### Bog fly
+
+![The fly splitting into three, one of them with a light, and the false ones fading](sprites/fly-mirage.gif) [Layered file](sprites/fly-mirage.ase)
+
+- **Power, a thousand eyes:** it sees everything many times over, and when it is frightened it makes you see that way too. There are three of it, turning round each other.
+- **How to tell them apart:** one light between the three: only the real one glows. The others are grey.
+- **Dealing with it:** a poke at a false one goes through it, and tires nobody but you. Catch the real one and the others are gone.
+- **Where:** from the Cradlewood on. The Hollow's flies stay as they are, as they teach the poke.
+
+### Swamp beetle
+
+![The beetle's spots lighting up blow by blow, and the blows coming back out as a wave](sprites/beetle-blows.gif) [Layered file](sprites/beetle-blows.ase)
+
+- **Power, it keeps every blow:** each poke its shield turns away lights one of its three spots. With all three lit, it gives them back in one wave of light.
+- **Tell:** count the spots. With the third, it lifts its shield high before it lets go.
+- **Dealing with it:** jump over it and hit its back, as now. Or light it on purpose: the wave goes straight ahead, through whatever else is standing there, and leaves the beetle dark and tired.
+- **Note:** today hammering at the shield is only useless. This way it is a mistake, and later a trick.
+
+### Reed skater
+
+![The skater lifting the water into a wave and riding it](sprites/skater-wave.gif) [Layered file](sprites/skater-wave.ase)
+
+- **Power, the water is a cloth:** it walks on the water's skin, so it knows how to pick it up. It gathers a fold, stitches it with reed, and rides it at you with its thorn out.
+- **Tell:** the water draws up under it before it sets off, and the stitches show.
+- **Dealing with it:** the fold is only stitched. Poke the stitches and it comes down, skater and all. Or let it pass under you: from its crest you can reach ledges that the still water is too low for.
+- **Note:** it still never leaves its water, but its water is now higher.
+
+### Bagling
+
+![A pale moth coming out of the sleeping bag, and breaking up as the bagling wakes](sprites/bagling-dream.gif) [Layered file](sprites/bagling-dream.ase)
+
+- **Power, the dream:** a bagworm's daughter never grows wings. Asleep in her bag she dreams of the moth she will never be, and the dream comes out and flies, slowly, toward any light. You have three.
+- **Tell:** pale mist gathers under the bag before the dream has a shape. Two gold eyes on its wings show it in the dark.
+- **Dealing with it:** a dream can't be hurt, only woken from: poke it, or let it touch you, and she wakes with a start and drops. So stand clear of what is under the bag.
+- **In the story:** the gentlest of them, and the one whose fight is saddest to win.
 
 ## On land and in the mud
 
@@ -45,9 +95,9 @@ backswimmers under the gaps; a crayfish in a pane with a wall on one side only.
 ![The mole cricket moving](sprites/mole-cricket.gif) [Layered file](sprites/mole-cricket.ase)
 
 - **Look:** velvet brown, with pale thorny digging hands and an acorn cap for a helmet. A bit of glowing fungus on the brim is its lamp.
-- **Behavior:** it hunts from below. A ridge of earth follows your steps, stops under you, and it bursts out, hands first. Then it stands blinking in the light before it digs in again.
+- **Behavior:** it hunts like a shark, with the earth for a sea. Its cap and lamp cut through the soil after your steps; near you it leaps out in an arc, hands first, and dives back in, mostly twice.
 - **Tell:** the ridge stops and its lamp shines up through the soil. It can't dig through wood or roots, so those are safe to stand on.
-- **Opening:** poke it while it stands dazzled, before it digs back in.
+- **Opening:** poke it in the air, or run under it. (It used to stand dazzled after it burst out; the picture still shows that.)
 - **Note:** it sings from its burrow, so a pane with one in it can be heard before it is seen.
 
 ### Bombardier beetle
@@ -58,7 +108,7 @@ backswimmers under the gaps; a crayfish in a pane with a wall on one side only.
 
 - **Look:** slate-blue wing covers, rust-red head and legs, and a dried seed pod fitted to its tail like a nozzle. Two lights glow through its belly when it heats up.
 - **Behavior:** it keeps its distance, turns its back on you, and fires a boiling jet that thins out into steam.
-- **Tell:** it turns round, its tail comes up and the two lights brighten. The jet is straight, so jump over it or get in front of its face.
+- **Tell:** it turns round, its tail comes up and the two lights brighten while the cannon follows you, level or at a slant up or down. It holds still just before the shot: move then, or get in front of its face.
 - **Opening:** it is helpless from the front, and for a moment after each shot.
 - **Note:** the jet hurts other mobs too. Two beetles facing apart cover a corridor from both ends.
 
@@ -73,6 +123,13 @@ backswimmers under the gaps; a crayfish in a pane with a wall on one side only.
 - **Tell:** the neck draws back into an S before it strikes. Playing dead, one eye still follows you, and the marigolds stay open.
 - **Opening:** poke the head right after a strike. Poke it once more on the ground and it gives up and slides away; walk past instead and it strikes from behind.
 - **Note:** it is one of the few animals here that really eats frogs. It leaves rather than dies.
+![The snake slipping out of her skin, which rears up and fights without her](sprites/snake-skin.gif) [Layered file](sprites/snake-skin.ase)
+
+
+- **Power, the empty skin:** what plays dead is only her skin. She has slid out of it into the reeds, and it gets up and fights without her: pale, full of holes, and hollow behind the eyes.
+- **How to tell them apart:** her marigolds are yellow and open. The skin's are dry and brown.
+- **Beating it:** the skin strikes as she does, but one good hit after its strike and it falls to flakes. She can only be hurt herself, so look for the yellow flowers low in the reeds while it keeps you busy.
+- **In the story:** she can leave everything behind but her flowers.
 
 ### Water shrew
 
@@ -81,9 +138,9 @@ backswimmers under the gaps; a crayfish in a pane with a wall on one side only.
 ![The water shrew moving](sprites/water-shrew.gif) [Layered file](sprites/water-shrew.ase)
 
 - **Look:** dark fur with a pale belly, red-tipped teeth that drip green, and a snail shell strapped on with reed as a larder.
-- **Behavior:** it never stops. It rushes in short zigzags, bites, and rushes off again. It must eat all the time, and a fly will do as well as you.
+- **Behavior:** it never stops. It rushes past, bites, and rushes off again. Its shell is bigger inside than out: it is sucked in whole and whirls about in it, hopping. It must eat all the time, and a fly will do as well as you.
 - **Tell:** its whiskers and nose point at what it is about to rush.
-- **Opening:** lead it to a fly: it stops to eat, and then it can be hit. The shell covers its back, so a poke from above only bounces you off.
+- **Opening:** it falls out of the shell dizzy. Or lead it to a fly: it stops to eat, and then it can be hit. The shell covers its back, so a poke from above only bounces you off.
 - **Note:** it hoards food it never gets round to eating, which is this world's trouble in small.
 
 ### Sundew
@@ -111,6 +168,13 @@ backswimmers under the gaps; a crayfish in a pane with a wall on one side only.
 - **Tell:** they all speed up together. Scattered by a hit, they take a moment to find each other again.
 - **Opening:** bounce from one to the next. The ring turns at a steady pace, so crossing it is a matter of rhythm.
 - **Note:** still water with a turning ring of light in it can be seen from two panes away.
+![The ring speeding up until the water inside it opens on a night sky](sprites/whirligig-well.gif) [Layered file](sprites/whirligig-well.ase)
+
+
+- **Power, the well of sky:** their shells don't mirror the sky above, but another one. At full speed the ring wears the water through, and that sky shows in the hole, stars and all.
+- **What it does:** drop into the well and you come up out of the next ring, thrown high. Rings come in pairs that show the same stars.
+- **How to open it:** they hurry when you are near, so hang about over them without landing. Hit one out of the ring and the well closes.
+- **In the story:** a way up for a soul, a ring at a time. Nobody has shown them which way is up.
 
 ### Backswimmer
 
@@ -147,6 +211,13 @@ backswimmers under the gaps; a crayfish in a pane with a wall on one side only.
 - **Tell:** it stands up on its tail sucker and sways, feeling for you, before it reaches.
 - **Opening:** a dash or a few quick jumps shake it off. Poke a full one and the light comes back.
 - **Note:** it only borrows: a light is never lost for good, because the last door needs all three.
+![The full leech taking the shape of the frog, hopping off, and giving the light back](sprites/leech-frog.gif) [Layered file](sprites/leech-frog.ase)
+
+
+- **Power, your shape:** a light is a life, and the life it drank was a frog's. Full, it swells into a clumsy frog of its own, with suckers for eyes, and hops away.
+- **What it takes:** your double jump goes with the light, and it uses it: it gets up onto ledges you now can't reach. The poke, the walls and the single jump are still yours, so there is always a way after it.
+- **Beating it:** one poke, and the light and the jump come back. Left alone it forgets the shape after a while, and lets both go by itself.
+- **In the story:** the first thing in the swamp that wants to be you. It has no idea what for.
 
 ### Crayfish
 
@@ -183,6 +254,14 @@ backswimmers under the gaps; a crayfish in a pane with a wall on one side only.
 - **Tell:** the belly: when you can see the orange, move.
 - **Opening:** while he is reared up the belly is open to a poke. The crest stings, so don't bounce on him.
 - **Note:** it is a courtship dance. There is nobody left to dance it for.
+![The newt calling his partner up out of the poison, and their crests joining in flame](sprites/newt-partner.gif) [Layered file](sprites/newt-partner.ase)
+
+
+- **Power, the partner:** somebody does come to dance. Out of the poison, on the far side of you, she rises in green flame and dances his steps back at him.
+- **What it does:** you are between them. They sway together, and at the end of the dance their crests catch and join in an arch of fire over your head. Stay low, and don't jump.
+- **Tell:** they both shut their eyes just before the arch.
+- **Beating them:** she can't be hurt, and she lasts as long as he looks at her. A poke in his belly breaks the dance, and she goes out.
+- **In the story:** he is not guarding the meadow. He is keeping her here, one dance at a time.
 
 ## In the air
 
@@ -197,6 +276,14 @@ backswimmers under the gaps; a crayfish in a pane with a wall on one side only.
 - **Tell:** its hum rises to a whine before a dive. The dive goes to where you were heading.
 - **Opening:** stop, let it come close, and poke it. After a missed dive its thorn is stuck in the ground.
 - **Note:** the opposite lesson to the heron, who strikes when you stand still. They should never share a pane.
+![The horsefly drinking movement until it turns in its belly, and letting it go](sprites/horsefly-thief.gif) [Layered file](sprites/horsefly-thief.ase)
+
+
+- **Power, the thief of movement:** it doesn't drink blood but movement. Whatever it stings stops dead, and the going of it turns round and round in its belly.
+- **What it does to things:** a swinging log, a falling leaf or a rolling trunk hangs still in the air until the fly lets go. So lead its dive into one, and you have somewhere to stand.
+- **What it does to you:** a sting takes your dash, and the fly is the faster for it.
+- **Beating it:** full, it is heavy and flies low. Poke it and everything it took starts again at once, so mind what you are standing on.
+- **In the story:** it sees only what moves because that is all it is hungry for.
 
 ### Mayfly
 
@@ -209,6 +296,13 @@ backswimmers under the gaps; a crayfish in a pane with a wall on one side only.
 - **Tell:** rings on the water show where the swarm is about to rise.
 - **Dealing with it:** they don't fight. Miss the swarm and another rises a little later.
 - **Note:** they live for a day and don't mind. They are the only creatures here that hold on to nothing.
+![The mayfly with dawn, noon and dusk in its wings, spending its day, and going out among stars](sprites/mayfly-day.gif) [Layered file](sprites/mayfly-day.ase)
+
+
+- **Power, its one day:** it carries its whole day in its wings, and you can see how much is left: dawn is rose, noon is pale blue, dusk is orange.
+- **What it does:** land on one and it spends the rest of its day at once. The sun goes over in a moment, and for that moment everything but you is slow. Dawn gives the longest, dusk hardly any.
+- **How to use it:** the swarm is a stair with a choice in it: the nearest one, or the youngest. Past a fast trap, only the young ones will do.
+- **In the story:** the only creature that gives everything it has to somebody it doesn't know, and doesn't notice.
 
 ## Friendly or neutral
 
@@ -238,6 +332,8 @@ backswimmers under the gaps; a crayfish in a pane with a wall on one side only.
 
 ## To settle
 
+- Powers that need the level to answer: rings of whirligigs in pairs, logs and traps a horsefly can stop, ledges over a skater's water.
+- The leech and the horsefly both take a move from you, the double jump and the dash. Never both in one pane.
 - Which of them make it in. Sixteen is more than the next two areas need.
 - The water tiger waits for a way to be under water.
 - What the caddisfly larva trades.

@@ -79,7 +79,9 @@ function Mob:drawFrame(tag, time, x, y, rot, dir, middle)
   local t = c.tags[tag]
   local i = math.floor(time / t[3])
   local f = t[1] - 1 + (self.HOLD[tag] and math.min(i, t[2] - 1) or i % t[2])
-  s.quad:setViewport(f % c.wide * c.w, math.floor(f / c.wide) * c.h, c.w, c.h)
+  local tall = self.cut and math.min(c.h, math.floor(self.cut - y + c.oy)) or c.h -- cut: the ground it is half in; nothing shows below that
+  if tall <= 0 then return end
+  s.quad:setViewport(f % c.wide * c.w, math.floor(f / c.wide) * c.h, c.w, tall)
   love.graphics.draw(s.image, s.quad, math.floor(x + 0.5), math.floor(y + 0.5), rot or 0, dir or self.dir, 1, c.ox, c.oy - (middle or 0))
 end
 

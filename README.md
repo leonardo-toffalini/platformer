@@ -304,17 +304,18 @@ ledge, and less from far away, so a held swipe still reaches it) and dazes it fo
 it crawls back, after 4 seconds, blinking and harmless while it fades in.
 
 Bombardier beetles (`libs/bombardier.lua`) are an elite: three in the Tangle (`Q` in the layouts), big, with 6 health. One that
-sees the frog turns its back on it, lifts its tail while two lights brighten in its belly (the warning), and fires a boiling jet
-along the ground, which a jump clears. Its shell turns away pokes from behind and downward ones only bounce off it, so hit its
-face, or any of it in the 1.4 seconds it is out of breath after a shot. Hits don't stop or shove it. A beaten one stays away
-until its pane comes to life again.
+sees the frog, on its ledge or over or under it, turns its back on it, and two lights brighten in its belly (the warning) while the
+cannon on its tail follows the frog. It has five ways to aim: level, and two slants up and two down. The cannon stops 0.2 seconds
+before the shot, so move then. It can't aim straight up, so from under a frog right over it, it scurries off to where it can.
+Its shell turns away pokes from behind and downward ones only bounce off it, so hit its face, or any of it in the 1.4 seconds
+it is out of breath after a shot. Hits don't stop or shove it. A beaten one stays away until its pane comes to life again.
 
 The mobs below share a base, `libs/mob.lua`: health, being flung, coming back, and a table that says what to do in each mode.
 
 | Mob | Where (letter in the layouts) | What it does | When to hit it |
 |---|---|---|---|
-| Mole cricket (`cricket.lua`) | Tangle, Flagmead (`G`) | Follows the frog's steps underground, its lamp shines up (the warning), bursts out | Dazzled, after it burst out. Roots and jumps are safe |
-| Water shrew (`shrew.lua`) | Tangle, Rushes (`R`) | Never stops running; sniffs, then bites | From the side (its shell turns away pokes from above), best while it eats a fly it was led to: then it is harmless |
+| Mole cricket (`cricket.lua`) | Tangle, Flagmead (`G`) | Swims after the frog's steps with its cap and lamp out of the soil like a fin, stops as its lamp shines up (the warning), leaps in an arc to where the frog is heading and dives back in, mostly twice | In the air; run under it or jump aside. Roots are safe; 3 health |
+| Water shrew (`shrew.lua`) | Tangle, Rushes (`R`) | Never stops: sniffs and rushes past, biting; next it is sucked into its snail shell, which whirls off in hops and turns back for the frog. Hit while it runs, it hides in there at once | Dizzy, when it falls out of the shell, or while it eats a fly it was led to: harmless both times. A poke sends the shell the other way; 3 health |
 | Horsefly (`horsefly.lua`) | Flagmead (`U`) | Sees only what moves: whines, then dives at where the frog is heading | Stand still until it is close, or once its thorn is stuck in the ground |
 | Mayfly (`mayfly.lua`) | Flagmead (`*`) | Harmless. A swarm rises for a few seconds; each throws the frog up once | Never |
 | Crested newt (`newt.lua`) | Flagmead (`%`) | Rears up and poisons the ground where the frog stood | From the front, while he is up; 3 health |
