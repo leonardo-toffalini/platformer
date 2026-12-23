@@ -12,7 +12,8 @@ standing still, only jumping or only backing off all lose.
 
 **What changed from his first fight:** he can be hurt all the time, so there is always a reason to be near him. Turning him over is his break, so his
 three bark plates still come off one by one. He got two new moves, one of which punishes jumping. The charge no longer always crosses the
-whole room.
+whole room. Later the slam, straight up and straight down, became a dive on open wings, and he got two moves of magic made of what he has kept: his
+keys and his tally.
 
 **The room** stays: 26 cells of flat floor between two walls. The shelves are for the way out, too high for a single jump.
 
@@ -21,12 +22,15 @@ whole room.
 | **Charge** | any, but touching | 0.70 | 0.90 | 0.70 | 1 | Runs through you at 440 px/s and brakes behind you. **With a wall close behind you he can't brake:** he crashes and is dazed for 1.5, worth 3 hits | Jump over. Better: stand with your back near a wall first |
 | **Toss** | near | 0.70 | 0.15 | 0.75 | 2 | Head down, then up: a hook in front of him, as high as a jump | Step back, then in again |
 | **Hop** | near, mid | 0.60 | 0.60 | 0.80 | 2 | A small click: he flies in a flat arc and lands well behind you | **Don't jump.** Stay, and he goes over you. Turn round and follow |
-| **Slam** | any | 0.50 | 1.20 | 0.85 | 2 | Bent, a click, up out of reach. His shadow follows you, stops, and 0.5 later he is down on it | Keep walking, and turn when the shadow stops |
+| **Toll** (magic) | near, mid | 0.65 | 0.50 | 0.70 | 1 | Rears up, his seal turning behind him, and strikes the floor. The days he counted run out along it both ways at 420, 34 high | Jump over them |
+| **Keys** (magic) | any but touching | 0.60 | 1.70 | 0.90 | 2 | Flies over you in an arch and lets go of his three keys on the way. Each hangs for 0.45, shows its way for the last 0.18, and shoots down it | Keep running, and be there when he lands |
+| **Dive** | any | 0.50 | 1.20 | 0.85 | 2 | Bent, a click, and he takes wing: up and back in a curve, over the top without stopping, and down on you. His seal on the floor follows you, stops, and 0.5 later he is down on it | Keep walking, and turn when the seal stops |
 
-- **How it goes:** single moves only. A break turns him on his back and takes a plate, and he gets up with a slam. The room between you and the wall is the lesson:
+- **How it goes:** single moves only. A break turns him on his back and takes a plate, and he gets up with a dive. The room between you and the wall is the lesson:
   a player who chooses where to be charged gets three hits for one jump.
-- **Second phase, at the third break, no plates left:** charge → hop, hop → slam, and slam → slam (the second click, sideways, that he has now).
-  Crashes and slams shake a cage loose above you, as now: it shakes for 0.7, then drops straight down. Two stay up.
+- **Second phase, at the third break, no plates left:** charge → hop, hop → dive, toll → hop, and dive → dive. He clicks a second time at the top of
+  a dive, and comes down where you are going to be.
+  Crashes and dives shake a cage loose above you, as now: it shakes for 0.7, then drops straight down. Two stay up.
 - **Greed:** he is up again 0.35 after an opening, and the toss reaches whoever is still standing there.
 - **The end** stays: three clicks, each weaker, and the double jump.
 

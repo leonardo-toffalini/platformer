@@ -45,6 +45,7 @@ local A = {
 local function run(d, v, w, h, y) -- a body going past
   return function(t) return { { d - v * t, d - v * t + w, y or 0, (y or 0) + h } } end
 end
+local function curve(a, b, c, d, u) local v = 1 - u return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d end
 local function strike(x0, x1, y0, y1, on) -- something swung, there for a moment
   return function(t) return t < (on or 0.12) and { { x0, x1, y0, y1 } } or {} end
 end
@@ -85,7 +86,28 @@ local MOVES = {
     Charge = { run(200, 440, 104, 46), "jump" },
     Toss = { strike(-20, 60, 0, 110), "step", 50 },
     Hop = { arc(220, 104, 46, 130, 0.6, 180), "stay", wrong = "jump" },
-    Slam = { drop(104, 384, 1250, 0.8), "toward", lock = 0.58 },
+    Dive = { function(t, aim) -- up in a curve, harmless, and down it from 240 behind the frog, 300 up
+        local u = (t - 0.75) / 0.45
+        if u < 0 or u > 1 then return {} end
+        u = u * (0.4 + 0.6 * u)
+        local x, y = aim + curve(240, 140, 95, 0, u), curve(300, 288, 115, 0, u)
+        return { { x - 52, x + 52, y, y + 46 } }
+      end, "toward", lock = 0.62 },
+    Keys = { function(t, _, x, st) -- three, let go of on his way over. Each settles on the frog, waits, and flies there
+        local l = {}
+        for i, at in ipairs({ 0.3, 0.6, 0.9 }) do
+          local since, u = t - at, at / 1.7
+          if since >= 0.27 then st[i] = st[i] or x end
+          if since >= 0.45 then
+            local kx, ky = curve(220, 280, -180, -180, u), curve(0, 360, 360, 0, u)
+            local dx, dy = st[i] - kx, ky - 14
+            local far = 950 * (since - 0.45) / math.sqrt(dx * dx + dy * dy)
+            if ky - dy * far > 0 then l[#l + 1] = { kx + dx * far - 11, kx + dx * far + 11, ky - dy * far - 11, ky - dy * far + 11 } end
+          end
+        end
+        return l
+      end, "flee", -495 },
+    Toll = { wave(130, 420, 34), "jump" },
   },
   ["Latch"] = {
     Snip = { strike(-25, 65, 0, 34), "jump", 60 },

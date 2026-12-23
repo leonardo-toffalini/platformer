@@ -73,7 +73,7 @@ mistake, in seconds. A first win takes two to three times that.
 
 | Boss | Where | You have | Health | Break | Faster | React | Clean | What it asks |
 |---|---|---|---|---|---|---|---|---|
-| [Tock](hollow.md#tock) | N | single jump | 56 | 8 | 0.85 | 0.35 | 68 | Over, under, and when to hit |
+| [Tock](hollow.md#tock) | N | single jump | 56 | 8 | 0.85 | 0.35 | 74 | Over, under, and when to hit |
 | [Latch](hollow.md#latch) | W13, optional | single jump | 36 | 9 | 0.85 | 0.30 | 37 | How to get behind someone |
 | [The maybug](hollow.md#the-maybug) | Y3, optional | double jump | 40 | 10 | 0.85 | 0.30 | 41 | The double jump, and fighting from the air |
 | [Hush](cradlewood.md#hush) | N | double jump | 60 | 10 | 0.85 | 0.35 | 96 | Where to stand next to something that size |
@@ -98,7 +98,7 @@ Latch, the mantis and the stoat are one line of duels: whoever learned the clash
 **Soft spots.** Three bosses are so big that where you hit them matters: Hush's swollen throat, the stick bug's head, the heron's brow and light. A hit there counts twice, toward
 the break as well. It is a reward for going where it is dangerous, and none of those fights needs it.
 
-**Aim.** Every attack that comes down on "where you stand" picks the spot when 60% of its tell is over. From then on it doesn't follow. (Tock's slam: when his shadow stops.)
+**Aim.** Every attack that comes down on "where you stand" picks the spot when 60% of its tell is over. From then on it doesn't follow. (Tock's dive: when his seal stops.)
 
 ## What has been checked
 
@@ -119,7 +119,7 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 ## To build it
 
 1. **What they share:** health, the break, the loose light, mercy, choosing moves, chains, and the door: built, in `libs/boss.lua`. A pane names its guardian in the layout (`boss`), and `main.lua` takes any of them.
-2. **Tock:** built. The toss and the hop still borrow other drawings of his (`Tock:pose`). To do: a person playing him.
+2. **Tock:** built. To do: a person playing him.
 3. **Hush:** built, a third time: the giant bullfrog, with the bullfrog's drawings. The leap, the swipe and the open mouth borrow his sitting ones (`Hush:pose`). To do: a person playing him.
    The stoat, who was Hush before, is built and parked (`libs/stoat.lua`).
 4. Next the optional ones of the Hollow, which are small. The pair last: they need everything.

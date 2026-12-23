@@ -41,10 +41,11 @@ MOBS = {
         + [(d, 4, 40) for d in ("dash", "dashUpForward", "dashUp", "dashDownForward", "dashDown")] + [("dead", 1, 500)]
         + [(kind + " " + d, n, 40) for kind, n in (("swipe", 7), ("poke", 4)) for d in ("forward", "upForward", "up", "downForward", "down")]),
     "tock": dict(
-        out="sprites/enemies/tock", size=(240, 132), origin=(114, 112), rows=4,
-        layers="legsFar belly shell neck feelers head eye plate1 plate2 plate3 legsNear keys",
-        tags=[("stand", 4, 170), ("sleep", 1, 500), ("claw", 2, 200), ("brace", 2, 80), ("run", 8, 45), ("dazed", 4, 200), ("back", 4, 80),
-              ("bent", 1, 500), ("air", 1, 300), ("land", 1, 500), ("coil", 1, 400), ("dead", 1, 800)]),
+        out="sprites/enemies/tock", size=(300, 200), origin=(146, 168), wide=13, rows=4,
+        layers="legsFar wingFar shellFar belly wingNear shell neck feelers head eye plate1 plate2 plate3 legsNear keys smear",
+        tags=[("stand", 8, 100), ("sleep", 2, 700), ("claw", 4, 110), ("brace", 3, 90), ("run", 8, 45), ("dazed", 4, 200), ("back", 4, 80),
+              ("bent", 2, 200), ("fly", 6, 25), ("unfold", 2, 60), ("swoop", 2, 40), ("toss", 6, 60), ("crouch", 3, 100), ("land", 2, 120),
+              ("rear", 3, 100), ("toll", 2, 60), ("sorry", 2, 250), ("air", 1, 300), ("dead", 1, 800)]),
 }
 
 # the places: what grows, hangs and stands in them. libs/decor.lua counts their frames in this order

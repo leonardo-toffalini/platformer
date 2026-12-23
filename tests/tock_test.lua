@@ -26,17 +26,27 @@ local function answers(f, h)
   if st == "sleep" then h.x = 1
   elseif st == "charge" then h.jump = p.grounded and gap < 85 or p.vy < 0
   elseif st == "tossTell" or st == "toss" then if k.t > 0.3 and gap < 110 then h.x = -toward end
-  elseif st == "rise" or st == "hang" or st == "slam" or st == "coil" or st == "bent" then
+  elseif st == "climb" or st == "dive" or st == "coil" or st == "bent" then
     if st == "coil" or st == "bent" then f.way = gap < 20 and -toward or 0 -- not through him: he isn't soft yet
-    elseif st == "rise" and k.t < 0.03 or not f.way or f.way == 0 then f.way = px < 464 and 1 or -1 end
-    if st == "slam" or st == "hang" and k.t > 0.27 then -- the shadow has stopped: not under it
-      f.way = px < (k.goal and k.goal + 52 or mid) and -1 or 1
+    elseif st == "climb" and k.t < 0.03 or not f.way or f.way == 0 then f.way = px < 464 and 1 or -1 end
+    if st == "dive" or k.locked and st == "climb" then -- the seal has stopped: not on it
+      f.way = px < k.mark and -1 or 1
       if px < 150 then f.way = 1 elseif px > 778 then f.way = -1 end
     end
+    h.x = f.way
+  elseif st == "tollTell" then if gap < 90 then h.x = -toward end
+  elseif st == "keys" or k.keys[1] then -- never stops, clears the spot a key is meant for, and turns before the walls
+    if st == "keys" and k.t < 0.03 or not f.way or f.way == 0 then f.way = px < 464 and 1 or -1 end
+    if k.keys[1] and k.keys[1].toX then f.way = px < k.keys[1].toX and -1 or 1 end
+    if px < 150 then f.way = 1 elseif px > 778 then f.way = -1 end
     h.x = f.way
   elseif st == "back" and k.light and k.t < 1.7 then h.x = k.light.x > px and 1 or -1
   elseif k:isHarmless() and st ~= "wake" and st ~= "flip" then poke()
   elseif st == "gap" and gap < 25 then h.x = -toward end
+  for _, w in ipairs(k.waves) do -- over the marks on the floor
+    local d = (px - w.x) * w.dir
+    if d > -30 and d < 75 then h.jump = p.grounded or p.vy < 0 end
+  end
   if cage and st ~= "charge" then h.x = px < cage.x and -1 or 1 if px < 130 then h.x = 1 elseif px > 800 then h.x = -1 end end
 end
 
@@ -67,7 +77,35 @@ f.boss:turnOver(f.frog)
 while f.boss.state == "flip" do step(f) end
 assert(not f.boss.light, "no light for a frog that isn't hurt")
 while f.boss.state == "back" do step(f) end
-assert(f.boss.state == "bent" and f.boss.move == "slam", "he gets up with a slam")
+assert(f.boss.state == "bent" and f.boss.move == "dive", "he gets up with a dive")
+
+-- a dive is one curve: he never stands still in the air, nor jumps from one place to another
+f = room()
+f.boss.met = true
+step(f)
+f.frog.invuln = 99
+for _, bare in ipairs({ false, true }) do
+  for _, m in ipairs({ "dive", "keys" }) do
+    f.boss.x, f.boss.y, f.boss.plates = 300, 434, bare and 0 or 3
+    f.boss:start(m) f.boss.after = nil
+    local flown = 0
+    while f.boss.state ~= "open" do
+      local x, y = f.boss.x, f.boss.y
+      step(f, function(_, h) h.x = f.t % 1 < 0.5 and 1 or -1 end)
+      if f.boss.FLYING[f.boss.state] then
+        flown = flown + 1
+        local d = math.sqrt((f.boss.x - x) ^ 2 + (f.boss.y - y) ^ 2) * 60
+        assert(d < 1900 and (d > 30 or flown < 3), ("%s: %.0f px/s in the air"):format(m, d))
+      end
+    end
+    assert(flown > 30, "he should fly")
+  end
+end
+
+-- a break puts out his magic
+f.boss.keys, f.boss.waves = { { x = 1, y = 1 } }, { { x = 1 } }
+f.boss:turnOver(f.frog)
+assert(#f.boss.keys == 0 and #f.boss.waves == 0, "nothing of his flies on while he lies there")
 
 -- a wall close behind the frog stops his charge, open floor doesn't; and he never hops with no room to land
 for _, c in ipairs({ { 700, "open" }, { 800, "dazed" } }) do
@@ -108,7 +146,7 @@ end
 if show then for m, n in pairs(seen) do print(m, n) end print("wins", wins, "lights lost each", lost / N, "seconds each", time / N) end
 assert(wins == N and lost <= N / 2, ("the answers should win: %d of %d, %d lights lost"):format(wins, N, lost))
 assert(time / N > 45 and time / N < 75, ("a clean fight should take about a minute, not %.0f s"):format(time / N))
-for _, m in ipairs({ "charge", "toss", "hop", "slam", "hop+", "slam+" }) do assert(seen[m], "he never does: " .. m) end
+for _, m in ipairs({ "charge", "toss", "hop", "toll", "keys", "dive", "hop+", "dive+" }) do assert(seen[m], "he never does: " .. m) end
 
 for habit, does in pairs({
   standing = function(_, h) h.attack = true end,

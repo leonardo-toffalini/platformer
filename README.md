@@ -194,12 +194,15 @@ The boss of the Hollow (`libs/tock.lua`; every number is in its `T` table). `jus
 Roots shut the door when the frog walks in, and he starts over if it dies.
 He greets you only the first time.
 - He can be hurt at any time, and his health is never shown. Every 8 hits turn him over: a bark plate comes off and he lies there, harmless,
-  for 2.2 s. If the frog is hurt, a light comes loose beside him; swallow it to heal one. Then he clicks, shoots up and slams down.
-- Four moves, each with one answer: he **charges** (jump over him; with a wall close behind you he crashes and is dazed), **tosses** his head
-  (step back), **hops** over you (don't jump) and **slams** down on his shadow (keep walking).
-- After three plates he is faster and joins two moves together. He clicks again in the air and throws himself to where the frog is. Crashes and
-  slams shake a cage loose above the frog (all but two).
-- After hurting the frog he waits a moment before the next attack. At the end he doesn't get up. Touching his light gives the double jump
+  for 2.2 s. If the frog is hurt, a light comes loose beside him; swallow it to heal one. Then he clicks, takes wing and dives.
+- Six moves, each with one answer: he **charges** (jump over him; with a wall close behind you he crashes and is dazed), **tosses** his head
+  (step back), **hops** over you (don't jump) and **dives** in one curve at the seal on the floor (keep walking).
+  Two are magic: the **toll**, his tally marks running out along the floor (jump), and his three **keys**, let go of as he flies over you, each
+  shooting to where you were (keep running).
+- After three plates he is faster and joins two moves together. He clicks again at the top of a dive and comes down where the frog is going to be. Crashes and
+  dives shake a cage loose above the frog (all but two).
+- `Tock:animate` eases how he turns, tilts and springs back into shape, and `Tock:drawSmeared` is the shader that drags him out behind himself when he is fast.
+- After hurting the frog he waits a moment, one claw held out to it, before the next attack. At the end he doesn't get up. Touching his light gives the double jump
   and opens the door and the cages.
 
 His clicks and thuds are

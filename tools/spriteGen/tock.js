@@ -8,11 +8,14 @@ R.leg = ["#1c101a", "#382026", "#5e3a2e", "#8c5e40", "#bc8a5a", "#e8c48c"];
 R.belly = ["#2c1626", "#4e2e34", "#785048", "#a47a60", "#d0a880", "#f0d4ac"];
 R.rope = ["#4a342c", "#7c6040", "#b09258", "#dcc484", "#f6e8b4", "#ffffff"];
 R.pod = ["#5a1c24", "#a4461e", "#e48428", "#ffbc48", "#ffe68c", "#fffbd8"];
+R.wing = ["#4a2c2068", "#a8683c70", "#d89c5488", "#f4cc7cb0", "#ffe8a8d0", "#fff8d8f0"]; // lamplight through old membrane
+R.smear = ["#74402e60", "#a2683c90", "#d09a58b0", "#f4d490d0", "#fce4a8e8", "#ffffff"];
 R.eye = ["#3a4a5c", "#74909a", "#b0ccc8", "#dcf0e4", "#f8fff6", "#ffffff"];
 
 // cy: how high he rides; rot; back: on his back; claw: 0..1, a front foot raised; arch: -1..1, his snap; bow and droop: his
 // head and his feelers sinking; run: 0..1 through a stride; kick: 0..1, flailing on his back; tuck: legs folded in the
-// air; shut: his eye closed; sway: 0..1, the keys
+// air; shut: his eye closed; sway: 0..1, the keys; open: 0..1, his wing cases up; wing: how his wings stand (radians, see kit.js),
+// was: where they just were, for the smear; sweep: 0..1, the arc his head (or down: his claw) has just gone through
 function pose(o) {
   var L = {}, back = o.back, R0 = back ? PI : o.rot || 0, cy = o.cy || -34, arch = o.arch || 0, i;
   function part() { return new Part().turn(R0, 0, cy); }
@@ -36,18 +39,31 @@ function pose(o) {
   } else leg(far, 38, 50, 2, 56, 0, 1);
   far.ink();
   var belly = L.belly = part();
+  var open = o.open || 0, jx = 21, jy = cy - 13; // the joint of the wing cases
+  function hinged(lift) { return new Part().turn(lift, jx, jy); }
+  if (open) belly.body(-24, cy + 1, 47, 15, 0, "belly", 0, function (u, v, k) { return (u * 47 + 90) % 11 < 2 ? 0 : Math.max(0, k - 1); });
   belly.body(-22, cy + 6, 45, 13.5, 0, "belly", 0, function (u, v, k) { return (u * 45 + 90) % 9 < 1.5 ? Math.max(0, k - 2) : k; }); belly.ink();
   // the wing cases: long, tapering to the tail, grooved from end to end
-  var shell = L.shell = part();
-  shell.body(-24, cy - 2 + arch * 2, 51, 21.5, arch * 0.12, "shell", -0.05, function (u, v, k) {
+  var shell = L.shell = open ? hinged(open * 0.72) : part();
+  function wingCase(u, v, k) {
     if (v > 0.44) return null;
     if (v > 0.35) return back ? 1 : 3;
     if (v > 0.29) return 0;
     var lat = Math.asin(clamp(v / Math.sqrt(Math.max(0.02, 1 - u * u * 0.95)), -1, 1)) / PI * 2, g = (-lat * 5.6 + 5.1) % 1;
     if (Math.abs(u) < 0.95 && g < 0.2) return k - 1;
     return g > 0.75 && k >= 2 && k < 4 && hash(Math.floor(u * 9), Math.floor(lat * 5.6)) > 0.45 ? k + 1 : k; // worn light along the ridges
-  });
+  }
+  shell.body(-24, cy - 2 + arch * 2, 51, open ? 17 : 21.5, arch * 0.12, "shell", -0.05, wingCase);
   shell.ink();
+  if (open) {
+    var other = L.shellFar = hinged(open * 1.12);
+    other.body(-22, cy - 3, 48, 15, 0, "shell", -0.05, function (u, v, k) { k = wingCase(u, v, k); return k === null ? k : Math.max(0, k - 1); }); other.ink();
+    if (o.wing) [["wingFar", 7, -0.28, 1], ["wingNear", 0, 0, 0]].forEach(function (w) { // a wing, over the way it has just come
+      var q = L[w[0]] = new Part(); q.keep = true;
+      if (o.was) for (var g = 0; g < 4; g++) q.wing(jx + w[1], jy + 3, o.was + (o.wing - o.was) * g / 4 + w[2], 84 + g, 9, "wing", 3 + w[3] - (g > 2 ? 1 : 0));
+      q.wing(jx + w[1], jy + 3, o.wing + w[2], 90, 13, "wing", w[3]);
+    });
+  }
   // the neck shield, with the spine behind it that click beetles snap with
   var neck = L.neck = part();
   neck.limb([[20, cy + 9 - arch * 4, 4.4], [5, cy + 13, 1.2]], "neck", 0);
@@ -76,7 +92,7 @@ function pose(o) {
   for (i = 0; i < 11; i++) { var bx = hx - 4 + i, by = hy - 9 + i * i / 26, long = Math.round(1 + hash(i, 4) * 3); eye.line([[bx, by - 1], [bx, by + long - 1]], "moss", 2 + (i % 3 === 0 ? 1 : 0)); eye.dot(bx, by - 1, "moss", 4); }
   // bark tied over the shell, moss on its weather side
   [[-50, -9, 23, 14, -0.34], [-20, -18, 24, 13, -0.05], [12, -15, 21, 14, 0.2]].forEach(function (p, n) {
-    var q = L["plate" + (n + 1)] = part();
+    var q = L["plate" + (n + 1)] = open ? hinged(open * 0.72) : part();
     q.body(p[0], cy + p[1], p[2], p[3], p[4], "bark", 0, function (u, v, k, nx, ny) {
       if (v > 0.5 + Math.sin(u * 14 + n) * 0.09 + (hash(Math.floor(u * 8), n) > 0.7 ? 0.1 : 0)) return null;
       var c = (v * p[3] + Math.sin(u * 6 + n * 2) * 2.4 + 60) % 5.4;
@@ -101,19 +117,35 @@ function pose(o) {
     });
     for (i = 0; i < 26; i++) { var a = i / 26 * 2 * PI; keys.set(k0[0] + Math.cos(a) * 5, k0[1] + Math.sin(a) * 5, "rope", Math.sin(a) < 0 ? 4 : 2); keys.set(k0[0] + Math.cos(a) * 4.2, k0[1] + Math.sin(a) * 4.2, "rope", 2); }
   }
+  if (o.sweep) { // drawn motion: a crescent that thins out toward where it began
+    var fx = L.smear = new Part(), down = o.down, mx = down ? 40 : 34, my = down ? -8 : cy + 4, far1 = down ? 58 : 66; fx.keep = true;
+    for (i = 0; i <= 90; i++) {
+      var t1 = i / 90, a1 = down ? -1.5 + 1.55 * t1 : 0.75 - 1.75 * t1, thick = 13 * o.sweep * Math.sin(PI * Math.pow(t1, 1.6));
+      for (var r1 = -thick; r1 <= thick * 0.5; r1 += 0.5) if (hash(Math.round(r1 / 2), 7) > 0.55 - t1) fx.set(mx + Math.cos(a1) * (far1 + r1), my + Math.sin(a1) * (far1 + r1), "smear", 1 + t1 * 3 + (r1 > 0 ? 1 : 0));
+    }
+  }
   return L;
 }
-var frames = [], i;
-for (i = 0; i < 4; i++) frames.push({ droop: 3 - 2 * Math.cos(i / 2 * PI), cy: -34 + (i === 0 ? 0 : i === 2 ? 2 : 1), bow: i === 2 ? 1 : 0, sway: i / 4 });
-frames.push({ droop: 10, bow: 6, cy: -32, shut: true });
-frames.push({ claw: 0.5, droop: 1 }, { claw: 1, droop: -4 });
-frames.push({ bow: 7, droop: 3, cy: -30, arch: -0.3, half: true }, { bow: 8, droop: 0, cy: -29, arch: -0.4, half: true });
-for (i = 0; i < 8; i++) frames.push({ run: i / 8, bow: 5 + (i % 4 === 1 ? 1 : 0), droop: 6 - 2 * wave(i / 4), cy: -32 + Math.round(1.4 * wave(i / 4)), sway: i / 8, half: true });
-for (i = 0; i < 4; i++) frames.push({ bow: 9 + (i % 2), droop: 12 + 2 * wave(i / 4), cy: -31, rot: 0.045 * wave(i / 4), sway: i / 4, shut: true });
-for (i = 0; i < 4; i++) frames.push({ back: true, cy: -22, kick: i / 4, droop: 2 * wave(i / 4) });
-frames.push({ back: true, cy: -25, arch: 1 });
-frames.push({ tuck: true, arch: -0.2 });
-frames.push({ cy: -27, bow: 6, droop: 12, half: true });
-frames.push({ arch: 1, cy: -29, bow: 3 });
-frames.push({ back: true, cy: -22, shut: true, droop: 8 });
+// the order libs/tock.lua counts in; tools/spriteGen/build.py has the same tags
+var frames = [], i, BEAT = [1.75, 2.15, 2.75, 3.4, 3.05, 2.3];
+function add(n, f) { for (i = 0; i < n; i++) frames.push(f(i / n, i / Math.max(1, n - 1), i)); } // u: through a loop, k: from first to last
+add(8, function (u) { return { droop: 3 - 2 * Math.cos(u * 2 * PI), cy: -33 - Math.round(1.2 * Math.cos(u * 2 * PI)), bow: 0.8 - 0.8 * Math.cos(u * 2 * PI), sway: u, half: u === 0.75, shut: u === 0.875 }; }); // stand
+add(2, function (u, k) { return { droop: 10 + k, bow: 6 + k * 1.5, cy: -32 + k, shut: true }; }); // sleep
+add(4, function (u, k, n) { return { claw: [0.35, 0.75, 1, 0.86][n], droop: [2, -1, -4, -2][n], arch: 0.15 * n, sway: u }; }); // claw
+add(3, function (u, k) { return { bow: 4 + 5 * k, droop: 3 - 4 * k, cy: -32 + 4 * k, arch: -0.15 - 0.4 * k, half: true, sway: 0.5 + k * 0.2 }; }); // brace
+add(8, function (u, k, n) { return { run: u, bow: 5 + (n % 4 === 1 ? 1 : 0), droop: 6 - 2 * wave(n / 4), cy: -32 + Math.round(1.8 * wave(n / 4)), arch: 0.16 * wave(n / 4), sway: u, half: true }; }); // run
+add(4, function (u) { return { bow: 9 + wave(u), droop: 12 + 2 * wave(u), cy: -31, rot: 0.05 * wave(u), sway: u, shut: true }; }); // dazed
+add(4, function (u) { return { back: true, cy: -22, kick: u, droop: 2 * wave(u) }; }); // back
+add(2, function (u, k) { return { back: true, cy: -23.5 - 1.5 * k, arch: 0.5 + 0.6 * k }; }); // bent
+add(6, function (u, k, n) { return { tuck: true, open: 0.94 + 0.06 * wave(u), wing: BEAT[n], was: BEAT[(n + 5) % 6], arch: 0.12 + 0.1 * wave(u), droop: 4 + 4 * wave(u + 0.2), cy: -34 }; }); // fly
+add(2, function (u, k) { return { tuck: true, open: 0.35 + 0.35 * k, wing: 3.0 - 0.3 * k, arch: 0.25, droop: 6, cy: -34 }; }); // unfold
+add(2, function (u, k) { return { tuck: true, open: 0.42 + 0.08 * k, wing: 2.95 - 0.08 * k, was: 2.7, arch: -0.2, bow: 3, droop: 14, cy: -34, half: true }; }); // swoop
+add(3, function (u, k) { return { bow: 5 + 9 * k, droop: 4 + 8 * k, cy: -32 + 4 * k, arch: -0.2 - 0.4 * k, half: true, sway: 0.4 * k }; }); // toss: wind up...
+add(3, function (u, k, n) { return { bow: [0, -9, -4][n], droop: [14, 12, 4][n], cy: [-33, -37, -35][n], arch: [0.7, 1.2, 0.8][n], sweep: [1, 0.8, 0][n], sway: 0.25 * n }; }); // ...and up
+add(3, function (u, k) { return { cy: -31 + 4 * k, bow: 2 + 3 * k, arch: 0.4 + 0.7 * k, droop: 2 + 4 * k, half: true }; }); // crouch
+add(2, function (u, k) { return { cy: -25 - 4 * k, bow: 8 - 3 * k, droop: 15 - 6 * k, half: true }; }); // land
+add(3, function (u, k) { return { rot: -0.12 - 0.2 * k, cy: -35 - 4 * k, claw: 0.4 + 0.6 * k, arch: 0.3 + 0.3 * k, droop: -2 - 5 * k, sway: k * 0.5 }; }); // rear
+add(2, function (u, k) { return { rot: 0.09 - 0.05 * k, cy: -29, bow: 7 - 2 * k, droop: 14 - 6 * k, half: true, sweep: 1 - k, down: true }; }); // toll
+add(2, function (u, k) { return { claw: 0.3 + 0.12 * k, bow: 5 + k, droop: 11 + k, cy: -32, half: true, sway: k / 2 }; }); // sorry
+frames.push({ tuck: true, arch: -0.2 }, { back: true, cy: -22, shut: true, droop: 8 }); // air, dead
 draw(frames, pose, ["plate3", "plate2", "plate1"]);

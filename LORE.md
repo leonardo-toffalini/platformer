@@ -215,9 +215,10 @@ behind you. The way out is an opening too high for one jump.
 
 - **The greeting:** he is asleep on his feet. He wakes, looks at you, and raises a claw as if to somebody he knows. Then
   he clicks.
-- **Phase 1:** he charges, tosses his head, hops over you, and slams down where you stand. Hit him often enough and he is on his
-  back; he clicks and shoots up. Each flip knocks off a bark plate.
-- **Phase 2:** without plates he is faster, and clicks a second time in mid-air to change direction. Slams and
+- **Phase 1:** he charges, tosses his head, hops over you, and dives on open wings at where you stand. What he has kept is his magic: he throws the keys
+  on his ring as light, and strikes the floor so that the days he counted run out along it. When he has hurt you he stops, and holds a claw out to
+  somebody he may know. Hit him often enough and he is on his back; he clicks and takes wing. Each flip knocks off a bark plate.
+- **Phase 2:** without plates he is faster, and clicks a second time in mid-air to come down where you are going. Dives and
   crashes shake cages loose; they fall where you stand, and the fireflies in them go free. Two stay up until the end.
 - **The end:** he lands on his back and clicks, three times, each weaker, and doesn't rise. His light comes out of him. Every click can be heard before he leaps.
 
