@@ -39,24 +39,30 @@ keys and his tally.
 **The other doorkeeper,** W17, behind the room with his name on it (W13). Optional, and open before Tock: single jump and poke. Built: `libs/latch.lua`, `just latch`.
 
 A house centipede in old lock plates, with light in the keyholes. Tock was given a door and shut it. Latch was given one too, and it leads nowhere. He has
-opened every other door there is, looking for the one that goes out. Doors open for him in walls, ceiling and floor. He goes in at one and pours out of
-another, and the rest of him follows, so he can be in two places at once. Every door shines before he comes: the fight asks **where that is, and which way he goes from there**.
+opened every other door there is, looking for the one that goes out. He goes in at one and pours out of another, and the rest of him follows, so he can be in
+two places at once. Every door shines before he comes: the fight asks **where that is, and which way he goes from there**.
 
-**The room:** 24 cells wide, 11 high, flat. Five doors stand along the back, and his own at the end, tied shut. They come ajar one after another when he wakes, and swing wide when he is angry.
+**The room:** 24 cells wide, 11 high, flat. Ten doors on the back wall: five along the floor, five high up. They rattle one after another when he wakes. **He only ever comes and goes by these**, and there is none that he doesn't use.
+
+**His body:** what is seen of him is what counts. The tongue can hit any piece of him, and any piece hurts, but **only while he attacks**: then his keyholes burn. Between attacks he can be touched.
+
+**Two of him:** every ring is a lock with 6 health of its own, and glows as it gives way. Break one in the middle (from the third to the seventh of eleven) and he falls in two. The hind part grows a face.
+That counts as a break. The health that is left is shared out by length, and each half dies on its own. They take turns: one attacks while the other lies there and can be hit, then crawls to a door.
+There are never more than two. Going for the head alone works as well, and he stays whole.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Hall** | any | 0.65 | 0.80 | 0.80 | 2 | A door low in the far wall. He runs along the floor at 620 px/s, past you | Jump over him |
-| **Lintel** | any | 0.65 | 0.80 | 0.85 | 2 | A door high in the far wall. He goes over your head and lands behind you | **Don't jump.** Let him pass |
-| **Hatch** | any | 0.70 | 0.40 | 0.95 | 2 | A door in the ceiling runs **ahead of you**, and stops. He drops out of it, and hangs there | Keep moving, and turn back when it stops |
-| **Traps** | any | 0.55 | 1.74 | 1.00 | 2 | Three doors in the floor, one after another, each where you are when it begins to shine, but **the last where you are going** | Keep walking one way, and turn back at the third. He falls over after it |
-| **Snap** | near | 0.55 | 0.14 | 0.75 | 1 | He rears up and strikes with both poison claws | Step back |
+| **Hall** | any | 0.65 | 0.80 | 0.80 | 2 | The floor door farthest from you. He runs along the floor at 620 px/s, past you | Jump over him |
+| **Lintel** | any | 0.65 | 0.80 | 0.85 | 2 | The high door farthest from you. He goes over your head and lands behind you | **Don't jump.** Let him pass |
+| **Hatch** | any | 0.70 | 0.40 | 0.95 | 2 | The light runs from one high door to the next **ahead of you**, and a ring on the floor with it, and stops. He drops from the door onto the ring, and hangs there | Keep moving, and turn back when it stops |
+| **Traps** | any | 0.55 | 1.80 | 1.00 | 2 | Three lunges out of the floor doors, each from the one nearest to where you are when it begins to shine, but **the last where you are going**. A ring on the floor shows where | Keep walking one way, and turn back at the third. He falls over after it |
+| **Snap** | near | 0.60 | 0.14 | 0.75 | 1 | He rears up and strikes with both poison claws | Step back |
 
-- **Leaving:** for all but the snap he first goes down through the floor where he stands. While he is gone there is nothing to hit: look for the light.
-- **Each break makes him 5% faster,** down to 0.85 at the third, and from the first one on he joins moves: hall → lintel, lintel → hatch, hatch → hall, snap → hall. All the doors open at the second.
-- **After a break** he gets away through the floor, and comes back by a hall, a hatch or the traps.
-- **Greed:** hitting the end of him that still hangs out of a door. Only his front can be hurt.
-- **The end:** he curls up in front of all those doors, and they fall shut. What was behind them goes up. His own stays tied.
+- **Leaving:** for all but the snap he first goes in at the nearest floor door, and all of him after his head. What still hangs out can be hit.
+- **Each break makes him 5% faster,** down to 0.85 at the third, and from the first one on he joins moves: hall → lintel, lintel → hatch, hatch → hall, snap → hall.
+- **After a break** he gets away through a door, and comes back by a hall, a hatch or the traps.
+- **Greed:** hitting the half that lies there while the other one's door already shines.
+- **The end:** he curls up in front of all those doors, and they fall shut. What was behind them goes up. If there are two of him, the first half beaten goes dark, and the other fights on.
 - **His light:** pokes come back faster (0.12 s and not 0.2).
 
 ## Rime

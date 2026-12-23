@@ -111,25 +111,25 @@ local MOVES = {
     Toll = { wave(130, 420, 34), "jump" },
   },
   ["Latch"] = { -- the whole fight is in tests/latch_test.lua
-    Hall = { run(340, 620, 130, 46), "jump" },
-    Lintel = { function(t) -- out of the wall 400 away and 210 up, and down 190 behind the frog
+    Hall = { run(340, 620, 324, 46), "jump" }, -- all of him
+    Lintel = { function(t) -- out of a door 400 away and 262 up, and down 190 behind the frog
         local u = t * 740 / 590
         if u > 1 then return {} end
-        local x, y = 400 - 590 * u, 186 * (1 - u ^ 2.6)
-        return { { x - 45, x + 45, y, y + 46 } }
+        local x, y = 400 - 590 * u, 238 * (1 - u ^ 1.7)
+        return { { x - 30, x + 30, y, y + 46 } }
       end, "stay", wrong = "jump" },
-    Hatch = { drop(90, 340, 950), "hatched", lead = 0.47 },
-    Traps = { function(t, _, x, st) -- three doors in the floor, each where the frog was when it began to shine, the last where it is going
+    Hatch = { drop(60, 238, 950), "hatched", lead = 0.47 },
+    Traps = { function(t, _, x, st) -- three lunges out of the doors, each where the frog was when it began to shine, the last where it is going
         local l, v = {}, st.t and (x - st.x) / (t - st.t) or 0
         st.x, st.t = x, t
         for i = 1, 3 do
           local since = t - (i - 1) * 0.5
           if since >= 0 then st[i] = st[i] or x + (i == 3 and v * 0.6 or 0) end
-          if since > 0.5 and since < 0.74 then l[#l + 1] = { st[i] - 45, st[i] + 45, 0, 150 } end
+          if since > 0.5 and since < 0.8 then l[#l + 1] = { st[i] - 30, st[i] + 30, 0, 78 } end
         end
         return l
       end, "trapped", -430 }, -- he falls over toward the frog
-    Snap = { strike(-13, 75, 0, 90, 0.14), "step", 50 },
+    Snap = { strike(-30, 58, 0, 90, 0.14), "step", 50 },
   },
   ["Rime"] = { -- the whole fight is in tests/rime_test.lua
     Swoop = { run(130, 560, 84, 84), "double" },
