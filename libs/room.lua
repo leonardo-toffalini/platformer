@@ -95,7 +95,7 @@ end
 function Room:take(got)
   local q = self.byId[got.id]
   q.depths, q.frontImg, q.covers = {}, love.graphics.newImage(got.front), {}
-  for n, data in ipairs(got.depths) do q.depths[n] = data and love.graphics.newImage(data) end
+  for n, data in pairs(got.depths) do q.depths[n] = data and love.graphics.newImage(data) end
   for id, data in pairs(got.covers) do q.covers[self.areas[id]] = love.graphics.newImage(data) end
 end
 -- takes in one painted pane a frame, so that they never come all at once
@@ -582,7 +582,7 @@ end
 -- the caller keeps it inside the pane: the depths reach past it
 function Room:drawDepths(p, ex, ey)
   local m = Terrain.MARGIN * SCALE
-  for n, img in ipairs(p.depths) do if img then
+  for _, n in ipairs(Terrain.ORDER) do local img = p.depths[n] if img then
     local x, y = self:shift(p, n, ex, ey)
     love.graphics.draw(img, x - m, y - m, 0, SCALE)
   end end

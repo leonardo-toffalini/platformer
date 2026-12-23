@@ -150,6 +150,10 @@ things in it by `job.wx` and `job.wy`, and use `job.at(y)` for a height in the r
 In front of it all, `libs/veil.lua` lets dark leaves, roots and grass pass by faster than the world (sprites from
 `tools/spriteGen/veil.js`). They keep to thick wood at the top and foot of a pane, clear away from the frog, and stay out of
 boss rooms.
+The Hollow goes further, as the standard for the rest: its three styles paint five more depths between the others (the halves in
+`DEPTHS`: clouds, more crowns, mist, moonlight, creepers), and it has three rows of leaves in front instead of one. Nearest of all
+stand great black trunks, boughs and hills of fern (`FRONTS` in `libs/veil.lua`, `tools/spriteGen/front.js`). These do hide the frog
+for a moment, but they never drift over thorns, blades, enemies' places, moving things or what is to be landed on.
 
 What grows, hangs and stands there is `libs/decor.lua`: sprites from `sprites/places`, at the mobs' pixel density. It puts
 them where the layout has them, and adds moss, shoots, leaves over the corners and lichen (in the Cradlewood willow twigs)

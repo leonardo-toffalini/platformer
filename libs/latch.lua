@@ -324,6 +324,7 @@ function Latch:shards(x, y, n, speed)
 end
 
 function Latch:turnOver(player)
+  if self.hidden then local g = self:gateAt(self:middle(), false) self:comeOut(g.x, g.y) end -- his head was behind a door already: out of it again
   self.breaks = self.breaks + 1
   self.doors = {}
   Sound.play("crack", 0.8)

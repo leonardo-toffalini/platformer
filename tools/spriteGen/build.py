@@ -209,6 +209,10 @@ PLACES = {
     "veil": dict(
         out="sprites/places/veil", size=(112, 96), origin=(56, 48), wide=4, layers="back leaf",
         tags=[("oak", 4, 200), ("willow", 4, 200), ("roots", 4, 200), ("bramble", 4, 200), ("grass", 4, 200)]),
+    # libs/veil.lua counts these
+    "front": dict(
+        out="sprites/places/front", size=(240, 340), origin=(120, 170), wide=5, layers="back leaf",
+        tags=[("stands", 4, 200), ("trunks", 3, 200), ("hangs", 3, 200)]),
     "hanging": dict(
         out="sprites/places/hanging", size=(64, 72), origin=(32, 10),
         layers="inside light cage top", tags=each(180, 4, "pod", "cage")),

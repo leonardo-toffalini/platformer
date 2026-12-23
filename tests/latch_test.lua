@@ -162,6 +162,21 @@ for _, second in ipairs({ false, true }) do
   assert(k.state ~= "dead" and k.state ~= "dying", "and fights on")
 end
 
+-- knocked down with his head behind a door already, he is thrown back out of it: whole, or as one of two
+for _, ring in ipairs({ 8, 7 }) do
+  local g = room()
+  local k = g.boss
+  k.met, g.frog.invuln, g.frog.attackKind = true, 99, "poke"
+  while k.state ~= "gap" do step(g, answers) end
+  k:start("hall") k.after = nil
+  while not k.hidden do step(g) end
+  k.toBreak = 6
+  for _ = 1, 6 do k.found = { of = k, i = ring } k:hit(g.frog) end
+  assert(k.state == "flip" and (k.other ~= nil) == (ring == 7), "down, and cut in two only by a ring in the middle")
+  while k.state ~= "down" do step(g) end
+  assert(not k.hidden and k:height() < ARENA.floor and k:hitAt(k:middle() - 2, k:height() - 2, 4, 4), "his head lies there to be hit")
+end
+
 -- whole fights
 local show, wins, lost, time, seen = os.getenv("LATCH"), 0, 0, 0, {}
 local start = Latch.start

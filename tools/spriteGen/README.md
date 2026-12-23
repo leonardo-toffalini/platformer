@@ -195,6 +195,7 @@ of the frames is written at the top of `decor.lua`, so a new kind goes at the en
 `toys` is what the frog can play with; `libs/toy.lua` counts its frames. The game cuts the reeds and turns the pieces itself, so a reed's
 stem has to stand on the origin.
 `veil` is what passes close before the eye (`libs/veil.lua`). The game draws it nearly black and twice as large: only its shape counts.
+`front` is the same for the great black shapes of the first level, as tall as the view.
 
 The levels past the great tree have sheets of their own, `<name>-wilds` (`WILDS` in `build.py`), with `wilds.js` for their
 colors. Most hold the same things three times, for the Tangle, the Flagmead and the Rushes, so a new kind goes at the end of

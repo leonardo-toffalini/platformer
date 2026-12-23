@@ -15,7 +15,7 @@ local SHEETS = {
   trail = { w = 72, h = 112, ox = 36, oy = 6 }, thorns = { w = 200, h = 200, ox = 100, oy = 100 }, blades = { w = 232, h = 232, ox = 116, oy = 116 },
   hanging = { w = 64, h = 72, ox = 32, oy = 10 }, bough = { w = 152, h = 112, ox = 76, oy = 22 },
   gates = { w = 144, h = 144, ox = 72, oy = 132 }, obstacles = { w = 176, h = 160, ox = 88, oy = 40 },
-  veil = { w = 112, h = 96, ox = 56, oy = 48 },
+  veil = { w = 112, h = 96, ox = 56, oy = 48 }, front = { w = 240, h = 340, ox = 120, oy = 170 },
 }
 -- plants: the first of their variants in the sheet (each has four frames, leaning more and more), and how many there are
 local FLORA = {

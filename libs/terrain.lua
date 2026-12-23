@@ -16,7 +16,9 @@ local M = 32            -- how far the depths of the distance are painted past t
 -- The distance is painted in depths, the furthest first, and each lags behind the camera by its share (of what the camera
 -- moves; up and down less): 0 stands still behind the ground. A depth is a world of its own, smaller by its lag, and
 -- everything in it is placed by its place there, so it goes on from pane to pane. BACKS paint the depth in job.depth
-local DEPTHS = { 0.5, 0.38, 0.27, 0.17, 0.08, 0 }
+-- The halves are the first level's own: only its looks paint them
+local DEPTHS = { 0.5, 0.38, 0.27, 0.17, 0.08, 0, [1.5] = 0.44, [2.5] = 0.32, [3.5] = 0.22, [4.5] = 0.125, [5.5] = 0.04 }
+local ORDER = { 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6 }
 local RISE = 0.25
 local EDGE = 3          -- cells of the neighbouring panes the job brings along on every side
 local B = EDGE * TS
@@ -314,6 +316,56 @@ local function limb(cv, path, r0, r1, n, dark, hi, leaf, s, size, loose)
   end
 end
 
+-- a trailing willow twig, its narrow leaves in pairs. up: how much lighter than its ramp's middle
+local function strand(cv, x, y, len, rmp, s, up)
+  local sway = (hash(s, 1) - 0.5) * 9
+  for k = 0, len do
+    local t = k / len
+    local xx, yy = x + sway * t * t + sin(k * 0.06 + s), y + k
+    cv:px(xx, yy, rmp[min(#rmp, 5)])
+    if k % 3 == 0 and k > 2 then
+      local d = floor(k / 3) % 2 == 0 and 1 or -1
+      local l = 3 + t * 2 - up + (hash(k, s) - 0.5) * 2.4
+      for q = 1, 4 + (1 - t) * 2 do cv:px(xx + d * q * 0.55, yy + q, rmp[floor(clamp(l + (q > 3 and 1 or 0), 1, #rmp))]) end
+    end
+  end
+end
+
+-- mist between two depths, in drifts, so that what is behind it looks further off
+local function film(cv, job, c, a)
+  local n, drift = job.depth * 9, {}
+  for y = -M, H + M - 1 do
+    local wy = job.wy + y
+    if y == -M or wy % 4 == 0 then -- by blocks of 4 by 4 in the world, being slow
+      for bx = floor((job.wx - M) / 4), floor((job.wx + W + M) / 4) do drift[bx] = a * (0.35 + 1.3 * noise(bx * 0.028, floor(wy / 4) * 0.048, n)) * 24 end
+    end
+    for x = -M, W + M - 1 do
+      local wx = job.wx + x
+      local m = floor(drift[floor(wx / 4)] + hash(wx, wy)) / 24
+      if m > 0 then cv:px(x, y, c, m) end
+    end
+  end
+end
+
+-- stems that go all the way up and down, wandering a little: far trunks, or lianas close by. tone(y): light to dark
+local function stems(cv, job, gap, w, tone, s, leaf)
+  for k = floor((job.wx - 80 - M) / gap), floor((job.wx + W + 80 + M) / gap) do
+    local x0 = (k + 0.5 + (hash(k, s) - 0.5) * 0.8) * gap - job.wx
+    for y = -M, H + M - 1 do
+      local wy, c = job.wy + y, tone(y)
+      local mid = x0 + (noise(wy * 0.006, k * 3.3 + s) - 0.5) * (50 + w)
+      local hw = w * (0.6 + 0.8 * noise(wy * 0.008, k * 7.7 + s))
+      for x = floor(mid - hw), floor(mid + hw) do
+        cv:px(x, y, c[(x - mid < -hw * 0.3 and noise((x - mid) * 0.2, wy * 0.03, k + s) > 0.4) and 1 or 2])
+      end
+      if leaf and wy % 7 == 0 and hash(wy, k + s) < 0.6 then
+        local d, l = hash(wy, k + s + 1) > 0.5 and 1 or -1, leaf(y)
+        for q = 1, 5 do for v = 0, q == 1 and 0 or 5 - q do cv:px(mid + d * (hw + q), y + q * 0.6 + v * 0.7, l[v == 0 and 2 or 5]) end end
+      end
+    end
+  end
+end
+
 -- high up: no ground to see, only haze, and the crowns of the other giants standing out of it
 -- which column of panes a place in the art is in: 1 left of this pane, 2 this one, 3 right of it. Where the open top is several panes
 -- high (job.above, job.below) only the highest has leaves overhead, and only the lowest the crowns and the mist
@@ -397,12 +449,21 @@ local function paintCanopy(cv, job)
   end end
   paintMoons(cv, job, sky)
   end
+  if job.depth == 1.5 then for y = -M, H + M - 1 do for x = -M, W + M - 1 do -- banks of cloud, lit from above
+    local wx, wy = job.wx + x, job.wy + y
+    local function bank(v) return noise(wx * 0.006, v * 0.022, 77) + (noise(wx * 0.03, v * 0.07, 78) - 0.5) * 0.3 end
+    local m = bank(wy)
+    if m > 0.58 then cv:px(x, y, bank(wy - 5) < 0.58 and sky[7] or m > 0.72 and sky[4] or sky[5], min(0.5, (m - 0.52) * 4)) end
+  end end end
   local rows = { -- the other trees of the upland: round crowns, and here and there a spruce
-    { gap = 84, w = 30, top = 128, c = ramp("#86b5a6 #75a69e #669795"), wood = "#5f8a8d", r = 2 },
-    { gap = 136, w = 46, top = 158, c = ramp("#65a08a #528c80 #437774"), wood = "#3f676c", r = 4 },
-    { gap = 230, w = 74, top = 205, c = ramp("#46846a #356f60 #285955"), wood = "#2c4a4e", r = 7 },
+    { gap = 84, w = 30, top = 128, c = ramp("#86b5a6 #75a69e #669795"), wood = "#5f8a8d", r = 2, depth = 2 },
+    { gap = 136, w = 46, top = 158, c = ramp("#65a08a #528c80 #437774"), wood = "#3f676c", r = 4, depth = 3 },
+    { gap = 230, w = 74, top = 205, c = ramp("#46846a #356f60 #285955"), wood = "#2c4a4e", r = 7, depth = 4 },
+    { gap = 112, w = 38, top = 146, c = ramp("#76ab98 #649b94 #558886"), wood = "#4f787c", r = 3, depth = 2.5 },
+    { gap = 178, w = 58, top = 182, c = ramp("#559277 #437d75 #356868"), wood = "#36595e", r = 5, depth = 3.5 },
+    { gap = 340, w = 92, top = 262, c = ramp("#37705a #2a5b51 #20494a"), wood = "#253c42", r = 9, depth = 4.5 },
   }
-  for n, L in ipairs(rows) do if job.depth == n + 1 then
+  for n, L in ipairs(rows) do if job.depth == L.depth then
     local wood = hex(L.wood)
     local tone = { L.c[1], L.c[1], L.c[2], L.c[2], L.c[3], L.c[3], L.c[3] }
     for k = floor((job.wx - 220 - M) / L.gap), floor((job.wx + W + 220 + M) / L.gap) do if not job.below[column(job, (k + 0.5) * L.gap - job.wx)] then
@@ -456,6 +517,14 @@ local function paintCanopy(cv, job)
       end
     end
   end end
+  if job.depth == 5.5 and not job.treeless then -- sprays of leaves hanging in from above
+    for k = floor((job.wx - M) / 58) - 1, floor((job.wx + W + M) / 58) + 1 do
+      local x = (k + hash(k, 501) * 0.7) * 58 - job.wx
+      if hash(k, 503) < 0.6 and not job.above[column(job, x)] then
+        for q = 0, 3 do strand(cv, x + q * 5, -M, M + 30 + hash(k, q + 505) * 52, leaf, k * 5 + q, 0.5) end
+      end
+    end
+  end
   if job.depth < 6 then return end
   if job.tree then paintTree(cv, job, leaf) end
   -- leaves overhead
@@ -466,6 +535,7 @@ local function paintCanopy(cv, job)
   end end
 end
 
+local SHAFT, MIST = hex("#b9dcc0"), hex("#7fa3a8")
 -- inside the crown: bough behind bough, and less haze between them the deeper it goes
 local function paintBoughs(cv, job)
   -- how deep: by world height, so it goes on smoothly from pane to pane (the middle of the crown's top row is 0)
@@ -488,6 +558,8 @@ local function paintBoughs(cv, job)
       cv:px(x, y, hz[clamp(floor(l + 0.5), 1, #hz)])
     end
   end end
+  -- far trunks, as good as lost in the haze
+  if job.depth == 1.5 then stems(cv, job, 190, 24, down("#547b7e #4a7075", "#2f3d48 #293540"), 510) end
   -- three depths of crown: masses of leaves, and the boughs that carry them
   local depths = {
     { c = 190, leaf = down("#74a191 #6b978a #638e84 #5c847e #567b78 #507372 #4b6b6d", "#3a4c4d #364648 #324144 #2f3d41 #2c383d #29343a #263036"),
@@ -496,8 +568,14 @@ local function paintBoughs(cv, job)
       wood = down("#58787a #4a6769", "#36434a #2e3a42"), r = 6, cut = 0.53 },
     { c = 210, leaf = down("#4d8068 #3f6f5d #335e52 #2a4f48 #23433f #1d3938 #183031", "#2f463d #293d37 #233531 #1e2d2c #1a2728 #172224 #141e21"),
       wood = down("#4d4a4e #3a383f", "#322c31 #282429"), r = 10, cut = 0.62 },
+    { c = 170, leaf = down("#72a095 #669489 #58887d #4e7a75 #456e6d #3d6264 #365a5e", "#3e5250 #374b4a #314345 #2c3d41 #28373b #243136 #202c32"),
+      wood = down("#5d7f7f #51706f", "#37444b #303b43"), r = 5, cut = 0.6 },
+    { c = 230, leaf = down("#5e947a #4f8070 #427064 #38605b #2f5352 #284949 #223f41", "#384f45 #31453e #2b3c3b #263435 #212d30 #1d272a #192226"),
+      wood = down("#52615f #425153", "#343b41 #2b3138"), r = 8, cut = 0.64 },
   }
-  for n, L in ipairs(depths) do if job.depth == n + 1 then
+  local AT = { 2, 3, 4, 2.5, 3.5 }
+  if job.depth == 2.5 or job.depth == 3.5 then film(cv, job, MIST, 0.16) end
+  for n, L in ipairs(depths) do if job.depth == AT[n] then
     for gy = floor((job.wy - 200 - M) / L.c), floor((job.wy + H + 200 + M) / L.c) do for gx = floor((job.wx - 340 - M) / L.c), floor((job.wx + W + 340 + M) / L.c) do
       local x0, y0 = (gx + hash(gx, gy + n * 50)) * L.c - job.wx, (gy + hash(gy, gx + n * 60)) * L.c - job.wy
       local dir, len = hash(gx, gy + n * 70) > 0.5 and 1 or -1, 150 + hash(gx, gy + n * 80) * 130
@@ -512,6 +590,32 @@ local function paintBoughs(cv, job)
       end
     end end
   end end
+  -- shafts of moonlight coming down between them, less of it the deeper
+  local shaft = {}
+  if job.depth == 3.5 then for y = -M, H + M - 1 do
+    local a = 0.2 * (1 - depth(y))
+    if a > 0.01 then for x = -M, W + M - 1 do
+      local u = floor(job.wx + x + (job.wy + y) * 0.45)
+      if not shaft[u] then shaft[u] = clamp((noise(u * 0.013, 91) + (noise(u * 0.07, 92) - 0.5) * 0.25 - 0.62) * 9, 0, 1) end
+      if shaft[u] > 0 then cv:px(x, y, SHAFT, a * shaft[u]) end
+    end end
+  end end
+  -- a bough hung with creepers
+  if job.depth == 4.5 then
+    local leaf, wood = down("#457862 #396757 #2e574b #264a44 #1f3f3b #1a3533 #162d2c", "#2a4038 #243832 #1f302d #1b2927 #172322 #131d1d #101819"), down("#4c4c4e #353a40", "#30303a #262830")
+    for gy = floor((job.wy - 260) / 250), floor((job.wy + H + 260) / 250) do for gx = floor((job.wx - 460) / 330), floor((job.wx + W + 460) / 330) do
+      local x0, y0 = (gx + hash(gx, gy + 520) * 0.8) * 330 - job.wx, (gy + hash(gy, gx + 530) * 0.8) * 250 - job.wy
+      local dir, len, w = hash(gx, gy + 540) > 0.5 and 1 or -1, 220 + hash(gx, gy + 550) * 140, wood(y0)
+      local function path(t) return x0 + dir * t * len, y0 - t * len * 0.18 + sin(t * 5 + gx) * 12 end
+      for k = 2, floor(len / 7) - 2 do
+        local x, y = path(k * 7 / len)
+        if hash(k, gx + gy * 7 + 560) < 0.55 then strand(cv, x, y, 14 + 70 * hash(k, gx * 3 + gy + 570) ^ 2, leaf(y), k + gx * 17 + gy * 5, 0.6) end
+      end
+      limb(cv, path, 9, 2, floor(len), w[2], w[1], leaf(y0), gx * 5 + gy + 0.4, 11, true)
+    end end
+  end
+  -- lianas, close by
+  if job.depth == 5.5 then stems(cv, job, 250, 2, down("#4a4046 #28222c", "#2c252b #1c181f"), 580, down("#3b6a55 #315b4b #284e43 #21423b #1b3733", "#253a32 #20322d #1b2b28 #172423 #131e1e")) end
   -- nearest, the great bare boughs, with a few leaves standing on them
   if job.depth == 5 then
     local leaf, wood = down("#3b6a55 #315b4b #284e43 #21423b #1b3733 #162d2c #122525", "#253a32 #20322d #1b2b28 #172423 #131e1e #101919 #0d1516"), down("#4b3f45 #2c2630", "#2f272d #1f1b22")
@@ -524,21 +628,6 @@ local function paintBoughs(cv, job)
 end
 
 ---------------------------------------------------------------- the Cradlewood: willows standing in still water
-
--- a trailing willow twig, its narrow leaves in pairs. up: how much lighter than its ramp's middle
-local function strand(cv, x, y, len, rmp, s, up)
-  local sway = (hash(s, 1) - 0.5) * 9
-  for k = 0, len do
-    local t = k / len
-    local xx, yy = x + sway * t * t + sin(k * 0.06 + s), y + k
-    cv:px(xx, yy, rmp[min(#rmp, 5)])
-    if k % 3 == 0 and k > 2 then
-      local d = floor(k / 3) % 2 == 0 and 1 or -1
-      local l = 3 + t * 2 - up + (hash(k, s) - 0.5) * 2.4
-      for q = 1, 4 + (1 - t) * 2 do cv:px(xx + d * q * 0.55, yy + q, rmp[floor(clamp(l + (q > 3 and 1 or 0), 1, #rmp))]) end
-    end
-  end
-end
 
 -- how the trunks and curtains stand in the mist, from the furthest to the nearest. Everything is placed by world
 -- position, so it goes on from pane to pane
@@ -667,10 +756,13 @@ local function paintFolds(cv, job, set, rows)
   end end
 end
 local FOLDS = { { depth = 3, gap = 76, w = 9, up = 1 }, { depth = 4, gap = 170, w = 15, up = 0 }, { depth = 5, gap = 360, w = 20, up = -1 } }
+local MORE = { FOLDS[1], FOLDS[2], FOLDS[3], { depth = 2, gap = 44, w = 5, up = 1.6 }, { depth = 2.5, gap = 58, w = 7, up = 1.3 }, { depth = 3.5, gap = 118, w = 11, up = 0.5 },
+  { depth = 4.5, gap = 240, w = 13, up = -0.5 }, { depth = 5.5, gap = 290, w = 4, up = -1.3 } } -- the first level's
 
 local function paintTrunk(cv, job)
   local wood = STYLE[job.place].inside
-  if job.depth > 1 then return paintFolds(cv, job, wood, FOLDS) end
+  if job.place == "trunk" and (job.depth == 2.5 or job.depth == 3.5 or job.depth == 4.5) then film(cv, job, MIST, 0.13) end
+  if job.depth > 1 then return paintFolds(cv, job, wood, job.place == "trunk" and MORE or FOLDS) end
   for y = -M, H + M - 1 do for x = -M, W + M - 1 do
     local wx, wy = job.wx + x, job.wy + y
     local bow = sin(wx * 0.018) * 10 + noise(wx * 0.02, wy * 0.006, 3) * 30
@@ -777,10 +869,11 @@ function Terrain.depth(n, wx, wy)
   return { wx = floor(wx - lag * (wx - 50 * W) + 0.5), wy = floor(wy - rise * (wy - 50 * H) + 0.5), at = function(y) return y - rise * (floor(y / H) * H - 50 * H) end, lag = lag, rise = rise }
 end
 
+local HALVES = { canopy = true, boughs = true, trunk = true }
 -- the depths of the distance behind a pane: a list by depth, false where there is nothing
 local function paintDepths(job)
   local list = {}
-  for n = 1, #DEPTHS do
+  for _, n in ipairs(ORDER) do if n % 1 > 0 and not HALVES[job.place] then list[n] = false else
     local d = Terrain.depth(n, job.wx, job.wy)
     d.depth, d.world, d.moons = n, { job.wx, job.wy }, {}
     for i, q in ipairs(job.moons) do d.moons[i] = { q[1] - q[3] * d.lag, q[2] - q[4] * d.rise } end
@@ -803,10 +896,10 @@ local function paintDepths(job)
     end
     if any and all[2] then blendDepth(all, d.lag, d.rise) end
     list[n] = any and own.d or false
-  end
+  end end
   return list
 end
-Terrain.DEPTHS, Terrain.RISE, Terrain.MARGIN = DEPTHS, RISE, M
+Terrain.DEPTHS, Terrain.ORDER, Terrain.RISE, Terrain.MARGIN = DEPTHS, ORDER, RISE, M
 
 function Terrain.paint(job, frontOnly)
   local st = STYLE[job.place]
