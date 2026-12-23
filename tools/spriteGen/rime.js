@@ -8,6 +8,8 @@ R.bony = ["#1c1626", "#3e3448", "#6e6072", "#a0929a", "#ccc2c0", "#f4eee4"];
 R.frost = ["#48688c", "#7ca2be", "#a8cadc", "#cfe6ee", "#eef8fa", "#ffffff"];
 R.ice = ["#4a7cb0c8", "#7cb0d8d0", "#a8d6ecd8", "#d0effae8", "#f0fcfff0", "#ffffff"];
 R.cold = ["#0c1420", "#2a5c84", "#58a8d0", "#9ce0f4", "#dcfbff", "#ffffff"];
+R.hoar = ["#2c3c6c", "#4c6ca4", "#7ca4d0", "#aed4ec", "#def4fc", "#ffffff"]; // frost that has grown into her wings
+R.ruff = ["#3c4864", "#6a7c98", "#9cb0c4", "#c8d8e2", "#eaf2f4", "#ffffff"];
 var D = PI / 180;
 function to(p, a, l) { return [p[0] + Math.cos(a * D) * l, p[1] + Math.sin(a * D) * l]; }
 function inside(q, x, y) { var c = false; for (var i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) c = !c; return c; }
@@ -29,6 +31,8 @@ function membrane(p, s, h, w, dim) {
     var c = d < 3 ? 1 : d < 8 ? 2 : 3; // it sags between the bones, and light comes through there
     if (Math.abs(Math.sin(an * 21 + far * 0.05)) < 0.1 && far > 14 && hash(Math.floor(far / 7), Math.floor(an * 9)) > 0.4) c -= 1; // small veins
     if (far > 52 * k && hash(Math.floor(an * 30), Math.floor(far / 4)) > 0.75) c += 1;
+    var reach = (far - 24 * k) / (52 * k) + 0.35 * (hash(Math.floor(an * 14), 6) - 0.5), fern = reach > 0 && d < 3 + reach * 13 && ((far + d * 1.25) % 7 + 7) % 7 < 1.7;
+    if (fern || reach > 0.92 && d < 14) { p.set(x, y, "hoar", clamp(Math.round(1 + reach * 2.4 - d * 0.06), 1, 4) - dim); continue; }
     p.set(x, y, "web", c - dim);
   }
   p.keep = true; p.ink();
@@ -43,24 +47,39 @@ function icicle(p, x, y, l, w) { p.tube([[x, y, w || 2], [x + 0.3, y + l * 0.5, 
 function crust(p, list, r) { list.forEach(function (q, i) { p.body(q[0], q[1], r * (0.8 + 0.5 * hash(i, 3)), r * (0.6 + 0.3 * hash(i, 5)), 0, "frost", 0, function (u, v, k) { return clamp(k + 1, 1, 5); }); }); }
 function hair(p, cx, cy, rx, ry, from, end, n, len, ramp, seed) { for (var i = 0; i < n; i++) { var a = (from + (end - from) * i / (n - 1)) * D, l = len * (0.6 + 0.7 * hash(i, seed)); p.line([[cx + Math.cos(a) * rx, cy + Math.sin(a) * ry], [cx + Math.cos(a) * (rx + l), cy + Math.sin(a) * (ry + l) + 2]], ramp, 2 + (i % 3 === 0 ? 1 : 0)); } }
 
+// a coat of tufts, one row over another. mark(u, v): how much lighter, or null for none there
+function fur(p, cx, cy, rx, ry, ramp, seed, mark) {
+  for (var y = ry; y >= -ry; y -= 4) for (var x = -rx; x <= rx; x += 4) {
+    var ox = x + (Math.round((y + ry) / 4) % 2) * 2, u = ox / rx, v = y / ry; if (u * u + v * v > 1) continue;
+    var h = hash(Math.round(ox * 3) + seed, Math.round(y * 5)), more = mark(u, v); if (more === null) continue;
+    var len = 5 + 4 * h, step = clamp(Math.round(2.2 - v * 1.1 - u * 0.9 + (h - 0.5) * 1.6 + more), 0, 5), q = [[cx + ox, cy + y - 1], [cx + ox + u * 2, cy + y + len * 0.5], [cx + ox + u * 4, cy + y + len]];
+    p.limb([[q[0][0], q[0][1], 2.3], [q[1][0], q[1][1], 1.7], [q[2][0], q[2][1], 0.5]], ramp, 0); p.line(q, ramp, step); p.line(q.map(function (a) { return [a[0] - 1, a[1]]; }), ramp, Math.min(5, step + 1));
+  }
+}
 function face(L, o, hx, hy, tilt, up) { // her head, turned by tilt around itself; up: 1, or -1 hanging
   var h = L.head, e = L.eyes, j = o.jaw || 0, lit = o.eye == null ? 1 : o.eye, q;
   function part() { return big(turned(tilt, 0, 0, hx, hy), 1.3); }
   var ear = o.ears == null ? 0 : o.ears; // 0 pricked .. 1 flat
   [[-8, -100 - ear * 50, 1], [5, -68 - ear * 78, 0]].forEach(function (a) { // ears nearly as long as she is, ribbed, one with a tear
     q = part(); var m = to([a[0], -7], a[1], 18), t = to(m, a[1] + 14, 20);
-    q.tube([[a[0], -5, 5], [m[0], m[1], 7.5], [t[0], t[1], 1.2]], "skin", function (t, v, k, s) { if (a[2] && t > 0.62 && t < 0.72 && v > 0.1) return null; return Math.abs(v) < 0.55 ? (s % 5 < 1.3 ? 1 : 2) : k; }, a[2]); q.ink(); h.stamp(q);
+    q.tube([[a[0], -5, 5], [m[0], m[1], 7.5], [t[0], t[1], 1.2]], "skin", function (t, v, k, s) { if (a[2] && t > 0.62 && t < 0.72 && v > 0.1) return null; return Math.abs(v + 0.1) < 0.6 ? (s % 5 < 1.3 ? 1 : Math.abs(v + 0.1) < 0.3 ? 3 : 2) : t > 0.75 ? ["hoar", clamp(k, 1, 4)] : k; }, a[2]); q.ink(); h.stamp(q);
   });
-  q = part(); q.body(0, 0, 14, 12.5, 0, "pelt", 0, function (u, v, k) { return hash(Math.round(u * 11), Math.round(v * 8)) > 0.78 ? k + 1 : k; }); hair(q, 0, 2, 12, 11, 95, 250, 12, 5, "pelt", 4); q.ink(); h.stamp(q);
-  if (j > 0) { q = part(); q.body(9, 9 + j * 5, 8, 3.4 + j * 2.6, 0.25 + j * 0.2, "skin", 0, function (u, v, k) { return v < 0.25 ? ["ink", 0] : k; }); q.ink(); h.stamp(q);
-    q = part(); q.keep = true; q.limb([[8, 9 + j * 8, 1], [8.5, 5 + j * 6, 0.6]], "bony", -2); q.limb([[13, 9 + j * 8, 1], [13, 5 + j * 6, 0.6]], "bony", -2); h.stamp(q); }
-  q = part(); q.body(9, 3, 8.5, 6.4, 0.12, "skin", -0.05, function (u, v, k) { return Math.abs(v - 0.5 + u * 0.2) < 0.13 && u > -0.4 ? 0 : k; }); // muzzle
-  q.tube([[11, 0, 3], [13, -6, 2.6], [12, -12, 0.8]], "skin", function (t, v, k) { return Math.abs(v) < 0.25 ? 1 : k + 1; }); // the leaf on her nose, that aims her voice
-  q.ink(); q.keep = true; q.dot(15, 2, "ink", 0); q.dot(15, 3, "ink", 0); q.dot(11, 2, "ink", 0);
-  [7, 14].forEach(function (x) { q.limb([[x, 7, 1.2], [x + 0.4, 12.5, 0.6]], "bony", -2); }); h.stamp(q);
-  q = part(); q.keep = true; // eyes: blind white with cold in them
-  [[2, -3, 3.4], [16, -4, 2]].forEach(function (a) { q.body(a[0], a[1], a[2] + 1, a[2] + 0.6, 0.2, "ink", 0, function () { return 0; }); if (lit > 0) q.body(a[0], a[1], a[2], a[2] - 0.4, 0.2, "cold", 0, function (u, v) { return clamp(Math.round(lit * 3.9 - Math.sqrt(u * u + v * v) * 1.4), 1, 5); }); else q.line([[a[0] - 2, a[1]], [a[0] + 2, a[1] + 1]], "pelt", 3); });
-  q.line([[-3, -8], [6, -5]], "pelt", 0); q.line([[-3, -9], [6, -6]], "pelt", 3); e.stamp(q); // a hard brow
+  q = part(); // a ruff, stiff with rime, then her skull
+  for (var g = 0; g < 15; g++) { var ga = (70 + g * 12.5) * D, gl = 17 + 6 * hash(g, 3), gx = Math.cos(ga), gy = Math.sin(ga); q.limb([[gx * 9, 1 + gy * 8, 3.4], [gx * gl, 2 + gy * gl * 0.86 + 2, 0.6]], "ruff", g % 2 + (g > 8 ? 0 : 1)); }
+  q.ink(); h.stamp(q);
+  q = part(); q.body(0, -1, 13, 11.5, 0, "pelt", 0, function (u, v, k) { return hash(Math.round(u * 9 + v * 3), Math.round(v * 6)) > 0.72 ? k + 1 : k; });
+  [[-9, 3], [-6, 7], [-1, 9]].forEach(function (a, i) { q.limb([[a[0] + 3, a[1] - 3, 3], [a[0] - 4, a[1] + 4, 0.6]], "pelt", i - 2); }); q.ink(); h.stamp(q);
+  if (j > 0) { q = part(); q.body(9, 8 + j * 5, 8, 3.4 + j * 2.6, 0.25 + j * 0.2, "skin", 0, function (u, v, k) { return v < 0.25 ? u * u + v * v < 0.35 && j > 0.8 ? ["cold", 1] : ["ink", 0] : k; }); q.ink(); h.stamp(q);
+    q = part(); q.keep = true; [[7, 0], [13, 0]].forEach(function (a) { q.limb([[a[0], 9 + j * 8 + a[1], 1.1], [a[0] + 0.5, 5.5 + j * 6, 0.5]], "bony", -2); }); h.stamp(q); }
+  q = part(); q.body(9, 2.5, 8.5, 6, 0.16, "skin", 0.08, function (u, v, k) { return Math.abs(v - 0.5 + u * 0.2) < 0.13 && u > -0.4 ? 0 : v < 0 && Math.abs((u * 3 + v * 2 + 9) % 1) < 0.22 ? k - 1 : k; }); // muzzle, wrinkled in a snarl
+  q.tube([[11, 0, 3.4], [13, -6, 3], [11.5, -14, 0.7]], "skin", function (t, v, k) { return Math.abs(v) < 0.25 ? 1 : k + 1; }); // the leaf on her nose, that aims her voice
+  q.ink(); q.keep = true; q.limb([[14.5, 1.5, 1.2], [15.5, 2.5, 0.8]], "ink", 0); q.dot(10, 1.5, "ink", 0);
+  [[5.5, 4], [9.5, 3], [14.5, 5.5]].forEach(function (x) { q.limb([[x[0], 7, 1.3], [x[0] + 0.5, 7 + x[1], 0.5]], "bony", -2); }); h.stamp(q);
+  q = part(); q.keep = true; // blind eyes, narrow, with cold in them
+  [[1.5, -3, 5.4, 3, 0.38], [16, -3.5, 2.8, 2.3, -0.3]].forEach(function (a) {
+    q.body(a[0], a[1], a[2] + 1.2, a[3] + 1.2, a[4], lit > 0 ? "ink" : "pelt", 0, function (u, v, k) { return lit > 0 ? 0 : k; });
+    if (lit > 0) q.body(a[0], a[1], a[2], a[3], a[4], "cold", 0, function (u, v) { return v < -0.45 ? 0 : clamp(Math.round(1.1 + lit * 2.9 - Math.sqrt((u - 0.2) * (u - 0.2) * 1.4 + v * v) * 2), 1, 5); }); else q.line([[a[0] - 3, a[1] - 1], [a[0] + 3, a[1] + 1]], "ink", 0); });
+  q.limb([[-6, -9, 1.6], [2, -7.5, 1.9], [8, -3.5, 0.9]], "pelt", -1); q.limb([[13, -6, 0.8], [18, -8.5, 1.2]], "pelt", -1); e.stamp(q); // a hard brow
   var c = L.frost3; q = part(); crust(q, [[-9, -8], [-3, -12], [3, -12]], 4.5); // her crown
   [[-12, -9, 115, 10], [-8, -12, 105, 17], [-2, -14, 92, 23], [4, -13, 78, 16]].forEach(function (a) { var t = to([a[0], a[1]], -a[2], a[3]); q.tube([[a[0], a[1], 2.8], [t[0], t[1], 0.6]], "ice", function (t, v, k) { return v > 0.2 ? 4 : k; }); }); q.ink(true); c.stamp(q);
 }
@@ -71,7 +90,10 @@ function cloak(L, o) { // wrapped in her wings. o.hang: head down from the ceili
   b.shape(function (x, y) { var v = (y - cy) * s / 36, w = (v < 0 ? 25 + 7 * v : 25 * Math.sqrt(Math.max(0, 1 - v * v * (o.hang ? 0.55 : 0.8)))) + open * 9 * (1 - Math.abs(v)); return Math.max(Math.abs(x) - w, Math.abs(v) * 36 - 36) ; }, 13, [[-40, cy - 38], [40, cy + 38]], 2, "web", function (x, y, k) {
     var v = (y - cy) * s / 36, u = x / 28; // both wings closed over each other, their fingers showing
     var seam = Math.abs(x - 5 * Math.sin(v * 2)) < 1.1; if (seam) return 0;
-    return Math.abs((u * 3.2 + v * 0.9 + 10) % 1 - 0.5) < 0.09 ? ["bony", 2] : clamp(k + (hash(Math.floor(x / 3), Math.floor(y / 6)) > 0.8 ? 1 : 0), 1, 4); });
+    var fold = (u * 3.2 + v * 0.9 + 10) % 1, hem = v + 0.12 * Math.sin(fold * PI * 2);
+    if (Math.abs(fold - 0.5) < 0.09) return ["bony", 2];
+    if (hem > 0.25 && ((v * 36 + Math.abs(fold - 0.5) * 16) % 6 + 6) % 6 < 1.8 || hem > 0.8) return ["hoar", clamp(k + (hem > 0.6 ? 1 : 0), 1, 4)]; // frost ferns here too
+    return clamp((fold > 0.5 ? -1 : 0) + k + (hash(Math.floor(x / 3), Math.floor(y / 6)) > 0.8 ? 1 : 0), 1, 4); });
   b.ink();
   if (!o.hang) { q = L.legs; [-6, 6].forEach(function (x) { q.limb([[x, -8, 3], [x * 1.2, 1, 1.4]], "skin", 0); }); q.ink(); }
   q = turned(0, 0, 0, 0, 0); crust(q, [[-20, Y(-25) - 2], [-10, Y(-30) - 2], [2, Y(-31) - 2], [13, Y(-28) - 2], [21, Y(-22) - 2]], 7); q.ink(true); if (!o.hang || true) L.frost1.stamp(q);
@@ -88,9 +110,9 @@ function pose(o) {
   else { var t = o.tuck || 0; g.shape(function (X, Y) { return Math.max(Math.abs(X) - 13 + (Y + 16) * 0.4, -(Y + 18), Y + 1); }, 5, [[-14, -18], [14, 2]], 1, "web"); [-7, 7].forEach(function (x) { g.limb([[x, -16, 3.4], [x * 1.3, -4 - t * 4, 2], [x * 1.6, 3 - t * 6, 1.2]], "skin", 0); g.limb([[x * 1.6, 3 - t * 6, 1], [x * 1.6 + 3, 6 - t * 7, 0.6]], "bony", 0); }); }
   g.ink();
   var b = L.body = part(); // a barrel of matted fur
-  b.body(0, -30, 25, 20, PI / 2, "pelt", 0.16, function (u, v, k) { var r = hash(Math.floor(u * 12 + v * 3), Math.floor(v * 9)); return Math.abs(v) < 0.5 && u > -0.35 ? (r > 0.6 ? k + 2 : k + 1) : r > 0.75 ? k + 1 : k; });
-  hair(b, 0, -30, 18, 22, 20, 160, 17, 6, "pelt", 2); hair(b, 0, -42, 19, 10, 180, 360, 17, 5, "pelt", 8);
-  for (i = 0; i < 3; i++) b.line([[-8, -30 + i * 6], [8, -29 + i * 6]], "pelt", 1); // thin: she hasn't eaten in four winters
+  b.body(0, -30, 24, 18, PI / 2, "pelt", 0.2, function (u, v, k) { return Math.max(0, k - 1); });
+  fur(b, 0, -31, 17, 21, "pelt", 2, function (u, v) { return Math.abs(u + 0.1) < 0.5 && v < 0.35 ? 0.9 : 0; });
+  fur(b, -1, -40, 12, 12, "ruff", 7, function (u, v) { return v > 0.7 ? -1 : 0; }); // her chest, white
   b.ink();
   var hd = o.head || [17, -57], c = Math.cos(rot), s = Math.sin(rot), hx = hd[0] * c - (hd[1] + 30) * s, hy = -30 + hd[0] * s + (hd[1] + 30) * c + y;
   face(L, o, hx, hy, rot + (o.tilt || 0), 1);

@@ -33,7 +33,7 @@ Rime.T = T
 Rime.CHAIN = { swoop = "glide", glide = "drop", hail = "swoop", drop = "drop" }
 
 local W, H = 84, 58
-local FOOT_X, FOOT_Y = 140, 150
+local FOOT_X, FOOT_Y = 165, 196
 local BODY = 32                            -- her middle above her feet
 local K, ice -- the keys of her sheet (tools/spriteGen/rime.js), a set of rows for each coat; and her ice (rime-ice.js)
 Rime.LIGHT, Rime.DUST = { 0.62, 0.86, 1 }, { 0.66, 0.76, 0.86 }
@@ -325,7 +325,7 @@ function Rime:drawBody()
   if st == "dropTell" and t > 0.4 then x = x + math.sin(t * 95) * 1.6 end
   local spin = st == "flip" and self.dir * -t * 7 or self.tilt
   local hangs = st == "sleep" or st == "wake" and t < 1.5 and not self.met -- from the ceiling, 98 over her feet
-  self:put(self:pose(), x, y - (hangs and 98 or BODY), spin, face, 1, FOOT_X, FOOT_Y - (hangs and 98 or BODY), T.coats - self.coats, hangs and 0 or BODY)
+  self:put(self:pose(), x, y - (hangs and 98 or BODY), spin, face, 1, FOOT_X, FOOT_Y - (hangs and 98 or BODY), self.coats, hangs and 0 or BODY)
 end
 
 function Rime:draw()

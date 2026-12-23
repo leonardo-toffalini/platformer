@@ -49,7 +49,7 @@ MOBS = {
         + [(d, 4, 40) for d in ("dash", "dashUpForward", "dashUp", "dashDownForward", "dashDown")] + [("dead", 1, 500)]
         + [(kind + " " + d, n, 40) for kind, n in (("swipe", 7), ("poke", 4)) for d in ("forward", "upForward", "up", "downForward", "down")]),
     "tock": dict(
-        out="sprites/enemies/tock", size=(300, 200), origin=(146, 168), rows=4, base="stand",
+        out="sprites/enemies/tock", size=(300, 200), origin=(146, 168), rows=4, **{"with": "critters"}, base="stand",
         apart="sleep, back, bent, fly, unfold, swoop, dead, air, claw", joins=["stand>claw", "claw>crouch", "claw>unfold", "crouch>unfold", "unfold>land", "swoop>unfold", "land>dazed", "toss>dazed", "toll>dazed", "run>dazed", "rear>toll", "back>bent", "bent>dead"],
         layers="legsFar wingFar shellFar belly wingNear shell neck feelers head eye plate1 plate2 plate3 legsNear keys smear",
         tags=[("stand", 8, 100, 16), ("sleep", 2, 700, 10), ("claw", 4, 110, -10), ("brace", 3, 90, -8), ("run", 8, 45, 16), ("dazed", 4, 200, 12), ("back", 4, 80, 12),
@@ -89,7 +89,7 @@ MOBS = {
         layers="far body near plate", joins=["calm>jaws", "bite>calm", "bite>dazed", "calm>dazed", "jaws>dazed", "dazed>limp"],
         tags=[("calm", 2, 250, 16), ("jaws", 3, 120, -10), ("bite", 3, 60, -7), ("dazed", 2, 200, 14), ("limp", 1, 500, 1), ("ring", 8, 50, 24), ("ring limp", 1, 500, 1), ("tail", 2, 300, 14), ("door", 4, 60, -10), ("back door", 3, 500, -13)]),
     "rime": dict(
-        out="sprites/enemies/rime", size=(280, 210), origin=(140, 150), rows=4, **{"with": "critters"}, base="flap", apart="hang, stir, dive, wrap, call, limp, bell, stuck",
+        out="sprites/enemies/rime", size=(330, 250), origin=(165, 196), rows=4, **{"with": "critters"}, base="flap", apart="hang, stir, dive, wrap, call, limp, bell, stuck",
         layers="wingFar legs body wingNear head eyes frost1 frost2 frost3", joins=["rear>dive", "breath>call", "call>flap", "spread>wrap", "wrap>pant", "dive>pant", "glide>pant", "limp>pant"],
         tags=[("hang", 2, 700, 12), ("stir", 4, 160, -16), ("flap", 6, 70, 18), ("rear", 3, 90, -10), ("dive", 2, 70, 5), ("glide", 2, 120, 7), ("breath", 2, 200, -9), ("call", 2, 80, 6), ("bell", 2, 90, -8), ("stuck", 2, 160, 10),
               ("spread", 3, 100, -12), ("wrap", 2, 60, -6), ("pant", 4, 180, 16), ("limp", 2, 500, 10)]),

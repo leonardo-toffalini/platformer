@@ -127,3 +127,10 @@ end
 
 Rime.start = start
 F.done()
+
+do -- the sheet's rows go from bare to all her winters: she starts with them and loses one with each break
+  local Rime, shown = require("libs.rime"), nil
+  local bat = { state = "stuck", t = 0, x = 0, y = 0, w = 40, h = 40, tilt = 0, turn = 1, dir = 1, coats = 3, middle = function() return 0 end, pose = function() return 1 end, put = function(_, ...) shown = select(9, ...) end }
+  Rime.drawBody(bat) assert(shown == 3, "she starts with all her frost")
+  bat.coats = 0 Rime.drawBody(bat) assert(shown == 0, "and ends without any")
+end

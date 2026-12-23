@@ -1,5 +1,7 @@
 // Tock, the Doorkeeper: an old click beetle in bark plates. Faces right, his feet on the ground at the origin; on his
 // back his head is on the left. The sheet has a row for each number of plates left, 0 to 3.
+// The days he waited are scratched into his wing cases, and glow: each plate that comes off shows more of them. The lamp on his
+// neck is a real one: some click beetles have it.
 R.shell = ["#24121e", "#452428", "#74402e", "#a2683c", "#d09a58", "#f4d490"];
 R.neck = ["#2a141e", "#562c2a", "#8c5030", "#bc7e42", "#e4b064", "#fce4a8"];
 R.bark = ["#221c2a", "#43383c", "#6c5e50", "#988868", "#c2b48a", "#e8dfb4"];
@@ -10,7 +12,10 @@ R.rope = ["#4a342c", "#7c6040", "#b09258", "#dcc484", "#f6e8b4", "#ffffff"];
 R.pod = ["#5a1c24", "#a4461e", "#e48428", "#ffbc48", "#ffe68c", "#fffbd8"];
 R.wing = ["#4a2c2068", "#a8683c70", "#d89c5488", "#f4cc7cb0", "#ffe8a8d0", "#fff8d8f0"]; // lamplight through old membrane
 R.smear = ["#74402e60", "#a2683c90", "#d09a58b0", "#f4d490d0", "#fce4a8e8", "#ffffff"];
-R.eye = ["#3a4a5c", "#74909a", "#b0ccc8", "#dcf0e4", "#f8fff6", "#ffffff"];
+R.eye = ["#2a1c30", "#8a4a2c", "#c88a48", "#f0c870", "#fff2c0", "#ffffff"]; // lamplight behind a cloud
+R.tally = ["#8a3a24", "#d8782c", "#ffb040", "#ffd868", "#fff0b0", "#fffbe0"];
+R.cap = ["#3a1a24", "#7a3428", "#b85c34", "#e08e4c", "#f6c680", "#fff0c8"];
+R.gill = ["#5a4038", "#9a7a5c", "#ccae84", "#eed8ac", "#fff4d4", "#ffffff"];
 
 // cy: how high he rides; rot; back: on his back; claw: 0..1, a front foot raised; arch: -1..1, his snap; bow and droop: his
 // head and his feelers sinking; run: 0..1 through a stride; kick: 0..1, flailing on his back; tuck: legs folded in the
@@ -25,10 +30,12 @@ function pose(o) {
     if (o.tuck) { k = T(p, hx + (hx > 0 ? 9 : -9), 20); f = T(p, hx - 4 + (hx > 0 ? 2 : 0), 19); }
     else if (back) { var j = o.kick == null ? 0 : wave(o.kick + n * 0.37); k = T(p, kx + 4 + j * 4, 25); f = T(p, kx + 12 + j * 11 - (o.shut ? 10 : 0), 38 - Math.abs(j) * 4 - (o.shut ? 6 : 0)); }
     else { var g = o.run == null ? [0, 0] : gait(o.run + n * 0.5, 14, 9); f = [fx + g[0], g[1]]; k = T(p, kx, ky); k = [k[0] + g[0] * 0.45, k[1] + g[1] * 0.4]; }
-    p.limb([[h[0], h[1], 4.6 * r], [k[0], k[1], 3.3 * r]], "leg", dim, true);
-    p.limb([[k[0], k[1], 3.1 * r], [f[0], f[1] - (up ? 0 : 1.5), 1.7]], "leg", dim, true);
-    if (!up) { p.limb([[f[0], f[1] - 0.6, 1.5], [f[0] + 6, f[1] - 0.3, 0.9]], "leg", dim - 1, true); }
-    for (var q = 1; q < 4; q++) p.set(k[0] + (f[0] - k[0]) * q / 4 - 3 * (back ? -1 : 1), k[1] + (f[1] - k[1]) * q / 4, "leg", 3 - dim); // bristles
+    var vx = f[0] - k[0], vy = f[1] - k[1], l = Math.sqrt(vx * vx + vy * vy) || 1, sx = -vy / l, sy = vx / l, q, mid = [(h[0] + k[0]) / 2, (h[1] + k[1]) / 2];
+    for (q = 1; q < 5; q++) { var z = q / 5, side = q % 2 ? 1 : -1, x = k[0] + vx * z, y = k[1] + vy * z; p.limb([[x, y, 1.3], [x + sx * side * 5 + vx / l * 3, y + sy * side * 5 + vy / l * 3, 0.5]], "leg", dim - 1, true); } // spines
+    p.limb([[h[0], h[1], 3.6 * r], [mid[0], mid[1], 5 * r], [k[0], k[1], 2.9 * r]], "leg", dim, true);
+    p.limb([[k[0], k[1], 2.5 * r], [k[0] + vx * 0.35, k[1] + vy * 0.35, 2.9 * r], [f[0], f[1] - (up ? 0 : 1.5), 1.6]], "leg", dim, true);
+    p.limb([[k[0], k[1], 2.4], [k[0], k[1], 2.4]], "neck", dim, true); // the joint shines
+    if (!up) { p.limb([[f[0], f[1] - 0.6, 1.5], [f[0] + 7, f[1] - 0.6, 1]], "leg", dim - 1, true); p.limb([[f[0] + 7, f[1] - 1, 0.8], [f[0] + 10, f[1] - 3, 0.5]], "leg", dim - 2, true); }
   }
   var far = L.legsFar = part(); leg(far, -34, -42, 0, -50, 0, 1); leg(far, -4, -2, -2, 4, 1, 1); 
   var claw = o.claw || 0;
@@ -54,7 +61,13 @@ function pose(o) {
     return g > 0.75 && k >= 2 && k < 4 && hash(Math.floor(u * 9), Math.floor(lat * 5.6)) > 0.45 ? k + 1 : k; // worn light along the ridges
   }
   shell.body(-24, cy - 2 + arch * 2, 51, open ? 17 : 21.5, arch * 0.12, "shell", -0.05, wingCase);
-  shell.ink();
+  shell.limb([[-74, cy + 5 + arch * 2, 1], [-40, cy + 7.5 + arch * 2, 1.2], [18, cy + 5 + arch * 2, 1]], "neck", -1); // a worn rim
+  shell.ink(); shell.keep = true;
+  for (i = 0; i < 6; i++) { // four strokes and one across, over and over
+    var gx = -63 + i * 14.5, gy = cy - 9.5 - 3.5 * Math.sin((i + 0.6) / 6.4 * PI) + arch * 2, d, c0 = o.shut ? 1 : 2;
+    for (d = 0; d < 4; d++) { var j = hash(i, d) * 2 - 1; shell.line([[gx + d * 2.6, gy - 4 + j], [gx + d * 2.6 - 0.8, gy + 5 + j]], "tally", c0 + (d + i) % 2); }
+    shell.line([[gx - 2, gy + 3], [gx + 9, gy - 2.5]], "tally", c0 + 1);
+  }
   if (open) {
     var other = L.shellFar = hinged(open * 1.12);
     other.body(-22, cy - 3, 48, 15, 0, "shell", -0.05, function (u, v, k) { k = wingCase(u, v, k); return k === null ? k : Math.max(0, k - 1); }); other.ink();
@@ -73,35 +86,56 @@ function pose(o) {
     if (Math.abs(u + 0.86 - v * v * 0.3) < 0.05) return k - 1;
     return hash(Math.floor(u * 11), Math.floor(v * 10)) > 0.86 && k > 0 ? k - 1 : k; // old scars
   });
-  if (!back) neck.body(31, cy - 13 - arch * 8, 6, 1.6, -0.3, "neck", 0, function () { return 5; });
-  neck.ink();
+  neck.limb([[24, cy + 11 - arch * 5, 1.2], [38, cy + 12 - arch * 8, 1.4], [55, cy + 8 - arch * 9, 1]], "neck", -1);
+  if (!back) neck.body(41, cy - 15 - arch * 8, 7, 1.5, 0.12, "neck", 0, function () { return 4; });
+  neck.ink(); neck.keep = true;
+  neck.body(45, cy - 4 - arch * 8, 6.6, 5.6, 0.2, "neck", 0, function () { return 0; });
+  neck.body(45, cy - 4 - arch * 8, 5.4, 4.4, 0.2, "tally", 0, function (u, v) { return clamp(Math.round((o.shut ? 2 : 4.6) - (u * u + v * v) * 2.6), 0, 5); });
   var hx = 61, hy = cy + 4 - arch * 16 + (o.bow || 0), feel = L.feelers = part(), dr = o.droop || 0; // combed feelers
   [[12, -20, 30, -20, 1], [16, -14, 37, -8, 0]].forEach(function (a) {
     var m = [hx + a[0], hy + a[1]], e = [hx + a[2], hy + a[3] + dr], d = a[4];
-    for (var q = 1; q <= 7; q++) { var t = q / 7, x = m[0] + (e[0] - m[0]) * t, y = m[1] + (e[1] - m[1]) * t; feel.line([[x, y], [x - 1.5, y + 5.5 - t * 1.5]], "leg", 3 - d); }
+    for (var q = 1; q <= 7; q++) { var t = q / 7, x = m[0] + (e[0] - m[0]) * t, y = m[1] + (e[1] - m[1]) * t; feel.limb([[x, y, 1], [x + 1, y + 8 - t * 3, 0.5]], "leg", d - 1); }
     feel.limb([[hx + 4, hy - 8, 1.9], [m[0], m[1], 1.6], [e[0], e[1], 1]], "leg", d);
   }); feel.ink(true);
   var head = L.head = part();
-  head.limb([[hx + 8, hy + 5, 3.2], [hx + 16, hy + 7, 2.2], [hx + 17, hy + 12, 1.1]], "leg", -1); head.limb([[hx + 5, hy + 8, 2.6], [hx + 11, hy + 11, 1.8], [hx + 11, hy + 14, 1]], "leg", 0);
-  head.body(hx, hy, 12.5, 11.5, 0.15, "neck", 0, function (u, v, k) { return Math.abs(u + 0.55) < 0.07 ? k - 1 : k; });
+  [[-1, 0], [-0.5, 1]].forEach(function (m) { var n = m[1] * 5; // jaws that meet in front, notched
+    head.limb([[hx + 5 - n, hy + 6 + n * 0.4, 4], [hx + 15 - n, hy + 8 + n * 0.5, 3.4], [hx + 22 - n, hy + 5 + n * 0.8, 2], [hx + 23 - n, hy + 1 + n * 0.9, 0.7]], "leg", m[0]); head.limb([[hx + 16 - n, hy + 5 + n * 0.5, 1.4], [hx + 15 - n, hy + 2 + n * 0.5, 0.6]], "gill", 1); });
+  head.body(hx, hy, 13, 11.5, 0.15, "neck", 0.05, function (u, v, k) { return Math.abs(u + 0.5) < 0.06 || Math.abs(v - 0.42 + u * 0.2) < 0.06 && u > -0.4 ? Math.max(0, k - 2) : hash(Math.floor(u * 7), Math.floor(v * 6) + 5) > 0.86 ? Math.max(0, k - 1) : k; });
   head.ink();
   var eye = L.eye = part(), ex = hx + 3.5, ey = hy - 2; eye.keep = true; // clouded with age, under a mossy brow
-  eye.body(ex, ey, 5.8, 5.8, 0, "neck", 0, function (u, v) { return 0; });
-  if (o.shut) { eye.body(ex, ey, 4.8, 4.8, 0, "neck", 0, function (u, v, k) { return Math.abs(v - 0.35 + u * u * 0.3) < 0.13 ? 0 : 2; }); }
-  else { eye.body(ex, ey, 4.8, 4.8, 0, "eye", 0, function (u, v, k) { return o.half && v < 0 ? ["neck", v > -0.2 ? 0 : 2] : k + (k < 3 ? 1 : 0); }); if (!o.half) eye.body(ex + 1.4, ey + 0.4, 1.7, 2, 0, "eye", 0, function () { return 1; }); eye.dot(ex - 1.6, ey - 2, "eye", 5); eye.dot(ex - 0.6, ey - 2, "eye", 5); }
-  for (i = 0; i < 11; i++) { var bx = hx - 4 + i, by = hy - 9 + i * i / 26, long = Math.round(1 + hash(i, 4) * 3); eye.line([[bx, by - 1], [bx, by + long - 1]], "moss", 2 + (i % 3 === 0 ? 1 : 0)); eye.dot(bx, by - 1, "moss", 4); }
+  eye.body(ex, ey, 7, 6.6, 0, "neck", 0, function (u, v) { return 0; });
+  if (o.shut) eye.body(ex, ey, 6, 5.6, 0, "neck", 0, function (u, v, k) { return Math.abs(v - 0.35 + u * u * 0.3) < 0.13 ? 0 : v < 0.3 ? 2 : 1; });
+  else { eye.body(ex, ey, 6, 5.6, 0, "eye", 0, function (u, v) { // many small panes, a warm light low in it, a cloud over the top
+      if (o.half && v < 0.05 - u * 0.25) return ["neck", v > -0.2 - u * 0.25 ? 0 : 2];
+      var far = Math.sqrt((u - 0.25) * (u - 0.25) + (v - 0.2) * (v - 0.2)); return clamp(Math.round(4.6 - far * 3.1 - ((Math.floor(u * 5.2 + 20) + Math.floor(v * 4.8 + 20)) % 2) * 0.7), 1, 5); });
+    if (!o.half) { eye.dot(ex - 2, ey - 3, "eye", 5); eye.dot(ex - 1, ey - 3, "eye", 5); } }
+  for (i = 0; i < 13; i++) { var bx = hx - 7 + i * 1.1, by = hy - 10 + i * i / 40, long = Math.round(1 + hash(i, 4) * 3); eye.line([[bx, by - 2], [bx + 0.6, by + long - 1]], "moss", 2 + (i % 3 === 0 ? 1 : 0)); eye.dot(bx, by - 2, "moss", 4); }
+  // his beard, that hangs down whichever way he holds his head
+  if (!back) for (i = 0; i < 7; i++) { var b0 = eye.at(hx - 6 + i * 1.7, hy + 10 - Math.abs(i - 3) * 0.3), hang = Math.min(4 + 12 * Math.pow(Math.sin((i + 0.6) / 7 * PI), 2) + 5 * hash(i, 9), -1 - b0[1]), blow = o.run != null ? -5 : o.tuck ? -7 : wave((o.sway || 0) + i * 0.05);
+    if (hang > 1) eye.limb([[b0[0], b0[1], 1.6], [b0[0] + blow * 0.4, b0[1] + hang * 0.6, 1.1], [b0[0] + blow, b0[1] + hang, 0.4]], "moss", i % 2 ? 1 : 0, true); }
   // bark tied over the shell, moss on its weather side
   [[-50, -9, 23, 14, -0.34], [-20, -18, 24, 13, -0.05], [12, -15, 21, 14, 0.2]].forEach(function (p, n) {
     var q = L["plate" + (n + 1)] = open ? hinged(open * 0.72) : part();
+    function top(t) { return [p[0] + p[2] * t * Math.cos(p[4]) + p[3] * 0.9 * Math.sqrt(1 - t * t) * Math.sin(p[4]), cy + p[1] + p[2] * t * Math.sin(p[4]) - p[3] * 0.9 * Math.sqrt(1 - t * t) * Math.cos(p[4])]; } // on its upper edge
+    [-0.78, -0.35, 0.2, 0.62].forEach(function (t, m) { var e = top(t), far = 4 + 5 * hash(m, n); q.limb([[e[0] + 4, e[1] + 4, 4], [e[0] - far, e[1] - far * 0.35, 0.9]], "bark", m % 2); }); // splinters
     q.body(p[0], cy + p[1], p[2], p[3], p[4], "bark", 0, function (u, v, k, nx, ny) {
-      if (v > 0.5 + Math.sin(u * 14 + n) * 0.09 + (hash(Math.floor(u * 8), n) > 0.7 ? 0.1 : 0)) return null;
-      var c = (v * p[3] + Math.sin(u * 6 + n * 2) * 2.4 + 60) % 5.4;
-      if (!back && ny < -0.5 && hash(Math.floor(u * p[2] / 3), n + 3) * 0.55 > ny + 0.98) return ["moss", k - (hash(Math.floor(u * p[2] / 2), Math.floor(v * p[3] / 2)) > 0.62 ? 1 : 0)];
-      if (!back && ny < -0.8) return ["moss", k - (hash(Math.floor(u * p[2] / 2), Math.floor(v * p[3] / 2)) > 0.62 ? 1 : 0)];
+      if (v > 0.5 + Math.sin(u * 14 + n) * 0.09 + (hash(Math.floor(u * 8), n) > 0.6 ? 0.16 : 0)) return null;
+      var knot = Math.sqrt((u + 0.1) * (u + 0.1) * 5 + (v + 0.05) * (v + 0.05) * 3), c = (v * p[3] + Math.sin(u * 6 + n * 2) * 2.4 + 60 + 6 * Math.exp(-knot * 2.2)) % 5.4, clump = hash(Math.floor(u * p[2] / 2), Math.floor(v * p[3] / 2));
+      if (!back && ny < -0.45 - 0.35 * hash(Math.floor(u * p[2] / 3), n + 3)) return ["moss", k - (clump > 0.62 ? 1 : 0) + (clump < 0.12 ? 1 : 0)];
+      if (Math.abs((u * p[2] + 90 + 2 * Math.sin(v * 7)) % 12) < 1 && c > 1.2) return Math.max(0, k - 2); // cracked across
       return c < 1.2 ? Math.max(0, k - 2) : c < 2.4 && k < 4 ? k + 1 : k;
     });
+    if (n === 0) [[-0.62, 9, 3], [-0.25, 12, 3.6], [0.05, 8, 2.8]].forEach(function (g, m) { // shelf fungus
+      var e = top(g[0]), y = e[1] + 4 - m; q.body(e[0], y + 1.2, g[1] * 0.85, 2.4, p[4] * 0.4, "gill", 0, function (u, v, k) { return v < 0 ? null : 1 + Math.round(u * 9 + 40) % 2; }); q.body(e[0], y, g[1], g[2] + 1, p[4] * 0.4, "cap", 0, function (u, v, k) { return v > 0.25 ? null : v > 0 ? ["gill", 3] : u * u > 0.5 ? k + 1 : k; }); });
+    if (n === 1) [[-0.3, -2.2, 17], [-0.27, -1.75, 21], [-0.22, -1.25, 16]].forEach(function (g, m) { // a fern, that took root on him
+      var e = top(g[0]), w = g[1] + 0.06 * wave((o.sway || 0) + m * 0.2) + (o.run != null || o.tuck ? -0.35 : 0), x = e[0], y = e[1] + 2, z; for (z = 0; z < g[2]; z++) { var turn = w + (m - 1) * 0.02 * z - 0.012 * z * (w < -PI / 2 ? 1 : -1); x += Math.cos(turn); y += Math.sin(turn); q.dot(x, y, "moss", 2); if (z > 3 && z % 3 === 0) { var fr = (g[2] - z) * 0.3 + 1.2; q.line([[x, y], [x + Math.cos(turn + 1.1) * fr, y + Math.sin(turn + 1.1) * fr]], "moss", 3); q.line([[x, y], [x + Math.cos(turn - 1.1) * fr, y + Math.sin(turn - 1.1) * fr]], "moss", 4 - m % 2); } } });
+    if (n === 2) [[-0.05, 9, 5], [0.2, 13, 6.5], [0.42, 7, 4]].forEach(function (g) { // toadstools
+      var e = top(g[0]), y = e[1] - g[1]; q.limb([[e[0], e[1] + 2, 1.5], [e[0] + 1, y, 1.2]], "gill", 0); q.body(e[0] + 1, y, g[2], g[2] * 0.8, 0.1, "cap", 0, function (u, v, k) { return v > 0.3 ? null : v > 0.12 ? ["gill", 2] : hash(Math.floor(u * 3), Math.floor(v * 3) + n) > 0.72 ? ["gill", 4] : k; }); });
+    if (back) q.cut(1); // what grows on him is pressed flat under him
     q.ink();
-    [-0.55, 0.55].forEach(function (s) { var x = p[0] + p[2] * s, y = cy + p[1] - p[3] * 0.62; q.limb([[x, y, 1.3], [x + 1, y + 9, 1.3], [x - 1, cy + p[1] + 15, 1.3]], "rope", 0); q.limb([[x - 2, y + 9, 1.4], [x + 3, y + 10, 1.4]], "rope", -1); });
+    [-0.55, 0.55].forEach(function (s) { var x = p[0] + p[2] * s, y = cy + p[1] - p[3] * 0.62; // reed, twice round and knotted
+      [0, 3].forEach(function (g) { q.limb([[x + g, y, 1.1], [x + g + 1.5, y + 9, 1.2], [x + g - 1, cy + p[1] + 15, 1.1]], "rope", g ? 1 : 0); });
+      q.limb([[x - 1, y + 9, 1.8], [x + 5, y + 9.5, 1.8]], "rope", -1); q.limb([[x + 1, y + 11, 0.9], [x - 3, y + 16, 0.6]], "rope", 0); });
     q.out = q.out.filter(function (a) { return !q.r[a[0]]; });
   });
   var near = L.legsNear = part();
@@ -110,9 +144,10 @@ function pose(o) {
   near.ink();
   if (!back && !o.tuck) { // the ring of seed-pod keys, swinging
     var keys = L.keys = new Part(), k0 = T(keys, 22, 16), s = o.sway == null ? 0 : wave(o.sway) * (o.run == null ? 1.2 : 4);
-    [-8, 0, 8].forEach(function (d, n) {
-      var x = k0[0] + d + s * (1 + n * 0.15), y = Math.min(k0[1] + 14 + (n % 2) * 2, -6), pod = new Part();
-      pod.body(x, y, 3.4, 5.4, -s * 0.05, "pod", 0, function (u, v, k) { return Math.abs(u - 0.1) < 0.16 && v > -0.6 ? k - 1 : k; });
+    [-9, 0, 9].forEach(function (d, n) {
+      var x = k0[0] + d + s * (1 + n * 0.15), y = Math.min(k0[1] + 13 + (n % 2) * 2, -10), pod = new Part();
+      pod.limb([[x, y + 5, 0.9], [x, y + 9, 0.9]], "rope", 1); pod.line([[x, y + 7], [x + 3, y + 7]], "rope", 3); pod.line([[x, y + 9], [x + 2, y + 9]], "rope", 2); // a key's teeth
+      pod.body(x, y, 4.2, 5.6, -s * 0.05, "pod", 0, function (u, v, k) { return Math.abs(Math.abs(u) - 0.45) < 0.13 ? 1 : clamp(Math.round(4.4 - (u * u * 2 + (v - 0.2) * (v - 0.2) * 1.6)), 1, 5); });
       pod.ink(); keys.line([[k0[0] + d * 0.4, k0[1] + 4], [x, y - 5]], "rope", 2); keys.stamp(pod);
     });
     for (i = 0; i < 26; i++) { var a = i / 26 * 2 * PI; keys.set(k0[0] + Math.cos(a) * 5, k0[1] + Math.sin(a) * 5, "rope", Math.sin(a) < 0 ? 4 : 2); keys.set(k0[0] + Math.cos(a) * 4.2, k0[1] + Math.sin(a) * 4.2, "rope", 2); }
