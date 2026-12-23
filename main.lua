@@ -184,7 +184,10 @@ local function enterPane(p, seamless)
       lighting:addLight({ radius = 210, color = { 0.62, 0.72, 0.8 }, flicker = 0, glow = 80, glowColor = { 0.16, 0.2, 0.22 } }, q.moon[1] * scale + ox, q.moon[2] * scale + oy)
     end
     local placed = {}
-    for i, l in ipairs(q.lights) do placed[i] = lighting:addPlaced(l.kind, l.x + ox, l.y + oy) end
+    for i, l in ipairs(q.lights) do
+      placed[i] = lighting:addPlaced(l.kind, l.x + ox, l.y + oy)
+      placed[i].area = room:areaAt(q, math.floor(l.x / 32), math.floor((l.y - 1) / 32))
+    end
     for _, lt in ipairs(q.lanterns or {}) do lt:carry(placed[lt.spot.light]) end
   end
   if seamless then atmosphere.water = p.water else atmosphere:reset(p.water, room.waterY) end
@@ -212,6 +215,7 @@ local function restart()
   boss, soul, leaving = nil, nil, nil
   for _, q in pairs(room.panes) do q.keeper = nil for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
   map:reset()
+  room:hideAreas()
   player:placeAt(startAt.x, startAt.y)
   player:restoreHealth()
   safe = { pane = p, x = startAt.x, y = startAt.y }
@@ -587,6 +591,20 @@ local function checkPaneExit()
   solids = gatherSolids() -- the rest of this step works in the new pane's coordinates
 end
 
+-- going into a false wall finds it and what is behind it: the cover fades, and the camera may look there
+local function findHidden()
+  for _, x in ipairs({ player.x + 4, player.x + player.w - 4 }) do
+    for _, y in ipairs({ player.y + 4, player.y + player.h - 4 }) do
+      local a = room:areaAt(pane, math.floor(x / 32), math.floor(y / 32))
+      if a and not a.found then
+        room:reveal(a, cam.snap)
+        map:found()
+        enterPane(pane, true) -- more of the panes around can be seen now
+      end
+    end
+  end
+end
+
 -- the way down to the next level: the frog walks in, it gets dark, and it comes out on the other side
 local LEAVE = 0.7
 local function updateLeaving(dt)
@@ -715,7 +733,9 @@ function love.update(dt)
       atmosphere:splash(player.x + player.w / 2)
     end
     checkPaneExit()
+    findHidden()
   end
+  room:update(dt)
   for _, n in ipairs(near) do
     inPane(n, function() for _, e in ipairs(n.pane.enemies) do Voices.from(e, player) e:update(n.pane.collision, world, player, n.pane.perches, n.pane.enemies, n.pane.movers) end end)
     inPane(n, function() Voices.pane(n.pane, player) end)
@@ -815,14 +835,14 @@ function love.draw()
   -- all the plants before any ground, and what lies over it after all of it: they reach into the panes beside theirs
   eachPane(function(n)
     for _, th in ipairs(room.golden) do th:draw(n.pane.gx * PW, n.pane.gy * PH, PW, PH, knotOpen(th.knot)) end
-    Decor.draw(n.pane.decor, "under", n.pane.solids)
+    Decor.draw(n.pane.decor, "under", n.pane.solids, n.pane.areas)
     for _, o in ipairs(n.pane.movers) do o:draw() end
     for _, b in ipairs(n.pane.blades) do b:draw() end
   end)
   eachPane(function(n) room:drawFront(n.pane) end)
   eachPane(function(n)
     local q = n.pane
-    Decor.draw(q.decor, "over")
+    Decor.draw(q.decor, "over", nil, q.areas)
     for _, lt in ipairs(q.lanterns or {}) do lt:draw() end
     for _, sign in ipairs(q.signs) do if sign.carving then sign.carving:draw() end end
     if q.deadLantern then Shrine.drawDead(q.deadLantern, wakeGlow()) end
@@ -830,6 +850,7 @@ function love.draw()
   end)
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end)
   eachPane(function(n) for _, sh in ipairs(n.pane.shrines) do sh:draw() end end)
+  eachPane(function(n) room:drawCovers(n.pane) end)
   atmosphere:drawMotes(0, 0) -- inside the world's transform
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
@@ -844,38 +865,42 @@ function love.draw()
   local lights = {
     { x = px, y = py, radius = (player.can.farsight and 170 or 100) * (death and 1 - death:darkness() or 1), color = { 0.75, 0.72, 0.62 } },
   }
-  local function add(l, ox, oy) lights[#lights + 1] = { x = l.x + ox, y = l.y + oy, radius = l.radius, color = l.color } end
+  local function add(l, ox, oy, k)
+    k = k or 1
+    lights[#lights + 1] = { x = l.x + ox, y = l.y + oy, radius = l.radius, color = { l.color[1] * k, l.color[2] * k, l.color[3] * k } }
+  end
   for _, n in ipairs(seen) do
     local q, ox, oy = n.pane, n.ox, n.oy
-    for _, sh in ipairs(q.shrines) do local l = sh:lightSource() if l then add(l, ox, oy) end end
+    for _, sh in ipairs(q.shrines) do local l = sh:lightSource() if l then add(l, ox, oy, room:shown(q, sh.x, sh.y - 1)) end end
     if q.deadLantern and wake > 0 then
       local k = wakeGlow()
       lights[#lights + 1] = { x = q.deadLantern.x + 20 + ox, y = q.deadLantern.y - 68 + oy, radius = 60 + 240 * k, color = { 1.5 * k, 0.95 * k, 0.45 * k } }
     end
     for _, hz in ipairs(q.hazards) do -- a faint, still light on the thorns, so they are seen in time
-      local long = math.max(hz.w, hz.h)
+      local long, k = math.max(hz.w, hz.h), room:shown(q, hz.x + hz.w / 2, hz.y + hz.h / 2)
       local m = math.max(1, math.floor(long / 90 + 0.5))
       for i = 1, m do
         local t = (i - 0.5) / m
         local x, y = hz.w >= hz.h and hz.x + t * hz.w or hz.x + hz.w / 2, hz.w >= hz.h and hz.y + hz.h / 2 or hz.y + t * hz.h
-        lights[#lights + 1] = { x = x + ox, y = y + oy, radius = 72, color = { 0.5, 0.42, 0.34 } }
+        lights[#lights + 1] = { x = x + ox, y = y + oy, radius = 72, color = { 0.5 * k, 0.42 * k, 0.34 * k } }
       end
     end
-    for _, o in ipairs(q.movers) do add(o:light(), ox, oy) end
-    for _, b in ipairs(q.blades) do add(b:light(), ox, oy) end
+    for _, o in ipairs(q.movers) do local l = o:light() add(l, ox, oy, room:shown(q, l.x, l.y)) end
+    for _, b in ipairs(q.blades) do local l = b:light() add(l, ox, oy, room:shown(q, l.x, l.y)) end
     for _, e in ipairs(q.enemies) do
+      local k = room:shown(q, e.x + e.w / 2, e.y + e.h / 2)
       if e.addLights then
         local own = {}
         e:addLights(own)
-        for _, l in ipairs(own) do add(l, ox, oy) end
+        for _, l in ipairs(own) do add(l, ox, oy, k) end
       elseif e:isSolidToPlayer() then -- a dimmer light than the frog's, so they stand out from what is behind them
-        lights[#lights + 1] = { x = e.x + e.w / 2 + ox, y = e.y + e.h / 2 + oy, radius = 66, color = { 0.6, 0.62, 0.54 } }
+        lights[#lights + 1] = { x = e.x + e.w / 2 + ox, y = e.y + e.h / 2 + oy, radius = 66, color = { 0.6 * k, 0.62 * k, 0.54 * k } }
       end
     end
     for _, sign in ipairs(q.signs) do
       local c = sign.carving
       if c then -- enough light to notice it, more once the frog stands by it
-        local k = 0.3 + 0.35 * sign.alpha
+        local k = (0.3 + 0.35 * sign.alpha) * room:shown(q, sign.x, sign.y - 1)
         lights[#lights + 1] = { x = c.x + ox, y = c.y - 36 + oy, radius = 80, color = { 0.95 * k, 0.88 * k, 0.72 * k } }
       end
     end
@@ -908,7 +933,7 @@ function love.draw()
   end
   love.graphics.setBlendMode("add")
   spit:glow(lighting, wx, wy)
-  for _, n in ipairs(seen) do for _, e in ipairs(n.pane.enemies) do e:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
+  for _, n in ipairs(seen) do for _, e in ipairs(n.pane.enemies) do if room:shown(n.pane, e.x + e.w / 2, e.y + e.h / 2) > 0 then e:drawGlow(lighting, wx + n.ox, wy + n.oy) end end end
   local open, enough = knotsOpen()
   for _, n in ipairs(seen) do
     local x, y = n.pane.gx * PW, n.pane.gy * PH
@@ -918,7 +943,7 @@ function love.draw()
     if not enough then for _, d in ipairs(n.pane.doors) do Knot.drawDoorGlow(d, open, lighting, wx + n.ox, wy + n.oy) end end
   end
   love.graphics.setBlendMode("alpha")
-  for _, n in ipairs(seen) do for _, sh in ipairs(n.pane.shrines) do sh:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
+  for _, n in ipairs(seen) do for _, sh in ipairs(n.pane.shrines) do if room:shown(n.pane, sh.x, sh.y - 1) > 0 then sh:drawGlow(lighting, wx + n.ox, wy + n.oy) end end end
   for _, n in ipairs(seen) do
     local q = n.pane
     if q.moon and room.abilities and player.can.doubleJump and q.cells[3][6] ~= "#" then -- the freed souls passed through: the first star

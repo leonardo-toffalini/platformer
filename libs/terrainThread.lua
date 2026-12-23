@@ -7,5 +7,10 @@ while true do
   local job = jobs:pop()
   if not job then break end
   local back, front = Terrain.paint(job)
-  done:push({ id = job.id, back = back, front = front })
+  local covers = {}
+  if job.covered then
+    job.rows = job.covered
+    covers = Terrain.covers(job, front, select(2, Terrain.paint(job, true)))
+  end
+  done:push({ id = job.id, back = back, front = front, covers = covers })
 end

@@ -23,6 +23,7 @@ local TS, SCALE = 16, 2        -- a cell in art pixels, and their on-screen scal
 local COLS, ROWS = 30, 20      -- tiles per pane
 local SKY = 4000             -- how far up the walls go above a pane with an open top
 local PW, PH = COLS * TS * SCALE, ROWS * TS * SCALE
+local FADE = 0.4               -- seconds until the cover over a hidden place is gone
 Room.paneW, Room.paneH = PW, PH
 
 -- the mobs by their letter: each is the name of its file in libs. Those that stand on the ground, and those in the air
@@ -45,16 +46,19 @@ function Room:startPainting(s)
   local function dist(p) return math.max(math.abs(p.gx - s.gx), math.abs(p.gy - s.gy)) end
   table.sort(list, function(a, b) if dist(a) ~= dist(b) then return dist(a) < dist(b) end return a.order < b.order end)
   for _, p in ipairs(list) do
-    local rows, E = {}, Terrain.EDGE
+    local rows, covered, areas, E = {}, {}, {}, Terrain.EDGE -- covered: the same with what is hidden still wood
     for r = -E, ROWS + E - 1 do
-      local t = {}
+      local t, u = {}, {}
       for c = -E, COLS + E - 1 do
         -- past the world's edge the pane's own last cell goes on, but there is no ground above the open sky
-        t[#t + 1] = self:cellAt(p, c, r)
+        local ch = self:cellAt(p, c, r)
           or (p.openTop and r < 0 and ".")
           or (p.cells[math.max(0, math.min(ROWS - 1, r))][math.max(0, math.min(COLS - 1, c))] == "#" and "#" or ".")
+        local a = self:areaAt(p, c, r)
+        t[#t + 1], u[#u + 1] = a and "." or ch, a and "#" or ch
+        if a then areas[#areas + 1] = { c + E, r + E, a.id } end
       end
-      rows[#rows + 1] = table.concat(t)
+      rows[#rows + 1], covered[#covered + 1] = table.concat(t), table.concat(u)
     end
     local moons = {} -- in this pane's art pixels: its own moon and its neighbours', whose glow reaches over the edge
     for dy = -1, 1 do for dx = -1, 1 do
@@ -73,7 +77,7 @@ function Room:startPainting(s)
       local function open(dy) local q = self:neighbour(p, own, dy) return q ~= nil and q.place == "canopy" end
       above[dx + 2], below[dx + 2] = open(-1), open(1)
     end
-    jobs:push({ above = above, below = below, id = p.id, rows = rows, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.look, moons = moons, tree = self.tree, woods = self.woods, treeless = self.treeless, around = around, tallies = p.tallies })
+    jobs:push({ above = above, below = below, id = p.id, rows = rows, covered = areas[1] and covered, areas = areas, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.look, moons = moons, tree = self.tree, woods = self.woods, treeless = self.treeless, around = around, tallies = p.tallies })
   end
   self.threads = {}
   for i = 1, PAINTERS do
@@ -88,7 +92,8 @@ function Room:ready(p)
     local got = self.done:demand(0.25)
     if got then
       local q = self.byId[got.id]
-      q.backImg, q.frontImg = love.graphics.newImage(got.back), love.graphics.newImage(got.front)
+      q.backImg, q.frontImg, q.covers = love.graphics.newImage(got.back), love.graphics.newImage(got.front), {}
+      for id, data in pairs(got.covers) do q.covers[self.areas[id]] = love.graphics.newImage(data) end
     else
       for _, t in ipairs(self.threads) do if t:getError() then error(t:getError()) end end
     end
@@ -148,6 +153,7 @@ function Room.new(path)
       end
     end
   end
+  self:findAreas()
   self.golden = {}
   for i, def in ipairs(layout.threads or {}) do
     self.golden[i] = Thread.new(def, function(x, y) -- the wood it is tied up to
@@ -159,12 +165,97 @@ function Room.new(path)
   return self
 end
 
+-- What the false walls (7) keep from the frog: each of them is an area, and so is each place that only they lead to, in
+-- one pane or over several. Until an area is found it is wood to the camera, the map and the eye (covers); going into
+-- a false wall finds it, the places behind it and their other false walls. p.areas: the area of each cell that is in one
+function Room:findAreas()
+  self.areas = {}
+  local start = self:startPane()
+  local seen = {}
+  -- everything joined to a cell that ok lets through; beside: called with each open cell next to it that isn't
+  local function flood(p, c, r, ok, each, beside)
+    local queue = { { p, c, r } }
+    seen[p.id .. ":" .. r * COLS + c] = true
+    for _, q in ipairs(queue) do
+      if each then each(q[1], q[2], q[3]) end
+      for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+        local n, nc, nr = self:locate(q[1], q[2] + d[1], q[3] + d[2])
+        local ch = n and n.raw[nr][nc]
+        if ch and ch ~= "#" then
+          local k = n.id .. ":" .. nr * COLS + nc
+          if not ok(ch) then if beside then beside(n, nc, nr) end
+          elseif not seen[k] then seen[k] = true queue[#queue + 1] = { n, nc, nr } end
+        end
+      end
+    end
+  end
+  local function area(p, c, r, ok, beside)
+    local a = { id = #self.areas + 1, k = 0, found = false, joins = {} }
+    self.areas[a.id] = a
+    flood(p, c, r, ok, function(q, qc, qr) q.areas = q.areas or {} q.areas[qr * COLS + qc] = a end, beside)
+    return a
+  end
+  local function open(ch) return ch ~= "7" end
+  local walls = {}
+  for _, p in pairs(self.panes) do for r = 0, ROWS - 1 do for c = 0, COLS - 1 do if p.raw[r][c] == "7" then walls[#walls + 1] = { p, c, r } end end end end
+  if not walls[1] then return end
+  flood(start, math.floor(start.start.x / (TS * SCALE)), start.start.y / (TS * SCALE) - 1, open) -- what is in plain sight
+  for _, w in ipairs(walls) do
+    if not seen[w[1].id .. ":" .. w[3] * COLS + w[2]] then
+      local a = area(w[1], w[2], w[3], function(ch) return ch == "7" end, function(p, c, r) w[#w + 1] = { p, c, r } end)
+      for i = 4, #w do
+        local p, c, r = unpack(w[i])
+        if not seen[p.id .. ":" .. r * COLS + c] then area(p, c, r, open) end
+        local b = p.areas and p.areas[r * COLS + c]
+        if b then a.joins[b], b.joins[a] = true, true end
+      end
+    end
+  end
+  for _, p in pairs(self.panes) do p.openingsTo = nil end -- they were looked up with everything open, for the fillers
+end
+
+-- the frog has gone into an area: it is found, with all that joins it. at once: without the fade
+function Room:reveal(a, atOnce)
+  a.found, a.k = true, atOnce and 1 or a.k
+  for b in pairs(a.joins) do if not b.found then self:reveal(b, atOnce) end end
+  for _, p in pairs(self.panes) do p.openingsTo = nil end
+end
+
+function Room:hideAreas()
+  for _, a in ipairs(self.areas) do a.found, a.k = false, 0 end
+  for _, p in pairs(self.panes) do p.openingsTo = nil end
+end
+
+-- the cover over what has been found fades
+function Room:update(dt)
+  for _, a in ipairs(self.areas) do if a.found then a.k = math.min(1, a.k + dt / FADE) end end
+end
+
+-- the area of a cell, looking into the panes around, or nil
+function Room:areaAt(p, c, r)
+  p, c, r = self:locate(p, c, r)
+  return p and p.areas and p.areas[r * COLS + c]
+end
+
+-- how much of what is at x, y (pixels) in a pane can be seen, 0..1
+function Room:shown(p, x, y)
+  local a = self:areaAt(p, math.floor(x / (TS * SCALE)), math.floor(y / (TS * SCALE)))
+  return a and a.k or 1
+end
+
+-- the character of a cell as far as the frog knows: wood until its area is found
+function Room:known(p, c, r)
+  local a = p.areas and p.areas[r * COLS + c]
+  if a and not a.found then return "#" end
+  return p.raw[r][c] == "7" and "." or p.raw[r][c]
+end
+
 function Room:neighbour(p, dx, dy) return self.panes[key(p.gx + dx, p.gy + dy)] end
 
 -- the solid wood filling a corner with no pane, if the camera can see it (see Room.new)
 function Room:fillAt(p, dx, dy) return self.fills[key(p.gx + dx, p.gy + dy)] end
 
--- where the edge of p toward a side neighbour (dx or dy is 0) is open on both sides: a list of { from, to } in pixels
+-- where the edge of p toward a side neighbour (dx or dy is 0) is open on both sides, as far as the frog knows: a list of { from, to } in pixels
 -- along the edge (x for the top and bottom, y for the sides)
 function Room:openings(p, dx, dy)
   local k = dx .. "," .. dy
@@ -175,7 +266,7 @@ function Room:openings(p, dx, dy)
     local c, r = dx > 0 and COLS - 1 or 0, dy > 0 and ROWS - 1 or 0
     if dx == 0 then c = i else r = i end
     local nc, nr = dx == 0 and c or COLS - 1 - c, dy == 0 and r or ROWS - 1 - r
-    if p.raw[r][c] ~= "#" and n.raw[nr][nc] ~= "#" then
+    if self:known(p, c, r) ~= "#" and self:known(n, nc, nr) ~= "#" then
       local last = list[#list]
       if last and last[2] == i * T then last[2] = (i + 1) * T else list[#list + 1] = { i * T, (i + 1) * T } end
     end
@@ -187,16 +278,21 @@ end
 -- whether the edge of p toward a side neighbour has an opening
 function Room:opensTo(p, dx, dy) return #self:openings(p, dx, dy) > 0 end
 
--- the character at (c, r), looking into the neighbouring pane past the edges
-function Room:cellAt(p, c, r)
+-- the pane that (c, r) of p lies in, maybe past the edges, and the cell there; nil where there is none
+function Room:locate(p, c, r)
   local dx, dy = 0, 0
   if c < 0 then dx, c = -1, c + COLS elseif c >= COLS then dx, c = 1, c - COLS end
   if r < 0 then dy, r = -1, r + ROWS elseif r >= ROWS then dy, r = 1, r - ROWS end
   if dx ~= 0 or dy ~= 0 then
     p = self:neighbour(p, dx, dy)
-    if not p then return nil end -- nothing there
   end
-  return p.cells[r][c]
+  return p, c, r
+end
+
+-- the character at (c, r), looking into the neighbouring pane past the edges
+function Room:cellAt(p, c, r)
+  p, c, r = self:locate(p, c, r)
+  return p and p.cells[r][c]
 end
 
 -- ground continues into the neighbouring pane, and the world's outer edges count as ground
@@ -465,5 +561,15 @@ end
 
 function Room:drawBack(p) love.graphics.draw(p.backImg, 0, 0, 0, SCALE) end
 function Room:drawFront(p) love.graphics.draw(p.frontImg, 0, 0, 0, SCALE) end
+-- the wood over what hasn't been found
+function Room:drawCovers(p)
+  for a, img in pairs(p.covers) do
+    if a.k < 1 then
+      love.graphics.setColor(1, 1, 1, 1 - a.k)
+      love.graphics.draw(img, 0, 0, 0, SCALE)
+    end
+  end
+  love.graphics.setColor(1, 1, 1)
+end
 
 return Room

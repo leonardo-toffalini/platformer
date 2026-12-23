@@ -104,12 +104,13 @@ local FLICKER_PERIOD = 2
 local FLICKER_TIME = 0.28
 
 function Lighting:intensity(l)
-  if l.flicker == 0 then return 1 end
+  local shown = l.area and l.area.k or 1 -- in a place not found yet (libs/room.lua)
+  if l.flicker == 0 then return shown end
   local sway = (love.math.noise(self.time * 0.25 + l.seed, l.seed) - 0.5) * l.flicker * 0.6
   local t = (self.time + l.seed * 0.37) % FLICKER_PERIOD
   local dip = 0
   if t < FLICKER_TIME then dip = math.sin(math.pi * t / FLICKER_TIME) * l.flicker * 2 end
-  return 1 + sway - dip
+  return (1 + sway - dip) * shown
 end
 
 function Lighting:beginScene()

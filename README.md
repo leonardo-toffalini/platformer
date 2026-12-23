@@ -209,7 +209,7 @@ He greets you only the first time.
 
 The music is written as notes in `libs/score.lua`. `luajit tools/soundGen/score.lua hollow game` plays it into `music/` for the game (after every
 change to the notes; on macOS) and into `concept/music/` to listen to. So far the Hollow, the Cradlewood and Tock have any.
-A level's dies away while a guardian is awake and starts anew after the fight; a guardian with a `song` has its own until it falls.
+A level's dies away while a guardian is awake and starts anew after the fight; a guardian with a `theme` has its own until it falls.
 
 Every sound is made in
 code, without any sound files: the frog's moves in `libs/frogsound.lua`, everything else in `libs/forestsound.lua`. `libs/voices.lua` says which
@@ -296,7 +296,9 @@ While a boss's door is shut the camera holds on its room, so that no warning is 
 ### The intro room
 The old training room is six panes on a 2D grid. The panes join up with no edges between them: the
 camera follows the frog (`updateCamera` in `main.lua`), and the panes around the frog's own are drawn and
-running too, each in its own coordinates. Sides with no pane beyond are invisible walls. The camera only
+running too, each in its own coordinates. Sides with no pane beyond are invisible walls. A false wall (`7`) and the
+places that only false walls lead to are covered with wood, on the map too, and the camera doesn't look there, until the
+frog goes in: then the cover fades and the camera may pan over (`Room:findAreas` in `libs/room.lua`; nothing to mark in the layout). The camera only
 looks into a neighbour through an opening in the edge between them, never through solid wood. Where two kinds of
 place meet at an opening (the canopy down into the boughs), both panes are painted fading into each other's style
 (`blendStyles` in `libs/terrain.lua`), so there is no line. The camera looks through an opening more the closer the

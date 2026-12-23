@@ -661,12 +661,14 @@ local function blendStyles(own, others)
 end
 
 -- job: { rows = cell rows with EDGE cells of the neighbours all round, wx, wy = the pane's place in the world, place,
+-- covered = the same rows with what is hidden still wood, areas = { column, row, id } of each hidden cell (Terrain.covers),
 -- moons, tree = the great tree (libs/bigtree.lua) if the level has one, treeless = nothing near or overhead in the open air, around = the panes around: { place, open, x, y }; place is a pane's look (libs/looks.lua), open: it is under the open sky, tallies }
-function Terrain.paint(job)
+-- frontOnly: without the distance, for a cover
+function Terrain.paint(job, frontOnly)
   local st = STYLE[job.place]
   local back, front = newCanvas(), newCanvas()
-  BACKS[job.place](back, job)
-  if job.tallies then paintTallies(back) end
+  if not frontOnly then BACKS[job.place](back, job) end
+  if job.tallies and not frontOnly then paintTallies(back) end
   local shape = buildShape(job)
   paintGround(front, job, shape, st)
   local kinds, backs, fronts = {}, {}, {}
@@ -675,7 +677,7 @@ function Terrain.paint(job)
       if not kinds[q.place] then
         -- deep: the open air of the pane above goes on here from its foot, not from its top
         local other, b, f = setmetatable({ place = q.place, deep = q.open and job.above[2] }, { __index = job }), newCanvas(), newCanvas()
-        BACKS[q.place](b, other)
+        if not frontOnly then BACKS[q.place](b, other) end
         paintGround(f, other, shape, STYLE[q.place])
         kinds[q.place] = {}
         backs[#backs + 1] = { canvas = b, panes = kinds[q.place] }
@@ -684,8 +686,31 @@ function Terrain.paint(job)
       table.insert(kinds[q.place], q)
     end
   end
-  if #backs > 0 then blendStyles(back, backs) blendStyles(front, fronts) end
+  if #backs > 0 then if not frontOnly then blendStyles(back, backs) end blendStyles(front, fronts) end
   return back.d, front.d
+end
+
+-- the wood that hides each area of a pane (libs/room.lua): what is in covered, painted with all of them shut, and not in
+-- front. Each pixel goes to the area whose cells are nearest. Returns pictures by the area's id
+function Terrain.covers(job, front, covered)
+  local list = {}
+  local a, b = ffi.cast("uint8_t*", front:getFFIPointer()), ffi.cast("uint8_t*", covered:getFFIPointer())
+  for r = 0, H / TS - 1 do for c = 0, W / TS - 1 do
+    local best, id = math.huge, nil
+    for _, q in ipairs(job.areas) do
+      local d = (q[1] - EDGE - c) ^ 2 + (q[2] - EDGE - r) ^ 2
+      if d < best then best, id = d, q[3] end
+    end
+    for y = r * TS, r * TS + TS - 1 do for x = c * TS, c * TS + TS - 1 do
+      local i = (y * W + x) * 4
+      if b[i + 3] > 0 and (a[i] ~= b[i] or a[i + 1] ~= b[i + 1] or a[i + 2] ~= b[i + 2] or a[i + 3] ~= b[i + 3]) then
+        list[id] = list[id] or newCanvas()
+        for k = 0, 3 do list[id].p[i + k] = b[i + k] end
+      end
+    end end
+  end end
+  for id, cv in pairs(list) do list[id] = cv.d end
+  return list
 end
 
 Terrain.EDGE = EDGE

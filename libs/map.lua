@@ -64,6 +64,8 @@ end
 function Map:visit(p)
   if not self.seen[p.id] then self.seen[p.id], self.boards[p.page] = true, nil end -- to be carved again
 end
+-- something hidden has been found: every board is carved again when it is next looked at
+function Map:found() self.boards = {} end
 function Map:reset() self.seen, self.boards, self.open, self.fade = {}, {}, false, 0 end
 -- pane: where the frog is; the map opens at its page
 function Map:toggle(pane)
@@ -81,7 +83,7 @@ end
 function Map:at(x, y)
   local p = self.grid[floor(y / PH) * 100 + floor(x / PW)]
   if x < 0 or y < 0 or x >= self.w or y >= self.h or not p or not self.seen[p.id] then return nil end
-  return p.cells[floor(y % PH / CELL)][floor(x % PW / CELL)], p
+  return self.room:known(p, floor(x % PW / CELL), floor(y % PH / CELL)), p
 end
 
 -- ways out of a visited pane into one the frog hasn't seen: a few dots at the middle of each opening
@@ -95,8 +97,8 @@ function Map:trails(p, ox, oy, dot)
         local open = i < count
         if open then
           local a, b
-          if s[1] ~= 0 then a, b = p.cells[i][s[1] > 0 and COLS - 1 or 0], n.cells[i][s[1] > 0 and 0 or COLS - 1]
-          else a, b = p.cells[s[2] > 0 and ROWS - 1 or 0][i], n.cells[s[2] > 0 and 0 or ROWS - 1][i] end
+          if s[1] ~= 0 then a, b = self.room:known(p, s[1] > 0 and COLS - 1 or 0, i), self.room:known(n, s[1] > 0 and 0 or COLS - 1, i)
+          else a, b = self.room:known(p, i, s[2] > 0 and ROWS - 1 or 0), self.room:known(n, i, s[2] > 0 and 0 or ROWS - 1) end
           open = a ~= "#" and b ~= "#"
         end
         if open then first, last = first or i, i
@@ -161,7 +163,7 @@ function Map:carve()
     if self.seen[p.id] then
       local ox, oy = (p.gx - self.gx) * PW, (p.gy - self.gy) * PH
       for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
-        local ch, x, y = p.cells[r][c], ox + c * CELL, oy + r * CELL
+        local ch, x, y = self.room:known(p, c, r), ox + c * CELL, oy + r * CELL
         if ch == "=" then
           local sag = floor(noise(x * 0.12, y, 5) * 2)
           for q = 0, CELL - 1 do cut(x + q, y + sag) end
@@ -255,16 +257,17 @@ function Map:draw(pane, px, py, isLit, glow)
     if self.seen[p.id] then
       local ox, oy = self.x + (p.gx - self.gx) * PW, self.y + (p.gy - self.gy) * PH
       local function at(q) return ox + q.x / (32 / CELL), oy + q.y / (32 / CELL) end
-      for _, sh in ipairs(p.shrines) do
+      local function shown(q) return q and self.room:shown(p, q.x, q.y - 1) > 0 end
+      for _, sh in ipairs(p.shrines) do if shown(sh) then
         local x, y = at(sh)
         local lit = isLit(sh)
         if lit then glow(x * PX + 1, (y - 4) * PX, 34 + 3 * math.sin(self.time * 3), 1, 0.7, 0.25, 0.7) end
         icon(x - 3, y - 8, LANTERN, { x = ink, o = lit and WARM or EMPTY })
-      end
+      end end
       if p.deadLantern then local x, y = at(p.deadLantern) icon(x - 3, y - 8, LANTERN, { x = ink, o = SHUT }) end
       local fought = p.bossDoor or OPTIONAL[p.guardian] and p.boss
-      if fought then local x, y = at(fought) icon(x - 4, y - 8, KNOT, { x = ink, o = STAIN }) end
-      if p.wayDown then local x, y = at(p.wayDown) icon(x - 3, y - 6, p.wayDown.open and ARCH or DOOR, { x = ink, o = SHUT }) end
+      if shown(fought) then local x, y = at(fought) icon(x - 4, y - 8, KNOT, { x = ink, o = STAIN }) end
+      if shown(p.wayDown) then local x, y = at(p.wayDown) icon(x - 3, y - 6, p.wayDown.open and ARCH or DOOR, { x = ink, o = SHUT }) end
     end
   end
   if not here then lg.pop() lg.setColor(1, 1, 1) return end

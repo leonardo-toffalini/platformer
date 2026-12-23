@@ -66,9 +66,10 @@ function Decor.place(p, at)
   local leaf, kit = look.leaf, look.kit
   local wild = kit and "-wilds" or ""
   local wc, wr = p.gx * COLS, p.gy * ROWS
+  local on -- the false wall (its cell) that what is put now grows on
   local function put(list, sheet, frame, x, y, more)
     local it = more or {}
-    it.sheet, it.frame, it.x, it.y, it.seed = sheet, frame, x, y, (x + p.gx * COLS * CELL) * 0.013 + y * 0.007
+    it.sheet, it.frame, it.x, it.y, it.seed, it.on = sheet, frame, x, y, (x + p.gx * COLS * CELL) * 0.013 + y * 0.007, on
     list[#list + 1] = it
   end
   local function rnd(c, r, s) return hash(c + wc, r + wr, s) end
@@ -78,7 +79,10 @@ function Decor.place(p, at)
   end
   local function solid(c, r) local ch = at(c, r) return ch == nil or ch == "#" end
   local function thorny(c, r) for d = -1, 1 do if (Thorns.is(at(c + d, r) or "") or at(c + d, r) == "V") then return true end end end
-  local function eachCell(fn) for r = 0, ROWS - 1 do for c = 0, COLS - 1 do fn(p.cells[r][c], c, r, (c + 0.5) * CELL, (r + 1) * CELL) end end end
+  local function eachCell(fn) for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
+    on = p.raw and p.raw[r][c] == "7" and r * COLS + c or nil
+    fn(p.cells[r][c], c, r, (c + 0.5) * CELL, (r + 1) * CELL)
+  end end on = nil end
 
   if leaf or look.trail then eachCell(function(ch, c, r, x) -- hanging from the undersides, where there is room
     if ch == "#" and not solid(c, r + 1) and rnd(c, r, 2) < ((leaf == "willow" or leaf == "rush") and 0.42 or 0.2) then
@@ -236,15 +240,17 @@ function Decor.mouth(x, y)
   lg.setColor(1, 1, 1)
 end
 
-function Decor.draw(decor, list, solids)
-  love.graphics.setColor(1, 1, 1)
+-- areas: the pane's (libs/room.lua); what grows on a false wall goes with it
+function Decor.draw(decor, list, solids, areas)
   for _, it in ipairs(decor[list]) do
+    love.graphics.setColor(1, 1, 1, it.on and areas and 1 - areas[it.on].k or 1)
     if it.silk and solids and torn(it, solids) then -- gone
     elseif it.mouth then Decor.mouth(it.mouth[1], it.mouth[2])
     elseif it.vine then Decor.vine(unpack(it.vine))
     elseif it.alive then Decor.cage(it.x, it.y, it.seed, it.top, it.kit)
     else Decor.sprite(it.sheet, it.frame + (it.sway and Decor.lean(it.x + decor.wx, it.seed) or 0), it.x, it.y, it.flip) end
   end
+  love.graphics.setColor(1, 1, 1)
 end
 
 return Decor
