@@ -15,6 +15,10 @@ run *target="demo": _check-love
 quiet *target="demo": _check-love
     tools/quiet.sh . {{target}}
 
+# a level opened on its map, all of it explored, false walls too: "just map", "just map tangle"
+map level="hollow": _check-love
+    {{love}} . map {{ if level == "hollow" { "" } else { level } }}
+
 # the second level, from its start or from a pane: "just cradlewood mirror"
 cradlewood *target="demo": _check-love
     {{love}} . cradlewood {{target}}

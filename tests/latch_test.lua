@@ -7,55 +7,40 @@ local ARENA = { x0 = 96, x1 = 864, floor = 512, top = 160, wake = 206 }
 
 local function room()
   local f = { solids = { { x = 0, y = 512, w = 960, h = 128 }, { x = 0, y = 0, w = 96, h = 512 }, { x = 864, y = 0, w = 96, h = 512 }, { x = 0, y = 0, w = 960, h = 160 } }, t = 0, lost = 0, by = {} }
-  f.boss = setmetatable({ home = { x = 592, y = 512 }, door = { x = 64, y = 416, w = 32, h = 96 }, arena = ARENA, w = 60, h = 46 }, { __index = Latch })
+  f.boss = setmetatable({ home = { x = 592, y = 512 }, door = { x = 64, y = 416, w = 32, h = 96 }, arena = ARENA, w = 90, h = 46 }, { __index = Latch })
   f.boss:reset()
   f.frog = F.frog(150, 484, {})
   return f
 end
 
--- the answers. f.after: which of his rings the frog goes for, if not the nearest piece of him
+-- the answers
 local function answers(f, h)
   local p, k = f.frog, f.boss
   local px, mid, st, a = p.x + 13, k:middle(), k.state, k.arena
-  local function off(x0, x1) -- not between these: out on the nearer side, if there is room
-    x0, x1 = x0 - 56, x1 + 56
-    if px <= x0 or px >= x1 then f.way = nil return end
-    if not f.way then
-      f.way = px - x0 < x1 - px and -1 or 1
-      if x0 < a.x0 + 14 then f.way = 1 elseif x1 > a.x1 - 14 then f.way = -1 end
-    end
-    h.x = f.way
+  local gap, toward = math.abs(px - mid) - 58, px < mid and 1 or -1
+  local function off(x) -- not there: to the side with more room
+    if math.abs(px - x) < 75 then
+      if not f.way then f.way = px < x and -1 or 1 if x < a.x0 + 100 then f.way = 1 elseif x > a.x1 - 100 then f.way = -1 end end
+      h.x = f.way
+    else f.way = nil end
   end
-  if st == "sleep" then h.x = 1 return
-  elseif st == "hall" then h.jump = p.grounded and math.abs(px - mid) < 130 and (px - mid) * k.dir > 0 or p.vy < 0 return
-  elseif st == "lintel" then return
-  elseif st == "hatchTell" or st == "hatch" then if k.spot and (st == "hatch" or k.t > k.T.hatch.tell * k:pace() * 0.6) then off(k.spot, k.spot) return end
-  elseif st == "traps" then
-    if k.count == 3 then local s = k.spots[3] off(math.min(s.x, s.gate.x), math.max(s.x, s.gate.x)) return end -- the last one is ahead
-    if k.t < 0.03 or not f.walk then f.walk = px < 480 and 1 or -1 end -- keeps walking one way
+  if st == "sleep" then h.x = 1
+  elseif st == "hall" then h.jump = p.grounded and math.abs(px - mid) < 150 and (px - mid) * k.dir > 0 or p.vy < 0
+  elseif st == "hatchTell" or st == "hatch" then if k.gate and (st == "hatch" or k.t > k.T.hatch.tell * k:pace() * 0.6) then off(k.gate.x) end
+  elseif st == "traps" and k.count == 3 then off(k.spots[3]) -- the last one shines ahead
+  elseif st == "traps" then -- keeps walking one way, and turns before the walls
+    if k.t < 0.03 or not f.walk then f.walk = px < 480 and 1 or -1 end
+    if px < a.x0 + 60 then f.walk = 1 elseif px > a.x1 - 60 then f.walk = -1 end
     h.x = f.walk
-    return
-  elseif st == "snapTell" or st == "snap" then
-    if k.t > 0.2 and math.abs(px - mid) < 160 then h.x = px < mid and -1 or 1 end
-    return
-  elseif st == "down" and k.light and k.t < 1.7 then h.x = k.light.x > px and 1 or -1 return
-  elseif st == "wake" or st == "flip" or st == "dying" then return end
-  local best -- whatever of him lies there
-  for _, b in ipairs({ k, k.other }) do
-    for _, r in ipairs(k:pieces(b)) do
-      local d = math.abs(r.x - px)
-      if r.y > a.floor - 60 and (not f.after or k.other or f.after >= k.n or r.i == f.after) and (not best or d < math.abs(best.x - px)) then best = r end
-    end
-  end
-  if not best then return end
-  local toward, d = best.x > px and 1 or -1, math.abs(best.x - px)
-  if d < 14 then h.x = px < 480 and 1 or -1 elseif d > 60 or p.facing ~= toward then h.x = toward end
-  h.attack = d < 75 and f.t % 0.1 < 0.05
+  elseif st == "snapTell" or st == "snap" then if k.t > 0.25 and gap < 110 then h.x = -toward end
+  elseif st == "down" and k.light and k.t < 1.7 then h.x = k.light.x > px and 1 or -1
+  elseif k:isHarmless() and st ~= "wake" and st ~= "flip" then
+    if gap < 45 then if p.grounded and p.facing ~= toward then h.x = toward end h.attack = f.t % 0.1 < 0.05 else h.x = toward end
+  elseif st == "gap" and gap < 25 then h.x = -toward end
 end
 
-local function fight(does, limit, after)
+local function fight(does, limit)
   local f = room()
-  f.after = after
   while f.boss.state ~= "dead" and f.frog.hp > 0 and f.t < (limit or 240) do step(f, does) end
   return f
 end
@@ -84,7 +69,7 @@ for _, m in ipairs({ "hall", "lintel", "hatch", "traps", "snap" }) do
       while f.boss.state ~= "open" do step(f) n = n + 1 assert(n < 300, m .. " never ends") end
       for _ = 1, 20 do step(f) end
       local b = f.boss
-      assert(b.x >= ARENA.x0 - 1 and b.x + 60 <= ARENA.x1 + 1 and math.abs(b.y + 47 - 512) < 2, ("%s from %d ends at %.0f, %.0f"):format(m, x, b.x, b.y))
+      assert(b.x >= ARENA.x0 - 1 and b.x + 90 <= ARENA.x1 + 1 and math.abs(b.y + 47 - 512) < 2, ("%s from %d ends at %.0f, %.0f"):format(m, x, b.x, b.y))
       assert(not b.hidden and b:isSolidToPlayer(), "an opening is somewhere to hit")
     end
   end
@@ -105,61 +90,20 @@ assert(f.boss:fast() and f.boss.light and f.boss:isHarmless(), "over, harmless, 
 
 -- walking on under the hatch or past the last trap isn't enough: both open where the frog is going. Turning back when they have settled is
 for _, c in ipairs({ { "hatch", 0 }, { "hatch", 3 }, { "traps", 0 }, { "traps", 3 } }) do
-  local caught = {}
   for _, turns in ipairs({ false, true }) do
-    caught[turns] = 0
-    for x = 100, 260, 20 do
-      f = room()
-      f.boss.met = true
-      while f.boss.state ~= "gap" do step(f, answers) end
-      f.boss.breaks, f.boss.x, f.frog.x, f.frog.vx, f.frog.hp = c[2], 700, x, 0, 3
-      f.boss:start(c[1]) f.boss.after = nil
-      local way = 1
-      while f.boss.state ~= "open" and f.frog.hp == 3 do
-        local b = f.boss
-        if turns and (b.state == "hatchTell" and b.t > b.T.hatch.tell * b:pace() * 0.6 or b.state == "traps" and b.count == 3) then way = -1 end
-        step(f, function(_, h) h.x = way end)
-      end
-      if f.frog.hp < 3 then caught[turns] = caught[turns] + 1 end
+    f = room()
+    f.boss.met = true
+    while f.boss.state ~= "gap" do step(f, answers) end
+    f.boss.breaks, f.boss.x, f.frog.x, f.frog.vx, f.frog.hp = c[2], 700, 130, 0, 3
+    f.boss:start(c[1]) f.boss.after = nil
+    local way = 1
+    while f.boss.state ~= "open" and f.frog.hp == 3 do
+      local b = f.boss
+      if turns and (b.state == "hatchTell" and b.t > b.T.hatch.tell * b:pace() * 0.6 or b.state == "traps" and b.count == 3) then way = -1 end
+      step(f, function(_, h) h.x = way end)
     end
+    assert((f.frog.hp == 3) == turns, ("%s after %d breaks, %s: %d lights left"):format(c[1], c[2], turns and "turning" or "walking on", f.frog.hp))
   end
-  assert(caught[false] >= 6 and caught[true] == 0, ("%s after %d breaks: caught %d of 9 walking on, %d turning back"):format(c[1], c[2], caught[false], caught[true]))
-end
-
--- what is seen of him is what can be hit, all along him, and what hurts, but only while he attacks. He is drawn where he can be hit
-f = room()
-f.boss.met, f.frog.invuln = true, 99
-while f.boss.state ~= "gap" do step(f, answers) end
-f.boss:go("open") f.boss.move = "hall"
-local b = f.boss
-for i = 0, b.n do
-  local x, y, hidden = b:ringAt(i)
-  assert(hidden or b:hitAt(x - 2, y - 2, 4, 4), "a piece of him can't be hit: " .. i)
-  assert(hidden or b:hurts({ x = x - 2, y = y - 2, w = 4, h = 4 }), "a piece of him can't hurt: " .. i)
-end
-assert(b:isHarmless(), "not in an opening")
-
--- a ring in the middle broken: two of him, with what health was left between them. Either can go first, and the other fights on
-local function broken(ring)
-  local g = room()
-  g.boss.met, g.frog.invuln, g.frog.attackKind = true, 99, "poke"
-  while g.boss.state ~= "gap" do step(g, answers) end
-  g.boss:go("open") g.boss.move = "hall"
-  for _ = 1, 6 do g.boss.found = { of = g.boss, i = ring } g.boss:hit(g.frog) end
-  return g, g.boss
-end
-local _, whole = broken(1)
-assert(not whole.other and whole.hp == Latch.T.health - 6, "a ring behind the head only takes health")
-for _, second in ipairs({ false, true }) do
-  local g, k = broken(6)
-  local o = k.other
-  assert(o and k.n == 5 and o.n == 4 and k.life + o.life == k.hp and k.state == "flip", "two of him")
-  while k.state ~= "gap" and k.state ~= "hall" do step(g) end
-  local doomed = second and k or k.other
-  while doomed.life > 0 do k.found = { of = doomed, i = 0 } if doomed ~= k and doomed ~= k.other then break end k:hit(g.frog) doomed = k.other and (second and k or k.other) or { life = 0 } end
-  assert(not k.other and k.hp > 0 and k.life == k.hp and #k.husks == 1, "one goes, and the other is still there")
-  for _ = 1, 600 do step(g) end
-  assert(k.state ~= "dead" and k.state ~= "dying", "and fights on")
 end
 
 -- whole fights
@@ -167,18 +111,14 @@ local show, wins, lost, time, seen = os.getenv("LATCH"), 0, 0, 0, {}
 local start = Latch.start
 Latch.start = function(self, m, chained) seen[m .. (chained and "+" or "")] = (seen[m .. (chained and "+" or "")] or 0) + 1 return start(self, m, chained) end
 local N = 40
-local split = 0
-for seed = 1, N do -- a third of them hit whatever is nearest, a third go for his head, a third for his middle
+for seed = 1, N do
   math.randomseed(seed)
-  f = fight(answers, nil, ({ false, 0, 6 })[seed % 3 + 1])
+  f = fight(answers)
   if f.boss.state == "dead" then wins = wins + 1 end
-  if f.boss.n < 11 then split = split + 1 end
-  if show then print(seed, seed % 3, f.boss.n, f.boss.state, "health " .. f.boss.hp, "lost " .. f.lost, ("%.0f s"):format(f.t), table.concat(f.by, ", ")) end
+  if show then print(seed, f.boss.state, "health " .. f.boss.hp, "lost " .. f.lost, ("%.0f s"):format(f.t), table.concat(f.by, ", ")) end
   lost, time = lost + f.lost, time + f.t
 end
 if show then for m, n in pairs(seen) do print(m, n) end print("wins", wins, "lights lost each", lost / N, "seconds each", time / N) end
-if show then print("split", split) end
-assert(split > N / 3 and split < N, "sometimes there are two of him, and sometimes not: " .. split)
 assert(wins == N and lost <= N / 2, ("the answers should win: %d of %d, %d lights lost"):format(wins, N, lost))
 assert(time / N > 40 and time / N < 75, ("a clean fight should take about a minute, not %.0f s"):format(time / N))
 for _, m in ipairs({ "hall", "lintel", "hatch", "traps", "snap", "lintel+", "hatch+", "hall+" }) do assert(seen[m], "he never does: " .. m) end

@@ -203,6 +203,7 @@ at the mark after a second.
 
 ### The map
 One big board for the whole level (`libs/map.lua`), opened with M, Tab or the gamepad's Back button. It opens around the frog.
+`just map tangle` opens a level on its map with all of it explored, what false walls hide too (`just map` for the Hollow).
 
 | Action | Mouse | Keyboard | Gamepad |
 | --- | --- | --- | --- |

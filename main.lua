@@ -280,6 +280,7 @@ function love.load(args)
   captionFont = love.graphics.newFont(28)
 
   args = args or {}
+  local explored = args[1] == "map" and table.remove(args, 1) -- "map" before all else: opens on the map, with everything found
   local level = "hollow"
   if args[1] == "level" then
     level = LEVELS[tonumber(args[2])]
@@ -296,6 +297,12 @@ function love.load(args)
   hud = HUD.new(lighting)
   marker = Marker.new(player)
   restart()
+  if explored then
+    for _, a in ipairs(room.areas) do room:reveal(a, true) end
+    for _, p in pairs(room.panes) do map:visit(p) end
+    enterPane(pane) -- more of the panes around can be seen now
+    map:toggle(pane, player.x + player.w / 2, player.y + player.h / 2)
+  end
 end
 
 local function overlaps(ax, ay, aw, ah, b)
@@ -397,9 +404,7 @@ local function combatIn(n)
   local q = n.pane
   local tx, ty, tw, th = player:getTongueHitbox()
   for _, e in ipairs(q.enemies) do
-    local at = tx and e:isSolidToPlayer() and e.lastSwipe ~= player.swipeId -- where it is hit: one of its pieces, if it has any (hitAt, as in libs/latch.lua)
-    if at then if e.hitAt then at = e:hitAt(tx, ty, tw, th) else at = overlaps(tx, ty, tw, th, e) and e end end
-    if at then
+    if tx and e:isSolidToPlayer() and e.lastSwipe ~= player.swipeId and overlaps(tx, ty, tw, th, e) then
       e.lastSwipe = player.swipeId
       local what = e:hit(player)
       if what == "blocked" then -- turned away by a beetle's shield: a spark, and the frog is pushed back
@@ -408,10 +413,10 @@ local function combatIn(n)
         player:pushBack()
       elseif what then
         local poke = player.attackKind == "poke"
-        player:tongueHit(at.x + at.w / 2, at.y + at.h / 2, poke)
+        player:tongueHit(e.x + e.w / 2, e.y + e.h / 2, poke)
         -- the marker goes where the tongue meets the mob: the point of the mob nearest the tongue's middle
-        local mx = math.max(at.x, math.min(tx + tw / 2, at.x + at.w))
-        local my = math.max(at.y, math.min(ty + th / 2, at.y + at.h))
+        local mx = math.max(e.x, math.min(tx + tw / 2, e.x + e.w))
+        local my = math.max(e.y, math.min(ty + th / 2, e.y + e.h))
         local killed = e.hp and e.hp <= 0
         if poke then -- its light runs back into the frog
           local dx, dy = player:pokeDirection()
@@ -420,7 +425,7 @@ local function combatIn(n)
         if killed then player:killed() end
         local stop = poke and 0.035 or 0.07
         if (e.hp or e.elite) and what ~= "bounced" then -- a creature, and hurt (libs/impact.lua)
-          local dx, dy = at.x + at.w / 2 - player.x - player.w / 2, at.y + at.h / 2 - player.y - player.h / 2
+          local dx, dy = e.x + e.w / 2 - player.x - player.w / 2, e.y + e.h / 2 - player.y - player.h / 2
           local d = math.max(1, math.sqrt(dx * dx + dy * dy))
           dx, dy = dx / d, dy / d
           if poke then dx, dy = player:pokeDirection() end
@@ -437,7 +442,7 @@ local function combatIn(n)
         if e.solid then q.collision[#q.collision + 1] = e.solid end -- an opened cradle can be stood on
       end
     elseif e:isSolidToPlayer() and not (e.isHarmless and e:isHarmless()) and touches(player, e) then
-      if player:hurt(e.touchX or e.x + e.w / 2) then
+      if player:hurt(e.x + e.w / 2) then
         if e.stung then e:stung(player) end
         if player:loseHealth() then return "death" end
       end

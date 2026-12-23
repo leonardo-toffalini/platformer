@@ -74,7 +74,7 @@ mistake, in seconds. A first win takes two to three times that.
 | Boss | Where | You have | Health | Break | Faster | React | Clean | What it asks |
 |---|---|---|---|---|---|---|---|---|
 | [Tock](hollow.md#tock) | N | single jump | 56 | 8 | 0.85 | 0.35 | 65 | Over, under, and when to hit |
-| [Latch](hollow.md#latch) | W17, optional | single jump | 68 | 8 | 0.85 | 0.30 | 79 | Where he comes from, and which way he goes |
+| [Latch](hollow.md#latch) | W17, optional | single jump | 60 | 8 | 0.85 | 0.30 | 70 | Where he comes from, and which way he goes |
 | [Rime](hollow.md#rime) | Y3, optional | double jump | 70 | 8 | 0.85 | 0.30 | 80 | The double jump, and when not to use it |
 | [Hush](cradlewood.md#hush) | N | double jump | 60 | 10 | 0.85 | 0.35 | 96 | Where to stand next to something that size |
 | [Briar](cradlewood.md#briar) | 2Q, optional | double jump | 64 | 8 | 0.85 | 0.30 | 84 | Off the line, and what comes back along it |
@@ -91,7 +91,7 @@ mistake, in seconds. A first win takes two to three times that.
 | [The Swallower](later.md#the-swallower) | wet meadow, B | + dash | 60 | 10 | 0.85 | 0.30 | 72 | Where the rest of her is |
 | [The stoat](later.md#the-stoat) | wet meadow, optional | + dash | 64 | 13 | 0.85 | 0.30 | 85 | Everything, at speed, and watching her light |
 
-The clean times are for someone who never misses, and leave out the soft spots. (A bot that plays the built Tock takes about 51 s, Latch 52, Rime 59, Hush about 53, Briar 68, Vesper 58, Molt 72, Stilt 59, Withy 68, Snarl 60, Eddy 65, Dirge 70, Cleave 74, the heron 65 and the Swallower 76: it gets more hits in than the table promises, and Hush can be hit all through his bellow.) The first lamplighter is not here: nothing about that fight is decided, and there is no art. Neither are the
+The clean times are for someone who never misses, and leave out the soft spots. (A bot that plays the built Tock takes about 51 s, Latch 51, Rime 59, Hush about 53, Briar 68, Vesper 58, Molt 72, Stilt 59, Withy 68, Snarl 60, Eddy 65, Dirge 70, Cleave 74, the heron 65 and the Swallower 76: it gets more hits in than the table promises, and Hush can be hit all through his bellow.) The first lamplighter is not here: nothing about that fight is decided, and there is no art. Neither are the
 guardians of the dense reeds, the water plants and the lake.
 
 **How the order teaches.** Tock: over, under, when. Hush: where to stand. The pair: the air, and two of them. The Swallower: ground that is part of her. The heron: ground that breaks. The optional ones each take one of those further.
