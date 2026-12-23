@@ -10,6 +10,7 @@ local Figure = require("libs.figure")
 -- An optional boss: his light makes the frog's pokes come back faster (quickCooldown in libs/player.lua).
 local Latch = Boss:extend()
 Latch.gives, Latch.learn = "quick", "Your tongue is quicker now"
+Latch.theme = "latch"
 Latch.MAGIC = "latch-magic"
 
 local T = {
@@ -469,11 +470,21 @@ function Latch:drawBody()
   -- every piece of him is drawn for the way it points, so nothing is turned or stretched here; first all the legs behind, then one dark
   -- edge round the whole of him, then the body in it: so he is one long animal, and no row of beads
   local pieces = {}
+  local rootX, rootY, rootHidden, rootAngle = self:ringAt(5)
+  local headX, headY = self:ringAt(0)
   for i = SEGMENTS, 0, -1 do
     local x, y, hidden, angle, side = self:ringAt(i)
     if not hidden then
       local k = math.max(0, 1 - i / 5)
-      if rear > 0 then x, y, angle = x - self.dir * 26 * rear * k, y - 54 * rear * k * k ^ 0.3, angle - self.dir * 0.5 * rear * (k > 0 and 1 - k or 0) end
+      if rear > 0 and i < 5 then
+        local u, toX, toY = k, x - self.dir * 26 * k, y - 54 * k ^ 1.3
+        if i > 0 and not rootHidden then -- one curve, from where his body lies still up to his head, also when he has just turned round over himself
+          local a, b, c, d = 2 * u ^ 3 - 3 * u ^ 2 + 1, u ^ 3 - 2 * u ^ 2 + u, 3 * u ^ 2 - 2 * u ^ 3, u ^ 3 - u ^ 2
+          toX = a * rootX + b * 85 * math.cos(rootAngle) + c * (headX - self.dir * 26) + d * 85 * self.dir
+          toY = a * rootY + b * 85 * math.sin(rootAngle) + c * (headY - 54)
+        end
+        x, y = x + (toX - x) * rear, y + (toY - y) * rear
+      end
       if lunge > 0 then x, y = x + self.dir * 62 * k, y - 30 * k * (1 - k) * 2 end
       y = y + math.sin(self.clock * 6 - i * 0.7) * (over and 0 or 0.8) -- a ripple down his back
       if i == 0 and (rear > 0.3 or lunge > 0.3 or self:height() >= self.arena.floor - UP - 1 and not self.loop) then angle = self.dir > 0 and 0 or math.pi side = self.dir end

@@ -40,3 +40,11 @@ Sound.music("tangle") wait(200) assert(not all[4].on and #all == 4, "no music th
 Sound.setLevel("music", 10)
 love.sound, love.audio, love.filesystem, love.thread = was[1], was[2], was[3], was[4]
 package.loaded["libs.sound"] = nil
+-- which guardian plays what: never a table of its own that only has the same name (Dirge's notes), and the files are there
+for name, theme in pairs({ tock = "tock", latch = "latch", rime = "rime", dirge = false }) do
+  local kind = require("libs." .. name)
+  local k = setmetatable({ state = "idle", song = {} }, { __index = kind })
+  assert(k:music() == (theme or nil), name)
+  k.state = "dying" assert(k:music() == nil, name)
+  for _, part in ipairs(theme and { "-intro", "" } or {}) do assert(io.open("music/" .. theme .. part .. ".flac")):close() end
+end

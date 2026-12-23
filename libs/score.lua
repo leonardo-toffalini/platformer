@@ -1,4 +1,4 @@
--- The score: the music of each level, written out as notes and played by a few instruments made in code. Nothing is loaded from disk.
+-- The score: the music of each level, written out as notes and played by a few instruments made in code, but for the violins, who are real.
 -- All of it comes from the tune Hush hums (TUNE in libs/sound.lua): G Bb D C Bb, A Bb G, D F G Bb A F G.
 local ffi = require("ffi")
 local Score = {}
@@ -142,14 +142,15 @@ Score.cradlewood = {
 ---------------------------------------------------------------- the guardians
 
 -- Fights go over a few chords again and again: each by its root, one bar long
-local CHORD = { G = "G2 D3 A3 Bb3", Eb = "Eb2 Bb2 G3 D4", C = "C2 G2 Eb3 D4", F = "F2 C3 G3 A3", D = "D2 A2 F3 C4", Bb = "Bb1 F2 D3 A3", Ab = "Ab2 Eb3 G3 C4" }
+local CHORD = { G = "G2 D3 A3 Bb3", Eb = "Eb2 Bb2 G3 D4", C = "C2 G2 Eb3 D4", F = "F2 C3 G3 A3", D = "D2 A2 F3 C4", Bb = "Bb1 F2 D3 A3", Ab = "Ab2 Eb3 G3 C4",
+  A = "A2 Eb3 G3 C4", V = "D2 A2 C3 Gb3" } -- V: D with its Gb, that leads to G
 local RUN = { -- eighths, up and down again
   G = "G2 D3 G3 A3 Bb3 A3 G3 D3", Eb = "Eb2 Bb2 Eb3 F3 G3 F3 Eb3 Bb2", C = "C2 G2 C3 D3 Eb3 D3 C3 G2", F = "F2 C3 F3 G3 A3 G3 F3 C3",
   D = "D2 A2 D3 F3 A3 F3 D3 A2", Bb = "Bb1 F2 Bb2 C3 D3 C3 Bb2 F2", Ab = "Ab1 Eb2 Ab2 Bb2 C3 Bb2 Ab2 Eb2" }
 local STAB = { G = "G3", Eb = "Eb3", C = "C3", F = "F3", D = "D3", Bb = "Bb2", Ab = "Ab2" }
 local function each(roots, f) local list = {} for root in roots:gmatch("%S+") do list[#list + 1] = f(root) end return list end
 local function chords(loud, roots, into) for _, c in ipairs(each(roots, function(r) return { 1, CHORD[r], loud } end)) do into[#into + 1] = c end return into end
-local function run(roots) return table.concat(each(roots, function(r) return (RUN[r]:gsub("%S+", "%0/0.5")) end), " ") end
+local function run(roots, how) return table.concat(each(roots, function(r) return ((how or RUN)[r]:gsub("%S+", "%0/0.5")) end), " ") end
 local function stab(roots) return table.concat(each(roots, function(r) return ("%s/1.5 %s/1.5 %s/1"):format(STAB[r], STAB[r], STAB[r]) end), " ") end
 local function times(n, text) return (text .. " "):rep(n) end
 
@@ -191,6 +192,136 @@ do
       { 89, "pluck", 0.6, "G4/1 Bb4/1 D5/2 C5/1 Bb4/3 -/1 A4/1 Bb4/1 G4/1 -/4 -/8 A4/8" },
     },
   }
+end
+
+-- the same notes, so many half tones further up
+local NAMES, STEP = { "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B" }, {}
+for i, name in ipairs(NAMES) do STEP[name] = i - 1 end
+local function shift(text, by)
+  return (text:gsub("(%ub?)(%d)", function(name, octave)
+    local n = STEP[name] + 12 * octave + by
+    return NAMES[n % 12 + 1] .. math.floor(n / 12)
+  end))
+end
+
+-- Latch. A door that leads nowhere, and all the others tried since: seven to the bar, so that no two steps of it are alike, and
+-- every eight bars a door opens into the next room on the circle of fifths, one flat further, or one back: Gm Cm Fm Cm Gm. Four
+-- chords lead through it, each a fifth under the last (Bb Eb A D, in the key they lead to), and the first is at home on both sides.
+-- So he goes a long way and is where he was. At 49 he stands before his own, which stays tied: the tune goes up to it and stops
+-- on A. Then through all of them again, in two places at once.
+do
+  local LEGS = { G = "G2 D3 G3 Bb3 A3 G3 D3", Eb = "Eb2 Bb2 Eb3 G3 F3 Eb3 Bb2", C = "C2 G2 C3 Eb3 D3 C3 G2", F = "F2 C3 F3 A3 G3 F3 C3",
+    Bb = "Bb2 F3 Bb3 D4 C4 Bb3 F3", A = "A2 Eb3 G3 C4 G3 Eb3 C3", V = "D2 A2 D3 Gb3 C4 A3 Gb3" }
+  local STAY = "G G Eb Eb C C Eb F"
+  local HERE = "G4/1 Bb4/1 D5/1.5 C5/1 Bb4/2.5 -/1 A4/1 Bb4/1.5 G4/3.5 "
+  local TUNE = HERE .. "C5/1 Eb5/1 G5/1.5 F5/1 Eb5/1 D5/1.5 D5/1 C5/1 Bb4/1.5 A4/3.5"
+  local BOTH = "G4/1 Bb4/1 D5/1.5 F5/1 D5/1 Bb4/1.5 D5/1 C5/1 G4/1.5 G4/1 Bb4/1 D5/1.5 "
+  local FALL = " D5/1 Bb4/1 G4/1.5 C5/1 Eb5/1 C5/1.5 A4/2 Gb4/1.5" -- down through the door, to a half step under the next key
+  local OVER, UNDER = "D5/1 F5/1 D5/1.5" .. FALL, "D4/1 F4/1 D5/1.5" .. FALL
+  local BEAT, OFF = "G2/1 G2/1 D3/1.5", "-/0.5 A2/0.5 -/0.5 A2/0.5 -/0.5 A2/0.5 A2/0.5"
+  local list, voices = {}, {}
+  local function add(...) voices[#voices + 1] = { ... } end
+  local function room(bar, roots, by, loud) -- one key: its chords, and what runs under them
+    for root in roots:gmatch("%S+") do list[#list + 1] = { 1, shift(CHORD[root], by), loud } end
+    add(bar, "pick", 0.25 * loud, shift(run(roots, LEGS), by))
+  end
+  local function through(bar, by, to, loud) room(bar, "G G Eb C", by, loud) room(bar + 4, "Bb Eb A V", to, loud) end
+  room(1, STAY, 0, 0.8)
+  through(9, 0, 5, 0.9) add(9, "bow", 1.25, HERE .. shift(UNDER, 5))
+  through(17, 5, -2, 1) add(17, "reed", 1.4, shift(HERE, 5) .. shift(OVER, -2))
+  through(25, -2, 5, 1) add(25, "bow", 1.4, shift(HERE, -2) .. shift(UNDER, 5))
+  through(33, 5, 0, 1) add(33, "reed", 1.4, shift(HERE, 5) .. OVER)
+  room(41, STAY, 0, 1) add(41, "bow", 1.4, TUNE)
+  for _, c in ipairs({ "G2 D3 F3 Bb3", "Eb2 Bb2 G3 D4", "C2 G2 Eb3 Bb3", "D2 A2 G3 C4", "Bb1 F2 D3 A3", "F2 C3 F3 A3", "Eb2 Bb2 G3 D4", "D2 Bb2 F3 D4", "Eb2 Bb2 G3 D4", "C2 G2 Eb3 D4", "F2 C3 G3 C4", "D2 A2 G3 C4" }) do list[#list + 1] = { 2, c, 1 } end
+  add(49, "reed", 0.95, "-/2 G4/1.5 Bb4/3.5 D5/5.5 C5/1.5 Bb4/5 G4/2 A4/7 D5/3.5 F5/3.5 C5/5 A4/2 Bb4/2 D5/1.5 G5/3.5 F5/3.5 D5/3.5 G4/1.5 Bb4/2 D5/3.5 Eb5/3.5 D5/3.5 C5/7 A4/5.5 -/1.5")
+  add(49, "pluck", 0.4, times(2, "-/3.5 D4/1 G4/2.5 -/3.5 G4/1 Bb4/2.5 -/3.5 Eb4/1 G4/2.5 -/3.5 C4/1 G4/2.5 -/3.5 D4/1 F4/2.5 -/3.5 C4/1 F4/2.5"))
+  add(49, "wood", 0.6, times(12, "D3/1.5 A2/5.5"))
+  add(65, "drum", 0.4, times(4, "G2/1 G2/6")) add(69, "drum", 0.6, times(4, "G2/1 G2/2.5"))
+  for i, k in ipairs({ { 0, 5 }, { 5, -2 }, { -2, 5 }, { 5, 0 } }) do
+    local bar, by, to = 65 + 8 * i, k[1], k[2]
+    through(bar, by, to, 1.1)
+    add(bar, "bow", 1.2, shift(BOTH, by) .. shift(OVER, to))
+    add(bar + 1, "pick", 0.42, shift("G4/1 Bb4/1 D5/1.5 F5/1 D5/1 Bb4/1.5 G4/1 Bb4/1 D5/1.5", by)) -- where he was a moment ago
+    if i > 2 then add(bar, "reed", 1.1, shift("D5/7 D5/3.5 Eb5/3.5 ", by) .. shift("D5/7 C5/7", to)) end
+  end
+  room(105, "G G Eb Eb C C F F", 0, 0.7)
+  add(105, "pluck", 0.65, "G4/1 Bb4/1 D5/1.5 C5/1 Bb4/2.5 -/1 A4/1 Bb4/1.5 G4/3.5 -/7 A4/7")
+  add(1, "drum", 0.75, times(48, BEAT)) add(73, "drum", 0.95, times(32, BEAT)) add(105, "drum", 0.55, times(4, "G2/1 G2/6"))
+  add(5, "wood", 0.5, times(44, OFF)) add(73, "wood", 0.65, times(32, OFF)) add(105, "wood", 0.55, times(4, "D3/1.5 A2/5.5"))
+  Score.latch = {
+    bpm = 138, meter = 3.5, bars = 112, late = 0.006, rise = 0.12, fall = 0.6, wet = 0.13, loud = 0.72,
+    intro = { bars = 2, voices = { { 1, "wood", 0.7, "A2/0.5 A2/0.5 -/2.5 A2/0.5 A2/0.5 A2/0.5 A2/0.5 D3/1.5" }, { 1, "swell", 0.9, "G2/7" }, { 1, "swell", 0.8, "-/3 D3/4" } } },
+    chords = list, voices = voices,
+  }
+end
+
+-- Rime. She hangs upside down, and so does the tune: G Bb D C Bb, that went up, comes down (THEME: D Bb G, A Bb). It turns like
+-- something in the snow, up and down again in every bar. It is a way out and back. At 9 the tune is at home, and comes to rest on G.
+-- At 25 it leaves: its head climbs through C minor and F minor, a fifth further each time. At 37 it should be B flat minor, and D
+-- flat major opens instead, as far from home as there is: the wings are still, and the tune is heard the right way up, slowly, as if
+-- somebody had come to wake her. Ab belongs there and leads back to G as well (53). Nobody has come, but from 57 on the tune is at
+-- home again and not alone. One violin has it, high over strings that only tremble (SNOW).
+do
+  local WINGS = { G = "G2 D3 G3 A3 Bb3 D4 Bb3 A3 G3 D3 Bb2 D3", Eb = "Eb2 Bb2 Eb3 F3 G3 Bb3 G3 F3 Eb3 Bb2 G2 Bb2", C = "C2 G2 C3 D3 Eb3 G3 Eb3 D3 C3 G2 Eb2 G2",
+    Ab = "Ab1 Eb2 Ab2 Bb2 C3 Eb3 C3 Bb2 Ab2 Eb2 C2 Eb2", D = "D2 A2 D3 F3 A3 C4 A3 F3 D3 A2 F2 A2", F = "F2 C3 F3 G3 A3 C4 A3 G3 F3 C3 A2 C3", Bb = "Bb1 F2 Bb2 C3 D3 F3 D3 C3 Bb2 F2 D2 F2",
+    A = "A2 Eb3 G3 A3 C4 Eb4 C4 A3 G3 Eb3 C3 Eb3", V = "D2 A2 D3 Gb3 A3 C4 A3 Gb3 D3 A2 Gb2 A2" }
+  local SNOW = { G = "D4", Eb = "D4", C = "Eb4", Ab = "Eb4", D = "C4", F = "C4", Bb = "D4", A = "Eb4", V = "D4" }
+  local SNOW2 = { G = "Bb3", Eb = "G3", C = "G3", Ab = "C4", D = "A3", F = "A3", Bb = "F3", A = "C4", V = "A3" }
+  local HIGH = { G = "Bb4", Eb = "Bb4", C = "D5", Ab = "C5", D = "F4", F = "G4", Bb = "F4", A = "C5", V = "Gb4" }
+  local HIGH2 = { G = "G4", Eb = "G4", C = "G4", Ab = "G4", D = "A4", F = "A4", Bb = "Bb4", A = "G4", V = "A4" }
+  local function tremble(roots, how) return table.concat(each(roots, function(r) return how[r] .. "/6" end), " ") end
+  local HOME = "G Eb C F Bb Eb A V G Eb C F Bb C V G"
+  local THEME = "D6/3 Bb5/1 G5/1 A5/1 Bb5/6 Eb6/3 C6/1 G5/1 Bb5/1 C6/6 D6/3 F6/2 D6/1 G6/3 F6/1 D6/2 C6/3 Bb5/1 A5/2 D6/2 C6/1 A5/3 " -- it asks
+  local REST = "Eb6/3 F6/1 G6/2 A6/3 G6/1 F6/2 D6/4 C6/1 Bb5/1 Eb6/3 D6/1 C6/2 D6/1 C6/1 A5/2 Gb5/2 G5/6"                              -- and is home
+  local START, AWAY = "G G Eb Eb C C V V", { { 25, 5, "Bb Eb V G" }, { 29, -2, "Bb Eb V G" }, { 33, 3, "Bb Eb V V" } }
+  local THAW, FAR, BACK, LAST = "Bb Bb Eb Eb Bb Bb F F Eb F G G C F Bb Bb", 3, "Ab Ab A V", "G Eb V G" -- the thaw as if in Bb, so far up
+  local STEP = "D5/1.5 Bb4/1.5 F5/3 G5/1.5 F5/1.5 D5/3 C5/1.5 D5/1.5 Gb5/3 "
+  local list = {}
+  local function harmony(loud, roots, by) for root in roots:gmatch("%S+") do list[#list + 1] = { 1, shift(CHORD[root], by or 0), loud } end end
+  local BEAT, OFF = "G2/2 G2/1 D3/2 G2/1", "-/1 A2/1 A2/1 -/1 A2/1 D3/1"
+  harmony(0.8, START) harmony(0.9, HOME)
+  for _, a in ipairs(AWAY) do harmony(0.95, a[3], a[2]) end
+  harmony(1.1, THAW, FAR) harmony(1, BACK) harmony(1.1, HOME) harmony(0.6, LAST)
+  Score.rime = {
+    bpm = 162, meter = 6, bars = 76, late = 0.007, rise = 0.2, fall = 0.9, wet = 0.24, loud = 0.68,
+    intro = { bars = 2, voices = { { 1, "swell", 0.7, "G2/12" }, { 1, "swell", 0.6, "-/2 D4/10" }, { 1, "swell", 0.5, "-/5 A4/7" }, { 1, "tremolo", 0.35, tremble("G G", SNOW) }, { 1, "tremolo", 0.35, tremble("G G", SNOW2) }, { 2, "tremolo", 0.26, tremble("G", HIGH) }, { 2, "tremolo", 0.26, tremble("G", HIGH2) } } },
+    chords = list,
+    voices = {
+      { 1, "tremolo", 0.44, tremble(START, SNOW) }, { 1, "tremolo", 0.44, tremble(START, SNOW2) },
+      { 1, "tremolo", 0.31, tremble(START, HIGH) }, { 1, "tremolo", 0.31, tremble(START, HIGH2) },
+      { 9, "tremolo", 0.40, tremble(HOME, SNOW) }, { 9, "tremolo", 0.40, tremble(HOME, SNOW2) },
+      { 37, "tremolo", 0.44, shift(tremble(THAW, SNOW), FAR) }, { 37, "tremolo", 0.44, shift(tremble(THAW, SNOW2), FAR) },
+      { 37, "tremolo", 0.24, shift(tremble(THAW, HIGH), FAR) }, { 37, "tremolo", 0.24, shift(tremble(THAW, HIGH2), FAR) },
+      { 53, "tremolo", 0.50, tremble(BACK, SNOW) }, { 53, "tremolo", 0.50, tremble(BACK, SNOW2) },
+      { 73, "tremolo", 0.40, tremble(LAST, SNOW) }, { 73, "tremolo", 0.40, tremble(LAST, SNOW2) },
+      { 9, "pick", 0.23, run(HOME, WINGS) }, { 57, "pick", 0.27, run(HOME, WINGS) }, { 73, "pick", 0.13, run(LAST, WINGS) },
+      { 3, "drum", 0.45, times(6, BEAT) }, { 9, "drum", 0.7, times(16, BEAT) }, { 53, "drum", 0.5, times(4, "G2/2 G2/4") }, { 57, "drum", 0.95, times(16, BEAT) }, { 73, "drum", 0.5, "G2/2 G2/10" },
+      { 9, "wood", 0.4, times(16, OFF) }, { 57, "wood", 0.55, times(16, OFF) },
+      -- alone, over the snow
+      { 1, "violin", 0.72, "D6/8 Bb5/1 G5/2 A5/1 Bb5/9 G5/3 C6/3 D6/3 Eb6/4 D6/1 C6/1 A5/6 Gb5/3 A5/3" },
+      -- home
+      { 9, "violin", 0.92, THEME .. "D6/3 Bb5/1 G5/1 A5/1 Bb5/6 " .. REST },
+      { 17, "second", 0.6, "Bb4/6 G4/6 G4/6 A4/6 F4/6 G4/6 Gb4/6 G4/6" },
+      -- far from home, and the right way up
+      { 37, "violin", 0.95, shift("Bb4/3 D5/3 F5/6 Eb5/3 D5/3 Bb4/6 D5/3 F5/3 Bb5/6 A5/5 G5/1 F5/6 G5/3 Bb5/3 C6/3 A5/3 D6/6 Bb5/6 Eb6/3 D6/1 C6/2 C6/3 A5/3 Bb5/9 -/3", FAR) },
+      { 37, "pluck", 0.45, shift("-/9 D4/1 F4/2 -/9 G4/1 Bb4/2 -/9 F4/1 Bb4/2 -/9 F4/1 C5/2 -/9 F4/1 A4/2 -/9 D4/1 G4/2 -/9 A4/1 C5/2 -/9 F4/1 D4/2", FAR) },
+      -- the way back
+      { 53, "violin", 0.9, "C6/3 Eb6/3 C6/3 G5/3 A5/3 C6/3 Gb5/3 A5/3" },
+      -- home again, and the other way up with it
+      { 57, "violin", 1.05, THEME .. "G6/3 D6/1 Bb5/1 A5/1 Bb5/3 G6/3 " .. REST },
+      { 57, "second", 0.8, "G4/3 Bb4/3 D5/3 C5/1 Bb4/2 G4/3 C5/3 C5/3 A4/3 F4/3 Bb4/3 Bb4/3 G4/3 Eb4/3 G4/3 Gb4/3 A4/3 G4/3 Bb4/3 D5/3 Bb4/3 C5/3 Eb5/3 C5/3 F5/3 F5/3 D5/3 C5/3 Eb5/3 D5/3 C5/3 Bb4/6" },
+      -- and alone again
+      { 73, "violin", 0.75, "D6/3 Bb5/1 G5/1 A5/1 Bb5/6 A5/3 Gb5/3 G5/6" },
+    },
+  }
+  for _, a in ipairs(AWAY) do
+    local v, last = Score.rime.voices, a[1] == 33 and "D5/3 C5/3" or "G5/6"
+    v[#v + 1] = { a[1], "pick", 0.24, shift(run(a[3], WINGS), a[2]) }
+    v[#v + 1] = { a[1], "drum", 0.95, shift(times(4, "G2/1.5 G2/1.5 D3/2 D3/1"), a[2]) } -- they are tuned, and go along
+    v[#v + 1] = { a[1], "wood", 0.4, shift(times(4, OFF), a[2]) }
+    v[#v + 1] = { a[1], "violin", 0.9, shift(STEP .. last, a[1] == 25 and a[2] or a[2] + 12) }
+    v[#v + 1] = { a[1], "second", 1.1, shift(STEP .. last, a[1] == 25 and a[2] - 12 or a[2]) }
+  end
 end
 
 local STEPS = { C = 0, D = 2, E = 4, F = 5, G = 7, A = 9, B = 11 }
@@ -366,12 +497,68 @@ function play.bow(out, at, length, f, loud)
   end
 end
 
+-- real violins, in a big hall: recordings of single notes (tools/soundGen/violin), the nearest one bent to the note that is wanted.
+-- They are heard as much by what comes back from the walls as by themselves. from: the note before, if this one is slurred to it
+local WALLS = { { 0.019, 0.30, -0.7 }, { 0.027, 0.26, 0.8 }, { 0.038, 0.22, 0.5 }, { 0.053, 0.18, -0.6 }, { 0.071, 0.14, 0.7 }, { 0.089, 0.11, -0.8 } }
+local LATER = floor(0.045 * RATE) -- before the hall itself answers
+local taken = {}
+local function recordings(kind, notes)
+  if taken[kind] then return taken[kind] end
+  taken[kind] = {}
+  for note in notes:gmatch("%S+") do
+    local file = assert(io.open(("tools/soundGen/violin/%s_%s.wav"):format(kind, note), "rb"))
+    local data = file:read("*a"):sub(45) -- after the header
+    file:close()
+    taken[kind][#taken[kind] + 1] = { pitch = Score.pitch(note), n = floor(#data / 2), data = data, pcm = ffi.cast("const int16_t*", data) }
+  end
+  return taken[kind]
+end
+-- how: kind and notes of the recordings, loud, side, rise (of a new bow), soft (0 to 1: how much of the brightness the mute takes), far
+local function violin(how)
+  return function(out, at, length, f, loud, _, from)
+    local best
+    for _, s in ipairs(recordings(how.kind, how.notes)) do if not best or math.abs(math.log(s.pitch / f)) < math.abs(math.log(best.pitch / f)) then best = s end end
+    if not out.sendL then out.sendL, out.sendR = buffer(out.n), buffer(out.n) end
+    local fall = length > 1 and 0.28 or 0.14
+    local n, step = floor((length + fall * 0.6) * RATE), f / best.pitch
+    local rise = from and 0.07 or min(how.rise, length * 0.5)
+    local pos = 1 + random() * max(0, best.n - 4 - n * step) -- never the same stretch of the bow twice
+    local pcm, low, last = best.pcm, 0, best.n - 3
+    local function hear(i, v, side)
+      if out.once and i >= out.n then return end
+      i = i % out.n
+      out.sendL[i], out.sendR[i] = out.sendL[i] + v * (1 - side), out.sendR[i] + v * (1 + side)
+    end
+    for i = 0, n do
+      local t = i / RATE
+      if pos >= last then break end
+      local k = floor(pos)
+      local u, a, b, c, d = pos - k, pcm[k - 1], pcm[k], pcm[k + 1], pcm[k + 2]
+      local y = b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)))
+      pos = pos + step
+      low = low + (y - low) * 0.32
+      y = (y + (low - y) * how.soft) / 32768
+      local e = min(1, t / rise) * min(1, (n - i) / (fall * RATE))
+      e = e * e * (3 - 2 * e) * (0.72 + 0.28 * sin(math.pi * min(1, t / length)) ^ 0.7)
+      local v = loud * how.loud * e * y
+      put(out, at + i, v * (1 - how.far), how.side)
+      for w = 1, 6 do put(out, at + i + floor(WALLS[w][1] * RATE), v * WALLS[w][2], WALLS[w][3]) end
+      hear(at + i + LATER, v * how.far, how.side)
+    end
+  end
+end
+local SOLO = "A3 C4 E4 G4 A4 C5 E5 G5 A5 C6 E6 G6 A6"
+play.violin = violin({ kind = "solo", notes = SOLO, loud = 1.65, side = -0.1, rise = 0.3, soft = 0.45, far = 0.4 })
+play.second = violin({ kind = "solo", notes = SOLO, loud = 1.1, side = 0.3, rise = 0.25, soft = 0.7, far = 0.5 })
+play.tremolo = violin({ kind = "trem", notes = "A3 B3 D4 Gb4 A4 C5 E5", loud = 0.62, side = 0.05, rise = 0.5, soft = 0.8, far = 0.6 })
+
 -- the inside of a hollow tree: eight echoes that feed each other. The end runs on under the start, as it is gone through twice
 local ECHO = { 1931, 2213, 2521, 2843, 3187, 3571, 3989, 4409 }
 local function hollow(dry, wet)
   local lines, damp, pos, keep = {}, buffer(8), ffi.new("int[8]"), buffer(8)
   for k, d in ipairs(ECHO) do lines[k - 1] = buffer(d) keep[k - 1] = 10 ^ (-3 * d / RATE / 4.2) end
   local l, r, tap = buffer(dry.n), buffer(dry.n), buffer(8)
+  local send = dry.sendL ~= nil -- what only the room hears
   for i = dry.once and 0 or -10 * RATE, dry.n - 1 do
     local j, sum = i % dry.n, 0
     for k = 0, 7 do
@@ -380,7 +567,7 @@ local function hollow(dry, wet)
       sum = sum + tap[k]
     end
     for k = 0, 7 do
-      lines[k][pos[k]] = tap[k] - sum / 4 + (k % 2 == 0 and dry.l[j] or dry.r[j])
+      lines[k][pos[k]] = tap[k] - sum / 4 + (k % 2 == 0 and dry.l[j] or dry.r[j]) + (send and (k % 2 == 0 and dry.sendL[j] or dry.sendR[j]) or 0)
       pos[k] = (pos[k] + 1) % ECHO[k + 1]
     end
     if i >= 0 then
@@ -407,9 +594,12 @@ function Score.render(name, opening)
   end
   local function voices(list, from)
     for _, v in ipairs(list) do
+      local last
       for _, note in ipairs((Score.line(v[4]))) do
+        local before = last and math.abs(last[1] + last[2] - note[1]) < 1e-6 and last[3] or nil
+        last = note
         local late = random() * (piece.late or 0.03) -- nobody plays like a clock
-        play[v[2]](out, from + floor((((v[1] - 1) * meter + note[1]) * beat + late) * RATE), note[2] * beat, note[3], v[3] * (0.85 + 0.15 * random()))
+        play[v[2]](out, from + floor((((v[1] - 1) * meter + note[1]) * beat + late) * RATE), note[2] * beat, note[3], v[3] * (0.85 + 0.15 * random()), nil, before)
       end
     end
   end

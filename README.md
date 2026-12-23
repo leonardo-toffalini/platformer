@@ -220,7 +220,8 @@ He greets you only the first time.
   and opens the door and the cages.
 
 The music is written as notes in `libs/score.lua`. `luajit tools/soundGen/score.lua hollow game` plays it into `music/` for the game (after every
-change to the notes; on macOS) and into `concept/music/` to listen to. So far the Hollow, the Cradlewood and Tock have any.
+change to the notes; on macOS) and into `concept/music/` to listen to. So far the Hollow, the Cradlewood, Tock, Latch and Rime have any.
+Rime's violins are recordings (`tools/soundGen/violin`, from VSCO 2 Community Edition, CC0); every other instrument is made in code.
 A level's dies away while a guardian is awake and starts anew after the fight; a guardian with a `theme` has its own until it falls.
 
 Every sound is made in

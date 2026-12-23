@@ -11,6 +11,7 @@ local smear = require("libs.smear")
 -- An optional boss: her light keeps the frog safe a little longer after it is hurt (warmTime in libs/player.lua).
 local Rime = Boss:extend()
 Rime.gives, Rime.learn = "warm", "After a hurt, you are safe for longer now"
+Rime.theme = "rime"
 Rime.MAGIC = "rime-magic"
 
 local T = {

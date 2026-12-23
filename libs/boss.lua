@@ -41,7 +41,7 @@ function Boss:pace() return self.T.quicker and 1 - self.T.quicker * self:worn() 
 function Boss:beaten() return self.hp <= 0 end
 function Boss:isDead() return self.state == "dead" end
 -- its music (libs/score.lua), until it falls: what comes then is heard in silence
-function Boss:music() return self.state ~= "dying" and self.state ~= "dead" and self.song or nil end
+function Boss:music() return self.state ~= "dying" and self.state ~= "dead" and self.theme or nil end
 function Boss:middle() return self.x + self.w / 2 end
 function Boss:face(player) self.dir = player.x + player.w / 2 >= self:middle() and 1 or -1 end
 -- between the two bodies

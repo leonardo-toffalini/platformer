@@ -13,7 +13,7 @@ local Figure = require("libs.figure")
 -- clicks a second time in the air and shakes the cages loose. His dive and his last key come down where the frog is going, not where it is.
 local Tock = Boss:extend()
 Tock.gives, Tock.learn = "doubleJump", "Press jump again in the air"
-Tock.song = "tock"
+Tock.theme = "tock"
 Tock.MAGIC = "tock-magic"
 
 local T = {
