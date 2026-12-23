@@ -35,14 +35,13 @@ local function key(gx, gy) return gx .. "," .. gy end
 
 local PAINTERS = 4
 
--- queues every pane for the painter threads: nearest the start pane first, as the camera shows the panes around
--- the frog's; then as they come in the layout
-function Room:startPainting()
+-- queues every pane for the painter threads: nearest s, the pane the frog starts in, first, as the camera shows the
+-- panes around the frog's; then as they come in the layout
+function Room:startPainting(s)
   self.byId, self.done = {}, love.thread.newChannel()
   local jobs, list = love.thread.newChannel(), {}
   for _, p in pairs(self.panes) do list[#list + 1] = p self.byId[p.id] = p end
   for _, p in pairs(self.fills) do list[#list + 1] = p self.byId[p.id] = p end
-  local s = self:startPane() or list[1]
   local function dist(p) return math.max(math.abs(p.gx - s.gx), math.abs(p.gy - s.gy)) end
   table.sort(list, function(a, b) if dist(a) ~= dist(b) then return dist(a) < dist(b) end return a.order < b.order end)
   for _, p in ipairs(list) do
@@ -158,7 +157,6 @@ function Room.new(path)
       for r = 1, 9 do if p and self:cellAt(p, x % COLS, y % ROWS - r) == "#" then return y - r + 1 end end
     end)
   end
-  self:startPainting()
   return self
 end
 

@@ -241,6 +241,7 @@ local function loadLevel(level, name)
     startPane = room:startPane()
     startAt = startPane.start
   end
+  room:startPainting(startPane)
 end
 
 local LEVELS = { "hollow", "cradlewood", "tangle", "meadow", "reeds" } -- in the order they are played; "level 2" is the second
