@@ -226,6 +226,7 @@ end
 -- reads a level and puts the frog at its start, or in the pane named
 local function loadLevel(level, name)
   room = Room.new("maps/" .. level .. "/layout.lua")
+  Sound.music(level)
   room.plain = level == "hollow" -- there the beetles and flies have no powers yet: it is where they are met first
   for _, p in pairs(room.panes) do
     for i, sh in ipairs(p.shrines) do p.shrines[i] = Shrine.new(sh.x, sh.y) end

@@ -368,10 +368,19 @@ def("carving", 0.17, 0.7, function(b) grit(b, 0, 0.3, 210, 1700, 0.5, hill) ligh
 
 -- air through leaves: never still, never the same. slow: how fast it comes and goes
 local function gusts(slow, deep) local a, c = random() * 9, random() * 9 return function(t) return 1 - deep * (0.5 + 0.3 * sin(t * slow + a) + 0.2 * sin(t * slow * 2.3 + c)) end end
-loop("airLeaves", 0.055, 9, function(b)
-  local g = gusts(0.9, 0.75)
-  air(b, 0, 9.6, function(t) return 900 + 700 * g(t) end, 0.6, function(t) return 0.8 * g(t) end) air(b, 0, 9.6, fixed(4200), 0.8, function(t) return 0.3 * g(t) ^ 2 end)
-  grit(b, 0, 9.5, 14, 3300, 0.5, function(u) return g(u * 9.5) end)
+-- noise with its highs really gone, four times over: what is left of them sounds like static
+local function breath(b, at, length, freq, env)
+  local v, low = { 0, 0, 0, 0 }, 0
+  add(b, at, length, function(t)
+    local k, x = 1 - exp(-TAU * freq(t) / RATE), rnd()
+    for i = 1, 4 do v[i] = v[i] + (x - v[i]) * k x = v[i] end
+    low = low + (x - low) * 0.02
+    return (x - low) * env(t)
+  end)
+end
+loop("airLeaves", 0.055, 14, function(b) -- a breeze: only the air of it, no leaf against another
+  local g = gusts(0.55, 0.85)
+  breath(b, 0, 14.6, function(t) return 420 + 480 * g(t) end, function(t) return g(t) ^ 1.5 end)
 end)
 loop("airTree", 0.055, 9, function(b) -- inside something enormous that is alive
   local g = gusts(0.6, 0.6)
@@ -386,14 +395,32 @@ loop("airEarth", 0.055, 8, function(b) air(b, 0, 8.6, fixed(160), 1.2, gusts(0.5
 loop("airNight", 0.03, 6, function(b) -- something small and far off, singing under the moon
   for i = 0, 13 do for k = 0, 5 do tone(b, i * 0.47 + k * 0.034, 0.026, 3150, 3150, 1, swell(0.5 * (0.6 + 0.4 * sin(i)), 0.026, 0.5)) end end
 end)
+loop("airCicadas", 0.026, 17, function(b) -- a few of them, far off in the warm leaves: one swells and dies away, and another answers
+  for _, c in ipairs({ { 0.8, 6.5, 3350, 31 }, { 6.2, 5, 3720, 37 }, { 10.6, 5.6, 3480, 33 } }) do
+    tone(b, c[1], c[2], c[3], c[3] * 0.985, 1, function(t) return hill(t / c[2]) ^ 2 * (0.55 + 0.45 * sin(TAU * c[4] * t)) end)
+  end
+end)
 loop("wind", 0.2, 5, function(b) local g = gusts(2.1, 0.6) air(b, 0, 5.6, function(t) return 420 + 420 * g(t) end, 1.3, g) air(b, 0, 5.6, function(t) return 1500 + 900 * g(t) end, 1, function(t) return 0.4 * g(t) ^ 2 end) end)
 
-def("farCreak", 0.11, 3, function(b) creak(b, 0, 1.7, 9, 15, 140 * vary(0.15), 1) far(b, 0.21, 0.6) end)
+local creaks = 0
+def("farCreak", 0.06, 3.4, function(b) -- a long groan, two short ones, or only the wood settling, by turns
+  local f = 140 * vary(0.35)
+  creaks = creaks % 3 + 1
+  if creaks == 1 then creak(b, 0, 1.7 * vary(0.3), 7 * vary(0.3), 13 * vary(0.3), f, 1)
+  elseif creaks == 2 then creak(b, 0, 0.45 * vary(0.3), 14, 9, f * 1.2, 0.8) creak(b, 0.9 * vary(0.25), 0.7 * vary(0.3), 8, 12, f, 1)
+  else knock(b, 0, f * 1.1, 0.8, 0.04, 0.25) knock(b, 0.5 * vary(0.4), f * 0.9, 0.5, 0.05, 0.2) end
+  far(b, 0.21 * vary(0.2), 0.6)
+end, { takes = 6 })
 def("farCall", 0.07, 3.2, function(b) -- somebody large and lonely, a long way over the water
   local f = 330 * vary(0.12)
   tone(b, 0, 0.5, f, f * 0.94, 0.4, swell(0.7, 0.5, 0.4)) tone(b, 0.62, 0.8, f * 1.02, f * 0.82, 0.6, swell(1, 0.8, 0.3)) far(b, 0.27, 0.8)
 end)
 def("farLight", 0.05, 2.6, function(b) lights(b, 0, 1.2, 5, 1200, 2200, 0.3, hill, 0.25) far(b, 0.23, 0.7) end)
+def("farChirp", 0.11, 2.4, function(b) -- something small on a twig: a few soft notes, and what the wood gives back of them
+  local f, n = 2300 * vary(0.18), random(2, 4)
+  for i = 0, n - 1 do local k = i == n - 1 and 0.86 or 1 tone(b, i * 0.17 * vary(0.08), 0.09, f * k * 1.05, f * k, 0.5, swell(0.8 - 0.12 * i, 0.09, 0.35)) end
+  far(b, 0.23, 0.8)
+end, { takes = 5 })
 def("drip", 0.1, 1.4, function(b) drop(b, 0, 1050 * vary(0.25), 0.8, 0.016) far(b, 0.13, 0.6) end, { takes = 4 })
 def("rustle", 0.09, 0.8, function(b) grit(b, 0, 0.55, 90, 2500, 1, hill) end)
 

@@ -1,2 +1,4 @@
 .DS_Store
 assets/*
+# written by tools/soundGen/score.lua, 75 MB each
+concept/music/*

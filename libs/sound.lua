@@ -1,8 +1,9 @@
--- Plays the sounds the game has, all made from noise and sine waves (libs/frogsound.lua, libs/forestsound.lua): nothing is loaded from disk.
+-- Plays the sounds the game has, all made from noise and sine waves (libs/frogsound.lua, libs/forestsound.lua). Only the music is loaded
+-- from disk: libs/score.lua takes a minute to play it without the compiler, which LÖVE runs without on Apple's chips.
 local Frog, Forest = require("libs.frogsound"), require("libs.forestsound")
 local Sound = {}
 
--- how loud each kind is, in tenths: main goes over both others, and music is Hush's humming
+-- how loud each kind is, in tenths: main goes over both others, and music is the score and Hush's humming
 Sound.levels = { main = 10, music = 10, effects = 10 }
 
 local RATE = 44100
@@ -154,9 +155,49 @@ function Sound.hold(name, level, pitch)
   if level > 0 and level > (wanted[name] and wanted[name].level or 0) then wanted[name] = { level = level, pitch = pitch or 1, pan = here and here[2] or 0 } end
 end
 
+-- The music of a level: music/<level>-intro.flac once, then music/<level>.flac over and over. The one follows the other
+-- without a gap, as both go piece by piece into the same source.
+local MUSIC = 0.4 -- how loud it is against the sounds
+local song, playing, quiet
+function Sound.music(level) song = level end
+-- still: it dies away, and starts anew afterwards
+function Sound.still(yes) quiet = yes end
+local function open(level)
+  local file = "music/" .. level
+  if not love.filesystem.getInfo(file .. ".flac") then return end
+  local intro, round = love.sound.newDecoder(file .. "-intro.flac", 65536), love.sound.newDecoder(file .. ".flac", 65536)
+  return { name = level, part = intro, round = round, level = 1, source = love.audio.newQueueableSource(round:getSampleRate(), round:getBitDepth(), round:getChannelCount(), 8) }
+end
+local function updateMusic(dt)
+  local p = playing
+  if p and (quiet or p.name ~= song) then p.over = true end
+  if not p or p.over and p.level == 0 then
+    if p then p.source:stop() end
+    playing = not quiet and song and open(song) or nil
+    if quiet then return end
+    if not playing then song = nil end -- it has none
+    p = playing
+    if not p then return end
+  end
+  p.level = math.max(0, math.min(1, p.level + (p.over and -1 or 1) * dt / 2.5))
+  p.source:setVolume(MUSIC * p.level * Sound.levels.music / 10)
+  if p.level == 0 then return end
+  while p.source:getFreeBufferCount() > 0 do
+    local piece = p.part:decode()
+    if not piece then
+      p.part = p.round
+      p.part:seek(0)
+      piece = p.part:decode()
+    end
+    p.source:queue(piece)
+  end
+  if not p.source:isPlaying() then p.source:play() end
+end
+
 -- once a step, also while the game waits: what isn't held any more fades out
 function Sound.update(dt)
   if not (love.audio and love.sound) then return end
+  updateMusic(dt)
   if not made and love.thread then
     made = love.thread.newChannel()
     for k = 0, 3 do love.thread.newThread("libs/soundthread.lua"):start(made, k, 4) end

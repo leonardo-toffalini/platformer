@@ -206,6 +206,9 @@ He greets you only the first time.
 - After hurting the frog he waits a moment, one claw held out to it, before the next attack. At the end he doesn't get up. Touching his light gives the double jump
   and opens the door and the cages.
 
+The music is written as notes in `libs/score.lua`. `luajit tools/soundGen/score.lua hollow game` plays it into `music/` for the game (after every
+change to the notes; on macOS) and into `concept/music/` to listen to. So far only the Hollow has any. It dies away while a guardian is awake and starts anew after the fight.
+
 Every sound is made in
 code, without any sound files: the frog's moves in `libs/frogsound.lua`, everything else in `libs/forestsound.lua`. `libs/voices.lua` says which
 sound goes with what a mob, hazard or obstacle does, `libs/ambience.lua` what each place sounds like, and `libs/sound.lua` plays them, quieter
@@ -232,7 +235,7 @@ there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet
   the frog they dream: a pale moth flies slowly to it. The dream never hurts, but touching or poking it wakes her and she drops.
 - The water mirrors the pane above it (the shader in `libs/lighting.lua`). Falling in costs a health.
 - Four optional bosses lie off the main way (2Q, 4Q, 5P and T). See [below](#the-four-off-the-path).
-- `hum` in the layout sets how loud Hush's humming is in a pane (`Sound.hum`). It is the game's only music, so the
+- `hum` in the layout sets how loud Hush's humming is in a pane (`Sound.hum`). It is music too, so the
   music volume turns it; every other sound follows the effects volume.
 
 ### Hush
