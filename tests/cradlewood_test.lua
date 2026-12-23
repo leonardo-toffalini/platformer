@@ -43,7 +43,7 @@ for name, w in pairs({ ["the pillar in S"] = { "S", 5, 13, 22, 13 }, ["the way o
   assert(reaches(id, c, r, c2, r2, true), name .. " can't be climbed")
 end
 for _, p in ipairs(L.layout.panes) do
-  if table.concat(p.rows):find("J") then -- an optional boss: a lantern within two panes of him
+  if p.boss and p.id ~= "N" then -- an optional boss: a lantern within two panes of him
     local near
     for _, q in ipairs(L.layout.panes) do near = near or math.abs(q.gx - p.gx) + math.abs(q.gy - p.gy) <= 2 and table.concat(q.rows):find("S") end
     assert(near, "no shrine near the tied door of " .. p.id)

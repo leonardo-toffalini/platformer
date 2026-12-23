@@ -44,7 +44,7 @@ function F.step(f, does)
   f.t = f.t + F.DT
   local x, y, w, h = p:getTongueHitbox()
   local function lose(why) p:loseHealth() f.lost = f.lost + 1 f.by[#f.by + 1] = why .. (k.chained and "+" or "") .. (" %.2f"):format(k.t) k:stung() end
-  local function hurt(from) if p:hurt(from) then lose((from == k:middle() or k.parts) and k.state or "cage") end end
+  local function hurt(from, what) if p:hurt(from) then lose(what or (from == k:middle() or k.parts) and k.state or "cage") end end
   for _, e in ipairs(k.parts or { k }) do
     if x and e:isSolidToPlayer() and e.lastSwipe ~= p.swipeId and F.touching({ x = x, y = y, w = w, h = h }, e.x, e.y, e.w, e.h) then
       e.lastSwipe = p.swipeId
@@ -55,7 +55,7 @@ function F.step(f, does)
     end
   end
   local cage = k:cageHits(p.x, p.y, p.w, p.h)
-  if cage then hurt(cage.x) end
+  if cage then hurt(cage.x, cage.what) end
 end
 
 return F

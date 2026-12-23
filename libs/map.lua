@@ -181,6 +181,7 @@ function Map:carve()
 end
 
 -- the pane's name on a small board of its own
+local OPTIONAL = { rime = true, briar = true, vesper = true, molt = true, stilt = true } -- bosses off the main way: marked
 local function nameBoard(title)
   local w, h = Carving.widthOf(title:lower()) + 18, 19
   local img, px = Carving.blank(w + 4, h + 4)
@@ -260,7 +261,8 @@ function Map:draw(pane, px, py, isLit, glow)
         icon(x - 3, y - 8, LANTERN, { x = ink, o = lit and WARM or EMPTY })
       end
       if p.deadLantern then local x, y = at(p.deadLantern) icon(x - 3, y - 8, LANTERN, { x = ink, o = SHUT }) end
-      if p.bossDoor then local x, y = at(p.bossDoor) icon(x - 4, y - 8, KNOT, { x = ink, o = STAIN }) end
+      local fought = p.bossDoor or OPTIONAL[p.guardian] and p.boss
+      if fought then local x, y = at(fought) icon(x - 4, y - 8, KNOT, { x = ink, o = STAIN }) end
       if p.wayDown then local x, y = at(p.wayDown) icon(x - 3, y - 6, p.wayDown.open and ARCH or DOOR, { x = ink, o = SHUT }) end
     end
   end

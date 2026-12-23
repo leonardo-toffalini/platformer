@@ -264,6 +264,18 @@ cradle shut and told him not to open his mouth until it was safe. With Tock your
 points at it. Beaten, he opens his mouth and they all go up but his own, and that is **the cling**: the power to hold on, from
 someone it has ruined.
 
+### The four off the path
+
+Optional, and like the two in the Hollow they don't explain themselves. Each holds on in its own way.
+
+**Briar.** A shrike who lost something once, and has hung up everything since: a shoe, a lantern, a rag. None of it is hers.
+
+**Vesper.** An owl who was asked to keep watch, and has two moons to do it by. She hasn't slept, because nobody said who would watch instead.
+
+**Molt.** A cicada who has never thrown away a skin. They stand around her in the dark, and she is not always sure which of them she is in.
+
+**Stilt.** A harvestman, and the only one here who can let go. He has done it so often that there is more of him standing about the room than there is of him.
+
 ## The third area: the Tangle
 
 **Theme: being tied.** The shrubs, a red thicket around the web of two spiders who won't let go of each other. The map and its

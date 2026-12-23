@@ -16,7 +16,7 @@ things. `love tools/conceptGen` paints it.
 | You leave with | **The cling**: wall slide and wall jump (`wall` in the code) |
 | Guardian | **Hush, the Keeper**, a giant bullfrog who holds the stray souls in his throat and won't open his mouth |
 | New things | Open water, cradles with knots, reed skaters, baglings |
-| Size | 98 panes on 4 pages of the map. 18 shrines, 4 places for optional bosses. The quickest way to Hush's door is 45 panes |
+| Size | 98 panes on 4 pages of the map. 18 shrines, 4 optional bosses. The quickest way to Hush's door is 45 panes |
 | Time (estimated, not measured) | 10 to 40 minutes to finish, 25 to 70 for everything: 8 seconds a pane for someone who knows the way, 20 for a first visit, 1.5 to 5 minutes for Hush and for each optional boss |
 
 The cling is the move of this area because it is the game's whole problem turned into a move. You win the power to hold
@@ -157,15 +157,15 @@ but moving things, and out through the roof of a pane by the water. None can be 
 - **3R**, from 3H to 3I: past all of 4. A wheel, two folding leaves, a night flower.
 - **4R**, from 4G to 4K: past 4H, 4I and 4J. Rollers, a teasel to bounce off, and two swinging logs with thorns above.
 
-**The four tied doors,** for optional bosses ([the fights](../../concept/bosses/cradlewood.md)). Each has a small test before it, and a shrine within two panes.
-- **2Q, the shrike:** in 2G, The Fly Road, there is a gap in the thorns under the middle perch. Dropping into it leads to 2P, where nobody sweeps: thorns,
-  a cane, a bagling, a shrine, and the door. The way out is a ladder of logs up into 2H, which can't be entered from above.
-- **4Q, the musk beetle:** in 4N a cradle hangs under a hole in the roof. Untie it and it carries you high enough to jump in, to 4P, another cradle, a shrine and the
-  door. You drop back out the way you came.
-- **5P, the ant queen,** who carries everything home: in the high crown one willow's head is too thick. Its bark lets the frog through. Inside, thorns and a bagling
-  before the ledge with the door, and things she has carried in. The shrine is in 5O.
-- **T, the moth,** one who let go: from Q through a false wall to S and down, so only with the cling, after Hush. S has a pillar across it, too high to jump, and
-  the shrine behind it. T itself stays bare, as her fight needs its walls.
+**The four optional bosses** ([the fights](../../concept/bosses/cradlewood.md)). Each has a small test before it, and a shrine within two panes.
+- **2Q, Briar:** in 2G, The Fly Road, there is a gap in the thorns under the middle perch. Dropping into it leads to 2P, where nobody sweeps: thorns,
+  a cane, a bagling, a shrine, and the way into her room. The way out is a ladder of logs up into 2H, which can't be entered from above.
+- **4Q, Vesper:** in 4N a cradle hangs under a hole in the roof. Untie it and it carries you high enough to jump in, to 4P, another cradle, a shrine and
+  her room. You drop back out the way you came.
+- **5P, Molt:** in the high crown one willow's head is too thick. Its bark lets the frog through, by a shelf on the left that
+  leads into the wood. Inside is her hall, with her old skins on the walls. The shrine is in 5O.
+- **T, Stilt,** one who let go: from Q through a false wall to S and down, so only with the cling, after Hush. S has a pillar across it, too high to jump, and
+  the shrine behind it. T itself stays bare but for one shelf under the shaft, the way back up: his fight needs the walls.
 
 **Off the path:** behind the wood at the bottom of G there is a hollow where somebody slept, with one cage of light still burning (the first false wall, with
 glowing mushrooms before it). 5B has its roof, 5Y its seat, and P a place where a cradle was never finished.

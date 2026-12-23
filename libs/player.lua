@@ -36,6 +36,7 @@ local T = {
 
   -- walls
   wallSlideSpeed = 150,
+  gripSpeed = 80,        -- with Stilt's light (libs/stilt.lua)
   wallJumpX = 330,       -- push away from the wall
   wallClimbX = 190,      -- smaller push when holding toward the wall, to scale a single wall
   wallJumpVel = 680,
@@ -62,6 +63,7 @@ local T = {
   pokeCooldown = 0.2,    -- after the poke ends: a mistimed poke costs time, so mashing attack doesn't pay
   quickCooldown = 0.12,  -- with Latch's light (libs/latch.lua)
   swallowCooldown = 0.3, -- instead, after one that finished off a mob: the frog swallows it
+  sharpEvery = 5,        -- with Briar's light (libs/briar.lua) every so many pokes that hit, one counts twice
   pokePad = 8,           -- the poke hits this far around the drawn tongue, so near misses count
   attackBuffer = 0.1,    -- attack pressed this early before the tongue is free still pokes
   chargeTime = 0.2,      -- hold this long to ready a swipe
@@ -76,11 +78,15 @@ local T = {
   hurtStun = 0.22,       -- no control for this long after a hit
   invulnTime = 1.1,      -- blinking, can't be hurt again
   warmTime = 1.6,        -- with Rime's light (libs/rime.lua)
+  steadyStun = 0.1,      -- hurtStun with Molt's light (libs/molt.lua)
 
   -- health: fireflies in the HUD. Each enemy touch or thorn/water fall costs one
   startHealth = 3,
   maxHealth = 5,         -- the most extra-health pickups can raise it to
 }
+
+-- the small gifts of optional bosses: they go along into the next level (main.lua)
+Player.GIFTS = { quick = true, warm = true, sharp = true, farsight = true, steady = true, grip = true }
 
 local function sign(v) return v > 0 and 1 or (v < 0 and -1 or 0) end
 
@@ -92,6 +98,7 @@ end
 function Player:new(x, y)
   self.spawnX, self.spawnY = x, y
   self.w, self.h = 26, 28
+  self.landed = 0 -- pokes that hit
   -- moves it has: doubleJump, wall, dash, swipe. The single jump and the poke are always there
   self.can = { doubleJump = true, wall = true, dash = true, swipe = true }
 
@@ -460,7 +467,7 @@ function Player:hurt(fromX)
   self.vx, self.vy = away * T.hurtKnockX, -T.hurtKnockY
   self.facing = -away
   self.canCutJump = false
-  self.stun, self.invuln = T.hurtStun, self.can.warm and T.warmTime or T.invulnTime
+  self.stun, self.invuln = self.can.steady and T.steadyStun or T.hurtStun, self.can.warm and T.warmTime or T.invulnTime
   self.shake = 0.14
   self:squash(0.7, 1.3)
   self:ring(self.x + self.w / 2, self.y + self.h / 2, 10, 160, hurtColor)
@@ -505,11 +512,15 @@ end
 function Player:killed() self.swallowing = self.attackKind == "poke" end
 
 -- how much health the attack under way takes off a mob
-function Player:attackDamage() return self.damage * (self.attackKind == "swipe" and 2 or 1) end
+function Player:attackDamage()
+  local sharp = self.can and self.can.sharp and self.attackKind == "poke" and self.landed % T.sharpEvery == T.sharpEvery - 1
+  return self.damage * ((self.attackKind == "swipe" or sharp) and 2 or 1)
+end
 
 -- light: it hit something alive with a poke, whose light shows the hit instead of the ring (libs/undertow.lua)
 function Player:tongueHit(x, y, light)
   self.hitSwipe = self.swipeId -- this attack hit something
+  if self.attackKind == "poke" then self.landed = self.landed + 1 end
   self.canDash = true
   self.airJumps = T.airJumps
   self.flash = light and 0.03 or 0.12 -- fainter, or it would bleach the swollen tongue
@@ -712,7 +723,7 @@ function Player:update(solids, dt)
     if self.wallDir ~= 0 and ix == self.wallDir and self.vy > 0 then
       self.wallSliding = true
       Sound.hold("slide", 1)
-      maxFall = T.wallSlideSpeed
+      maxFall = self.can.grip and T.gripSpeed or T.wallSlideSpeed
       self.facing = self.wallDir
       if self.vy > maxFall then self.vy = approach(self.vy, maxFall, 5000 * dt) end
     else

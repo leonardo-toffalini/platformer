@@ -77,6 +77,30 @@ MOBS = {
     "rime-ice": dict(
         out="sprites/enemies/rime-ice", size=(64, 80), origin=(32, 4), wide=7, **{"with": "critters"},
         layers="ice", tags=[("icicle", 3, 200), ("frost", 4, 70)]),
+    # the optional bosses of the Cradlewood: libs/briar.lua, vesper.lua, molt.lua and stilt.lua count these
+    "briar": dict(
+        out="sprites/enemies/briar", size=(256, 200), origin=(128, 124), wide=8, **{"with": "critters"},
+        layers="tail wingFar legs body head wingNear",
+        tags=[("perch", 2, 500), ("flap", 6, 60), ("poise", 2, 90), ("stoop", 2, 70), ("skim", 2, 70), ("cast", 3, 200), ("knock", 3, 140), ("spread", 2, 120), ("buffet", 2, 60), ("pant", 4, 180), ("limp", 2, 500)]),
+    "briar-thorns": dict(
+        out="sprites/enemies/briar-thorns", size=(56, 64), origin=(28, 44), wide=7, **{"with": "critters"},
+        layers="thorn", tags=[("thorn", 1, 200), ("shoot", 3, 120), ("hung", 3, 500)]),
+    "vesper": dict(
+        out="sprites/enemies/vesper", size=(280, 240), origin=(140, 176), wide=8, **{"with": "critters"},
+        layers="tail wingFar legs wingBack body head wingNear",
+        tags=[("asleep", 2, 700), ("stand", 2, 500), ("low", 2, 160), ("high", 2, 160), ("sky", 2, 160), ("crouch", 1, 200), ("pounce", 2, 100), ("land", 2, 90), ("spread", 2, 120), ("cuff", 2, 60),
+              ("pant", 4, 180), ("limp", 2, 500)]),
+    "molt": dict(
+        out="sprites/enemies/molt", size=(216, 168), origin=(108, 116), wide=9, **{"with": "critters"},
+        layers="wingFar legsFar armFar body legsNear wingNear armNear",
+        tags=[(n + str(s), c, d) for s in range(5) for n, c, d in [("walk", 4, 90), ("low", 2, 120), ("run", 3, 50), ("sit", 1, 200), ("leap", 1, 200), ("hook", 2, 120), ("hover", 2, 40), ("pant", 2, 260), ("limp", 2, 300)]]),
+    "stilt": dict(
+        out="sprites/enemies/stilt", size=(120, 104), origin=(56, 52), wide=11, **{"with": "critters"},
+        layers="handFar body mast handNear",
+        tags=[("asleep", 2, 700), ("calm", 2, 400), ("strain", 2, 80), ("drop", 1, 200), ("pant", 2, 240), ("limp", 2, 400)]),
+    "stilt-legs": dict(
+        out="sprites/enemies/stilt-legs", size=(256, 28), origin=(12, 14), wide=1, **{"with": "critters"},
+        layers="leg", tags=[("thigh", 1, 200), ("shin", 1, 200), ("lit", 1, 200)]),
 }
 
 # the places: what grows, hangs and stands in them. libs/decor.lua counts their frames in this order

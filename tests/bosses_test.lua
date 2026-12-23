@@ -159,42 +159,43 @@ local MOVES = {
       end, "flee" },
     Swallow = { strike(53, 400, 0, 170, 0.12), "flee", 103, pull = 190, lasts = 1.32 },
   },
-  ["The shrike"] = {
-    Stoop = { function(t) local u = t * 540 return { { 240 - u - 30, 240 - u + 30, math.max(0, 240 - u), math.max(0, 240 - u) + 50 } } end, "toward" }, -- 760 along the slope
-    Skim = { run(400, 560, 80, 40), "jump" },
-    Hammer = { function(t, aim, x, st) -- follows at walking pace, stabbing three times
-        st.x = (st.x or aim) + math.max(-170 * DT, math.min(170 * DT, x - (st.x or aim)))
-        return t % 0.3 < 0.08 and { { st.x - 26, st.x + 26, 0, 120 } } or {}
-      end, "follow", 60 },
-    Wing = { strike(-20, 80, 0, 70, 0.15), "step", 60 },
-    Thorns = { function(t) local l = {} for i = -1, 1 do local x = 200 - (200 + i * 110) * t / 0.5
-        if t < 0.5 then l[#l + 1] = { x - 10, x + 10, math.max(0, 220 - 440 * t), math.max(0, 220 - 440 * t) + 22 } end end return l end, "aside", 170 },
+  ["Briar"] = { -- the whole fight is in tests/briar_test.lua
+    Stoop = { function(t) local x, y = 280 - 609 * t, math.max(0, 206 - 448 * t) return { { x - 30, x + 30, y, y + 44 } } end, "toward" }, -- 760 along the slope
+    Skim = { run(230, 560, 60, 44), "jump" },
+    Cast = { function(t) -- over the frog, and home along the floor
+        local l = {}
+        for i = 0, 2 do
+          if t < 0.6 then local x = 185 - 720 * t + i * 34 l[#l + 1] = { x - 18, x + 18, 52 + i * 13, 64 + i * 13 }
+          elseif t > 1.02 then local x = -250 + 600 * (t - 1.02) - i * 34 l[#l + 1] = { x - 18, x + 18, 7, 19 } end
+        end
+        return l
+      end, "jump", 185 },
+    Bloom = { function(t) return t % 0.95 < 0.18 and { { -400, 400, 0, 26 } } or {} end, "twice", 185 },
+    Wing = { strike(-19, 87, 0, 84, 0.15), "step", 57 },
   },
-  ["The musk beetle"] = {
-    ["Low lash"] = { strike(-110, 120, 0, 24, 0.2), "over", 100 },
-    ["High lash"] = { strike(-110, 120, 45, 150, 0.2), "toward", 100, wrong = "jump" },
-    Crack = { strike(-50, 40, 0, 200, 0.2), "toward", 130 },
-    Bite = { strike(-20, 50, 0, 50, 0.15), "step", 50 },
-    Round = { strike(-190, 190, 0, 30, 0.35), "jump", 40 },
+  ["Vesper"] = { -- tests/vesper_test.lua
+    Low = { strike(-400, 215, 0, 24, 0.28), "jump", 182 },
+    High = { strike(-400, 215, 46, 175, 0.5), "stay", 182, wrong = "jump" },
+    Moon = { rise(88, 400, 0.3), "toward", 182 },
+    Pounce = { both(arc(245, 66, 84, 150, 0.62), function(t, aim) return t >= 0.62 and { { aim - 105, aim + 105, 0, 30 } } or {} end), "follow", at = 0 },
+    Cuff = { strike(-21, 90, 0, 100, 0.15), "step", 57 },
   },
-  ["The ant queen"] = {
-    Ram = { run(180, 430, 170, 90), "double" },
-    Hurl = { arc(260, 80, 80, 170, 0.6), "toward" },
-    ["Load slam"] = { strike(-25, 60, 0, 160, 0.15), "step", 55 },
-    Rush = { run(170, 520, 100, 44), "jump" },
-    Bite = { strike(-18, 50, 0, 50, 0.15), "step", 50 },
-    Acid = { function(t) return t < 0.4 and { { -130, -50, 0, 60 }, { 50, 130, 0, 60 } } or {} end, "stay", 160, wrong = "away" },
+  ["Molt"] = { -- she alone. Her skins, which do it all again, are in tests/molt_test.lua
+    Rush = { run(151, 520, 78, 48), "jump" },
+    Leap = { arc(190, 78, 48, 150, 0.62), "toward" },
+    Hook = { strike(-13, 102, 0, 80, 0.14), "step", 63 },
+    Wings = { run(151, 480, 78, 48, 48), "stay", wrong = "jump" },
+    Pincer = { both(run(166, 520, 78, 48), function(t) return { { -244 + 520 * t, -166 + 520 * t, 0, 48 } } end), "jump" },
   },
-  ["The moth"] = {
-    Swoop = { function(t) -- down a wall 300 away, along the floor, up the other one
-        local s = 620 * t
-        if s < 250 then return { { 270, 330, 250 - s, 300 - s } } elseif s < 850 then return { { 550 - s - 35, 550 - s + 35, 0, 50 } } end
-        return { { -330, -270, s - 850, s - 800 } }
-      end, "jump", -100 },
-    ["Three darts"] = { run(170, 620, 70, 60), "over" },
-    Settle = { drop(90, 280, 500), "toward" },
-    Dust = { strike(-400, 400, 0, 90, 0.9), "wall", 0, wall = true },
-    Fan = { strike(-22, 70, 0, 80, 0.15), "step", 55 },
+  ["Stilt"] = { -- tests/stilt_test.lua
+    Cage = { function(t, aim)
+        if t < 0.16 then return { { aim - 95, aim - 61, 0, 400 }, { aim + 61, aim + 95, 0, 400 } } end
+        return t >= 0.62 and { { aim - 17, aim + 17, 0, 400 } } or {}
+      end, "late", 20 },
+    Scythe = { run(200, 600, 46, 30), "jump", 120 },
+    Rake = { strike(-400, 400, 0, 90, 0.45), "wall", 0, wall = true },
+    Pin = { strike(-100, -54, 44, 330, 0.35), "toward", 60, wrong = "wall", wall = true },
+    Drop = { drop(62, 239, 1050), "toward" },
   },
   ["The Weaver and the Suitor"] = { -- on the net. How they are reached is in tests/spiders_test.lua
     ["His dive"] = { drop(80, 300, 900), "toward" },
@@ -268,6 +269,8 @@ local MOVES = {
 A.beside = function(t, h, t0, T) if t < 0.5 then h.x = 1 end h.jump = t + t0 > T + 0.33 and t + t0 < T + 0.63 end
 A.stepJump = function(t, h, t0, T) if t < 0.3 then h.x = -1 end h.jump = t + t0 > T + 0.02 and t + t0 < T + 0.32 end
 A.skip = function(t, h, _, T) h.jump = t % (0.9 * T) < 0.25 end -- its tell is 1.0, so T is also how much faster it goes
+A.twice = function(t, h, t0, T) local at, again = t + t0 - T + 0.17, 0.95 * T / 0.8 h.jump = at > 0 and at < 0.3 or at > again and at < again + 0.3 end -- its tell is 0.8
+A.late = function(t, h, t0, T) if t + t0 > T + 0.2 and t + t0 < T + 0.5 then h.x = 1 end end
 A.aside = function(t, h) if t < 0.22 then h.x = -1 end end
 A.wall = function(t, h, _, _, p) h.x = -1 h.jump = t < 0.3 or p.wallSliding and p.vy > 100 end
 A.columns = function(t, h, t0, T, p) local x = p.x + 13 local want = t + t0 < T + 0.12 and 80 or 160 if math.abs(x - want) > 6 then h.x = x < want and 1 or -1 end end

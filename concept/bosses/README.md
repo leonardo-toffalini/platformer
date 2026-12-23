@@ -5,7 +5,7 @@ Mechanics only: looks, effects, sound and music are made elsewhere. **Tock, Hush
 
 - **This page:** the rules all of them share, and the list.
 - **[hollow.md](hollow.md):** Tock, Latch, Rime.
-- **[cradlewood.md](cradlewood.md):** Hush, the shrike, the musk beetle, the ant queen, the moth.
+- **[cradlewood.md](cradlewood.md):** Hush, Briar, Vesper, Molt, Stilt.
 - **[tangle.md](tangle.md):** the Weaver and the Suitor, the stick bug, the old shrew, the bullfrog, the mole cricket, the mantis.
 - **[later.md](later.md):** the heron, the stoat.
 
@@ -78,10 +78,10 @@ mistake, in seconds. A first win takes two to three times that.
 | [Latch](hollow.md#latch) | W17, optional | single jump | 60 | 8 | 0.85 | 0.30 | 79 | Where he comes from, and which way he goes |
 | [Rime](hollow.md#rime) | Y3, optional | double jump | 70 | 8 | 0.85 | 0.30 | 87 | The double jump, and when not to use it |
 | [Hush](cradlewood.md#hush) | N | double jump | 60 | 10 | 0.85 | 0.35 | 96 | Where to stand next to something that size |
-| [The shrike](cradlewood.md#the-shrike) | 2Q, optional | double jump | 36 | 9 | 0.85 | 0.30 | 46 | Standing off the line |
-| [The musk beetle](cradlewood.md#the-musk-beetle) | 4Q, optional | double jump | 40 | 10 | 0.85 | 0.30 | 46 | High or low, and coming close |
-| [The ant queen](cradlewood.md#the-ant-queen) | 5P, optional | double jump | 44 | 11 | 0.85 | 0.30 | 54 | When to take which half of a fight |
-| [The moth](cradlewood.md#the-moth) | T, optional | + cling | 44 | 11 | 0.85 | 0.30 | 47 | The walls |
+| [Briar](cradlewood.md#briar) | 2Q, optional | double jump | 64 | 8 | 0.85 | 0.30 | 84 | Off the line, and what comes back along it |
+| [Vesper](cradlewood.md#vesper) | 4Q, optional | double jump | 72 | 8 | 0.85 | 0.30 | 81 | Where she is looking |
+| [Molt](cradlewood.md#molt) | 5P, optional | double jump | 62 | 8 | 0.85 | 0.30 | 83 | Every answer twice |
+| [Stilt](cradlewood.md#stilt) | T, optional | + cling | 64 | 8 | 0.85 | 0.30 | 75 | The walls: up one, and off it |
 | [The Weaver and the Suitor](tangle.md#the-weaver-and-the-suitor) | B | + cling | 56 | 8 | 0.85 | 0.35 | 61 | Getting up to them, and two at once |
 | [The stick bug](tangle.md#the-stick-bug) | P, optional | + cling | 48 | 6 | 0.85 | 0.30 | 45 | Where to stand |
 | [The old shrew](tangle.md#the-old-shrew) | L, optional | + cling | 48 | 8 | 0.85 | 0.30 | 57 | Patience within a chain |
@@ -90,7 +90,7 @@ mistake, in seconds. A first win takes two to three times that.
 | [The heron](later.md#the-heron) | sparse reeds | + dash | 72 | 10 | 0.85 | 0.35 | 83 | The ground under you |
 | [The stoat](later.md#the-stoat) | wet meadow, optional | + dash | 48 | 24 | 0.80 | 0.25 | 65 | Everything, at speed |
 
-The clean times are for someone who never misses, and leave out the soft spots. (A bot that plays the built Tock takes about 57 s, Latch 54, Rime 62, and Hush about 53: it gets more hits in than the table promises, and Hush can be hit all through his bellow.) The first lamplighter is not here: nothing about that fight is decided, and there is no art. Neither are the
+The clean times are for someone who never misses, and leave out the soft spots. (A bot that plays the built Tock takes about 57 s, Latch 54, Rime 62, Hush about 53, Briar 68, Vesper 58, Molt 72 and Stilt 59: it gets more hits in than the table promises, and Hush can be hit all through his bellow.) The first lamplighter is not here: nothing about that fight is decided, and there is no art. Neither are the
 guardians of the wet meadow, the dense reeds, the water plants and the lake.
 
 **How the order teaches.** Tock: over, under, when. Hush: where to stand. The pair: the air, and two of them. The heron: the ground itself. The optional ones each take one of those further, and
@@ -126,10 +126,12 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 4. **The spider pair:** built, with their room (the tied chairs and lamps are in `libs/obstacle.lua`) and silk that the dash tears. They have pictures of their own: `weaver`, `suitor` and
    `spider-house` in `tools/spriteGen`. A bot that stays on the net takes about 80 s. To do: a person playing them.
 5. **Latch and Rime:** built (`libs/latch.lua`, `libs/rime.lua`), with pictures of their own (`latch`, `rime` and `rime-ice` in `tools/spriteGen`). Every room keeps its own boss now, so a level can have several. To do: a person playing them.
-6. Next the optional ones of the Cradlewood.
+6. **Briar, Vesper, Molt and Stilt:** built, with pictures of their own (`briar`, `briar-thorns`, `vesper`, `molt`, `stilt` and `stilt-legs` in `tools/spriteGen`). What they do alike is
+   in `libs/boss.lua`, and one bot trial, `tests/trial.lua`, plays all four. To do: a person playing them.
+7. Next the optional ones of the Tangle.
 
 **The levels need, for this:**
-- **Shrines nearer the optional bosses.** Counted in panes from the boss: W17 and Y3 2 each (W12, Y1), T 5, and 2Q, 4Q, 5P, G13 and M 3 each. Two at most is the rule above.
+- **Shrines nearer the optional bosses.** Counted in panes from the boss: W17 and Y3 2 each (W12, Y1), 2Q, 4Q, 5P and T no more than 2 each, and G13 and M 3 each. Two at most is the rule above.
 - **A room behind each tied door** (`J`), of the size its page gives.
 - **U10,** in the Tangle: another boss. The bullfrog was meant to be there, and is Hush now.
 
@@ -137,10 +139,9 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 
 1. **Healing in a fight is new.** With three lights and no way to heal, fights of this length would be about not being hit three times.
 2. **The clash is new,** for three bosses only.
-3. **Four bosses had no name for their place:** the shrike (2Q) and the musk beetle (4Q) are mine, the ant queen and the moth were proposals in the Cradlewood's DESIGN.md. Another animal with the same reach and size can take over
-   the moves.
+3. **All four optional bosses of the Cradlewood are new animals:** Briar, Vesper, Molt and Stilt for a plain shrike, a musk beetle, an ant queen and a grown-up bagworm.
 4. **The bullfrog is Hush, and gives the cling.** The pair give the dash. The swipe was going to be his and has nobody to give it now, so nothing may need it yet. What the heron gives is still open.
 5. **Optional bosses otherwise give one small number** from the `T` table in `libs/player.lua` (a shorter `pokeCooldown`, a longer `invulnTime`), never a move, a higher jump or a heart: those would open gates, or give away the three fireflies. Which
-   one from whom is open for the rest: Latch gives the quicker poke, Rime the longer `invulnTime`, and both go along into the next levels. The stoat gives nothing, as in her concept.
+   one from whom is open for the rest: Latch gives the quicker poke, Rime the longer `invulnTime`, Briar a double fifth poke, Vesper a wider light, Molt a shorter stun, Stilt a slower slide, and all of them go along into the next levels. The stoat gives nothing, as in her concept.
 6. **Taken out of the concepts,** as gimmicks: sticky threads, and luring the Suitor onto them as the way to win, turning your back on the stoat, the heron's lure, hiding under water, and being unable to hurt Hush or the heron except at certain moments.
-7. **Names:** Latch and Rime are working names. They took the places of a stag beetle and a cockchafer, who were too much like what already crawls about in the Hollow.
+7. **Names:** Latch, Rime, Briar, Vesper, Molt and Stilt are working names. The first two took the places of a stag beetle and a cockchafer, who were too much like what already crawls about in the Hollow.

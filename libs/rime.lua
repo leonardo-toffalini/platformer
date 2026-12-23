@@ -119,16 +119,6 @@ end
 
 function Rime:begin(move) self.goal = nil self:go(move .. "Tell") end
 
--- flies toward a point (her middle, and her feet), easing in
-function Rime:fly(cx, feet, speed, dt)
-  local a = self.arena
-  cx, feet = math.max(a.x0 + W / 2, math.min(a.x1 - W / 2, cx)), math.max(a.top + H, math.min(a.floor, feet))
-  local dx, dy = cx - self:middle(), feet - self.y - H
-  local d = math.sqrt(dx * dx + dy * dy)
-  local step = math.min(d, math.min(speed, d * 9) * dt)
-  if d > 0.01 then self.x, self.y = self.x + dx / d * step, self.y + dy / d * step end
-end
-
 function Rime:fits(move, player, chained)
   local px, a = player.x + player.w / 2, self.arena
   if move == "wrap" and (px >= self:middle() and px > a.x1 - 120 or px < self:middle() and px < a.x0 + 120) then return false end -- room to step back
@@ -339,12 +329,7 @@ function Rime:draw()
   local long = self.ATTACK[self.state] and self.state ~= "wrap" and math.min(44, (speed - 220) * 0.06) or 0
   if long > 3 then smear(math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - BODY, self.goX / speed * long, self.goY / speed * long, cycle(self.t, 20, 99), function() self:drawBody() end)
   else -- her wings don't reach into the floor
-    local cx, cy, cw, ch = lg.getScissor()
-    local x0, y0 = lg.transformPoint(a.x0 - 32, a.top - 400)
-    local x1, y1 = lg.transformPoint(a.x1 + 32, a.floor + 1)
-    lg.intersectScissor(x0, y0, math.max(0, x1 - x0), math.max(0, y1 - y0))
-    self:drawBody()
-    if cx then lg.setScissor(cx, cy, cw, ch) else lg.setScissor() end
+    self:indoors(function() self:drawBody() end)
   end
   for _, b in ipairs(self.bits) do
     lg.setColor(0.78, 0.9, 1, math.min(1, (b.life - b.t) * 4))

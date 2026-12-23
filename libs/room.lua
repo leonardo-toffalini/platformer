@@ -96,7 +96,7 @@ function Room:ready(p)
 end
 
 local function newPane(def)
-  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, look = def.look, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, guardian = def.boss or "tock", signTexts = def.signs or {} }
+  local p = { id = def.id, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, look = def.look, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, fight = def.fight, guardian = def.boss or "tock", signTexts = def.signs or {} }
   p.cells, p.raw = {}, {} -- raw: as in the layout
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -242,6 +242,11 @@ end
 -- out in the ceiling. The opening is on the right above a ledge, on the left level with the floor, or in the ceiling. top: the ceiling over the boss
 function Room:arenaAround(p, c, r)
   local T, cells = TS * SCALE, p.cells
+  local f = p.fight
+  if f then -- the layout says it
+    local function box(d) return d and { x = d[1] * T, y = d[2] * T, w = d[3] * T, h = d[4] * T } end
+    return { x0 = f[1] * T, x1 = f[2] * T, top = f[3] * T, floor = f[4] * T, door = box(f.door), other = box(f.other) }
+  end
   if cells[r][0] ~= "#" then
     local r0, c0, c1 = r, 0, c
     while cells[r0 - 1][0] ~= "#" do r0 = r0 - 1 end

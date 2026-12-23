@@ -55,6 +55,16 @@ tock: (run "N")
 latch: (run "W17")
 rime: (run "Y3")
 
+# go straight to the fights of the Cradlewood's optional bosses
+briar: _check-love
+    {{love}} . cradlewood 2Q
+vesper: _check-love
+    {{love}} . cradlewood 4Q
+molt: _check-love
+    {{love}} . cradlewood 5P
+stilt: _check-love
+    {{love}} . cradlewood T
+
 # go straight to Hush's fight
 hush: _check-love
     {{love}} . cradlewood hush

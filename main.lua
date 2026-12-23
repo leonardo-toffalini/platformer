@@ -19,7 +19,8 @@ local HUD = require("libs.hud")
 local Death = require("libs.death")
 local Marker = require("libs.marker")
 local Shrine = require("libs.shrine")
-local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush"), spiders = require("libs.spiders"), latch = require("libs.latch"), rime = require("libs.rime") } -- by the name in the layout (boss)
+local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush"), spiders = require("libs.spiders"), latch = require("libs.latch"), rime = require("libs.rime"),
+  briar = require("libs.briar"), vesper = require("libs.vesper"), molt = require("libs.molt"), stilt = require("libs.stilt") } -- by the name in the layout (boss)
 local Map = require("libs.map")
 local Settings = require("libs.settings")
 local Looks = require("libs.looks")
@@ -592,7 +593,7 @@ local function updateLeaving(dt)
   if leaving <= 0 then
     local hp = player.hp
     carried = {}
-    for _, a in ipairs(abilities) do if a == "quick" or a == "warm" then carried[#carried + 1] = a end end
+    for _, a in ipairs(abilities) do if Player.GIFTS[a] then carried[#carried + 1] = a end end
     loadLevel(room.next)
     restart()
     player.hp = hp
@@ -830,7 +831,7 @@ function love.draw()
   -- a faint light around the frog keeps it readable in the dark
   local px, py = player.x + player.w / 2, player.y + player.h / 2
   local lights = {
-    { x = px, y = py, radius = 100 * (death and 1 - death:darkness() or 1), color = { 0.75, 0.72, 0.62 } },
+    { x = px, y = py, radius = (player.can.farsight and 170 or 100) * (death and 1 - death:darkness() or 1), color = { 0.75, 0.72, 0.62 } },
   }
   local function add(l, ox, oy) lights[#lights + 1] = { x = l.x + ox, y = l.y + oy, radius = l.radius, color = l.color } end
   for _, n in ipairs(seen) do

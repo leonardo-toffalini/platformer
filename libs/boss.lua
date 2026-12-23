@@ -1,5 +1,6 @@
 local Object = require("libs.classic")
 local Platform = require("libs.platform")
+local Sound = require("libs.sound")
 
 -- What all bosses share (concept/bosses/README.md): hidden health, the break, the loose light, mercy, choosing moves,
 -- chains, openings. A boss (libs/tock.lua, libs/hush.lua) extends this and has:
@@ -102,14 +103,155 @@ end
 function Boss:shutDoor(solids)
   self.wall = Platform(self.door.x, self.door.y, self.door.w, self.door.h, { 255, 0, 0 })
   table.insert(solids, self.wall)
+  local o = self.arena.other -- a second way out, that shuts with it
+  self.wall2 = o and Platform(o.x, o.y, o.w, o.h, { 255, 0, 0 })
+  if o then table.insert(solids, self.wall2) end
 end
 
 function Boss:updateDoor(solids, dt)
   self.shut = math.max(0, math.min(1, self.shut + ((self.wall and not self.opening) and 2.5 or -1) * dt))
   if self.opening and self.wall and self.shut == 0 then
-    for i, s in ipairs(solids) do if s == self.wall then table.remove(solids, i) break end end
-    self.wall = nil
+    for i = #solids, 1, -1 do if solids[i] == self.wall or solids[i] == self.wall2 then table.remove(solids, i) end end
+    self.wall, self.wall2 = nil, nil
   end
+end
+
+---------------------------------------------------------------- what most of them do alike (libs/briar.lua, vesper.lua, molt.lua, stilt.lua)
+
+function Boss:fresh(x, y, dir)
+  self:resetRules()
+  self.x, self.y, self.dir, self.vx, self.vy, self.turn = x, y, dir, 0, 0, dir
+  self.breaks, self.bits, self.shut, self.wall, self.wall2, self.opening, self.close = 0, {}, 0, nil, nil, false, nil
+  self:go("sleep")
+end
+
+function Boss:within(x) return math.max(self.arena.x0, math.min(self.arena.x1 - self.w, x)) end
+-- the side of x (1 right, -1 left) with room for something this far from it: the one it is on, if that will do
+function Boss:sideOf(x, far)
+  local side = self:middle() < x and -1 or 1
+  if x + side * far < self.arena.x0 + self.w / 2 or x + side * far > self.arena.x1 - self.w / 2 then side = -side end
+  return side
+end
+
+-- flies toward a point (its middle, and its feet), easing in
+function Boss:fly(cx, feet, speed, dt)
+  local a, w, h = self.arena, self.w, self.h
+  cx, feet = math.max(a.x0 + w / 2, math.min(a.x1 - w / 2, cx)), math.max(a.top + h, math.min(a.floor, feet))
+  local dx, dy = cx - self:middle(), feet - self.y - h
+  local d = math.sqrt(dx * dx + dy * dy)
+  local step = math.min(d, math.min(speed, d * 9) * dt)
+  if d > 0.01 then self.x, self.y = self.x + dx / d * step, self.y + dy / d * step end
+end
+
+function Boss:fall(dt)
+  self.vy = self.vy + 1700 * dt
+  self.y = math.min(self.arena.floor - self.h, self.y + self.vy * dt)
+  if self.y >= self.arena.floor - self.h then self.vy = 0 return true end
+end
+
+function Boss:knock(player)
+  self.breaks = self.breaks + 1
+  Sound.play("crack", 1.3)
+  self.vx, self.vy, self.quake = self:thrown(player) * 140, -300, 0.12
+  self:go("flip")
+end
+
+function Boss:shards(x, y, n, speed, color)
+  local r = love.math.random
+  for i = 1, n do self.bits[#self.bits + 1] = { x = x + (r() - 0.5) * 30, y = y, t = 0, life = 0.4 + r() * 0.6, size = 2 + 2 * (i % 2), vx = (r() - 0.5) * speed, vy = -r() * speed, color = color } end
+end
+
+function Boss:drawBits()
+  for _, b in ipairs(self.bits) do
+    love.graphics.setColor(b.color[1], b.color[2], b.color[3], math.min(1, (b.life - b.t) * 4))
+    love.graphics.rectangle("fill", math.floor(b.x), math.floor(b.y), b.size, b.size)
+  end
+  love.graphics.setColor(1, 1, 1)
+end
+
+-- an opening is over. near: the strike for whoever is still that close to it, but not twice running
+function Boss:crowded(player, near) if self.last[1] ~= near and self:gapTo(player) < 30 and self:fits(near, player) then self:start(near) else self:go("gap") end end
+
+-- the pictures of a sheet: n of them, so many side by side, w x h each
+function Boss.cut(image, n, wide, w, h)
+  local l = {}
+  for i = 0, n - 1 do l[i + 1] = love.graphics.newQuad(i % wide * w, math.floor(i / wide) * h, w, h, image:getDimensions()) end
+  return l
+end
+function Boss.cycle(t, rate, n) return math.floor(t * rate) % n end
+
+-- draws it, but nothing past the walls or in the floor
+function Boss:indoors(draw)
+  local lg, a = love.graphics, self.arena
+  local cx, cy, cw, ch = lg.getScissor()
+  local x0, y0 = lg.transformPoint(a.x0 - 32, a.top - 400)
+  local x1, y1 = lg.transformPoint(a.x1 + 32, a.floor + 1)
+  lg.intersectScissor(x0, y0, math.max(0, x1 - x0), math.max(0, y1 - y0))
+  draw()
+  if cx then lg.setScissor(cx, cy, cw, ch) else lg.setScissor() end
+end
+
+-- a place that hurts, or is about to: a strip of light, soft along its long edges
+function Boss.band(x, y, w, h, r, g, b, alpha)
+  local lg, across = love.graphics, math.min(w, h)
+  for i = 0, across - 1, 4 do
+    lg.setColor(r, g, b, alpha * math.sqrt(math.sin(math.pi * (i + 2) / (across + 4))) * (i % 8 == 0 and 1 or 0.82))
+    if w > h then lg.rectangle("fill", x, y + i, w, math.min(4, across - i)) else lg.rectangle("fill", x + i, y, math.min(4, across - i), h) end
+  end
+end
+
+-- what it held goes up in lights. self.freed: seconds since then
+function Boss:drawFreed(lighting, ox, oy, r, g, b)
+  for i = 1, 14 do
+    local t = (self.freed or 0) - i * 0.22
+    if t > 0 and t < 6 then lighting:glowAt(self:middle() + math.sin(i * 2.4) * 60 + math.sin(t * 1.4 + i) * 20 + ox, self.arena.floor - 14 - t * (48 + i % 3 * 16) + oy, 7, r, g, b, 0.8 * math.min(1, t, 6 - t)) end
+  end
+end
+
+function Boss:drawDoors(roots)
+  if self.shut <= 0 then return end
+  roots(self.door, self.shut)
+  if self.arena.other then roots(self.arena.other, self.shut) end
+end
+
+-- the states all of them have: sleep and wake (woken(player): it has come far enough in), flip, down and dying. True if it was one of
+-- these. again(player): what it does when it is up from a break
+function Boss:shared(solids, dt, player)
+  local st, t = self.state, self.t
+  if st == "sleep" then
+    if self:woken(player) then self:go("wake") self:face(player) self:shutDoor(solids) end
+  elseif st == "wake" then
+    if t > (self.met and self.T.metTime or self.T.wakeTime) then self.met = true self:go("gap") end
+  elseif st == "flip" then
+    self.x = self:within(self.x + self.vx * dt)
+    if self:fall(dt) and t > 0.3 then
+      Sound.play("thud", 1.2)
+      self.quake = 0.08
+      if self:beaten() then self:go("dying") else self:go("down") self:loosenLight(player) end
+    end
+  elseif st == "down" then
+    if t > R.broken then self:again(player) end
+  elseif st == "dying" then
+    if t > 3 then self:go("dead") self.justDied = true end
+  else return st == "dead" end
+  return true
+end
+
+function Boss:before(dt, player)
+  self.t = self.t + dt
+  self.close = (self.SOFT[self.state] or self.close) and touching(player, self.x, self.y, self.w, self.h)
+end
+
+function Boss:done(solids, dt, player)
+  for i = #self.bits, 1, -1 do
+    local b = self.bits[i]
+    b.t, b.vy = b.t + dt, b.vy + 1000 * dt
+    b.x, b.y = b.x + b.vx * dt, math.min(self.arena.floor - 2, b.y + b.vy * dt)
+    if b.t > b.life then table.remove(self.bits, i) end
+  end
+  self.turn = math.max(-1, math.min(1, self.turn + self.dir * 12 * dt))
+  self:updateLight(dt, player)
+  self:updateDoor(solids, dt)
 end
 
 ---------------------------------------------------------------- choosing what to do

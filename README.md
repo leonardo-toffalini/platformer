@@ -11,7 +11,7 @@
 
 The story and world are in [LORE.md](LORE.md). The second area, the Cradlewood, is described in [maps/cradlewood/DESIGN.md](maps/cradlewood/DESIGN.md),
 and the third, the Tangle, in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md).
-How the bosses fight, required and optional, is designed in [concept/bosses](concept/bosses/README.md); Tock and Hush are built.
+How the bosses fight, required and optional, is designed in [concept/bosses](concept/bosses/README.md); the ones of the Hollow and the Cradlewood and the spider pair are built.
 
 ### Running
 Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `love` on PATH) and [just](https://github.com/casey/just); `just run` says how to install LÖVE if it is missing.
@@ -230,8 +230,7 @@ there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet
 - Baglings (`libs/bagling.lua`) drop when the frog walks under them. They can only be poked while they sit dazed. Asleep near
   the frog they dream: a pale moth flies slowly to it. The dream never hurts, but touching or poking it wakes her and she drops.
 - The water mirrors the pane above it (the shader in `libs/lighting.lua`). Falling in costs a health.
-- Four tied doors (`J` in the layout, panes 2Q, 4Q, 5P and T) lie off the main way. Optional bosses will be behind them; for now they are
-  only doors.
+- Four optional bosses lie off the main way (2Q, 4Q, 5P and T). See [below](#the-four-off-the-path).
 - `hum` in the layout sets how loud Hush's humming is in a pane (`Sound.hum`). It is the game's only music, so the
   music volume turns it; every other sound follows the effects volume.
 
@@ -247,6 +246,13 @@ guardian with `boss` in the layout.
   **swallows**: he draws the air in, and you with it (run).
 - Beaten, he opens his mouth and the lights go up. His own is left, and gives the cling.
 - His sheet, `sprites/cradlewood/hush.png`, is a copy of `concept/mobs/sprites/bullfrog.png` (`tools/spriteGen/bullfrog.js`).
+
+### The four off the path
+Each has its own file and its own `T` table; what they do alike is in `libs/boss.lua`. Beaten, each gives a small gift (`Player.GIFTS`).
+- **Briar** (2Q, `just briar`), a shrike in a crown of thorns. What she throws comes back, and the floor flowers under you. Every fifth poke counts twice.
+- **Vesper** (4Q, `just vesper`), an owl with a moon in each eye. She shuts them and is gone, and burns whatever she looks at. The frog's light reaches further.
+- **Molt** (5P, `just molt`), a cicada. The skin she climbs out of does what she has just done. You are on your feet sooner after a hurt.
+- **Stilt** (T, `just stilt`, after Hush), a harvestman as tall as his room. The legs he lets go of fight on. You slide down walls more slowly.
 
 **The stoat** (`libs/stoat.lua`) is an optional boss, finished and parked: no level has her yet.
 
