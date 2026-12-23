@@ -87,7 +87,7 @@ All movement tuning lives in the `T` table at the top of `libs/player.lua`.
   Ceiling thorns can't be bounced off.
 
 ### The Hollow
-The first level, in the crown of a great hollow tree: 52 panes (screens) in `maps/hollow/layout.lua`. The old loop runs from the
+The first level, in the crown of a great hollow tree: 53 panes (screens) in `maps/hollow/layout.lua`. The old loop runs from the
 dead lantern at the top, down to Tock's room and back up beside it. Over it is the open crown and under it a hall two panes high,
 both without walls inside. Seven shrines.
 
