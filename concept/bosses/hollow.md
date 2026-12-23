@@ -36,43 +36,51 @@ keys and his tally.
 
 ## Latch
 
-**The other doorkeeper,** W13. Optional, and open before Tock: single jump and poke. A stag beetle, guarding a door that leads nowhere, who will not let
-you behind him, because that is where the door is. The first duel, and the first to teach the clash.
+**The other doorkeeper,** W17, behind the room with his name on it (W13). Optional, and open before Tock: single jump and poke. Built: `libs/latch.lua`, `just latch`.
 
-**The room,** behind the tied door: 23 cells wide, 10 high, nothing in it but the door at the far end.
+A house centipede in old lock plates, with light in the keyholes. Tock was given a door and shut it. Latch was given one too, and it leads nowhere. He has
+opened every other door there is, looking for the one that goes out. Doors open for him in walls, ceiling and floor. He goes in at one and pours out of
+another, and the rest of him follows, so he can be in two places at once. Every door shines before he comes: the fight asks **where that is, and which way he goes from there**.
 
-**His guard.** Walking and winding up, his horns are down and turn pokes aside from the front, as the beetles' shields do. His back is always open, and so is
-his front from the end of an attack until he moves again.
-
-| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
-|---|---|---|---|---|---|---|---|
-| **Snip** (clash) | near | 0.60 | 0.12 | 0.55 | 1 | The horns snap shut low in front of him | Hop over it, or step back |
-| **Lift** (clash) | near, mid | 0.60 | 0.20 | 0.80 | 2 | Horns under, then up: everything in front of and over his head, but not the floor further out | **Don't jump.** Step back, then in |
-| **Shove** | mid, far | 0.65 | 0.80 | 0.85 | 2 | Head down, he runs you toward the wall at 460 px/s and stops | Jump over. You land behind him |
-| **Back kick** | near, behind him | 0.60 | 0.12 | 0.45 | 1 | You have been behind him for more than a second: both hind legs | Step away from it |
-| **Pin** (second phase) | any | 0.65 | 0.55 | 1.30 | 3 | He opens his wings, lifts off and comes down horns first where you stood | Move. The horns stick in the floor |
-
-- **How it goes:** snip → lift is his sentence, and it comes from the first minute: over the low one, and don't jump again. Shove brings him to whoever
-  keeps away. The fight opens up once you see that every jump over him is worth two hits on his back.
-- **Second phase, at half:** snip → snip → lift, shove → back kick, and pin.
-- **Greed:** staying behind him. It is the best place in the room for exactly one second.
-- **The end:** he backs up against his door, and stands. The door behind him is a door with wood behind it.
-
-## The maybug
-
-**Four winters down,** Y3. Optional, after Tock: the double jump is new, and this is the fight about using it. A cockchafer, heavy, who flies like something thrown.
-
-**The room:** 22 cells wide, two or three shelves in it (as in Y3 now). The shelves are good places for a moment and he flies through all of them.
+**The room:** 24 cells wide, 11 high, flat. Five doors stand along the back, and his own at the end, tied shut. They come ajar one after another when he wakes, and swing wide when he is angry.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Blunder** | far | 0.70 | 1.20 | 1.20 | 3 | Flies at the far wall at 460 px/s, a frog's height over the floor, and hits it | **Don't jump.** Run under him and after him |
-| **Plough** | mid | 0.60 | 0.80 | 0.75 | 2 | Head down through the floor at 420, tall as a double jump is high | Double jump over |
-| **Up from below** | any | 0.70 | 0.25 | 0.90 | 2 | He has dug in. A ridge follows you, slower than you run, and stops. That is the tell. Then he is up through it | Keep going when it stops |
-| **Belly down** | any | 0.65 | 0.80 | 1.00 | 3 | Drops flat from the air. Earth runs out from him both ways, knee high | Out from under him, then jump the earth |
-| **Rake** | near | 0.65 | 0.15 | 0.50 | 1 | Front legs, twice as wide as he is | Step back |
+| **Hall** | any | 0.85 | 0.95 | 0.80 | 2 | A door low in the far wall. He runs along the floor at 520 px/s, past you | Jump over him |
+| **Lintel** | any | 0.85 | 1.00 | 0.85 | 2 | A door high in the far wall. He goes over your head and lands behind you | **Don't jump.** Let him pass |
+| **Hatch** | any | 0.85 | 0.40 | 0.95 | 2 | A door in the ceiling follows you, and stops. He drops out of it, and hangs there | Move when it stops |
+| **Traps** | any | 0.70 | 1.99 | 1.00 | 2 | Three doors in the floor, one after another, each where you are when it begins to shine | Keep walking one way. The third time he falls over |
+| **Snap** | near | 0.60 | 0.14 | 0.75 | 1 | He rears up and strikes with both poison claws | Step back |
 
-- **From the air:** he is broad and slow in a blunder. A poke down from a double jump bounces off him for a hit, and gives the double jump back.
-- **Second phase, at half:** up from below → belly down, plough → blunder.
-- **Greed:** he gets up from the wall with a rake.
-- **The end:** he climbs toward the light at the top of the shaft, gets as far as the first shelf, and settles there to wait.
+- **Leaving:** for all but the snap he first goes down through the floor where he stands. While he is gone there is nothing to hit: look for the light.
+- **Second phase, at the second break:** faster, all the doors open, and joined up: hall → lintel, lintel → hatch, hatch → hall, snap → hall.
+- **After a break** he gets away through the floor, and comes back by a hall, a hatch or the traps.
+- **Greed:** hitting the end of him that still hangs out of a door. Only his front can be hurt.
+- **The end:** he curls up in front of all those doors, and they fall shut. What was behind them goes up. His own stays tied.
+- **His light:** pokes come back faster (0.12 s and not 0.2).
+
+## Rime
+
+**Four winters down,** Y3. Optional, after Tock: the double jump is new, and here it is worth the most. Built: `libs/rime.lua`, `just rime`.
+
+A long-eared bat who hung herself up to sleep for one winter, and asked somebody to wake her when it was over. Four winters have settled on her since. She
+wears them: a crown, icicles along her wings, a mantle. She is not wrong that it is winter, because it is wherever she is. Her call can be seen, and brings
+the ice down. Where she falls, frost runs along the floor.
+
+**The room:** 22 cells wide, 14 high, with three shelves. The only way out is the shaft you came down, and roots close it. She comes to the height you stand at, so no shelf is safe.
+
+| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
+|---|---|---|---|---|---|---|---|
+| **Swoop** | mid | 0.65 | 0.80 | 0.85 | 2 | Rears up, then comes down and along the floor with her wings high | Double jump over |
+| **Glide** | mid | 0.65 | 0.85 | 0.85 | 2 | Comes down level with a jump, wings flat, and passes a frog's height over the floor | **Don't jump.** Let her pass |
+| **Hail** | any | 0.75 | 0.90 | 0.90 | 2 | Icicles grow over you and to both sides. She calls, and they fall one after another, from the middle outward | One small step, to stand between two |
+| **Drop** | any | 0.75 | 1.27 | 1.00 | 2 | Wraps herself up over you and falls like a bell. Frost runs out both ways, knee high | Out from under her, then jump the frost |
+| **Wrap** | near | 0.65 | 0.16 | 0.80 | 1 | Lands beside you, wings wide, and closes them | Step back |
+
+- **From the air:** between moves she hovers just over a single jump. A double jump reaches her there, and a hit gives the double jump back.
+- **The openings are on the ground:** after every move she sinks to the floor, out of breath, or stands stuck in it.
+- **Breaks:** each takes a winter off her: the crown, the icicles, the mantle.
+- **Second phase, without any:** faster, and joined up: swoop → glide, glide → drop, hail → swoop, drop → drop.
+- **Greed:** jumping up at her as she winds up. Winding up she is harmless, but the glide is meant for whoever is in the air.
+- **The end:** she lies down with her wings out, and the winters go up as snow. The roots over the shaft let go.
+- **Her light:** you stay safe for longer after a hurt (1.6 s and not 1.1).

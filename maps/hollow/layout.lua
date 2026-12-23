@@ -11,7 +11,7 @@
 --          o orange mushrooms   r air plant   f fern   w flowers   g leafy twigs   k broken branches   h mended wicker fence
 --          i the top of a dead bough, not solid: a fly near it sits there now and then. It grows up from the ground,
 --            or out of a wall, whichever is within 3 cells
---          K Tock (his light gives the double jump)   C a cage he can shake loose   q his broom and stool
+--          K a boss (boss: which one, in libs; without it Tock, whose light gives the double jump)   C a cage he can shake loose   q his broom and stool
 --          X the way down, into the Cradlewood
 --          Obstacles that never hurt (libs/obstacle.lua), each only in the sizes there is art for, in cells:
 --          l a felled log (3x1) or trunk (4x2)   t a stump (1 wide, 1 to 3 tall)   a a log swinging on vines (3x1)
@@ -25,7 +25,7 @@
 --          spikes: what the thorns of a pane are, "splinters" or "cutgrass", if not emberthorn
 --          O the hub of a wheel of three logs (needs 4 cells free on each side and above, 3 below)
 --          6 a knot: a root cage of lights the tongue opens   5 a door of roots, shut until enough knots are open (knots, below)
---          7 a false wall: wood to look at, but the frog walks through   J a tied door: an optional boss, still to be made
+--          7 a false wall: wood to look at, but the frog walks through   J a tied door, with nothing behind it
 -- Panes V: the open crown over the level; W: the hall under it (page 2); Y: behind the hollow trunk. Many have no walls, and a fall
 -- lands in the pane below.
 -- place: how it is painted: "canopy" (the open top of the great tree), "boughs" (down inside its crown) or "trunk"
@@ -1203,9 +1203,34 @@ return {
         "##........................####", -- 10
         "##................c.......####", -- 11
         "##........................####", -- 12
-        "77........................####", -- 13
-        "77........................####", -- 14
-        "77.m.VVV..##.H.##.VV..J.q.####", -- 15
+        "77............................", -- 13
+        "77............................", -- 14
+        "77.m.VVV..##.H.##.VV....q.....", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
+      },
+    },
+    { -- Behind it. Latch (libs/latch.lua) in a room full of doors; the tied one (J) at the end is his, and leads nowhere
+      id = "W17", gx = 7, gy = 5, title = "Every Door but One", place = "trunk", page = 2, boss = "latch", enter = { 1, 15 },
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "##############################", -- 2
+        "##############################", -- 3
+        "##############################", -- 4
+        "###........................###", -- 5
+        "###........................###", -- 6
+        "###........................###", -- 7
+        "###........................###", -- 8
+        "###....L..............L....###", -- 9
+        "###........................###", -- 10
+        "###........................###", -- 11
+        "###........................###", -- 12
+        "...........................###", -- 13
+        "...........................###", -- 14
+        "....m.............K.....J..###", -- 15
         "##############################", -- 16
         "##############################", -- 17
         "##############################", -- 18
@@ -1337,8 +1362,8 @@ return {
         "#####......###################", -- 19
       },
     },
-    { -- An optional boss, only after Tock
-      id = "Y3", gx = -1, gy = 3, title = "Four Winters Down", place = "trunk",
+    { -- Rime (libs/rime.lua), an optional boss, only after Tock: she hangs in the shaft the frog comes down
+      id = "Y3", gx = -1, gy = 3, title = "Four Winters Down", place = "trunk", boss = "rime", enter = { 5, 3 }, abilities = { "doubleJump" },
       rows = {
         "####.......###################", -- 0
         "####...==...##################", -- 1
@@ -1355,7 +1380,7 @@ return {
         "####......................####", -- 12
         "####......................####", -- 13
         "####......................####", -- 14
-        "####.o..k.......w...J..k..####", -- 15
+        "####.o..k.......wK.....k..####", -- 15
         "##############################", -- 16
         "##############################", -- 17
         "##############################", -- 18

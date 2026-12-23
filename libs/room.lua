@@ -239,7 +239,7 @@ local function mergeRects(cells, test, yOff, h)
 end
 
 -- the room a boss at (c, r) fights in: its floor and side walls, the opening that it shuts, and the middle of the way
--- out in the ceiling. The opening is on the right above a ledge, or on the left level with the floor
+-- out in the ceiling. The opening is on the right above a ledge, on the left level with the floor, or in the ceiling. top: the ceiling over the boss
 function Room:arenaAround(p, c, r)
   local T, cells = TS * SCALE, p.cells
   if cells[r][0] ~= "#" then
@@ -247,12 +247,24 @@ function Room:arenaAround(p, c, r)
     while cells[r0 - 1][0] ~= "#" do r0 = r0 - 1 end
     while cells[r0 - 1][c0] == "#" do c0 = c0 + 1 end
     while cells[r][c1] ~= "#" do c1 = c1 + 1 end
-    return { x0 = c0 * T, x1 = c1 * T, floor = (r + 1) * T, wake = c0 * T + 110,
+    local top = r
+    while top > 0 and cells[top - 1][c] ~= "#" do top = top - 1 end
+    return { x0 = c0 * T, x1 = c1 * T, floor = (r + 1) * T, top = top * T, wake = c0 * T + 110,
       door = { x = (c0 - 1) * T, y = r0 * T, w = T, h = (r - r0 + 1) * T } }
   end
   local c0, c1 = c, c
   while cells[r][c0 - 1] ~= "#" do c0 = c0 - 1 end
   while cells[r][c1 + 1] ~= "#" do c1 = c1 + 1 end
+  local top = r
+  while top > 0 and cells[top - 1][c] ~= "#" do top = top - 1 end
+  top = top * T
+  local onRight = false
+  for q = 0, r do onRight = onRight or cells[q][COLS - 1] ~= "#" end
+  if not onRight then -- a shaft: the only way is up
+    local e0, e1
+    for e = 0, COLS - 1 do if cells[0][e] ~= "#" then e0, e1 = e0 or e, e end end
+    return { x0 = c0 * T, x1 = (c1 + 1) * T, floor = (r + 1) * T, top = top, door = { x = e0 * T, y = 0, w = (e1 - e0 + 1) * T, h = T } }
+  end
   local r1 = r
   while cells[r1][c1 + 1] == "#" do r1 = r1 - 1 end
   local r0 = r1

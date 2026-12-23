@@ -70,3 +70,13 @@ Part.prototype.spray = function (x, y, n, t, wide, high, ramp, seed, r) { this.k
   for (var i = 0; i < n; i++) { var v = hash(i, seed) * 2 - 1, u = high * (0.5 + 0.5 * hash(i, seed + 1)), py = y - u * 4 * t * (1 - t) - 2, q = (r || 1.6) * (0.6 + 0.6 * hash(i, seed + 2)); this.body(x + v * wide * (0.25 + t * 0.75), py, q, q, 0, ramp, 0, function (a, b, k) { return k + 1; }); } };
 function seq(n, f) { var out = [], i; for (i = 0; i < n; i++) out.push(f(i / n, i)); return out; }
 function mix(a, b, t) { return a + (b - a) * t; }
+// what is drawn on this part from now on comes out z times as big
+function big(p, z) {
+  var P = Part.prototype; function up(q) { return q.map(function (a) { return a.map(function (n) { return n * z; }); }); }
+  p.body = function (x, y, rx, ry, rot, ramp, egg, mark) { P.body.call(p, x * z, y * z, rx * z, ry * z, rot, ramp, egg, mark); };
+  p.tube = function (q, ramp, mark, dim) { return P.tube.call(p, up(q), ramp, mark, dim); };
+  p.limb = function (q, ramp, dim) { P.limb.call(p, up(q), ramp, dim); };
+  p.line = function (q, ramp, step) { P.line.call(p, up(q), ramp, step); };
+  p.dot = function (x, y, ramp, step) { P.dot.call(p, x * z, y * z, ramp, step); };
+  return p;
+}

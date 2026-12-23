@@ -19,7 +19,7 @@ local HUD = require("libs.hud")
 local Death = require("libs.death")
 local Marker = require("libs.marker")
 local Shrine = require("libs.shrine")
-local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush"), spiders = require("libs.spiders") } -- by the name in the layout (boss)
+local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush"), spiders = require("libs.spiders"), latch = require("libs.latch"), rime = require("libs.rime") } -- by the name in the layout (boss)
 local Map = require("libs.map")
 local Settings = require("libs.settings")
 local Looks = require("libs.looks")
@@ -57,7 +57,8 @@ local death            -- the death sequence while it plays, else nil
 local deaths = 0       -- shown only on the death screen
 local checkpoint       -- where dying brings the frog back: the last shrine touched, or the start
 local abilities        -- the moves the frog has now, a list of names
-local boss             -- the level's guardian, once its room has been entered (libs/boss.lua)
+local boss             -- the boss of the last room entered that has one (libs/boss.lua); each room keeps its own (keeper)
+local carried = {}     -- the small gifts of optional bosses from the levels before
 local soul             -- the guardian's light, which teaches a move: { pane, x, y, t }, nil once swallowed
 local wake = 0         -- the dead lantern's glow when the frog comes back: it flares once, then goes out
 local woke = false
@@ -134,13 +135,13 @@ local function wakePane(p)
   end
   local Guardian = p.boss and BOSSES[p.guardian]
   if Guardian and not player.can[Guardian.gives] then -- whoever has its light has already met it
-    boss = boss or Guardian(p.boss, p.cages, p.arena.door, p.arena)
-    if not boss:isDead() then boss:reset() end
+    p.keeper = p.keeper or Guardian(p.boss, p.cages, p.arena.door, p.arena)
+    if not p.keeper:isDead() then p.keeper:reset() end
   end
-  if Guardian and boss then p.enemies[1], boss.kind = boss, p.guardian end
-  if Guardian and boss then
-    boss.movers = p.movers
-    for _, part in ipairs(boss.parts or {}) do p.enemies[#p.enemies + 1] = part end -- what else of it can be hit
+  local k = p.keeper
+  if k then
+    p.enemies[1], k.kind, k.movers = k, p.guardian, p.movers
+    for _, part in ipairs(k.parts or {}) do p.enemies[#p.enemies + 1] = part end -- what else of it can be hit
   end
   for _, c in ipairs(p.cradles) do
     c:settle()
@@ -168,6 +169,7 @@ local function enterPane(p, seamless)
     end
   end
   for _, n in ipairs(old) do if not live[n.pane] then n.pane.enemies = nil end end
+  boss = p.keeper or boss
   if not seamless then cam.snap = true end
   lighting:clear()
   for _, n in ipairs(seen) do
@@ -202,7 +204,7 @@ local startPane, startAt -- where the game (and R) starts: the P marker, or a pa
 local function restart()
   local p = startPane
   boss, soul, leaving = nil, nil, nil
-  for _, q in pairs(room.panes) do for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
+  for _, q in pairs(room.panes) do q.keeper = nil for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
   map:reset()
   player:placeAt(startAt.x, startAt.y)
   player:restoreHealth()
@@ -210,6 +212,7 @@ local function restart()
   checkpoint = safe
   if room.abilities then
     abilities = { unpack(p.abilities or room.abilities) }
+    for _, a in ipairs(carried) do abilities[#abilities + 1] = a end
     player:setAbilities(abilities)
   end
   enterPane(p)
@@ -528,7 +531,7 @@ local function updateSoul(dt)
   if boss and boss.justDied then
     boss.justDied = false
     local x, y = boss:soulAt()
-    soul = { pane = pane, x = x, y = y, t = 0 }
+    soul = { pane = pane, x = x, y = y, t = 0, of = boss }
     Sound.hum(0)
   end
   if soul then
@@ -537,12 +540,13 @@ local function updateSoul(dt)
     if soul.t > 1.2 and soul.pane == pane and overlaps(player.x, player.y, player.w, player.h, { x = soul.x - 22, y = soul.y - 22, w = 44, h = 80 }) then
       atmosphere:burst(soul.x, soul.y)
       player:gulp("soul")
+      local of = soul.of
       soul = nil
       player.flash = 0.4
-      abilities[#abilities + 1] = boss.gives
+      abilities[#abilities + 1] = of.gives
       player:setAbilities(abilities)
-      caption.text, caption.t = boss.learn, 5
-      boss:release()
+      caption.text, caption.t = of.learn, 5
+      of:release()
     end
   end
   -- back at the dead lantern with a light inside: it glows, and goes out
@@ -587,6 +591,8 @@ local function updateLeaving(dt)
   fadeAlpha = math.min(1, 1 - leaving / LEAVE)
   if leaving <= 0 then
     local hp = player.hp
+    carried = {}
+    for _, a in ipairs(abilities) do if a == "quick" or a == "warm" then carried[#carried + 1] = a end end
     loadLevel(room.next)
     restart()
     player.hp = hp

@@ -27,9 +27,9 @@ L.way("back up", "S V11 V10 V9 D")
 L.way("ledges", "T W6 W5 W4 W3 L M")
 L.way("ground", "T W6 W12 W11 W10 W9 W8 W7")
 L.way("from the low light", "W7 W8 W9 W3 L M")
-L.way("other doorkeeper", "W12 W13")
+L.way("other doorkeeper", "W12 W13 W17")
 L.way("over the rollers", "W6 W14 W13")
-L.way("out from the other door", "W13 W12")
+L.way("out from the other door", "W17 W13 W12")
 L.way("under his doorstep", "M W2 W1 W7") -- and straight back up to the door
 L.way("the weights and the clock", "W7 W1 W2 M")
 L.way("ledges to the low light", "T W6 W5 W4 W3 W2 W1 W7")
@@ -47,7 +47,7 @@ out:close()
 local W = require("tests.walk")(path, { up = 3, across = 5 })
 os.remove(path)
 local plain = W.panesOf((W.walk(W.start, {})))
-for _, id in ipairs({ "W13", "W14" }) do assert(not plain[id], id .. " is not hidden") end
+for _, id in ipairs({ "W13", "W14", "W17" }) do assert(not plain[id], id .. " is not hidden") end
 
 -- the open crown is one tree: every shelf over the level hangs on it
 local _, bare = require("libs.bigtree").grow(L.layout)

@@ -51,6 +51,10 @@ platformtest: _check-love
 # go straight to Tock's fight; dying starts it over
 tock: (run "N")
 
+# go straight to the fights of the Hollow's optional bosses
+latch: (run "W17")
+rime: (run "Y3")
+
 # go straight to Hush's fight
 hush: _check-love
     {{love}} . cradlewood hush

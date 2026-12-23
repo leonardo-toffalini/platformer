@@ -60,6 +60,7 @@ local T = {
   -- tongue
   -- pressing attack pokes at once; holding it puffs the throat up, and letting go then swipes
   pokeCooldown = 0.2,    -- after the poke ends: a mistimed poke costs time, so mashing attack doesn't pay
+  quickCooldown = 0.12,  -- with Latch's light (libs/latch.lua)
   swallowCooldown = 0.3, -- instead, after one that finished off a mob: the frog swallows it
   pokePad = 8,           -- the poke hits this far around the drawn tongue, so near misses count
   attackBuffer = 0.1,    -- attack pressed this early before the tongue is free still pokes
@@ -74,6 +75,7 @@ local T = {
   hurtKnockY = 430,
   hurtStun = 0.22,       -- no control for this long after a hit
   invulnTime = 1.1,      -- blinking, can't be hurt again
+  warmTime = 1.6,        -- with Rime's light (libs/rime.lua)
 
   -- health: fireflies in the HUD. Each enemy touch or thorn/water fall costs one
   startHealth = 3,
@@ -130,7 +132,7 @@ function Player:new(x, y)
         self.attacking = false
         Sound.play(kind .. "Home")
         if kind == "swipe" then self.swipeCooldown = T.swipeCooldown
-        else self.pokeCooldown = self.swallowing and T.swallowCooldown or T.pokeCooldown end
+        else self.pokeCooldown = self.swallowing and T.swallowCooldown or self.can.quick and T.quickCooldown or T.pokeCooldown end
         self.swallowing = false
       end)
     end
@@ -458,7 +460,7 @@ function Player:hurt(fromX)
   self.vx, self.vy = away * T.hurtKnockX, -T.hurtKnockY
   self.facing = -away
   self.canCutJump = false
-  self.stun, self.invuln = T.hurtStun, T.invulnTime
+  self.stun, self.invuln = T.hurtStun, self.can.warm and T.warmTime or T.invulnTime
   self.shake = 0.14
   self:squash(0.7, 1.3)
   self:ring(self.x + self.w / 2, self.y + self.h / 2, 10, 160, hurtColor)

@@ -99,7 +99,7 @@ both without walls inside. Seven shrines.
 [Y2 Dug Up  ] [O Hollow Trunk] [H Bough Stair] [I Still Air  ] [J Deep Step   ] [R Above Thorns] [S 2nd Lantern ]
 [Y3 Winters!] [N Doorkeeper  ] [M Doorstep   ] [L Long Hold  ] [K Leaves Keep ] [U Old Climb   ] [T Dark Fork   ]
               [W1 His Floor  ] [W2 Ticking   ] [W3 Under L   ] [W4 Lantern    ] [W5 Ledges     ] [W6 Hollow     ] [W14 Rollers   ]
-              [W7 Low Light* ] [W8 Walks Here] [W9 Way Up    ] [W10 Dry Pool  ] [W11 Thorns    ] [W12 Ground    ] [W13 Doorkeeper!]
+              [W7 Low Light* ] [W8 Walks Here] [W9 Way Up    ] [W10 Dry Pool  ] [W11 Thorns    ] [W12 Ground    ] [W13 Doorkeeper] [W17 Doors!]
                                               [W15 Swept Away] [W16 Under Thorns]
 ```
 `*` is a light to set free, `!` a place for an optional boss. A shaft joins M and W2. What each pane is for is in
@@ -122,10 +122,10 @@ good (`libs/knot.lua`). Either can be first:
 A fall in either place costs time, not health: it ends in the pane below. The older hard shortcuts still go only down: C to F, F to I and
 J to K between thorns, and X, moving obstacles over thorns, from E to R.
 
-**Two optional bosses,** so far only their tied doors, both behind false walls (cells that look like wood and let the frog through):
-- **The other doorkeeper** (W13), past the east end of the hall. A proposal: a stag beetle guarding a door that leads nowhere.
-- **Four winters down** (Y3), beside the hollow trunk, so only with the double jump from Tock. A proposal: a cockchafer who has waited
-  underground for a spring that isn't coming.
+**Two optional bosses,** both behind false walls (cells that look like wood and let the frog through):
+- **The other doorkeeper** (W13), past the east end of the hall. Latch, a house centipede with a door that leads nowhere: he comes out of all the others.
+- **Four winters down** (Y3), beside the hollow trunk, so only with the double jump from Tock. Rime, a bat who hung herself up
+  to sleep for one winter and is still waiting to be woken.
 
 ![The Hollow, with the ways to both lights, the shortcuts, the false walls and the way back](concept/hollow/1-map.png)
 

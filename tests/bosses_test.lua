@@ -109,19 +109,40 @@ local MOVES = {
       end, "flee", -495 },
     Toll = { wave(130, 420, 34), "jump" },
   },
-  ["Latch"] = {
-    Snip = { strike(-25, 65, 0, 34), "jump", 60 },
-    Lift = { strike(-20, 150, 0, 150, 0.2), "step", 60 },
-    Shove = { run(180, 460, 90, 50), "jump" },
-    ["Back kick"] = { strike(-20, 60, 0, 60), "step", 50 },
-    Pin = { drop(90, 280, 900), "toward" },
+  ["Latch"] = { -- the whole fight is in tests/latch_test.lua
+    Hall = { run(340, 520, 130, 46), "jump" },
+    Lintel = { function(t) -- out of the wall 400 away and 210 up, and down 190 behind the frog
+        local u = t * 620 / 590
+        if u > 1 then return {} end
+        local x, y = 400 - 590 * u, 186 * (1 - u ^ 2.6)
+        return { { x - 45, x + 45, y, y + 46 } }
+      end, "stay", wrong = "jump" },
+    Hatch = { drop(90, 340, 950), "toward" },
+    Traps = { function(t, _, x, st) -- three doors in the floor, each where the frog was when it began to shine
+        local l = {}
+        for i = 1, 3 do
+          local since = t - (i - 1) * 0.6
+          if since >= 0 then st[i] = st[i] or x end
+          if since > 0.55 and since < 0.79 then l[#l + 1] = { st[i] - 45, st[i] + 45, 0, 150 } end
+        end
+        return l
+      end, "flee", -500 }, -- he falls over toward the frog
+    Snap = { strike(-13, 75, 0, 90, 0.14), "step", 50 },
   },
-  ["The maybug"] = {
-    Blunder = { run(340, 460, 110, 60, 46), "stay", wrong = "jump" },
-    Plough = { run(230, 420, 100, 90), "double" },
-    ["Up from below"] = { rise(90, 200), "toward", 0 },
-    ["Belly down"] = { both(drop(110, 280, 900), wave(0, 330, 34, 0.31)), "beside", 0 },
-    Rake = { strike(-20, 60, 0, 60, 0.15), "step", 50 },
+  ["Rime"] = { -- the whole fight is in tests/rime_test.lua
+    Swoop = { run(130, 475, 84, 84), "double" },
+    Glide = { run(140, 480, 84, 58, 50), "stay", wrong = "jump" },
+    Hail = { function(t, aim) -- over the frog and 112 to both sides, falling from the middle outward
+        local l = {}
+        for n = -3, 3 do
+          local since = t - 0.08 - math.abs(n) * 0.07
+          local y = 448 - 1300 * math.max(0, since) ^ 2 - 44
+          if since > 0 and y > 0 then l[#l + 1] = { aim + n * 112 - 11, aim + n * 112 + 11, y, y + 44 } end
+        end
+        return l
+      end, "aside" },
+    Drop = { both(drop(84, 270, 1000), wave(0, 330, 34, 0.27)), "beside", 0 },
+    Wrap = { strike(-13, 78, 0, 100, 0.16), "step", 55 },
   },
   ["Hush"] = {
     Lash = { strike(-250, 170, 0, 24, 0.34), "jump", 170 },

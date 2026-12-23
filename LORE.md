@@ -231,6 +231,19 @@ someone small used to sit here, and he counted the days since.
 The cages open, the freed souls pass through the shrine, and the first star appears. Tock's soul isn't among them, and
 the game doesn't comment on it. On the way back the fireflies drift into the dead lantern; it glows, and goes out.
 
+### The two who also waited
+
+Optional, and neither explains itself.
+
+**Latch, the other doorkeeper.** A house centipede behind a false wall, in a room with a broom, a stool and tally marks like Tock's. His door leads nowhere:
+it was only ever a door, put up so that he would have something to keep. He has opened every other one since, looking for the one that goes out. Beaten, he
+lets go of what was behind them. His own stays tied.
+
+**Rime.** A bat under the floor of the hollow trunk. She hung herself up to sleep for one winter and asked somebody to wake her when it was over. Nobody
+came, and four of them have settled on her. It is winter wherever she is, so she has never had a reason to doubt it.
+
+Both were told to wait, as Tock was. Who told them isn't said.
+
 ### The map
 Planks with the way scratched into them, in the same wood and the same hand as the signs. It shows only where you have been, as if it had been drawn for you
 by someone who knew. In the corner are three smudged dots.

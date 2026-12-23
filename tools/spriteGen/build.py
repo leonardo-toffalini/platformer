@@ -63,6 +63,20 @@ MOBS = {
         layers="back light front",
         tags=[("chair", 2, 500), ("lamp", 4, 160), ("other lamp", 4, 160), ("needle", 3, 60), ("slit", 3, 120), ("stitch", 2, 60), ("burst", 4, 50),
               ("present", 4, 120), ("knot", 2, 300), ("net", 2, 500), ("shutter", 1, 500)]),
+    # the optional bosses of the Hollow: libs/latch.lua and libs/rime.lua count these. Latch is put together from his rings, with his doors.
+    # Rime's rows are with 3 coats of frost to none
+    "latch": dict(
+        out="sprites/enemies/latch", size=(152, 144), origin=(76, 72), wide=8, **{"with": "critters"},
+        layers="far body near plate",
+        tags=[("calm", 2, 250), ("jaws", 2, 120), ("bite", 1, 140), ("dazed", 2, 200), ("limp", 1, 500), ("ring", 8, 50), ("ring limp", 1, 500), ("tail", 2, 300), ("door", 4, 60), ("back door", 3, 500)]),
+    "rime": dict(
+        out="sprites/enemies/rime", size=(280, 210), origin=(140, 150), wide=10, rows=4, **{"with": "critters"},
+        layers="wingFar legs body wingNear head eyes frost1 frost2 frost3",
+        tags=[("hang", 2, 700), ("stir", 4, 160), ("flap", 6, 70), ("rear", 2, 90), ("dive", 2, 70), ("glide", 2, 120), ("call", 3, 80), ("bell", 2, 90), ("stuck", 2, 160),
+              ("spread", 3, 100), ("wrap", 2, 60), ("pant", 4, 180), ("limp", 2, 500)]),
+    "rime-ice": dict(
+        out="sprites/enemies/rime-ice", size=(64, 80), origin=(32, 4), wide=7, **{"with": "critters"},
+        layers="ice", tags=[("icicle", 3, 200), ("frost", 4, 70)]),
 }
 
 # the places: what grows, hangs and stands in them. libs/decor.lua counts their frames in this order

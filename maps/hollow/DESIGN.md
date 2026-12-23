@@ -12,7 +12,7 @@ everything works is in [README.md](../../README.md). `just run weights` starts i
 | You arrive with | A single jump and the poke |
 | You leave with | **The double jump**, from Tock |
 | Guardian | **Tock, the Doorkeeper** (N) |
-| Optional bosses | Two, so far only their tied doors: W13 before Tock, Y3 only after him |
+| Optional bosses | Two, both built: Latch (W17, behind W13) before Tock, Rime (Y3) only after him |
 | Size | 52 panes on 2 pages of the map, 7 shrines, 8 signs |
 
 ## The shape of it
@@ -37,7 +37,7 @@ gy 1 [Y1 ][P  ][G  ][F  ][E  ][X  ][V11]
 gy 2 [Y2 ][O  ][H  ][I  ][J  ][R  ][S  ]
 gy 3 [Y3!][N  ][M  ][L  ][K  ][U  ][T  ]
 gy 4      [W1 ][W2 ][W3 ][W4 ][W5 ][W6 ][W14]     page 2 from here down
-gy 5      [W7*][W8 ][W9 ][W10][W11][W12][W13!]
+gy 5      [W7*][W8 ][W9 ][W10][W11][W12][W13][W17!]
 gy 6                     [W15][W16]
 ```
 
@@ -93,7 +93,8 @@ Panes of the crown (V1 to V8) all have the one idea of the tree: thin shelves, l
 | W16 | **Short hops:** thorns above and below |
 | Y1 | A log to a hidden ledge, or down |
 | Y2 | **Four floors, four lights,** like four winters. The first is safe, then splinters, more splinters, a lash |
-| Y3 | One flower, one lamp and the door |
+| W17 | Latch, in a room full of doors |
+| Y3 | Rime, asleep under the ceiling; one flower, one lamp |
 | O | **The first big leaps:** four ledges, each one double jump from the last |
 | P | **Play:** left the plain ledges, in the middle the wheel, right two caps and a log |
 
@@ -124,8 +125,8 @@ Seven are in LORE.md. The eighth is in W15, at the far end of the sweepings:
 
 ## Optional bosses
 
-How they fight is in [concept/bosses](../../concept/bosses/hollow.md). A shrine stands within two panes of each door (W12, Y1). **W13:** a stag beetle who guards a door that leads nowhere. Tally marks, broom and stool as in Tock's room.
-**Y3:** a cockchafer who has waited four winters for a spring that isn't coming.
+How they fight is in [concept/bosses](../../concept/bosses/hollow.md). A shrine stands within two panes of each door (W12, Y1). **W17:** Latch, a house centipede whose door leads nowhere, so that he comes out of all the others. The room before his (W13) has tally marks, broom and stool as in Tock's.
+**Y3:** Rime, a bat who hung herself up to sleep for one winter, and has four of them on her back.
 
 ## Numbers to build by
 
