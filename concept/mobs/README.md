@@ -26,7 +26,7 @@ The creatures in them are sprites drawn with LibreSprite, in [sprites](sprites):
 | 1 | [Giant bullfrog](#1-giant-bullfrog) | Guardian (boss) | The Cradlewood | Built: he is [Hush](../bosses/cradlewood.md#hush) |
 | 2 | [Water scorpion](#2-water-scorpion) | Elite mob, several of them | Dense reeds | Starting point |
 | 3 | [Dragonfly](#3-dragonfly) | Flying enemy, thief | Wet meadow | Starting point |
-| 4 | [The spider pair](#4-the-spider-pair) | Guardians (dual boss) | Shrubs or wet meadow | Role decided, fight is a starting point |
+| 4 | [The spider pair](#4-the-spider-pair) | Guardians (dual boss) | Shrubs or wet meadow | Role decided, [fight designed](../bosses/tangle.md#the-weaver-and-the-suitor) |
 | 5 | [Blue heron](#5-blue-heron) | Guardian (boss) | Sparse reeds | Role decided, fight is a starting point |
 | 6 | [The stoat](#6-the-stoat) | Optional boss, the hardest fight in the game | Under the wet meadow | Parked: an easier duel is [built](../bosses/later.md#the-stoats-duel-as-built) and not placed |
 
@@ -96,24 +96,9 @@ Working names: **the Weaver** (her) and **the Suitor** (him).
 **You arrive with** the double jump, the wall slide and the wall jump, so this comes after Hush. These two are never still, and
 neither should you be.
 
-**The arena:** a web as big as the pane, hung between two solid walls of old trunk, over a sagging floor of silk with black water
-under it. Wrapped lights hang along the top.
-- **The walls are bare wood**, floor to ceiling, and never sticky. Slide down them, kick off them, and cross above the Suitor.
-- **Dull threads are dry.** Stand on the flat ones.
-- **Beaded threads stick.** They hold you until you have jumped a few times to tear loose. A poke cuts one.
-- **She feels you through the web.** Every landing and every struggle on it tells her where you are. Stand still, or keep to the walls, and she loses you.
-  To stop you waiting there, the Suitor climbs them too.
-
-**Phase 1, together.** He hunts and she weaves.
-- *The Suitor* runs along the dry threads and pounces. The thread he is about to use trembles first.
-- *The Weaver* sits at the hub and strings new beaded threads across the gaps, so the room slowly closes. When she has felt
-  where you are, she raises both thorns, then stabs there.
-- *Your opening:* make him pounce across a beaded thread, and he is stuck. Hit him, or wait: she drops everything and
-  climbs down to cut him free, with her back to you. Each always comes for the other. That is how you beat them.
-
-**Phase 2, one left.** Whoever you beat first changes the rest of the fight. The one who fell is wrapped up and hung at the hub.
-- *She is left:* she stops weaving and tears her own web down to reach you. Fewer threads to stand on, and nothing sticky.
-- *He is left:* he takes up one of her thorns and strings threads behind him as he runs, badly. More and more of the room sticks.
+**The fight, the room and who they are** are designed in [concept/bosses](../bosses/tangle.md#the-weaver-and-the-suitor), and that page counts. In short: they float
+over you on the two ends of the golden thread, held up by the soul in his gift and held down by her. The room is their house, where everything hangs in twos.
+Nothing sticks any more, so the sticky thread in the picture is out of date.
 
 **The end:** the last one goes back to the hub and holds on to the other, and stops fighting. The golden thread is still tied
 between them. Cut it, and both lights rise.

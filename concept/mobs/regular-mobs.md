@@ -153,7 +153,7 @@ as it is now, and show its power only after that.
 - **Behavior:** it doesn't move until you touch it. Then it holds you, and the hairs fold in slowly. Shut all the way, it hurts and lets go.
 - **Tell:** the drops shine. A leaf that has just eaten is folded up, and safe to stand on for a while.
 - **Dealing with it:** jump a few times to tear loose. Or throw it something else: a fly that touches it shuts it for you.
-- **Note:** it teaches sticking and tearing loose, gently, before the web of the spider pair asks for it.
+- **Note:** it teaches sticking and tearing loose, gently. The spider pair don't ask for it any more: nothing in their room sticks.
 
 ## On and under the water
 

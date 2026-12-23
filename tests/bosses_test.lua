@@ -175,16 +175,20 @@ local MOVES = {
     Dust = { strike(-400, 400, 0, 90, 0.9), "wall", 0, wall = true },
     Fan = { strike(-22, 70, 0, 80, 0.15), "step", 55 },
   },
-  ["The Weaver and the Suitor"] = {
-    ["His pounce"] = { arc(240, 70, 40, 150, 0.5), "toward" },
-    ["His run"] = { run(200, 560, 80, 44), "jump" },
-    ["His gift"] = { strike(-22, 70, 0, 70, 0.15), "step", 55 },
-    ["Her stab"] = { rise(70, 300), "toward", 0 },
-    ["Her sweep"] = { run(200, 560, 60, 36), "jump" },
-    ["Her drop"] = { drop(150, 380, 900), "toward" },
-    ["Her weaving"] = { free = true, 200 },
+  ["The Weaver and the Suitor"] = { -- on the net. How they are reached is in tests/spiders_test.lua
+    ["His dive"] = { drop(80, 300, 900), "toward" },
+    ["His present"] = { rise(100, 150, 0.2), "flee", 100 },
+    ["She throws him"] = { run(240, 620, 80, 44), "jump" },
+    ["Her needle"] = { rise(60, 180), "toward", 0 },
+    ["Her hem"] = { run(220, 480, 50, 60), "jump" },
+    ["Her embrace"] = { strike(-30, 75, 0, 130, 0.2), "step", 60 },
+    ["The skipping rope"] = { function(t) return t % 0.9 < 0.1 and { { -400, 400, 0, 24 } } or {} end, "skip", 60 },
     ["She tears it down"] = { run(220, 420, 130, 90), "double" },
-    ["He takes her thorn"] = { run(170, 560, 210, 44), "over" },
+    ["He falls up"] = { function(t) -- from the top of one bound to the next, landing at 0.3 and 0.9
+        local u = (t / 0.6 + 0.5) % 1
+        local x, y = 260 - 300 * t, 4 * 260 * u * (1 - u)
+        return { { x - 35, x + 35, y, y + 40 } }
+      end, "toward" },
   },
   ["The stick bug"] = {
     Spear = { rise(50, 300, 0.2), "toward", 20 },
@@ -242,6 +246,7 @@ local MOVES = {
 -- answers with more than one part, timed from the tell's end (T) rather than from when they start
 A.beside = function(t, h, t0, T) if t < 0.5 then h.x = 1 end h.jump = t + t0 > T + 0.33 and t + t0 < T + 0.63 end
 A.stepJump = function(t, h, t0, T) if t < 0.3 then h.x = -1 end h.jump = t + t0 > T + 0.02 and t + t0 < T + 0.32 end
+A.skip = function(t, h, _, T) h.jump = t % (0.9 * T) < 0.25 end -- its tell is 1.0, so T is also how much faster it goes
 A.aside = function(t, h) if t < 0.22 then h.x = -1 end end
 A.wall = function(t, h, _, _, p) h.x = -1 h.jump = t < 0.3 or p.wallSliding and p.vy > 100 end
 A.columns = function(t, h, t0, T, p) local x = p.x + 13 local want = t + t0 < T + 0.12 and 80 or 160 if math.abs(x - want) > 6 then h.x = x < want and 1 or -1 end end

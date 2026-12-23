@@ -14,7 +14,8 @@ Mechanics only: looks, effects, sound and music are made elsewhere. **Tock and H
 ## What makes a fight here
 
 1. **You can always hit it.** No waiting for the moment it may be hurt, no "do this three times". A few turn pokes aside from the front, and that is
-   something you see and walk round. Bosses have health and never show it (REVIEW.md).
+   something you see and walk round. Bosses have health and never show it (REVIEW.md). The spider pair float out of reach, and that is the same rule:
+   nothing shields them but the height, and you can always climb.
 2. **The fight is distance and timing.** Never a trick, a lever or a thing you have to lure it into. Where the room matters, it makes you better off,
    and the fight can be won without it.
 3. **One tell, one answer.** The same start always ends the same way, and the answer always works. No feints.
@@ -81,7 +82,7 @@ mistake, in seconds. A first win takes two to three times that.
 | [The musk beetle](cradlewood.md#the-musk-beetle) | 4Q, optional | double jump | 40 | 10 | 0.85 | 0.30 | 46 | High or low, and coming close |
 | [The ant queen](cradlewood.md#the-ant-queen) | 5P, optional | double jump | 44 | 11 | 0.85 | 0.30 | 54 | When to take which half of a fight |
 | [The moth](cradlewood.md#the-moth) | T, optional | + cling | 44 | 11 | 0.85 | 0.30 | 47 | The walls |
-| [The Weaver and the Suitor](tangle.md#the-weaver-and-the-suitor) | B | + cling | 56 | 8 | 0.85 | 0.35 | 51 | Two at once |
+| [The Weaver and the Suitor](tangle.md#the-weaver-and-the-suitor) | B | + cling | 56 | 8 | 0.85 | 0.35 | 61 | Getting up to them, and two at once |
 | [The stick bug](tangle.md#the-stick-bug) | P, optional | + cling | 48 | 6 | 0.85 | 0.30 | 45 | Where to stand |
 | [The old shrew](tangle.md#the-old-shrew) | L, optional | + cling | 48 | 8 | 0.85 | 0.30 | 57 | Patience within a chain |
 | [The mole cricket](tangle.md#the-mole-cricket) | G13, optional | + cling | 44 | 11 | 0.85 | 0.30 | 49 | Rhythm |
@@ -92,10 +93,10 @@ mistake, in seconds. A first win takes two to three times that.
 The clean times are for someone who never misses, and leave out the soft spots. (A bot that plays the built Tock takes about 57 s, and Hush about 53: it gets more hits in than the table promises, and Hush can be hit all through his bellow.) The first lamplighter is not here: nothing about that fight is decided, and there is no art. Neither are the
 guardians of the wet meadow, the dense reeds, the water plants and the lake.
 
-**How the order teaches.** Tock: over, under, when. Hush: where to stand. The pair: two of them. The heron: the ground itself. The optional ones each take one of those further, and
+**How the order teaches.** Tock: over, under, when. Hush: where to stand. The pair: the air, and two of them. The heron: the ground itself. The optional ones each take one of those further, and
 Latch, the mantis and the stoat are one line of duels: whoever learned the clash from Latch has a better time with the other two.
 
-**Soft spots.** Three bosses are so big that where you hit them matters: Hush's swollen throat, the stick bug's head, the heron's brow and light. A hit there counts twice, toward
+**Soft spots.** Four bosses are so big that where you hit them matters: Hush's swollen throat, the Weaver's body while her thorn is stuck, the stick bug's head, the heron's brow and light. A hit there counts twice, toward
 the break as well. It is a reward for going where it is dangerous, and none of those fights needs it.
 
 **Aim.** Every attack that comes down on "where you stand" picks the spot when 60% of its tell is over. From then on it doesn't follow. (Tock's dive: when his seal stops.)
@@ -113,7 +114,7 @@ the break as well. It is a reward for going where it is dangerous, and none of t
 
 So if a number in `libs/player.lua` changes, the test says which fights it breaks. `BOSSES=1 luajit tests/run.lua` prints it all.
 
-**What it can't say:** whether a fight is any good. In the test bosses are boxes, the floor is flat, one attack comes at a time, and the pair don't fight together. Rhythm, reading a tell, and how fair it feels
+**What it can't say:** whether a fight is any good. In the test bosses are boxes, the floor is flat, one attack comes at a time, and the pair don't fight together. Their heights are checked apart, in `tests/spiders_test.lua`, with everything hanging still. Rhythm, reading a tell, and how fair it feels
 need playing. The clash, the breaks and the rooms with holes, logs and shelves are not in it either.
 
 ## To build it
@@ -122,7 +123,7 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 2. **Tock:** built. To do: a person playing him.
 3. **Hush:** built, a third time: the giant bullfrog, with the bullfrog's drawings. The leap, the swipe and the open mouth borrow his sitting ones (`Hush:pose`). To do: a person playing him.
    The stoat, who was Hush before, is built and parked (`libs/stoat.lua`).
-4. Next the optional ones of the Hollow, which are small. The pair last: they need everything.
+4. Next the optional ones of the Hollow, which are small. The pair last: they need everything, and footing that hangs in twos (the Hollow's boles go up and down by themselves, and don't feel the frog).
 
 **The levels need, for this:**
 - **Shrines nearer the optional bosses.** Counted in panes from the boss: Y3 6, T 5, W13 4, and 2Q, 4Q, 5P, G13 and M 3 each. Two at most is the rule above.
@@ -138,5 +139,5 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 4. **The bullfrog is Hush, and gives the cling.** The pair give the dash. The swipe was going to be his and has nobody to give it now, so nothing may need it yet. What the heron gives is still open.
 5. **Optional bosses otherwise give one small number** from the `T` table in `libs/player.lua` (a shorter `pokeCooldown`, a longer `invulnTime`), never a move, a higher jump or a heart: those would open gates, or give away the three fireflies. Which
    one from whom is open. The stoat gives nothing, as in her concept.
-6. **Taken out of the concepts,** as gimmicks: luring the Suitor onto threads as the way to win, turning your back on the stoat, the heron's lure, hiding under water, and being unable to hurt Hush or the heron except at certain moments.
+6. **Taken out of the concepts,** as gimmicks: sticky threads, and luring the Suitor onto them as the way to win, turning your back on the stoat, the heron's lure, hiding under water, and being unable to hurt Hush or the heron except at certain moments.
 7. **Names:** Latch and the maybug are working names.

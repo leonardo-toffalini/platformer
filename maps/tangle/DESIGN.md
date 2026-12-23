@@ -98,7 +98,8 @@ are no dead ends without something in them. Nothing is one-way either: the frog 
 
 **The doorsteps** (D1, D2) have a shrine and no enemies. His is lined with gifts nobody took, hers is swept and empty.
 
-**B, the web.** The fight is in [concept/mobs](../../concept/mobs/README.md#4-the-spider-pair). It must be winnable without the dash.
+**B, the web.** The fight and the room are in [concept/bosses](../../concept/bosses/tangle.md#the-weaver-and-the-suitor): two trunks, a net for a floor, and chairs and lamps that hang in tied pairs. The pane in
+`layout.lua` is still the older room. It must be winnable without the dash.
 
 **The way out.** The dash tears open the ceiling of the web. S1 and S2 are the reward: a long climb with room to use it, the freed lights
 beside you, no danger. You break up through the floor of H, where you stood at the start, and go right to X and the meadow.
@@ -332,7 +333,7 @@ The one idea of each pane, as it is written over it in `layout.lua`.
 
 | | | |
 |---|---|---|
-| B | The Weaver and the Suitor | The guardians. Her web between two bare walls, black water under it. Both doors are held by the three knots; the ceiling opens with the dash |
+| B | The Weaver and the Suitor | The guardians. Their house in the air between two bare trunks, a net and black water under it. Both doors are held by the three knots; the ceiling opens with the dash |
 | S1 | The Unwound Thread | After the dash. The reward: a long climb with room to dash, the freed lights beside you, no danger |
 | S2 | Threads Coming Loose | After the dash. The same shaft goes on up, and tears open the floor of H |
 | X | The Wet Edge | After the dash. The way on, to the wet meadow |
@@ -354,7 +355,7 @@ What stands in for them now is in the pane; each wants its own creature once tha
 2. The knots and the web's doors work, but look like the Hollow's root cages.
 3. A painted style for the shrubs. The Hollow's stand in.
 4. The creatures above.
-5. The spider pair, the dash as their light, and silk that tears. The boss room code (`Room:arenaAround`) knows one door, on the right; this one has two.
+5. The spider pair, the dash as their light, silk that tears, and footing that hangs in twos (one sinks under the frog, its twin rises). The boss room code (`Room:arenaAround`) knows one door, on the right; this one has two.
 6. The bundle and the lid (a cage of light hangs in the bundle's place in E2, and the lid is open), then the optional bosses.
 7. What a cut knot sets off (wind, water, crickets).
 8. The way in from the Cradlewood, once Hush is there.

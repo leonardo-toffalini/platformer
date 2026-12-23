@@ -50,7 +50,7 @@ Brachininae
 *Drosera rotundifolia*
 
 - **In nature:** is a bog plant that catches insects on sticky, glistening hairs and curls its leaf round them.
-- **As a mob:** A trap that grows on walls and floors: it holds you and slowly closes. A good early lesson for the sticky web of the spider pair.
+- **As a mob:** A trap that grows on walls and floors: it holds you and slowly closes.
 
 ## On and under the water
 
