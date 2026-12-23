@@ -8,7 +8,11 @@ R.verd = ["#12292e", "#1f4a4a", "#357468", "#5aa088", "#94ccaa", "#d4f0d0"]; // 
 R.wood = ["#1c1216", "#382422", "#5a3a2c", "#7e563a", "#a67a50", "#d2aa78"];
 R.fang = ["#1a0c10", "#4a1c1c", "#8a3a26", "#c0683a", "#e8a868", "#fff0cc"];
 
-function fat() { return big(new Part(), 1.3); }
+// The game strings him together from these, so nothing here may look like a bead on a string: his rings come in ANGLES directions, each
+// drawn for itself, and in three sheets' rows (KIND): the legs behind, the dark edge of him, and the body inside it with the plate on top and
+// the near leg. The game draws all the edges before all the bodies, so that one outline goes round the whole of him.
+var ANGLES = 24, AT = 0;
+function fat() { return big(turned(AT, 0, 0, 0, 0), 1.3); }
 // one leg: it stands on the ground, or curls when he is limp. g: [forward, up]
 function shank(p, hx, side, g, dim, limp) {
   var k, f;
@@ -28,23 +32,29 @@ function keyhole(p, x, y, z, lit) {
   p.body(x, y, 1.9 * z, 1.9 * z, 0, "glow", 0, function () { return lit ? 4 : 0; }); p.limb([[x, y + z, 0.7 * z], [x, y + 4 * z, 1.2 * z]], lit ? "glow" : "ink", -1);
 }
 function ring(o, L) {
-  var far = L.far = fat(), near = L.near = fat(), b = L.body = fat(), pl = L.plate = fat(), s = o.tail ? 0.8 : 1;
-  if (!o.tail) { shank(far, 3, 1, o.limp ? [0, 0] : gait(o.t + 0.45, 7, 6), 1, o.limp); far.ink(); shank(near, -2, -1, o.limp ? [0, 0] : gait(o.t, 7, 6), 0, o.limp); near.ink(); }
-  b.body(0, 3, 14 * s, 9.5 * s, 0, "hide", 0, function (u, v, k) { return Math.abs(v - 0.55) < 0.12 ? k - 1 : hash(Math.round(u * 12), Math.round(v * 8)) > 0.86 ? k + 1 : k; });
-  if (o.tail) [-1, 1].forEach(function (d) { b.tube([[-8, 3 + d * 3, 2.4], [-22, 2 + d * 9, 1.6], [-36, 1 + d * (13 + 3 * wave(o.t)), 1], [-50, 5 + d * (12 - 4 * wave(o.t)), 0.6]], "shank", function (t, v, k, q) { return q % 8 < 2 ? 1 : k; }); });
-  b.ink();
-  // the plate: worn brass, bent over his back, riveted, its hind edge lifted; in it a keyhole with light behind
-  pl.limb([[-8 * s, -8 * s, 4 * s], [-15 * s, -11 * s, 0.8]], "brass", 1);
-  pl.body(-1, -3, 13.5 * s, 10 * s, 0, "brass", 0.06, function (u, v, k) { return v > 0.42 ? null : v > 0.28 ? (Math.floor(u * 9 + 40) % 2 ? 1 : 3) : v > 0.2 ? 0 : worn(u, v, k, 3); });
-  [-0.72, 0.68].forEach(function (u) { pl.body(-1 + u * 13 * s, -4 * s, 1.5, 1.5, 0, "brass", 0, function (a, b) { return a + b < 0 ? 5 : 2; }); });
-  if (!o.tail) keyhole(pl, -1, -5.5, 1, o.limp ? 0 : 1);
-  pl.ink();
+  var g = o.t || 0, bob = o.limp ? 0 : 0.7 * wave(g), i, p;
+  if (KIND === 0) { p = L.far = fat(); if (!o.tail) shank(p, 3, 1, o.limp ? [0, 0] : gait(g + 0.45, 7, 6), 1, o.limp); p.ink(); return; }
+  function hide(p, wide) { // reaches into the rings before and behind it
+    if (o.tail) p.limb([[13, 3 + bob, 9.6 + wide], [0, 3, 9 + wide], [-13, 2, 5 + wide]], "hide", 0); else p.limb([[-13, 3, 9.6 + wide], [0, 3 + bob, 10.2 + wide], [13, 3, 9.6 + wide]], "hide", 0); }
+  if (KIND === 1) { p = L.body = fat(); p.keep = true; hide(p, 0.9); for (i = 0; i < p.r.length; i++) if (p.r[i]) p.r[i] = "ink"; return; }
+  var b = L.body = fat(), pl = L.plate = fat(), near = L.near = fat(); b.keep = true; hide(b, 0);
+  if (!o.tail) b.body(1, 5, 1.6, 7, 0.25, "hide", 0, function () { return 1; }); // the fold between two rings
+  if (o.tail) [-1, 1].forEach(function (d) { b.tube([[-8, 3 + d * 3, 2.6], [-22, 2 + d * 9, 1.8], [-36, 1 + d * (13 + 3 * wave(g)), 1.2], [-50, 5 + d * (12 - 4 * wave(g)), 0.6]], "shank", function (t, v, k, q) { return q % 8 < 2 ? 1 : k; }); });
+  // the plate: worn brass, long enough to slide under the one before it, its hind edge lifted; in it a keyhole with light behind
+  var y = -3 + bob, s = o.tail ? 0.85 : 1;
+  pl.body(1, y, 16 * s, 10 * s, 0, "brass", -0.05, function (u, v, k) { return v > 0.42 ? null : v > 0.28 ? (Math.floor(u * 9 + 40) % 2 ? 1 : 3) : v > 0.2 ? 0 : u < -0.8 ? 0 : worn(u, v, k, 3); });
+  pl.limb([[-8 * s, y - 6 * s, 3 * s], [-15 * s, y - 9 * s, 0.8]], "brass", 1);
+  [-0.6, 0.6].forEach(function (u) { pl.body(u * 13 * s, y - 1, 1.5, 1.5, 0, "brass", 0, function (a, b) { return a + b < 0 ? 5 : 2; }); });
+  if (!o.tail) { keyhole(pl, 0, y - 2.5, 1, o.limp ? 0 : 1); }
+  pl.ink(true);
+  if (!o.tail) { shank(near, -2, -1, o.limp ? [0, 0] : gait(g, 7, 6), 0, o.limp); near.ink(true); }
 }
 function head(o, L) {
   var j = o.jaw || 0, far = L.far = fat(), b = L.body = fat(), pl = L.plate = fat(), n = L.near = fat(), d = o.droop || 0;
   // feelers, longer than his head is
   [[-1, 1], [0, 0]].forEach(function (f) { far.tube([[10 + f[0] * 3, -7, 1.8], [24, -24 + d * 14 + f[1] * 7, 1.5], [38, -31 + d * 34 + f[1] * 12 + 2 * wave(o.t), 1.1], [51, -22 + d * 36 + f[1] * 16 - 3 * wave(o.t), 0.7]], "shank", function (t, v, k, q) { return q % 6 < 1.5 ? 0 : k - f[1]; }); }); far.ink();
-  shank(n, -4, -1, [0, 0], 0, o.limp); n.ink();
+  if (KIND === 1) { b.keep = true; b.limb([[-15, 3, 10.5], [-6, 2, 13]], "hide"); for (var i = 0; i < b.r.length; i++) if (b.r[i]) b.r[i] = "ink"; delete L.far; delete L.near; delete L.plate; return; }
+  b.keep = true; b.limb([[-15, 3, 9.6], [-6, 2, 12]], "hide", 0); shank(n, -4, -1, [0, 0], 0, o.limp); n.ink();
   // the claw behind, then his face, then the claw in front
   function claw(p, x, dim) { // s: the near one swings down, the far one up
     var s = dim ? -1 : 1;
@@ -99,16 +109,20 @@ function backDoor(o, L) { // 104 high, on the ground at 52
   p.body(-26 + 43 * w, 6, 4.5 * Math.max(0.5, w), 7, 0, "brass", 0); p.ink(); p.keep = true;
   p.body(-26 + 43 * w, 4, 1.5, 1.8, 0, o.open ? "glow" : "ink", 0, function () { return o.open ? 3 : 0; }); p.limb([[-26 + 43 * w, 5, 0.8], [-26 + 43 * w, 9, 1]], o.open ? "glow" : "ink", 0);
 }
-function pose(o) { var L = {}; ({ head: head, ring: ring, hatch: hatch, back: backDoor })[o.kind](o, L); if (L.plate) L.plate.out = L.plate.out.filter(function (d) { return !L.plate.r[d[0]]; }); return L; }
+// (a row that the game never draws gets one dot: LibreSprite leaves empty pictures out of the sheet)
+function pose(o) { var L = {}; if (KIND === 0 && o.kind !== "ring" || KIND === 1 && o.kind !== "ring" && o.kind !== "head" || KIND === 0 && o.tail) { L.far = new Part(); L.far.dot(0, 0, "ink", 0); return L; } AT = o.a || 0; ({ head: head, ring: ring, hatch: hatch, back: backDoor })[o.kind](o, L); if (L.plate) L.plate.out = L.plate.out.filter(function (d) { return !L.plate.r[d[0]]; }); AT = 0; return L; }
 var frames = [];
 seq(2, function (t) { frames.push({ kind: "head", t: t + 0.2, eye: 1 }); }); // calm
 frames.push({ kind: "head", t: 0, jaw: -0.1, eye: 0.9, droop: 0.2 }, { kind: "head", t: 0.1, jaw: 0.6, eye: 1.3 }, { kind: "head", t: 0.3, jaw: 1.05, eye: 1.5, droop: -0.15 }); // jaws
 frames.push({ kind: "head", t: 0.3, jaw: 1.05, eye: 1.5, droop: -0.15 }, { kind: "head", t: 0.4, jaw: -0.3, eye: 1.5, droop: 0.3 }, { kind: "head", t: 0.5, jaw: 0.05, eye: 1.3, droop: 0.1 }); // bite
 seq(2, function (t) { frames.push({ kind: "head", t: t, jaw: 0.6, eye: 0.5 + 0.3 * t, droop: 0.8 }); }); // dazed
 frames.push({ kind: "head", t: 0, jaw: 0.2, eye: 0, droop: 1.05, limp: true }); // limp
-seq(8, function (t) { frames.push({ kind: "ring", t: t }); }); frames.push({ kind: "ring", t: 0, limp: true });
-seq(2, function (t) { frames.push({ kind: "ring", tail: true, t: t + 0.25 }); });
 [0, 0.35, 0.7, 1].forEach(function (k) { frames.push({ kind: "hatch", open: k }); });
 [0, 1, 2].forEach(function (k) { frames.push({ kind: "back", open: k }); });
+// round the circle: every ring with eight steps of its legs, limp, the tail, and his head with its jaws open, at rest and dazed
+seq(ANGLES, function (t) { seq(8, function (u) { frames.push({ kind: "ring", t: u, a: t * 2 * PI }); }); });
+seq(ANGLES, function (t) { frames.push({ kind: "ring", t: 0, limp: true, a: t * 2 * PI }); });
+seq(ANGLES, function (t) { seq(4, function (u) { frames.push({ kind: "ring", tail: true, t: u, a: t * 2 * PI }); }); });
+[{ jaw: 1.05, eye: 1.5, droop: -0.15 }, { eye: 1 }, { jaw: 0.6, eye: 0.6, droop: 0.8 }].forEach(function (h) { seq(ANGLES, function (t) { frames.push({ kind: "head", t: 0.2, jaw: h.jaw, eye: h.eye, droop: h.droop, a: t * 2 * PI }); }); });
 SNAP = { limp: 1, tail: 1 };
-draw(frames, pose);
+draw(frames, pose, null, 3);

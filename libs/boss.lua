@@ -9,6 +9,8 @@ local Figure, Flourish = require("libs.figure"), require("libs.flourish")
 --            opening are, and the distances between the two bodies it starts from
 --   SOFT, ATTACK, UNHURT, DOWN   sets of its states: harmless; its attacks; not to be hit; a break
 --   x, y, w, h, dir, arena, state, and turnOver(player), which begins a break
+--   MAGIC    the sheet its effects are drawn from (tools/spriteGen/magic.js), for one that is pixel art through and through: then its
+--            pictures aren't squeezed either, as every way it bends is drawn
 --   gives, learn   the move its light gives, and the words that say how it is used
 local Boss = Object:extend()
 Boss.elite = true -- the blow that finishes it gets the big effect (libs/impact.lua)
@@ -29,6 +31,7 @@ function Boss:resetRules()
   self.after, self.chained, self.mercy, self.light, self.quake = nil, false, false, nil, nil
   self.clock, self.shows, self.fx, self.felt = 0, {}, Flourish.new(self.LIGHT, self.DUST), nil
   self.press, self.pressV, self.nudge = 0, 0, 0
+  self.fx.sheet = self.MAGIC and Figure.load(self.MAGIC)
 end
 
 function Boss:go(state) self.state, self.t = state, 0 end
@@ -376,7 +379,7 @@ end
 -- draws a picture of its sheet (self.figure) as love.graphics.draw would, and gives with the spring. feet: how far below y they are.
 -- shows: what remembers the last picture, if it isn't the boss itself
 function Boss:put(key, x, y, r, sx, sy, ox, oy, row, feet, shows)
-  local s = shows and 0 or self.press
+  local s = (shows or self.MAGIC) and 0 or self.press
   sx, sy = (sx or 1) * (1 + s * 0.7), (sy or 1) * (1 - s)
   y = y + (feet or 0) * s
   if not shows then x = x + math.floor(self.nudge + 0.5) end

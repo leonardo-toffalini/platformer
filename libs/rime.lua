@@ -11,6 +11,7 @@ local smear = require("libs.smear")
 -- An optional boss: her light keeps the frog safe a little longer after it is hurt (warmTime in libs/player.lua).
 local Rime = Boss:extend()
 Rime.gives, Rime.learn = "warm", "After a hurt, you are safe for longer now"
+Rime.MAGIC = "rime-magic"
 
 local T = {
   wakeTime = 2.6, metTime = 0.8,
@@ -35,7 +36,6 @@ Rime.T = T
 Rime.CHAIN = { swoop = "glide", glide = "drop", hail = "swoop", drop = "drop" }
 
 local W, H = 84, 58
-local FOOT_X, FOOT_Y = 165, 196
 local BODY = 32                            -- her middle above her feet
 local K, ice -- the keys of her sheet (tools/spriteGen/rime.js), a set of rows for each coat; and her ice (rime-ice.js)
 Rime.LIGHT, Rime.DUST = { 0.62, 0.86, 1 }, { 0.66, 0.76, 0.86 }
@@ -63,8 +63,8 @@ function Rime:reset()
 end
 
 function Rime:fast() return self.coats == 0 end
-
 function Rime:worn() return T.coats - self.coats end
+
 Rime.SOFT = { sleep = true, wake = true, gap = true, open = true, flip = true, down = true, hail = true, dying = true, dead = true }
 Rime.ATTACK = { swoop = true, glide = true, drop = true, wrap = true }
 Rime.UNHURT = { sleep = true, wake = true, dying = true, dead = true }
@@ -301,7 +301,7 @@ function Rime:pose()
     if self.met or t > 1.5 then return flap(14) end
     return K.stir + (t < 0.6 and t / 0.6 or 1 + through(t - 0.6, 0.8, 3))
   elseif st == "swoopTell" then return t < 0.16 and flap(16) or K.rear + through(t - 0.16, 0.35, 3)
-  elseif st == "swoop" then return K.dive + around(t, 14, 2)
+  elseif st == "swoop" then return K.plunge + 2 * math.max(0, math.min(1, self.tilt * self.dir / 0.6)) -- as steep as she falls
   elseif st == "glideTell" then return t < 0.22 and flap(16) or K.glide + around(t, 8, 2)
   elseif st == "glide" then return K.glide + around(t, 8, 2)
   elseif st == "hailTell" then return t < 0.3 and flap(16) or K.breath + through(t - 0.3, T.hail.tell * pace - 0.4, 2)
@@ -314,7 +314,7 @@ function Rime:pose()
     if self.move == "drop" then return K.stuck + around(t, 6, 2) end
     if self.y + H < self.arena.floor - 2 then return flap(10) end
     return K.pant + around(t, 5, 4)
-  elseif st == "flip" then return K.limp
+  elseif st == "flip" then return K.tumble + t * 7 / (2 * math.pi) * 12 % 12
   elseif st == "down" then return t < 1.8 and K.limp + around(t, 2, 2) or K.pant + around(t, 8, 4)
   elseif st == "dying" then return t < 1.4 and K.pant + around(t, 4, 4) or K.limp + 1
   elseif st == "dead" then return K.limp + 1 end
@@ -322,22 +322,24 @@ function Rime:pose()
 end
 
 function Rime:drawBody()
-  local st, t = self.state, self.t
-  local x, y = math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5)
-  local face = (self.turn < 0 and -1 or 1) * math.max(0.55, math.abs(self.turn))
-  if st == "wake" and t > 0.3 and t < 1.5 and not self.met then x = x + math.sin(t * 75) * 1.6 end
-  if st == "dropTell" and t > 0.4 then x = x + math.sin(t * 95) * 1.6 end
-  local spin = st == "flip" and self.dir * -t * 7 or self.tilt
-  local hangs = st == "sleep" or st == "wake" and t < 1.5 and not self.met -- from the ceiling, 98 over her feet
-  self:put(self:pose(), x, y - (hangs and 98 or BODY), spin, face, 1, FOOT_X, FOOT_Y - (hangs and 98 or BODY), self.coats, hangs and 0 or BODY)
+  local st, t, key, K = self.state, self.t, self:pose(), self.figure.keys
+  local x, y, face = math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5), self.turn < 0 and -1 or 1
+  if st == "wake" and t > 0.3 and t < 1.5 and not self.met then x = x + math.floor(math.sin(t * 75) * 1.6 + 0.5) end
+  if st == "dropTell" and t > 0.4 then x = x + math.floor(math.sin(t * 95) * 1.6 + 0.5) end
+  if key >= K.flap and key < K.flap + 6 then -- turning round and leaning are pictures of their own
+    local lean = self.tilt * face
+    if math.abs(self.turn) < 0.85 then key = K.turn + 2 * (1 - math.abs(self.turn))
+    elseif lean > 0.11 then key = key - K.flap + K.forth elseif lean < -0.11 then key = key - K.flap + K.back end
+  end
+  self:put(key, x, y, 0, face, 1, nil, nil, self.coats)
 end
 
 function Rime:draw()
   local lg, a = love.graphics, self.arena
   if self.shut > 0 then Decor.roots(self.door, self.shut) end
   if self:isSolidToPlayer() and self.y + H < a.floor - 4 then -- how high she is
-    lg.setColor(0, 0, 0, 0.45)
-    lg.ellipse("fill", self:middle(), a.floor - 1, 40, 4)
+    lg.setColor(1, 1, 1)
+    self.fx:play("shadow", math.min(1, 0.4 + (a.floor - self.y - H) / 400), self:middle(), a.floor - 1)
   end
   self.fx:draw(a.x0, a.x1)
   lg.setColor(1, 1, 1)
@@ -371,25 +373,22 @@ function Rime:drawGlow(lighting, ox, oy)
   for _, r in ipairs(self.rings) do -- her call
     if r.t > 0 then
       local u = r.t / 0.7
-      lg.setColor(0.6, 0.85, 1, 0.75 * (1 - u))
-      lg.setLineWidth(3 - 2 * u)
-      lg.circle("line", r.x + ox, r.y + oy, 16 + 560 * u)
-      lg.setLineWidth(1)
+      lg.setColor(1, 1, 1)
+      self.fx:circle(r.x + ox, r.y + oy, 16 + 560 * u, u)
     end
   end
   if st == "hailTell" then
     local k = math.min(1, self.t / 0.5)
     for i = 1, 6 do -- breath drawn in
       local far, w = 1 - (self.t * 1.8 + i * 0.31) % 1, i * 2.2
-      lighting:glowAt(self:middle() + self.dir * 26 + math.cos(w) * 100 * far + ox, self.y + 14 + math.sin(w) * 70 * far + oy, 7, 0.6, 0.85, 1, (1 - far) * k)
+      lg.setColor(1, 1, 1, k)
+      self.fx:stamp("spark", self.fx.way(w + math.pi) * 3 + (far > 0.6 and 2 or 1), self:middle() + self.dir * 26 + math.cos(w) * 100 * far + ox, self.y + 14 + math.sin(w) * 70 * far + oy)
     end
     for _, c in ipairs(self.ice) do lighting:glowAt(c.x + ox, c.y + 30 + oy, 22, 0.55, 0.8, 1, 0.5 * k) end
   elseif st == "dropTell" or st == "drop" then
     local k = st == "drop" and 1 or math.min(1, self.t / (T.drop.tell * self:pace()))
-    lg.setColor(0.6, 0.85, 1, 0.2 + 0.6 * k)
-    lg.setLineWidth(2)
-    lg.ellipse("line", self:middle() + ox, a.floor - 2 + oy, 86 - 38 * k, 8)
-    lg.setLineWidth(1)
+    lg.setColor(1, 1, 1)
+    self.fx:play("target", k, self:middle() + ox, a.floor - 2 + oy)
   end
   if st:sub(-4) == "Tell" then -- her eyes warn
     lighting:glowAt(self:middle() + self.dir * 24 + ox, self.y + (st == "dropTell" and 34 or 12) + oy, 18, 0.6, 0.9, 1, 0.75 * math.min(1, self.t * 3))

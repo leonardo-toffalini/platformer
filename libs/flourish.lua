@@ -72,6 +72,29 @@ function Flourish:update(dt, hx, hy, ground)
   end
 end
 
+-- a boss with a sheet of its own (tools/spriteGen/magic.js) has all of this as pixel art. n: which picture of that name, from 0
+local WAYS = 24 -- so many directions its rings and sparks are drawn in
+function Flourish.way(angle) return floor(angle / (2 * pi) * WAYS + 0.5) % WAYS end
+function Flourish:stamp(name, n, x, y, flip, r) self.sheet:draw(self.sheet.keys[name] + n, floor(x + 0.5), floor(y + 0.5), r or 0, flip or 1) end
+-- the same, k (0..1) of the way through its pictures
+function Flourish:play(name, k, x, y, flip, r)
+  local s = self.sheet
+  self:stamp(name, floor(max(0, min(1, k)) * (s.byKey[s.keys[name]][3] - 1) + 0.5), x, y, flip, r)
+end
+-- a ring on its way out, u (0..1) through its life: of pieces that each point outward. A flat one runs along the floor to both sides
+function Flourish:circle(x, y, r, u, flat)
+  local fade = min(2, floor(u * 3))
+  if (flat or 1) < 0.5 then
+    for i = 0, 2 do for d = -1, 1, 2 do self:stamp("wave", (d > 0 and 0 or WAYS / 2) * 3 + min(2, fade + i), x + d * r * (1 - 0.13 * i), y - 5) end end
+    return
+  end
+  local n = max(8, floor(2 * pi * r / 24))
+  for i = 0, n - 1 do
+    local a = i / n * 2 * pi
+    self:stamp("wave", Flourish.way(a) * 3 + fade, x + cos(a) * r, y + sin(a) * r * (flat or 1))
+  end
+end
+
 -- what the light of the room falls on. x0, x1: nothing past the walls
 function Flourish:draw(x0, x1)
   local lg, c = love.graphics, self.dust
@@ -81,6 +104,9 @@ function Flourish:draw(x0, x1)
       if p.kind == "chip" then
         lg.setColor(c[1] * 0.8, c[2] * 0.8, c[3] * 0.8, min(1, (1 - u) * 4))
         lg.rectangle("fill", floor(p.x), floor(p.y) - p.size, p.size, p.size)
+      elseif self.sheet then
+        lg.setColor(1, 1, 1)
+        self:play("puff", p.size < 6 and 0.3 + 0.7 * u or u, p.x, min(p.y, self.floor or p.y))
       else
         local r = max(1, floor(p.size * (0.5 + 0.9 * u ^ 0.5)))
         local x, y, small = floor(p.x), floor(p.y - r * 0.6), floor(r * 0.6)
@@ -104,6 +130,7 @@ function Flourish:glow(lighting, ox, oy)
   for _, p in ipairs(self.list) do
     local u, kind = max(0, p.t) / p.life, p.kind
     if p.t < 0 then -- not yet
+    elseif self.sheet then self:pixels(p, u, lighting, ox, oy)
     elseif kind == "spark" then
       lg.setColor(c[1], c[2], c[3], 1 - u)
       lg.setLineWidth(u < 0.5 and 2 or 1)
@@ -152,6 +179,28 @@ function Flourish:glow(lighting, ox, oy)
   end
   lg.setLineWidth(1)
   lg.setColor(1, 1, 1)
+end
+
+function Flourish:pixels(p, u, lighting, ox, oy)
+  local lg, c, kind = love.graphics, self.light, p.kind
+  lg.setColor(1, 1, 1)
+  if kind == "spark" then self:stamp("spark", Flourish.way(math.atan2(p.vy, p.vx)) * 3 + min(2, floor(u * 3)), p.x + ox, p.y + oy)
+  elseif kind == "ember" then
+    local x, k = p.x + sin(p.t * 4 + p.sway) * 6 + ox, min(1, u * 5) * (1 - u)
+    lighting:glowAt(x, p.y + oy, 8, c[1], c[2], c[3], 0.4 * k)
+    lg.setColor(1, 1, 1)
+    self:play("mote", u, x, p.y + oy)
+  elseif kind == "in" then
+    local far, a = p.r * (1 - u) ^ 1.8, p.a + u
+    local y = self.hy + sin(a) * far * 0.8
+    if y <= self.floor then self:stamp("spark", Flourish.way(a + pi) * 3 + (u < 0.3 and 2 or 1), self.hx + cos(a) * far + ox, y + oy) end
+  elseif kind == "ring" then self:circle(p.x + ox, p.y + oy, 6 + p.r * (1 - (1 - u) ^ 3), u, p.flat)
+  elseif kind == "arc" then self:play("arc", u, p.x + ox, p.y + oy, p.to > p.from and 1 or -1) -- its reach is in the sheet
+  elseif kind == "star" then
+    lighting:glowAt(p.x + ox, p.y + oy, p.size, c[1], c[2], c[3], 0.4)
+    lg.setColor(1, 1, 1)
+    self:play("star", u, p.x + ox, p.y + oy)
+  end
 end
 
 return Flourish

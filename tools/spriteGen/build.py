@@ -49,12 +49,13 @@ MOBS = {
         + [(d, 4, 40) for d in ("dash", "dashUpForward", "dashUp", "dashDownForward", "dashDown")] + [("dead", 1, 500)]
         + [(kind + " " + d, n, 40) for kind, n in (("swipe", 7), ("poke", 4)) for d in ("forward", "upForward", "up", "downForward", "down")]),
     "tock": dict(
-        out="sprites/enemies/tock", size=(300, 200), origin=(146, 168), rows=4, **{"with": "critters"}, base="stand",
-        apart="sleep, back, bent, fly, unfold, swoop, dead, air, claw", joins=["stand>claw", "claw>crouch", "claw>unfold", "crouch>unfold", "unfold>land", "swoop>unfold", "land>dazed", "toss>dazed", "toll>dazed", "run>dazed", "rear>toll", "back>bent", "bent>dead"],
+        out="sprites/enemies/tock", size=(320, 256), origin=(156, 190), rows=4, **{"with": "critters"}, base="stand",
+        apart="sleep, back, bent, fly, unfold, swoop, dead, air, claw, turn, up more, up, down, down more", joins=["stand>claw", "claw>crouch", "claw>unfold", "crouch>unfold", "unfold>land", "swoop>unfold", "land>dazed", "toss>dazed", "toll>dazed", "run>dazed", "rear>toll", "back>bent", "bent>dead"],
         layers="legsFar wingFar shellFar belly wingNear shell neck feelers head eye plate1 plate2 plate3 legsNear keys smear",
         tags=[("stand", 8, 100, 16), ("sleep", 2, 700, 10), ("claw", 4, 110, -10), ("brace", 3, 90, -8), ("run", 8, 45, 16), ("dazed", 4, 200, 12), ("back", 4, 80, 12),
-              ("bent", 2, 200, -5), ("fly", 6, 25, 6), ("unfold", 2, 60, -4), ("swoop", 2, 40, 4), ("windup", 3, 60, -8), ("toss", 3, 60, -7), ("crouch", 3, 100, -8), ("land", 2, 120, -6),
-              ("rear", 3, 100, -8), ("toll", 2, 60, -5), ("sorry", 2, 250, 8), ("air", 1, 300, 1), ("dead", 1, 800, 1)]),
+              ("bent", 2, 200, -5), ("fly", 6, 25, 6), ("unfold", 2, 60, -4), ("swoop", 3, 40, -9), ("windup", 3, 60, -8), ("toss", 3, 60, -7), ("crouch", 3, 100, -8), ("land", 2, 120, -6),
+              ("rear", 3, 100, -8), ("toll", 2, 60, -5), ("sorry", 2, 250, 8), ("air", 4, 80, -10), ("dead", 1, 800, 1),
+              ("turn", 3, 40, -6), ("up more", 6, 25, 6), ("up", 6, 25, 6), ("down", 6, 25, 6), ("down more", 6, 25, 6)]),
     "hush": dict(
         out="sprites/enemies/hush", size=(640, 440), origin=(270, 320), **{"with": "critters"}, base="sit", apart="afloat, rise, leap, lash, swipe, bite, let",
         layers="armFar footFar body sac jaw tongue head loll haunch eye crown arm",
@@ -85,17 +86,25 @@ MOBS = {
     # the optional bosses of the Hollow: libs/latch.lua and libs/rime.lua count these. Latch is put together from his rings, with his doors.
     # Rime's rows are with 3 coats of frost to none
     "latch": dict(
-        out="sprites/enemies/latch", size=(152, 144), origin=(76, 72), **{"with": "critters"},
+        out="sprites/enemies/latch", size=(176, 176), origin=(88, 88), rows=3, **{"with": "critters"},
         layers="far body near plate", joins=["calm>jaws", "bite>calm", "bite>dazed", "calm>dazed", "jaws>dazed", "dazed>limp"],
-        tags=[("calm", 2, 250, 16), ("jaws", 3, 120, -10), ("bite", 3, 60, -7), ("dazed", 2, 200, 14), ("limp", 1, 500, 1), ("ring", 8, 50, 24), ("ring limp", 1, 500, 1), ("tail", 2, 300, 14), ("door", 4, 60, -10), ("back door", 3, 500, -13)]),
+        tags=[("calm", 2, 250, 16), ("jaws", 3, 120, -10), ("bite", 3, 60, -7), ("dazed", 2, 200, 14), ("limp", 1, 500, 1), ("door", 4, 60, -10), ("back door", 3, 500, -13),
+              ("ring", 192, 50, 192), ("ring limp", 24, 500, 24), ("tail", 96, 300, 96), ("lunging", 24, 100, 24), ("turning", 24, 100, 24), ("falling", 24, 100, 24)]),
     "rime": dict(
-        out="sprites/enemies/rime", size=(330, 250), origin=(165, 196), rows=4, **{"with": "critters"}, base="flap", apart="hang, stir, dive, wrap, call, limp, bell, stuck",
+        out="sprites/enemies/rime", size=(330, 250), origin=(165, 196), rows=4, across=6144, **{"with": "critters"}, base="flap", apart="hang, stir, dive, wrap, call, limp, bell, stuck, back, forth, turn, plunge, tumble",
         layers="wingFar legs body wingNear head eyes frost1 frost2 frost3", joins=["rear>dive", "breath>call", "call>flap", "spread>wrap", "wrap>pant", "dive>pant", "glide>pant", "limp>pant"],
         tags=[("hang", 2, 700, 12), ("stir", 4, 160, -16), ("flap", 6, 70, 18), ("rear", 3, 90, -10), ("dive", 2, 70, 5), ("glide", 2, 120, 7), ("breath", 2, 200, -9), ("call", 2, 80, 6), ("bell", 2, 90, -8), ("stuck", 2, 160, 10),
-              ("spread", 3, 100, -12), ("wrap", 2, 60, -6), ("pant", 4, 180, 16), ("limp", 2, 500, 10)]),
+              ("spread", 3, 100, -12), ("wrap", 2, 60, -6), ("pant", 4, 180, 16), ("limp", 2, 500, 10),
+              ("back", 6, 70, 18), ("forth", 6, 70, 18), ("turn", 3, 40, -6), ("plunge", 3, 60, -9), ("tumble", 12, 40, 24)]),
     "rime-ice": dict(
         out="sprites/enemies/rime-ice", size=(64, 80), origin=(32, 4), **{"with": "critters"},
         layers="ice", tags=[("icicle", 3, 200, -14), ("frost", 4, 70, 12)]),
+    # what those three fight with: libs/flourish.lua and each of them play these by name
+    **{name: dict(out="sprites/enemies/" + name, size=size, origin=origin, layers="light", script="magic", **{"with": "critters"},
+        tags=[(tag, n, 40, -n) for tag, n in [("wave", 72), ("spark", 72), ("star", 6), ("mote", 4), ("puff", 6), ("shadow", 5)] + own]) for name, size, origin, own in [
+        ("tock-magic", (280, 240), (140, 120), [("target", 14), ("locked", 3), ("toll", 9), ("circle", 20), ("lock", 12), ("key", 24), ("flying", 24), ("tally", 6), ("aim", 2), ("wisp", 4)]),
+        ("latch-magic", (240, 320), (120, 240), [("arc", 8), ("crack", 10), ("beam", 7)]),
+        ("rime-magic", (240, 240), (120, 120), [("arc", 8), ("target", 10)])]},
     # the optional bosses of the Cradlewood: libs/briar.lua, vesper.lua, molt.lua and stilt.lua count these
     "briar": dict(
         out="sprites/enemies/briar", size=(256, 200), origin=(128, 124), **{"with": "critters"}, base="flap", apart="perch, stoop, buffet, knock, throw, bow",

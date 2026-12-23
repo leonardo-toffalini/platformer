@@ -141,5 +141,10 @@ for habit, does in pairs({
   assert(won == 0, habit .. " should lose, but lasted " .. won .. " of 10")
 end
 
+-- each piece of him is drawn for 24 directions, and mirrored when his legs are on the other side
+assert(Latch.way(0, 1) == 0 and Latch.way(math.pi, -1) == 0, "he walks right, and left, on the same picture")
+assert(Latch.way(math.pi / 2, 1) == 6 and Latch.way(math.pi / 2, -1) == 6 and Latch.way(-math.pi / 2, 1) == 18, "down, and up")
+assert(Latch.way(-0.01, 1) == 0 and Latch.way(2 * math.pi, 1) == 0, "all the way round is where he began")
+
 Latch.start = start
 F.done()

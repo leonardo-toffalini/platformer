@@ -10,6 +10,7 @@ local Figure = require("libs.figure")
 -- An optional boss: his light makes the frog's pokes come back faster (quickCooldown in libs/player.lua).
 local Latch = Boss:extend()
 Latch.gives, Latch.learn = "quick", "Your tongue is quicker now"
+Latch.MAGIC = "latch-magic"
 
 local T = {
   wakeTime = 2.4, metTime = 0.7,
@@ -69,8 +70,8 @@ function Latch:reset()
 end
 
 function Latch:fast() return self.breaks >= T.halfway end
-
 function Latch:worn() return math.min(T.most, self.breaks) end
+
 Latch.SOFT = { sleep = true, wake = true, open = true, flip = true, down = true, flop = true, dying = true, dead = true }
 Latch.ATTACK = { hall = true, lintel = true, hatch = true, traps = true, snap = true }
 Latch.UNHURT = { sleep = true, wake = true, dying = true, dead = true }
@@ -391,11 +392,10 @@ end
 
 ---------------------------------------------------------------- drawing
 
--- key: which picture; row of rings and doors have no memory of the last one, his head does
-function Latch:sprite(key, x, y, angle, flip, who, wide, high)
-  local i = self.figure:frame(who or {}, key, self.clock)
-  self.figure:draw(i, math.floor(x + 0.5), math.floor(y + 0.5), angle or 0, wide or 1, (flip or 1) * (high or 1))
-  return i
+-- a door; angle: a quarter turn or none, so its pixels stay whole
+function Latch:sprite(key, x, y, angle)
+  local i = self.figure:frame({}, key, self.clock)
+  self.figure:draw(i, math.floor(x + 0.5), math.floor(y + 0.5), angle or 0, 1, 1, nil, nil, 2)
 end
 local SIDES = { floor = 0, right = -math.pi / 2, ceiling = math.pi, left = math.pi / 2 }
 
@@ -436,6 +436,12 @@ function Latch:draw()
   love.graphics.setColor(1, 1, 1)
 end
 
+local WAYS = 24 -- so many directions each piece of him is drawn in
+-- which of them shows him going this way (radians). flip: -1 for the mirrored picture, his legs on the other side
+function Latch.way(angle, flip)
+  return math.floor((flip < 0 and math.pi - angle or angle) / (2 * math.pi) * WAYS + 0.5) % WAYS
+end
+
 function Latch:headPose()
   local st, t = self.state, self.t
   if st == "dead" or st == "sleep" or st == "dying" and t > 1.6 then return K.limp end
@@ -460,22 +466,40 @@ function Latch:drawBody()
   local x0, y0 = lg.transformPoint(a.x0 - 6, a.top - 6)
   local x1, y1 = lg.transformPoint(a.x1 + 6, a.floor + 1)
   lg.intersectScissor(x0, y0, math.max(0, x1 - x0), math.max(0, y1 - y0))
+  -- every piece of him is drawn for the way it points, so nothing is turned or stretched here; first all the legs behind, then one dark
+  -- edge round the whole of him, then the body in it: so he is one long animal, and no row of beads
+  local pieces = {}
   for i = SEGMENTS, 0, -1 do
     local x, y, hidden, angle, side = self:ringAt(i)
     if not hidden then
       local k = math.max(0, 1 - i / 5)
       if rear > 0 then x, y, angle = x - self.dir * 26 * rear * k, y - 54 * rear * k * k ^ 0.3, angle - self.dir * 0.5 * rear * (k > 0 and 1 - k or 0) end
       if lunge > 0 then x, y = x + self.dir * 62 * k, y - 30 * k * (1 - k) * 2 end
+      y = y + math.sin(self.clock * 6 - i * 0.7) * (over and 0 or 0.8) -- a ripple down his back
       if i == 0 and (rear > 0.3 or lunge > 0.3 or self:height() >= self.arena.floor - UP - 1 and not self.loop) then angle = self.dir > 0 and 0 or math.pi side = self.dir end
       local flip = (side < 0 and -1 or 1) * (over and -1 or 1)
-      if i == 0 then
-        local n = self:sprite(self:headPose(), x, y, angle, flip, self.shows, 1 - self.press * 0.6, 1 + self.press * 0.6)
-        if not self.outlined then self.shown = { figure = self.figure, i = n, x = x, y = y, r = angle, sx = 1, sy = flip } end
-      else
-        local pose = i == SEGMENTS and K.tail + Boss.around(t, 3, 2) or limp and K["ring limp"] or K.ring + Boss.around((over and t * 60 or self.length) / 7 + i * 2.6, 1, 8)
-        local breath = 1 + 0.05 * math.sin(self.clock * 6 - i * 0.7) -- a ripple down his back
-        self:sprite(pose, x, y, angle, flip, nil, 1, breath)
-      end
+      pieces[#pieces + 1] = { i = i, x = math.floor(x + 0.5), y = math.floor(y + 0.5), flip = flip, angle = angle }
+    end
+  end
+  for n, p in ipairs(pieces) do -- raised or thrown forward he bends: each ring points at the one before it
+    local ahead = pieces[n + 1]
+    if ahead and p.i < 6 and (rear > 0 or lunge > 0) and (ahead.x ~= p.x or ahead.y ~= p.y) then p.angle = math.atan2(ahead.y - p.y, ahead.x - p.x) end
+    p.way = Latch.way(p.angle, p.flip)
+  end
+  for _, p in ipairs(pieces) do
+    if p.i == 0 then
+      local key = self:headPose()
+      if p.way > 0 then key = (key >= K.dazed and key < K.limp + 1 and K.falling or self.ATTACK[st] and K.lunging or K.turning) + p.way end
+      p.n = self.figure:frame(self.shows, key, self.clock)
+      if not self.outlined then self.shown = { figure = self.figure, i = p.n, x = p.x, y = p.y, r = 0, sx = p.flip, sy = 1, row = 2 } end
+    else
+      p.n = self.figure:frame({}, p.i == SEGMENTS and K.tail + p.way * 4 + math.floor(Boss.around(t, 6, 4)) or limp and K["ring limp"] + p.way
+        or K.ring + p.way * 8 + math.floor(Boss.around((over and t * 60 or self.length) / 7 + p.i * 2.6, 1, 8)), self.clock)
+    end
+  end
+  for row = 0, 2 do
+    for _, p in ipairs(pieces) do
+      if row > 0 or p.i > 0 and p.i < SEGMENTS then self.figure:draw(p.n, p.x, p.y, 0, p.flip, 1, nil, nil, row) end
     end
   end
   if cx then lg.setScissor(cx, cy, cw, ch) else lg.setScissor() end
@@ -487,12 +511,11 @@ function Latch:drawGlow(lighting, ox, oy)
     local k = d.t < d.wait and math.min(1, d.t / d.wait) or math.max(0, 1 - (d.t - d.wait) / 0.6)
     local x, y = d.x + ox, d.y + oy
     local nx, ny = d.side == "left" and 1 or d.side == "right" and -1 or 0, d.side == "floor" and -1 or d.side == "ceiling" and 1 or 0
-    for i = 0, 5 do lighting:glowAt(x + nx * i * 16, y + ny * i * 16, 40 + 5 * i, 1, 0.75, 0.35, (0.2 + 0.6 * k) * (1 - i / 6)) end
+    for i = 0, 5 do lighting:glowAt(x + nx * i * 16, y + ny * i * 16, 40 + 5 * i, 1, 0.75, 0.35, (d.t < d.wait and 0.2 + 0.6 * k or 0.3 * k) * (1 - i / 6)) end
     if d.t < d.wait then -- light through the crack, a line as long as he is wide
       local flicker = 0.75 + 0.25 * math.sin(d.t * 40)
-      lg.setColor(1, 0.85, 0.5, (0.35 + 0.65 * k) * flicker)
-      local long = 20 + 28 * k
-      lg.rectangle("fill", x - (ny ~= 0 and long or 2), y - (nx ~= 0 and long or 2), ny ~= 0 and 2 * long or 4, nx ~= 0 and 2 * long or 4)
+      lg.setColor(1, 1, 1)
+      self.fx:stamp("crack", math.floor(k * 4 + 0.5) * 2 + (flicker < 0.75 and 1 or 0), x, y, 1, SIDES[d.side])
     end
   end
   if self.state ~= "sleep" and self.state ~= "dead" and not self.hidden then
@@ -515,13 +538,8 @@ function Latch:drawGlow(lighting, ox, oy)
   for _, d in ipairs(self.doors) do -- what falls out of an open one
     local u = d.t - d.wait
     if u > 0 and u < 0.45 then
-      local k, out = (1 - u / 0.45) ^ 1.5, OUT[d.side]
-      local x, y, nx, ny, long = d.x + ox, d.y + oy, out[1], out[2], 230
-      for i = 1, 3 do
-        lg.setColor(1, 0.8, 0.45, 0.16 * k)
-        local w, f = 44 * i / 3, long * (0.6 + 0.2 * i)
-        lg.polygon("fill", x + ny * w, y + nx * w, x - ny * w, y - nx * w, x + nx * f - ny * w * 1.8, y + ny * f - nx * w * 1.8, x + nx * f + ny * w * 1.8, y + ny * f + nx * w * 1.8)
-      end
+      lg.setColor(1, 1, 1)
+      self.fx:play("beam", u / 0.45, d.x + ox, d.y + oy, 1, SIDES[d.side])
     end
   end
   self:drawLight(lighting, ox, oy)

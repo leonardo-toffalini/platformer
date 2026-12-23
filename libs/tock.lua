@@ -14,6 +14,7 @@ local Figure = require("libs.figure")
 local Tock = Boss:extend()
 Tock.gives, Tock.learn = "doubleJump", "Press jump again in the air"
 Tock.song = "tock"
+Tock.MAGIC = "tock-magic"
 
 local T = {
   wakeTime = 2.7, metTime = 0.7,           -- the greeting, and how long he takes once he knows you
@@ -55,19 +56,20 @@ Tock.T = T
 Tock.CHAIN = { charge = "hop", hop = "dive", dive = "dive", toll = "hop" } -- what follows what once a plate is gone
 
 local W, H = 104, 46                       -- his body; a little smaller than he looks
-local FOOT_X, FOOT_Y = 146, 168
 local BODY = 34                            -- the middle of his body above his feet, which he spins around
 local S = 2
 
--- the keys of the sheet (tools/spriteGen)
-local STAND, SLEEP, CLAW, BRACE, RUN, DAZED, BACK, BENT, FLY, UNFOLD, SWOOP, TOSS, CROUCH, LAND, REAR, TOLL, SORRY, AIR, DEAD =
-  1, 9, 11, 15, 18, 26, 30, 34, 36, 42, 44, 46, 52, 55, 57, 60, 62, 64, 65
+-- the keys of his sheet (tools/spriteGen/tock.js)
+local K, STAND, SLEEP, CLAW, BRACE, RUN, DAZED, BACK, BENT, FLY, UNFOLD, SWOOP, TOSS, CROUCH, LAND, REAR, TOLL, SORRY, AIR, DEAD
 
 local EYE_HIGH, EYE = 36, { chargeTell = 9, tossTell = 4, tollTell = 62 } -- his eye above his feet, and where a tell takes it
 local barkImg
 
 local function load()
   if barkImg then return end
+  K = Figure.load("tock").keys
+  STAND, SLEEP, CLAW, BRACE, RUN, DAZED, BACK, BENT, FLY = K.stand, K.sleep, K.claw, K.brace, K.run, K.dazed, K.back, K.bent, K.fly
+  UNFOLD, SWOOP, TOSS, CROUCH, LAND, REAR, TOLL, SORRY, AIR, DEAD = K.unfold, K.swoop, K.windup, K.crouch, K.land, K.rear, K.toll, K.sorry, K.air, K.dead
   -- a loose bark plate: a curved shard
   local d = love.image.newImageData(22, 10)
   for y = 0, 9 do for x = 0, 21 do
@@ -101,8 +103,8 @@ function Tock:reset()
   self.bits, self.freed, self.rings = {}, {}, {}
   self.keys, self.waves, self.trail = {}, {}, {}
   self.unbound = false
-  -- how he is drawn, easing after what he does: which way he faces (-1..1), his tilt, his squash and its speed, and how fast he goes
-  self.turn, self.tilt, self.squash, self.squashV = self.dir, 0, 0, 0
+  -- how he is drawn, easing after what he does: which way he faces (-1..1), his tilt, and how fast he goes
+  self.turn, self.tilt = self.dir, 0
   self.wasX, self.wasY, self.goX, self.goY = self.x, self.y, 0, 0
   self.cages = {}
   for i, c in ipairs(self.cageSpots) do self.cages[i] = { x = c.x, y = c.y, top = c.top, state = "hang", t = i * 1.3 } end
@@ -159,11 +161,11 @@ function Tock:takeOff(pitch)
   self:click(pitch)
   self:dust(self:middle(), 10, 140)
   self:sparks(self:middle(), self.y + H, 8, 160)
-  self.fromX, self.fromY, self.squash = self.x, self.y, 0.3
+  self.fromX, self.fromY = self.x, self.y
 end
 
-function Tock:touchDown(quake, squash)
-  self.quake, self.squash = quake, squash
+function Tock:touchDown(quake)
+  self.quake = quake
   self:dust(self:middle(), math.floor(quake * 70), 200)
 end
 
@@ -180,7 +182,7 @@ function Tock:turnOver(player)
     end
   end
   self.vx, self.vy = away * 130, -420
-  self.quake, self.squash = 0.1, -0.2
+  self.quake = 0.1
   self.goal = nil
   self:go("flip")
 end
@@ -282,7 +284,7 @@ function Tock:update(solids, dt, player)
     if math.floor(t * 14) ~= math.floor((t - dt) * 14) then self:dust(self:middle() - self.dir * 40, 2, 60) end
     if self.x <= a.x0 or self.x + W >= a.x1 then
       self.x, self.vx = within(self.x), 0
-      self.quake, self.after, self.squash = 0.22, nil, 0.3 -- the wall ends a chain too
+      self.quake, self.after = 0.22, nil -- the wall ends a chain too
       Sound.play("thud")
       self:dust(self.dir > 0 and a.x1 - 16 or a.x0 + 16, 12, 160)
       if bare then self:loosen(player) end
@@ -306,7 +308,7 @@ function Tock:update(solids, dt, player)
     if u >= 1 then
       self.y, self.goal = ground, nil
       Sound.play("thud", 1.3)
-      self:touchDown(0.08, -0.2)
+      self:touchDown(0.08)
       self:finish(player)
     end
   elseif st == "open" or st == "dazed" then
@@ -321,7 +323,7 @@ function Tock:update(solids, dt, player)
     if t > T.flipTime and self.y >= ground then
       self.spin = 0
       Sound.play("thud", 1.3)
-      self:touchDown(0.08, -0.15)
+      self:touchDown(0.08)
       if self:beaten() then self:go("dying") else self:go("back") self:loosenLight(player) end
     end
   elseif st == "back" then
@@ -364,7 +366,7 @@ function Tock:update(solids, dt, player)
     if q >= 1 then
       self.y, self.goal, self.vx = ground, nil, self.dir * T.skid
       Sound.play("thud", 0.85)
-      self:touchDown(0.28, -0.32)
+      self:touchDown(0.28)
       self:sparks(self:middle(), a.floor - 6, 14, 300)
       if bare then self:loosen(player) end
       self:finish(player)
@@ -395,14 +397,14 @@ function Tock:update(solids, dt, player)
     if q >= 1 then
       self.y, self.goal = ground, nil
       Sound.play("thud", 1.4)
-      self:touchDown(0.06, -0.15)
+      self:touchDown(0.06)
       self:finish(player)
     end
   elseif st == "tollTell" then
     if self:tell(player, T.toll.tell) then
       self:go("toll")
       Sound.play("thud", 1.1) self:click(0.7)
-      self:touchDown(0.15, -0.2)
+      self:touchDown(0.15)
       for d = -1, 1, 2 do self.waves[#self.waves + 1] = { x = self:middle() + self.dir * 60, dir = d, t = 0 } end
     end
   elseif st == "toll" then
@@ -508,7 +510,7 @@ function Tock:cageHits(x, y, w, h)
   end
 end
 
--- nothing about him changes at once: he turns, tilts and springs back into shape
+-- nothing about him changes at once: he turns, and tilts
 function Tock:animate(dt)
   local st, d = self.state, self.dir
   self.goX, self.goY = (self.x - self.wasX) / dt, (self.y - self.wasY) / dt
@@ -525,8 +527,6 @@ function Tock:animate(dt)
   self.tilt = self.tilt + (want - self.tilt) * (1 - math.exp(-(st == "dive" and 26 or 16) * dt))
   if self.DOWN[st] or st == "bent" or st == "dying" or st == "dead" then self.turn, self.tilt = d, 0
   else self.turn = math.max(-1, math.min(1, self.turn + d * 15 * dt)) end
-  self.squashV = self.squashV + (-520 * self.squash - 24 * self.squashV) * dt
-  self.squash = self.squash + self.squashV * dt
   -- the light he leaves in the air
   if self.FLYING[st] then
     table.insert(self.trail, 1, { x = self:middle() - d * 30, y = self.y + 10, t = 0 })
@@ -566,7 +566,7 @@ function Tock:pose()
   elseif st == "climb" or st == "keys" or st == "hop" then
     if t < 0.07 then return UNFOLD + through(t, 0.07, 2) end
     return FLY + wave(t, 45, 6)
-  elseif st == "dive" then return SWOOP + wave(t, 30)
+  elseif st == "dive" then return SWOOP + 2 * math.max(0, math.min(1, self.tilt / 0.75)) -- as steep as he falls
   elseif st == "dazed" then return DAZED + wave(t, 5, 4)
   elseif st == "back" then return BACK + wave(t, 13, 4)
   elseif st == "bent" then return BENT + through(t, 0.25, 2)
@@ -582,10 +582,8 @@ function Tock:pose()
     if t > 2.1 and t < 2.8 then return BACK + wave(t, 4, 4) end
     return DEAD
   elseif st == "dead" then return DEAD end
-  return AIR -- flip
+  return AIR + 3 * self.spin -- flip
 end
-
-local ON_BACK = { [BACK] = true, [BACK + 1] = true, [BACK + 2] = true, [BACK + 3] = true, [BENT] = true, [BENT + 1] = true, [DEAD] = true }
 
 function Tock:eye() return self:middle() + self.dir * (self.state == "chargeTell" and 55 or 65), self.y + H - (EYE[self.state] or EYE_HIGH) end
 
@@ -607,8 +605,8 @@ function Tock:draw()
   -- where he will come down
   if self.FLYING[self.state] then
     local high = (a.floor - self.y - H) / a.floor
-    lg.setColor(0, 0, 0, 0.6 - 0.35 * high)
-    lg.ellipse("fill", self:middle(), a.floor - 1, 62 - 22 * high, 5)
+    lg.setColor(1, 1, 1)
+    self.fx:play("shadow", high, self:middle(), a.floor - 1)
   end
   if not self.outlined then self.fx:draw(a.x0, a.x1) end
   for _, b in ipairs(self.bits) do
@@ -634,70 +632,38 @@ function Tock:drawSmeared(dx, dy) -- dx, dy: how far he is ahead of the end of i
   smear(x, y, dx, dy, math.floor(self.t * 20), function() self:drawBody() end)
 end
 
+local STEEP = { "up more", "up", "fly", "down", "down more" } -- how he flies, 0.3 radians apart
 function Tock:drawBody()
-  local pose, st = self:pose(), self.state
-  local x, y = math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5)
-  local face, rot = self.turn, self.dir * self.tilt
-  face = (face < 0 and -1 or 1) * math.max(0.3, math.abs(face))
-  if ON_BACK[math.floor(pose)] then face = -face end -- turned over, his head lies the other way in the sheet
-  if st == "flip" then rot = -self.dir * math.pi * self.spin
-  elseif st == "bent" or st == "coil" then x = x + math.sin(self.t * 95) * math.floor(self.t / T.dive.tell * 2.5)
-  elseif st == "chargeTell" then x = x - self.dir * math.floor(math.min(1, self.t * 2.5) ^ 0.5 * 12)
-  end
-  local sx, sy = 1 - self.squash * 0.6, 1 + self.squash
-  if self.FLYING[st] then sx, sy = 1 + math.abs(self.squash) * 0.5 + (st == "dive" and 0.12 or 0), 1 - math.abs(self.squash) * 0.3 - (st == "dive" and 0.08 or 0) end -- long, the way he goes
-  local middle = self.y + H < self.arena.floor - 1 and BODY or BODY * sy -- on the ground his feet stay there
-  self:put(pose, x, y - middle, rot, face * sx, sy, FOOT_X, FOOT_Y - BODY, self.plates, BODY)
-end
-
--- a seal of his: a ring with the days he waited scratched around it, four strokes and one across. flat: how round it is
-local function seal(x, y, r, turn, a, flat)
-  local lg = love.graphics
-  flat = flat or 1
-  lg.setColor(1, 0.8, 0.4, a)
-  lg.setLineWidth(2)
-  lg.ellipse("line", x, y, r, r * flat)
-  lg.setLineWidth(1)
-  lg.ellipse("line", x, y, r * 0.72, r * 0.72 * flat)
-  lg.setLineWidth(2)
-  local n = math.max(3, math.floor(r / 9))
-  for g = 0, n - 1 do
-    local from = turn + g * 2 * math.pi / n
-    local wide = math.pi / n * 1.2
-    for i = 0, 3 do
-      local c, s = math.cos(from + wide * i / 3), math.sin(from + wide * i / 3) * flat
-      lg.line(x + c * r * 0.77, y + s * r * 0.77, x + c * r * 0.95, y + s * r * 0.95)
-    end
-    local b, e = from - wide * 0.15, from + wide * 1.15
-    lg.line(x + math.cos(b) * r * 0.8, y + math.sin(b) * r * 0.8 * flat, x + math.cos(e) * r * 0.92, y + math.sin(e) * r * 0.92 * flat)
-  end
-  lg.setLineWidth(1)
+  local key, st = self:pose(), self.state
+  local x, y, face = math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5), self.turn < 0 and -1 or 1
+  if key >= BACK and key < BENT + 2 or key >= DEAD and key < DEAD + 1 then face = -face -- turned over, his head lies the other way in the sheet
+  elseif key >= FLY and key < FLY + 6 then key = key - FLY + K[STEEP[math.max(1, math.min(5, math.floor(self.tilt / 0.3 + 3.5)))]]
+  elseif math.abs(self.turn) < 0.9 and not self.FLYING[st] and st ~= "flip" then key = K.turn + 2 * (1 - math.abs(self.turn)) end
+  if st == "bent" or st == "coil" then x = x + math.floor(math.sin(self.t * 95) * math.floor(self.t / T.dive.tell * 2.5) + 0.5)
+  elseif st == "chargeTell" then x = x - self.dir * math.floor(math.min(1, self.t * 2.5) ^ 0.5 * 12) end
+  self:put(key, x, y, 0, face, 1, nil, nil, self.plates)
 end
 
 function Tock:drawMagic(lighting, ox, oy)
   local lg, st, t, pace, a = love.graphics, self.state, self.t, self:pace(), self.arena
   local mx, my, d = self:middle() + ox, self.y + oy, self.dir
+  lg.setColor(1, 1, 1)
   for i = 1, #self.trail - 1 do -- the ribbon behind his wings
-    local p, q = self.trail[i], self.trail[i + 1]
-    local k = 1 - p.t / 0.32
-    lg.setLineWidth(1 + 9 * k)
-    lg.setColor(1, 0.66, 0.25, 0.32 * k * k)
-    lg.line(p.x + ox, p.y + oy, q.x + ox, q.y + oy)
+    if i % 2 == 0 then self.fx:play("wisp", self.trail[i].t / 0.32, self.trail[i].x + ox, self.trail[i].y + oy) end
   end
-  lg.setLineWidth(1)
   if st == "climb" or st == "dive" then -- where he will come down
     local k = st == "dive" and 1 or math.min(1, t / (T.lock * pace))
     local since = self.locked and (st == "dive" and 1 or t / pace - T.lock) or 0
-    seal(self.mark + ox, a.floor - 2 + oy, 92 - 34 * k, self.locked and 0.4 or t * 3, self.locked and 0.6 + 0.4 * math.max(0, 1 - since * 6) or 0.15 + 0.25 * k, 0.2)
+    if self.locked then self.fx:play("locked", since * 6, self.mark + ox, a.floor - 2 + oy) else self.fx:play("target", k, self.mark + ox, a.floor - 2 + oy) end
   elseif st == "keysTell" or st == "tollTell" then
     local k = math.min(1, t / (T[self.move].tell * pace))
-    seal(mx, my + 14, 40 + 50 * k ^ 0.5, t * 2.4 * d, 0.55 * k)
+    self.fx:play("circle", k, mx, my + 14, d)
     for i = 1, 7 do -- light drawn in out of the air
       local far = 1 - (t * 1.7 + i * 0.37) % 1
       local w = i * 2.4 + t
-      lighting:glowAt(mx + math.cos(w) * 130 * far, my + 14 + math.sin(w) * 80 * far, 7, 1, 0.8, 0.4, (1 - far) * k)
+      self.fx:stamp("spark", self.fx.way(w + math.pi) * 3 + (far > 0.6 and 2 or 1), mx + math.cos(w) * 130 * far, my + 14 + math.sin(w) * 80 * far)
     end
-  elseif st == "toll" then seal(mx + d * 60, a.floor - 2 + oy, 50 + 160 * t, t, math.max(0, 0.8 - t * 1.7), 0.2)
+  elseif st == "toll" and t < 0.47 then self.fx:play("toll", t / 0.47, mx + d * 60, a.floor - 2 + oy)
   end
   -- his eye warns: amber for his body, and white hot for his magic
   local tell = st:sub(-4) == "Tell" or st == "coil"
@@ -710,34 +676,22 @@ function Tock:drawMagic(lighting, ox, oy)
   end
   for _, k in ipairs(self.keys) do
     local x, y, u = k.x + ox, k.y + oy, math.min(1, k.t / (T.keyHang * pace))
-    if k.dx then
-      for i = 0, 9 do lighting:glowAt(x - k.dx * i * 9, y - k.dy * i * 9, 20 - 1.7 * i, 1, 0.72 - 0.03 * i, 0.3, 0.8 - 0.075 * i) end
+    lighting:glowAt(x, y, 26, 1, 0.62, 0.22, 0.5)
+    lg.setColor(1, 1, 1)
+    if k.dx then self.fx:stamp("flying", self.fx.way(math.atan2(k.dy, k.dx)), x, y)
     else
-      seal(x, y, 34 - 12 * u, k.t * 5, 0.25 + 0.5 * u)
+      self.fx:play("lock", u, x, y)
       if k.toX then -- the way it will go
-        lg.setColor(1, 0.8, 0.4, 0.75)
-        for i = 0.12, 0.95, 0.07 do lg.rectangle("fill", x + (k.toX - k.x) * i - 1, y + (k.toY - k.y) * i - 1, 3, 3) end
+        for i = 0.12, 0.95, 0.07 do self.fx:stamp("aim", math.floor(i / 0.07 - k.t * 14) % 3 == 0 and 1 or 0, x + (k.toX - k.x) * i, y + (k.toY - k.y) * i) end
       end
+      self.fx:stamp("key", self.fx.way(k.t * 9 * (1 - u) + math.pi / 2), x, y)
     end
-    lighting:glowAt(x, y, 26, 1, 0.62, 0.22, 0.7)
-    lg.push()
-    lg.translate(math.floor(x), math.floor(y))
-    lg.rotate(k.dx and math.atan2(k.dy, k.dx) - math.pi / 2 or k.t * 9 * (1 - u))
-    lg.setColor(1, 0.85, 0.5, 1)
-    lg.circle("line", 0, -9, 4) lg.rectangle("fill", -1, -5, 3, 14) lg.rectangle("fill", 2, 4, 4, 2) lg.rectangle("fill", 2, 8, 5, 2)
-    lg.pop()
   end
   for _, w in ipairs(self.waves) do -- the days, scratched up out of the floor one after another
     local out = math.min(1, (T.waveLife - w.t) / 0.15, w.t / 0.05)
-    for i = -1, 8 do
-      local k = i < 1 and 1 or (1 - i / 9) ^ 1.5
-      local at = math.floor((w.x - w.dir * i * 9) / 9) * 9
-      local high = (T.waveHigh + 6 + 6 * math.sin(at * 1.7)) * k * out
-      if at > a.x0 and at < a.x1 then
-        lg.setColor(1, 0.78, 0.36, 0.95 * k * out)
-        lg.rectangle("fill", at + ox, a.floor - high + oy, 3, high)
-        if at / 9 % 5 == 0 and i > -1 then lg.setLineWidth(3) lg.line(at - 14 + ox, a.floor - high * 0.3 + oy, at + 32 + ox, a.floor - high * 0.75 + oy) lg.setLineWidth(1) end
-      end
+    if out > 0 then
+      lg.setColor(1, 1, 1, out < 0.5 and 0.5 or 1)
+      self.fx:stamp("tally", math.floor(w.t * 20) % 6, w.x + ox, a.floor + oy, w.dir)
     end
     lighting:glowAt(w.x + ox, a.floor - 12 + oy, 48, 1, 0.62, 0.22, 0.6 * out)
   end
@@ -772,14 +726,15 @@ function Tock:drawGlow(lighting, ox, oy)
   for _, r in ipairs(self.rings) do
     local u = r.t / 0.35
     if u >= 0 then
-      lg.setColor(1, 0.95, 0.75, 0.5 * (1 - u))
-      lg.setLineWidth(3) lg.circle("line", r.x + ox, r.y + oy, r.big and 24 + 300 * u or r.small and 6 + 30 * u or 24 + 90 * u) lg.setLineWidth(1)
+      lg.setColor(1, 1, 1)
+      self.fx:circle(r.x + ox, r.y + oy, r.big and 24 + 300 * u or r.small and 6 + 30 * u or 24 + 90 * u, u)
     end
   end
   if self.state == "dazed" then -- specks circling his head
     for i = 1, 3 do
       local t = self.t * 5 + i * 2.1
-      lighting:glowAt(self:middle() + self.dir * 52 + math.cos(t) * 18 + ox, self.y - 12 + math.sin(t) * 5 + oy, 6, 1, 0.9, 0.5, 0.8)
+      lg.setColor(1, 1, 1)
+      self.fx:stamp("mote", math.sin(t) > 0 and 0 or 2, self:middle() + self.dir * 52 + math.cos(t) * 18 + ox, self.y - 12 + math.sin(t) * 5 + oy)
     end
   end
 end
