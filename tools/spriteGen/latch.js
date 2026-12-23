@@ -1,6 +1,6 @@
 // Latch, the other doorkeeper, in pieces that libs/latch.lua strings along the way he goes: a head, rings with a pair of legs, a
 // tail. A house centipede in old lock plates, with light in the keyholes. Faces right, the ground 24 below the origin. Then his
-// doors: one for the floor (turned for walls and ceiling), opening upward, and one that stands at the back of the room.
+// doors: drawn for the floor, opening upward, and turned for walls and ceiling.
 R.hide = ["#160f18", "#2c1f2c", "#4a3440", "#6e4e50", "#9a7264", "#cfa688"];
 R.shank = ["#1a1018", "#3c2628", "#6a4434", "#9c6c44", "#cc9c62", "#f0d49a"];
 R.brass = ["#2a1a1e", "#5a3a2a", "#94682e", "#cc9a42", "#f0cc74", "#fff4c0"];
@@ -75,42 +75,27 @@ function head(o, L) {
     return clamp(Math.round(o.eye * 3.3 + 0.8 - Math.sqrt((u - 0.2) * (u - 0.2) + (v - 0.15) * (v - 0.15)) * 2.2 - ((Math.floor(u * 4.6 + 20) + Math.floor(v * 3.8 + 20)) % 2) * 0.9), 1, 5); });
   pl.body(16, 0.5, 1.8, 1.8, 0, "amber", 0, function () { return o.eye === 0 ? 1 : 4; });
 }
-function hatch(o, L) { // o.open: 0 only a crack; the leaves stand on both sides of it
-  var b = L.body = new Part(), p = L.plate = new Part(), a = o.open * 1.9, half = 47;
+function hatch(o, L) { // a double door seen from its edge, set 13 deep into the wall. o.open: 0 shut; the leaves stand on both sides of it
+  var b = L.body = new Part(), p = L.plate = new Part(), a = o.open * 1.9, half = 47, x, y;
   b.keep = true;
-  if (o.open > 0) for (var y = -7; y <= 4; y++) for (var x = -half; x <= half; x++) { var e = x * x / (half * half) + (y + 1) * (y + 1) / 36; if (e <= 1) b.dot(x, y, e > 0.8 ? "wood" : "glow", e > 0.8 ? 0 : clamp(Math.round(4.6 - e * 4.4), 0, 5)); }
-  else b.limb([[-half, -1, 2.6], [half, -1, 2.6]], "wood", 1);
-  b.ink();
-  [-1, 1].forEach(function (s) { var q = new Part(), c = Math.cos(a), n = Math.sin(a), len = 45, i;
-    if (o.open === 0) q.limb([[s * half, -3, 3], [s * 2, -3, 3]], "wood", 0);
-    else { q.limb([[s * half, -2, 3.4], [s * (half - c * len), -2 - n * len, 3.4]], "wood", 0); q.line([[s * half, -4], [s * (half - c * len), -4 - n * len]], "wood", 4); q.body(s * (half - c * len), -2 - n * len, 3.6, 3.6, 0, "verd", 0); }
-    for (i = 1; i < 4; i++) { var t = i / 3.6, X = o.open ? s * (half - c * len * t) : s * (half - 45 * t), Y = o.open ? -2 - n * len * t : -3; q.body(X, Y, 2, 2, 0, "brass", 0); }
-    q.body(s * half, -2, 4.4, 4.4, 0, "brass", 0); q.ink(); p.stamp(q); });
-}
-function frame(x, y) { // staves up the sides, wedges round the top; lit from the left
-  var top = y < -19, a = Math.atan2(y + 19, x), r = top ? Math.sqrt(x * x + (y + 19) * (y + 19)) : Math.abs(x), cut = top ? (a + 7) % (PI / 7) < 0.045 : (y + 80) % 18 < 1;
-  return cut ? 0 : r > 31.5 ? (x < 0 || y < -40 ? 4 : 1) : r < 27.5 ? 1 : hash(Math.floor(top ? a * 9 : y / 7), Math.floor(r / 2)) > 0.7 ? 2 : x < 6 ? 3 : 2;
-}
-function backDoor(o, L) { // 104 high, on the ground at 52
-  var b = L.far = new Part(), d = L.body = new Part(), p = L.plate = new Part();
-  function arch(x, y, w, top) { return y > top + w ? Math.abs(x) <= w : x * x + (y - top - w) * (y - top - w) <= w * w; }
-  for (var y = -54; y <= 52; y++) for (var x = -40; x <= 40; x++) {
-    if (arch(x, y, 33, -52) && !arch(x, y, 26, -44)) b.dot(x, y, "wood", frame(x, y));
-    else if (arch(x, y, 26, -44)) { // what is behind it: light, and then bark
-      if (o.open) { var u = (x - 6) / 26, v = (y - 8) / 46; b.dot(x, y, "glow", clamp(Math.floor(3.9 + 0.5 * Math.min(1, o.open) - 0.5 * Math.max(0, o.open - 1) - (u * u + v * v) * 2.6 + ((x + y) % 2 ? 0.25 : -0.25)), 0, 5)); }
-      var edge = o.open <= 1 ? 26 - 11 * o.open : 15 - 25 * (o.open - 1); // the leaf turns on its left side
-      if (x <= edge) { var X = (x + 26) / (edge + 26) * 52, dark = o.open; d.dot(x, y, "wood", clamp((X % 13 < 1.6 ? 0 : X % 13 < 3 ? 4 : hash(Math.floor(X / 2.2), Math.floor((y + 6 * hash(Math.floor(X / 2.2), 2)) / 14)) > 0.62 ? 2 : 3) - (dark > 1 ? 1 : 0), 0, 5)); }
-    }
+  for (y = -4; y <= 13; y++) for (x = -half - 5; x <= half + 5; x++) {
+    var side = Math.abs(x) > half - 4, sill = y > 9;
+    if (side || sill) b.dot(x, y, "wood", side ? (x < 0 ? 4 : 2) - (y > 6 ? 1 : 0) : (x + 60) % 24 < 1.5 ? 0 : 2); // the frame
+    else if (o.open > 0) { var e = x * x / (half * half) + (y - 8) * (y - 8) / 150; b.dot(x, y, "glow", clamp(Math.round(5 - e * 3.6), 0, 5)); } // what is behind it
+    else { var X = Math.abs(x); b.dot(x, y, "wood", X < 1 ? 0 : y < -2 ? 5 : X % 11 < 1.3 ? 0 : X % 11 < 2.6 ? 4 : hash(Math.floor(X / 3), Math.floor(y / 5)) > 0.6 ? 2 : 3); }
   }
-  b.ink(); d.ink();
-  var e = o.open <= 1 ? 26 - 11 * o.open : 15 - 25 * (o.open - 1), w = (e + 26) / 52;
-  [-22, 28].forEach(function (y) { p.limb([[-25, y, 2.6], [-26 + 38 * w, y, 1.5]], "verd", 0); // strap hinges that end in a curl
-    [[0, 0], [2, -3], [5, -4.5], [6, -2]].reduce(function (a, b) { p.limb([[-26 + (38 + a[0]) * w, y + a[1], 1.2], [-26 + (38 + b[0]) * w, y + b[1], 1]], "verd", 0); return b; }); [-0.02, 0.22, 0.46].forEach(function (t) { p.body(-23 + 52 * t * w, y, 1.2, 1.2, 0, "brass", 0, function () { return 5; }); }); });
-  p.body(-26 + 43 * w, 6, 4.5 * Math.max(0.5, w), 7, 0, "brass", 0); p.ink(); p.keep = true;
-  p.body(-26 + 43 * w, 4, 1.5, 1.8, 0, o.open ? "glow" : "ink", 0, function () { return o.open ? 3 : 0; }); p.limb([[-26 + 43 * w, 5, 0.8], [-26 + 43 * w, 9, 1]], o.open ? "glow" : "ink", 0);
+  b.ink();
+  [-1, 1].forEach(function (s) { var q = new Part(), c = Math.cos(a), n = Math.sin(a), len = 43, i;
+    if (o.open === 0) { // straps across the planks, and a ring to pull by the lock
+      q.limb([[s * 42, 3, 2.8], [s * 14, 3, 1.6]], "verd", 0); [38, 28, 18].forEach(function (x) { q.body(s * x, 3, 1.4, 1.4, 0, "brass", 0, function () { return 5; }); });
+      q.body(s * 6, 2, 4, 5, 0, "brass", 0); q.body(s * 6, 3, 1.5, 2, 0, "ink", 0, function () { return 0; });
+    } else { q.limb([[s * half, -2, 4.4], [s * (half - c * len), -2 - n * len, 4.4]], "wood", 0); q.line([[s * half, -5], [s * (half - c * len), -5 - n * len]], "wood", 5);
+      for (i = 1; i < 4; i++) { var t = i / 3.6; q.body(s * (half - c * len * t), -2 - n * len * t, 2.6, 2.6, 0, "verd", 0); }
+      q.body(s * (half - c * len), -2 - n * len, 4, 4, 0, "brass", 0); }
+    q.body(s * half, -1, 5, 5, 0, "brass", 0); q.ink(); p.stamp(q); });
 }
 // (a row that the game never draws gets one dot: LibreSprite leaves empty pictures out of the sheet)
-function pose(o) { var L = {}; if (KIND === 0 && o.kind !== "ring" || KIND === 1 && o.kind !== "ring" && o.kind !== "head" || KIND === 0 && o.tail) { L.far = new Part(); L.far.dot(0, 0, "ink", 0); return L; } AT = o.a || 0; ({ head: head, ring: ring, hatch: hatch, back: backDoor })[o.kind](o, L); if (L.plate) L.plate.out = L.plate.out.filter(function (d) { return !L.plate.r[d[0]]; }); AT = 0; return L; }
+function pose(o) { var L = {}; if (KIND === 0 && o.kind !== "ring" || KIND === 1 && o.kind !== "ring" && o.kind !== "head" || KIND === 0 && o.tail) { L.far = new Part(); L.far.dot(0, 0, "ink", 0); return L; } AT = o.a || 0; ({ head: head, ring: ring, hatch: hatch })[o.kind](o, L); if (L.plate) L.plate.out = L.plate.out.filter(function (d) { return !L.plate.r[d[0]]; }); AT = 0; return L; }
 var frames = [];
 seq(2, function (t) { frames.push({ kind: "head", t: t + 0.2, eye: 1 }); }); // calm
 frames.push({ kind: "head", t: 0, jaw: -0.1, eye: 0.9, droop: 0.2 }, { kind: "head", t: 0.1, jaw: 0.6, eye: 1.3 }, { kind: "head", t: 0.3, jaw: 1.05, eye: 1.5, droop: -0.15 }); // jaws
@@ -118,7 +103,6 @@ frames.push({ kind: "head", t: 0.3, jaw: 1.05, eye: 1.5, droop: -0.15 }, { kind:
 seq(2, function (t) { frames.push({ kind: "head", t: t, jaw: 0.6, eye: 0.5 + 0.3 * t, droop: 0.8 }); }); // dazed
 frames.push({ kind: "head", t: 0, jaw: 0.2, eye: 0, droop: 1.05, limp: true }); // limp
 [0, 0.35, 0.7, 1].forEach(function (k) { frames.push({ kind: "hatch", open: k }); });
-[0, 1, 2].forEach(function (k) { frames.push({ kind: "back", open: k }); });
 // round the circle: every ring with eight steps of its legs, limp, the tail, and his head with its jaws open, at rest and dazed
 seq(ANGLES, function (t) { seq(8, function (u) { frames.push({ kind: "ring", t: u, a: t * 2 * PI }); }); });
 seq(ANGLES, function (t) { frames.push({ kind: "ring", t: 0, limp: true, a: t * 2 * PI }); });

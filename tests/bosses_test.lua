@@ -111,24 +111,24 @@ local MOVES = {
     Toll = { wave(130, 420, 34), "jump" },
   },
   ["Latch"] = { -- the whole fight is in tests/latch_test.lua
-    Hall = { run(340, 620, 324, 46), "jump" }, -- all of him
+    Hall = { run(384, 620, 324, 46), "jump" }, -- all of him
     Lintel = { function(t) -- out of a door 400 away and 262 up, and down 190 behind the frog
         local u = t * 740 / 590
         if u > 1 then return {} end
         local x, y = 400 - 590 * u, 238 * (1 - u ^ 1.7)
         return { { x - 30, x + 30, y, y + 46 } }
       end, "stay", wrong = "jump" },
-    Hatch = { drop(60, 238, 950), "hatched", lead = 0.47 },
-    Traps = { function(t, _, x, st) -- three lunges out of the doors, each where the frog was when it began to shine, the last where it is going
+    Hatch = { drop(60, 340, 950), "hatched", lead = 0.47 },
+    Traps = { function(t, _, x, st) -- three times down out of a high arch, each where the frog was when it began to shine, the last where it is going
         local l, v = {}, st.t and (x - st.x) / (t - st.t) or 0
         st.x, st.t = x, t
         for i = 1, 3 do
-          local since = t - (i - 1) * 0.5
-          if since >= 0 then st[i] = st[i] or x + (i == 3 and v * 0.6 or 0) end
-          if since > 0.5 and since < 0.8 then l[#l + 1] = { st[i] - 30, st[i] + 30, 0, 78 } end
+          local since = t - (i - 1) * 0.65
+          if since >= 0 then st[i] = st[i] or x + (i == 3 and v * 0.75 or 0) end
+          if since > 0.72 and since < 0.8 then l[#l + 1] = { st[i] - 30, st[i] + 30, 0, 78 } end
         end
         return l
-      end, "trapped", -430 }, -- he falls over toward the frog
+      end, "trapped", -590 },
     Snap = { strike(-30, 58, 0, 90, 0.14), "step", 50 },
   },
   ["Rime"] = { -- the whole fight is in tests/rime_test.lua
@@ -335,7 +335,7 @@ A.along = function(t, h, t0, T, p) local want = 165 * math.max(0, (t + t0 - T) /
 A.sing = function(t, h, t0, T) local u = (t + t0 - T) / T * 0.85 h.jump = u > 0.28 and u < 0.42 or u > 1.9 and u < 2.04 end -- its tell is 0.85
 A.hops = function(t, h, t0, T) local u = (t + t0 - T) / T * 1.1 h.jump = u > 1.02 and u < 1.3 or u > 1.82 and u < 2.1 end -- its tell is 1.1
 A.hatched = function(t, h, t0, T) h.x = t + t0 < T * 0.6 + 0.1 and 1 or -1 end -- turns back 0.1 after the hatch stops
-A.trapped = function(t, h, t0, T) h.x = t + t0 < T + 1.0 * T / 0.55 + 0.1 and -1 or 1 end -- and after the last trap shines. Its tell is 0.55
+A.trapped = function(t, h, t0, T) local u = t + t0 - T - 1.3 * T / 0.55 h.x = u < 0.1 and -1 or u < 0.4 and 1 or 0 end -- and after the last trap shines. Its tell is 0.55
 A.turnBack = function(t, h, t0, T) h.x = t + t0 < T + 2.1 * T and -1 or 1 end -- once the last key has settled. Its tell is 0.5
 A.sealed = function(t, h, t0, T) h.x = t + t0 < T * 0.95 / 0.35 and 1 or -1 end -- turns back 0.1 after the seal stops. Its tell is 0.35
 A.near = function(_, h, _, _, p) if p.x + 13 < 165 then h.x = 1 end end

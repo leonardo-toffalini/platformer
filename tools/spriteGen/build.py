@@ -88,7 +88,7 @@ MOBS = {
     "latch": dict(
         out="sprites/enemies/latch", size=(176, 176), origin=(88, 88), rows=3, **{"with": "critters"},
         layers="far body near plate", joins=["calm>jaws", "bite>calm", "bite>dazed", "calm>dazed", "jaws>dazed", "dazed>limp"],
-        tags=[("calm", 2, 250, 16), ("jaws", 3, 120, -10), ("bite", 3, 60, -7), ("dazed", 2, 200, 14), ("limp", 1, 500, 1), ("door", 4, 60, -10), ("back door", 3, 500, -13),
+        tags=[("calm", 2, 250, 16), ("jaws", 3, 120, -10), ("bite", 3, 60, -7), ("dazed", 2, 200, 14), ("limp", 1, 500, 1), ("door", 4, 60, -10),
               ("ring", 192, 50, 192), ("ring limp", 24, 500, 24), ("tail", 96, 300, 96), ("lunging", 24, 100, 24), ("turning", 24, 100, 24), ("falling", 24, 100, 24)]),
     "rime": dict(
         out="sprites/enemies/rime", size=(330, 290), origin=(165, 196), rows=4, across=6144, **{"with": "critters"}, base="flap", apart="hang, stir, dive, wrap, call, limp, bell, stuck, back, forth, turn, plunge, tumble",

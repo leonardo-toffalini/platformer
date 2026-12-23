@@ -125,7 +125,7 @@ Seven are in LORE.md. The eighth is in W15, at the far end of the sweepings:
 
 ## Optional bosses
 
-How they fight is in [concept/bosses](../../concept/bosses/hollow.md). A shrine stands within two panes of each door (W12, Y1). **W17:** Latch, a house centipede whose door leads nowhere, so that he comes out of all the others. The room before his (W13) has tally marks, broom and stool as in Tock's.
+How they fight is in [concept/bosses](../../concept/bosses/hollow.md). A shrine stands within two panes of each door (W12, Y1). **W17:** Latch, a house centipede whose door leads nowhere, so that he comes out of all the others: two in each side wall, two in the ceiling, two in the floor. The room before his (W13) has tally marks, broom and stool as in Tock's.
 **Y3:** Rime, a bat who hung herself up to sleep for one winter, and has four of them on her back.
 
 ## Numbers to build by

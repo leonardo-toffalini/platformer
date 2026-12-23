@@ -31,7 +31,7 @@ local function answers(f, h)
   elseif st == "lintel" then return
   elseif st == "hatchTell" or st == "hatch" then if k.spot and (st == "hatch" or k.t > k.T.hatch.tell * k:pace() * 0.6) then off(k.spot, k.spot) return end
   elseif st == "traps" then
-    if k.count == 3 then local s = k.spots[3] off(math.min(s.x, s.gate.x), math.max(s.x, s.gate.x)) return end -- the last one is ahead
+    if k.count == 3 then local s = k.spots[3] off(s.x, s.x) return end -- the last one is ahead
     if k.t < 0.03 or not f.walk then f.walk = px < 480 and 1 or -1 end -- keeps walking one way
     h.x = f.walk
     return
@@ -97,8 +97,8 @@ f.frog.attackKind, f.frog.hp = "poke", 2
 f.boss.move = "snap"
 for n = 1, 2 do
   assert(not f.boss:fast(), "not yet")
-  for _ = 1, 8 do f.boss:go("open") f.boss:hit(f.frog) end
-  assert(f.boss.breaks == n and f.boss.state == "flip", "every eighth poke turns him over")
+  for _ = 1, Latch.T.breakEvery do f.boss:go("open") f.boss:hit(f.frog) end
+  assert(f.boss.breaks == n and f.boss.state == "flip", "so many pokes turn him over")
 end
 while f.boss.state == "flip" do step(f) end
 assert(f.boss:fast() and f.boss.light and f.boss:isHarmless(), "over, harmless, and a light loose")
@@ -163,7 +163,7 @@ for _, second in ipairs({ false, true }) do
 end
 
 -- knocked down with his head behind a door already, he is thrown back out of it: whole, or as one of two
-for _, ring in ipairs({ 8, 7 }) do
+for _, ring in ipairs({ 9, 8 }) do
   local g = room()
   local k = g.boss
   k.met, g.frog.invuln, g.frog.attackKind = true, 99, "poke"
@@ -172,7 +172,7 @@ for _, ring in ipairs({ 8, 7 }) do
   while not k.hidden do step(g) end
   k.toBreak = 6
   for _ = 1, 6 do k.found = { of = k, i = ring } k:hit(g.frog) end
-  assert(k.state == "flip" and (k.other ~= nil) == (ring == 7), "down, and cut in two only by a ring in the middle")
+  assert(k.state == "flip" and (k.other ~= nil) == (ring == 8), "down, and cut in two only by a ring in the middle")
   while k.state ~= "down" do step(g) end
   assert(not k.hidden and k:height() < ARENA.floor and k:hitAt(k:middle() - 2, k:height() - 2, 4, 4), "his head lies there to be hit")
 end

@@ -1215,7 +1215,7 @@ return {
         "##############################", -- 19
       },
     },
-    { -- Behind it. Latch (libs/latch.lua) in a room full of doors: he comes out of every one of them, and none is the one that goes out
+    { -- Behind it. Latch (libs/latch.lua) in a room full of doors (drawn by him, in walls, ceiling and floor; the way in is one of them), and none is the one that goes out
       id = "W17", gx = 7, gy = 5, title = "Every Door but One", place = "trunk", page = 2, boss = "latch", enter = { 1, 15 },
       rows = {
         "##############################", -- 0
