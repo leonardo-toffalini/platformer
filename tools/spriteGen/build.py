@@ -55,7 +55,7 @@ MOBS = {
               ("low raise", 4, 100), ("low pierce", 2, 60), ("low stuck", 4, 130), ("low hem", 3, 110), ("low stitch", 4, 45), ("low wide", 4, 100), ("low hug", 2, 60), ("slump", 4, 180)]),
     "suitor": dict(
         out="sprites/enemies/suitor", size=(260, 240), origin=(130, 135), wide=11, rows=2, **{"with": "critters spiders"},
-        layers="fan legsFar belly legsNear head eyes scarf gift hands",
+        layers="fan legsFar belly legsNear head eyes gift hands",
         tags=[("hover", 8, 110), ("show", 4, 130), ("aim", 4, 90), ("dive", 2, 40), ("offer", 4, 120), ("reel", 4, 60), ("skid", 2, 50), ("cling", 2, 120),
               ("ball", 2, 50), ("stuck", 4, 130), ("grief", 4, 260), ("limp", 2, 700), ("hold", 4, 300)]),
     "spider-house": dict(

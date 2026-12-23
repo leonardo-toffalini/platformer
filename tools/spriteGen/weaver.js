@@ -1,6 +1,6 @@
-// The Weaver, seen from in front: an old seamstress in a ruff of cobweb, with a pale mask of a face and eyes that have
-// stayed up too late. Her body is a spool, wound with the light she spins, and a pincushion too. The origin is the middle of the box
-// she is hit in (90x120); when she stands on the net it is 60 under it.
+// The Weaver, seen from in front: an old orb spider, dark and bristled, with a pale death's-head marking on her brow and a mantle
+// of dusty cobweb. Her body has split down the back, and what shows is what she is wound with: light. The origin is the middle of
+// the box she is hit in (90x120); when she stands on the net it is 60 under it.
 // legs: for the right side, from the top one: [knee, ankle, foot]; the left is its mirror image, moved by left. arms: right, left:
 // [elbow, hand, the way its needle points, how long the needle is]. lid 0..1; look: [x, y]; glow: how bright the spool is; head: [x, y];
 // knit: a piece of work under her needles; slit: [x, y] where a needle goes into the air
@@ -10,71 +10,65 @@ function pose(o) {
   var sway = o.sway || 0, amp = o.amp == null ? 3 : o.amp;
   var far = L.legsFar = part(), near = L.legsNear = part();
   [1, -1].forEach(function (s) { o.legs.forEach(function (g, n) {
-    var q = part(), w = wave(sway + n * 0.27 + (s > 0 ? 0 : 0.4)) * amp, m = o.left && s < 0 ? o.left[n] : g;
-    q.jointed([[s * 13, 12 + n * 5], [s * m[0][0], m[0][1] + w * 0.3], [s * (m[1][0] + w * 0.4), m[1][1] + w * 0.5], [s * (m[2][0] + w * (o.stand ? 0 : 1)), m[2][1] + (o.stand ? 0 : w * 0.7)]], 5.4, "plum", "bone", "gold", n === 0 ? 1 : 0);
+    g = g.map(function (z) { return [z[0] * 1.12, z[1]]; }); var q = part(), w = wave(sway + n * 0.27 + (s > 0 ? 0 : 0.4)) * amp, m = o.left && s < 0 ? o.left[n].map(function (z) { return [z[0] * 1.12, z[1]]; }) : g;
+    q.jointed([[s * 13, 12 + n * 5], [s * m[0][0], m[0][1] + w * 0.3], [s * (m[1][0] + w * 0.4), m[1][1] + w * 0.5], [s * (m[2][0] + w * (o.stand ? 0 : 1)), m[2][1] + (o.stand ? 0 : w * 0.7)]], 5.6, "plum", "bone", "bone", n === 0 ? 1 : 0);
     q.ink(); (n === 0 ? far : near).stamp(q);
   }); });
-  // the pins, stuck in from behind
+  // old needles, broken off in her
   var pins = L.pins = part();
-  [[-2.55, 20], [-2.1, 28], [-1.72, 22], [-1.2, 30], [-0.75, 21]].forEach(function (p, n) {
-    var c = Math.cos(p[0]), s = Math.sin(p[0]), x = c * 50, y = -34 + s * 52, r = p[1];
-    pins.limb([[x, y, 1.2], [x + c * r, y + s * r, 0.8]], "bone", 0); pins.body(x + c * r, y + s * r, 4, 4, 0, n % 2 ? "gold" : "rose");
+  [[-2.4, 15], [-1.95, 25], [-1.05, 19]].forEach(function (p, n) {
+    var c = Math.cos(p[0]), s = Math.sin(p[0]), x = c * 44, y = -36 + s * 54, r = p[1];
+    pins.limb([[x, y, 1.8], [x + c * r + n - 1, y + s * r, 0.8]], "bone", 1);
   }); pins.ink();
-  // the spool: dark wing-like halves, laced together over what is wound inside
-  var ab = L.abdomen = part(), rx = 53 + br, ry = 56 + br * 1.2; ab.keep = true;
-  ab.body(0, -34, rx, ry, 0, "plum", 0, function (u, v, k) {
-    var au = Math.abs(u), gap = 0.44 * Math.pow(Math.max(0, 1 - v * v), 0.7) * (0.78 + 0.22 * Math.cos(v * 9)) + glow * 0.05, rib = (v * ry + 200 + u * u * 12) % 5;
-    if (au < gap - 0.05) return ["gold", clamp((rib < 1.4 ? 0 : rib < 3 ? 2 : 1) + (u < 0.12 ? 1 : 0) + Math.round(glow * 2 - au * 2), 0, 5)];
-    if (au < gap) return ["bone", clamp(k + 1, 1, 4)];
-    var d = au - gap, scal = 0.1 + 0.045 * Math.abs(Math.sin(v * 13));
-    if (Math.abs(d - scal) < 0.022) return ["bone", clamp(k, 0, 4)];
-    if (d > scal + 0.1 && Math.abs((d * 9 + v * 6 + 20) % 2 - 1) < 0.13 || d > scal + 0.1 && Math.abs((d * 9 - v * 6 + 20) % 2 - 1) < 0.13) return ["plum", k + 1];
-    return k;
+  // the abdomen: heavier at its lower end, furred, and split
+  var ab = L.abdomen = part(), rx = 46 + br, ry = 59 + br * 1.2; ab.keep = true;
+  ab.body(0, -36, ry, rx, PI / 2, "plum", -0.13, function (a, b, k) {
+    var v = a, u = -b, au = Math.abs(u), rag = 0.035 * Math.sin(v * 31) + 0.03 * Math.sin(v * 17 + (u > 0 ? 2 : 0)), gap = (0.3 + glow * 0.1) * Math.pow(Math.max(0, 1 - v * v), 0.6) * (0.8 + 0.3 * Math.cos(v * 7)) + rag * (1 - v * v), rib = (v * ry + 200 + u * 16) % 4;
+    if (au < gap - 0.03) return ["gold", clamp((rib < 1.3 ? 0 : 2) + Math.round(glow * 2.2 - au * 4), 0, 5)];
+    if (au < gap + 0.05) return ["bone", clamp(k - 1, 0, 3)];
+    var z = 0.5 + 0.1 * Math.sin(v * 12), h = hash(Math.round(u * rx), Math.round(v * ry / 2));
+    if (Math.abs(au - z) < 0.045 && v > -0.75 && v < 0.8) return ["bone", clamp(k - 1, 0, 3)]; // the pale folds of an orb spider
+    if (au > z && Math.abs((v * 6 + au * 3 + 20) % 1 - 0.5) < 0.07) return Math.max(0, k - 1);
+    return h > 0.86 ? k + 1 : h < 0.2 ? k - 1 : k;
   });
-  for (i = -3; i < 4; i++) { var ly = -34 + i * 13, lw = 0.44 * Math.pow(1 - Math.pow(i * 13 / ry, 2), 0.7) * rx * 0.9; ab.line([[-lw, ly - 4], [lw, ly + 4]], "bone", 3); ab.line([[-lw, ly + 4], [lw, ly - 4]], "bone", 2); }
+  for (i = -3; i < 4; i++) { var ly = -36 + i * 14, lw = 12 + glow * 4 - Math.abs(i) * 1.6; ab.line([[-lw, ly - 3], [lw, ly + 3]], "bone", 2); if (i % 2) ab.line([[-lw, ly + 4], [lw, ly - 2]], "bone", 1); } // sewn up again, badly
   ab.ink();
-  // the ruff: a wheel of web, scalloped at its edge
+  for (i = 0; i < 34; i++) { var ha = -PI + i / 33 * PI + 0.05, hc = Math.cos(ha), hs = Math.sin(ha), hl = 3 + hash(i, 8) * 5; ab.line([[hc * rx, -36 + hs * ry], [hc * (rx + hl), -36 + hs * (ry + hl)]], "plum", 2 - (hc > 0 ? 1 : 0)); }
+  // the mantle: cobweb and dust, hung from her shoulders and torn
   var rf = L.ruff = part(), droop = o.droop || 0; rf.keep = true;
-  rf.body(hx * 0.5, 22 + hy * 0.4 + droop, 66, 33 - droop * 0.5, 0, "lace", 0, function (u, v) {
-    var a = Math.atan2(v, u), d = Math.sqrt(u * u + v * v), n = 22, f = (a / (2 * PI) * n + 50) % 1, e = 0.86 + 0.13 * Math.sin(f * PI), fold = Math.abs(f - 0.5);
-    if (d > e) return null;
-    if (d > e - 0.07) return 4;
-    if (f < 0.09 || f > 0.91) return 4;
-    var ring = (d - 0.07 * Math.sin(f * PI)) * 6 % 1;
-    return ring < 0.2 ? 3 : v > 0.2 ? (fold < 0.25 ? 1 : 0) : fold < 0.25 ? 2 : 1;
+  rf.body(hx * 0.4, 22 + hy * 0.3 + droop, 60, 34 - droop * 0.4, 0, "lace", 0, function (u, v) {
+    var a = Math.atan2(v, u), d = Math.sqrt(u * u + v * v), n = 15, f = (a / (2 * PI) * n + 50) % 1, tooth = Math.floor((a / (2 * PI) * n + 50) % n), e = 0.62 + 0.34 * hash(tooth, 5) - 0.16 * Math.sin(f * PI);
+    if (d > e || hash(Math.round(u * 9), Math.round(v * 6)) > 0.9) return null;
+    if (f < 0.07 || f > 0.93) return 4;
+    return (d + 0.07 * Math.sin(f * PI)) * 5.5 % 1 < 0.16 ? 3 : v > 0 ? 0 : 1;
   }); rf.ink(true);
-  // her face
-  var fc = L.face = part(), ey = L.eyes = part(), fx = hx, fy = 25 + hy, m = o.mouth || 0;
-  [-1, 1].forEach(function (s) { var q = part(); q.limb([[fx + s * 8, fy + 19, 7], [fx + s * (10 + m * 5), fy + 31, 5.6]], "plum", 0); q.limb([[fx + s * (10 + m * 5), fy + 35, 3], [fx + s * (4 + m * 6), fy + 46 - m * 2, 0.9]], "bone", 0); q.ink(); fc.stamp(q); });
-  var mask = part(); mask.body(fx, fy, 28, 30, 0, "bone", 0, function (u, v, k) {
-    if (v > 0.2 && Math.abs(u) > 1.04 - (v - 0.2) * 0.62) return null; // down to a chin
-    if (v < -0.62 + 0.25 * u * u) return ["plum", Math.max(1, k)]; // her hair, parted
-    if (Math.abs(u) < 0.03 && v < -0.2) return k - 1;
-    if (v > 0.32 && v < 0.62 && Math.abs(Math.abs(u) - 0.42 - (v - 0.32) * 0.3) < 0.04) return k - 1; // old lines
-    if (Math.abs(v - 0.66) < 0.035 && Math.abs(u) < 0.2) return 0;
-    return clamp(k + 1, 1, 4);
-  }); mask.ink(); fc.stamp(mask);
-  var lk = o.look || [0, 0.3], lid = o.lid == null ? 0.45 : o.lid;
-  [[10, 2, 7.4], [6, -11, 3.3], [19, -8, 3.6], [22, 4, 2.3]].forEach(function (e, n) { [-1, 1].forEach(function (s) {
-    var x = fx + s * e[0], y = fy + e[1];
-    if (n === 0) ey.body(x, y + 2, 9.2, 8.8, 0, "bone", 0, function (u, v) { return v > 0.35 ? 1 : null; }); // bags under them
-    if (lid > 0.95) { ey.body(x, y, e[2], e[2] * 0.9, 0, "plum", 0, function (u, v, k) { return n ? 2 : Math.abs(v - 0.55 + u * u * 0.5) < 0.16 ? 0 : k; }); return; }
-    var c = part(); c.body(x, y, e[2] + 1, e[2] + 1, 0, "ink", 0, function () { return 0; }); ey.stamp(c);
-    if (n === 0) ey.eye(x, y, e[2], "amber", lk[0], lk[1], lid, 0, "plum"); else ey.body(x, y, e[2], e[2], 0, "amber", 0, function (u, v) { return v < -1 + 2 * lid ? ["plum", 2] : u < -0.1 && v < 0.2 ? 4 : 2; });
-  }); });
+  // her head: no face, but eight eyes, and jaws
+  var fc = L.face = part(), ey = L.eyes = part(), fx = hx, fy = o.stand ? 20 + hy * 0.25 : 27 + hy, m = o.mouth || 0, j = o.stand ? 0.74 : 1; // on the net she tucks her jaws up ey.keep = true;
+  [-1, 1].forEach(function (s) { var q = part(); // feelers, then the jaws with their fangs
+    q.limb([[fx + s * 13, fy + 10, 3.4], [fx + s * 21, fy + 24 * j, 2.8], [fx + s * (15 + m * 3), fy + 36 * j, 1.4]], "plum", 0); q.ink(); fc.stamp(q); q = part();
+    q.body(fx + s * (8 + m * 4), fy + 22 * j, 15 * j, 8, PI / 2 - s * 0.1, "plum", 0.1, function (u, v, k) { return hash(Math.round(u * 15), Math.round(v * 8)) > 0.8 ? k + 1 : k; });
+    q.tube([[fx + s * (10 + m * 6), fy + 34 * j, 3.4], [fx + s * (9 + m * 8), fy + 43 * j, 2.6], [fx + s * (2 + m * 6), fy + 50 * j, 0.8]], "bone", function (t, v, k) { return t > 0.7 ? 0 : k; }); q.ink(); fc.stamp(q); });
+  var hd = part(); hd.body(fx, fy, 28, 24, 0, "plum", 0, function (u, v, k) {
+    var au = Math.abs(u), h = hash(Math.round(u * 22), Math.round(v * 20));
+    if (v < 0.62 && au < 0.66 - Math.pow(Math.max(0, v + 0.35), 2) * 0.55 - Math.pow(Math.max(0, -0.35 - v), 2) * 1.6) return Math.abs(au - 0.08 - (v + 0.95) * 0.12) < 0.035 && v < -0.35 ? ["bone", 1] : ["bone", clamp(k, 1, 4)]; // the marking
+    return h > 0.82 ? k + 1 : k;
+  }); hd.ink(); fc.stamp(hd);
+  for (i = -5; i <= 5; i++) fc.line([[fx + i * 4.2, fy - 23 + Math.abs(i) * 1.1], [fx + i * 5.2, fy - 29 + Math.abs(i) * 1.7 - hash(i + 9, 2) * 3]], "plum", 2);
+  var lid = o.lid == null ? 0.45 : o.lid, wake = lid > 0.95 ? 0 : 1.05 - lid * 0.8; // they don't close, they go out
+  [[7, 2, 6], [18, -2, 4.2], [6, -10, 2.4], [23, 6, 2.6]].forEach(function (e, n) { [-1, 1].forEach(function (s) { bead(ey, fx + s * e[0], fy + 3 + e[1], e[2], "amber", wake); }); });
   // her two front arms, and what is in their hands
   var ar = L.arms = part(), th = L.needles = part();
   [1, -1].forEach(function (s, n) {
     var a = o.arms[n] || o.arms[0], e = a[0], h = a[1], ang = s > 0 ? a[2] : PI - a[2], len = a[3], q = part(), z = part();
     if (len) { needle(z, s * h[0], h[1], ang, len); z.ink(); th.stamp(z); }
-    q.jointed([[s * 26, 36], [s * e[0], e[1]], [s * h[0], h[1]]], 7, "plum", "bone", "gold", 0);
-    for (i = -1; i < 2; i++) q.limb([[s * h[0] - 4, h[1] + i * 3.4, 1.7], [s * h[0] + 4, h[1] + i * 3.4 + 0.8, 1.5]], "bone", 1);
+    q.jointed([[s * 26, 36], [s * e[0], e[1]], [s * h[0], h[1]]], 6.4, "plum", "bone", "bone", 0);
+    if (len) for (i = -1; i < 2; i++) q.limb([[s * h[0] - 4, h[1] + i * 3.4, 1.1], [s * h[0] + 4, h[1] + i * 3.4 + 1, 1.1]], "reed", 1);
     q.ink(); ar.stamp(q);
   });
   if (o.knit) { // lace, with the row she is on in gold
     var kn = L.knit = part(), kx = 0, ky = o.knit[0], long = o.knit[1], sw = wave(sway) * 3; kn.keep = true;
     for (var y = 0; y < long; y++) for (var x = -13; x <= 13; x++) {
-      var end = long - 5 * Math.abs(Math.sin((x + 13) / 26 * PI * 3)); if (y > end) continue;
+      var end = long - 16 * hash(Math.floor((x + 13) / 4), 3); if (y > end || hash(Math.floor(x / 3), Math.floor(y / 4)) > 0.9) continue; // unravelling
       var on = Math.abs((x + y + 60) % 8) < 1 || Math.abs((x - y + 180) % 8) < 1 || Math.abs(x) > 12 || y > end - 1.5;
       if (y < 3) kn.dot(kx + x, ky + y, "gold", 3 + (x + 20) % 2); else if (on) kn.dot(kx + x + sw * y / long, ky + y, "lace", 4 - (x > 4 ? 1 : 0));
     }

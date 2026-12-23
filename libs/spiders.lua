@@ -580,12 +580,16 @@ function Spiders:drawPart(part)
   lg.setColor(1, 1, 1)
 end
 
+local HAND = { { 48, -13 }, { 58, -66 }, { 78, -6 }, { 98, 54 } } -- in each drawing of `yank` (tools/spriteGen/weaver.js)
 -- where she holds the thread: her hand while she pulls or turns it, else her spool if it comes from over her
 function Spiders:herEnd()
   local st, her = self.state, self.her
   local x, y = her.cx, her.y + her.h / 2
   if st == "ropeTell" or st == "rope" then local a = (loop(SHEETS.her.rope, self.t) - SHEETS.her.rope[1]) / 6 * 2 * math.pi return x - 88 - 14 * math.cos(a), y - 4 + 20 * math.sin(a) end
-  if st == "throwTell" then return x + 58 * (self.him.cx > x and 1 or -1), y - 66 elseif st == "throw" then return x + 98 * (self.him.cx > x and 1 or -1), y + 54 end
+  if st == "throwTell" or st == "throw" then
+    local hand = HAND[self:herPose() - SHEETS.her.yank[1] + 1]
+    return x + hand[1] * (self.him.cx > x and 1 or -1), y + hand[2]
+  end
   return x, y + clamp((self.him.y - her.y) * 0.5, -86, 50)
 end
 
@@ -635,7 +639,7 @@ function Spiders:draw()
     local up = b == self.him and 1 or -1
     lg.setColor(GOLD[1], GOLD[2], GOLD[3], 0.8)
     lg.setLineWidth(2)
-local points = {}
+    local points = {}
     for i = 0, 16 do points[i * 2 + 1], points[i * 2 + 2] = b.cx + i * 1.8 * math.sin(t * 3 + i * 0.16), math.min(a.floor - 1, b.y + b.h / 2 + 8 * i * up) end
     lg.line(points)
     lg.setLineWidth(1)

@@ -11,18 +11,18 @@ function web(p, x0, y0, x1, y1, step) { // a pane of cobweb
 }
 function pose(o) {
   var L = {}, b = L.back = new Part(), f = L.front = new Part(), l = L.light = new Part(), i, t = o.t || 0, s; b.keep = l.keep = f.keep = true;
-  if (o.chair) { // bent twigs, a heart of web at its back and a cushion worn hollow. One of a pair: his has a high back, hers is wide
+  if (o.chair) { // bent twigs, a web at its back and a seat of rushes worn hollow. One of a pair: his has a high back, hers is wide
     s = o.chair;
     var hi = s > 0 ? 58 : 48, w = s > 0 ? 19 : 25;
-    b.tube([[-w, 6, 3.4], [-w - 3, -hi * 0.62, 3.2], [-w * 0.45, -hi, 3], [0, -hi * 0.8, 3], [w * 0.45, -hi, 3], [w + 3, -hi * 0.62, 3.2], [w, 6, 3.4]], "wood", function (u, v, k, d) { return d % 17 < 1.5 ? k - 1 : k; });
+    b.tube([[-w, 6, 3.4], [-w - 4, -hi * 0.55, 3.2], [-w * 0.7, -hi * 0.95, 2.8], [s * 4, -hi, 2.6], [w * 0.8, -hi * 0.88, 2.8], [w + 2, -hi * 0.5, 3.2], [w, 6, 3.4]], "wood", function (u, v, k, d) { return d % 17 < 1.5 ? k - 1 : k; });
     b.ink();
     var pane = new Part(); pane.keep = true; web(pane, -w - 3, -hi, w + 3, 2, 8);
     for (var y = 0; y < H; y++) { var c0 = -1, c1 = -1, x; for (x = 0; x < W; x++) if (b.r[y * W + x]) { if (c0 < 0) c0 = x; c1 = x; } for (x = 0; x < W; x++) if (x < c0 || x > c1 || y - OY < -hi * 0.8 + 1 - Math.abs(x - OX) * 0.4 || b.r[y * W + x]) pane.r[y * W + x] = undefined; }
     b.stamp(pane); lash(b, -w - 1, -10, 4); lash(b, w + 1, -10, 4);
     [-24, 24].forEach(function (x) { vine(f, x, 7, x + (x > 0 ? 4 : -4), 34, 3, x + 40, 0); }); vine(f, -25, 22, 25, 22, 2, 5, 1);
     f.limb([[-29, 6, 4.4], [29, 6, 4.4]], "wood", 0); f.ink();
-    var cu = new Part(); cu.body(0, 3.4, 27, 4.4, 0, s > 0 ? "peacock" : "plum", 0, function (u, v, k) { return Math.abs((u * 27 + v * 5 + 60) % 9) < 1.2 ? k - 1 : k + 1; }); cu.ink(true); f.stamp(cu);
-    for (i = -26; i <= 26; i += 4) f.dot(i, 9 + (i + 26) % 8 / 4, "gold", 3);
+    var cu = new Part(); cu.body(0, 3.4, 27, 4.4, 0, s > 0 ? "reed" : "plum", 0, function (u, v, k) { return Math.abs((u * 27 + v * 5 + 60) % 5) < 1.2 ? k - 1 : k; }); cu.ink(true); f.stamp(cu);
+    for (i = -26; i <= 26; i += 4) if (hash(i, 9) > 0.5) f.line([[i, 9], [i + 1, 10 + hash(i, 4) * 6]], "reed", 2);
   } else if (o.lamp) { // a soul that lent itself, in a lantern of ribs, under a roof wide enough to stand on
     s = o.lamp;
     b.body(0, 32, 17, 19, 0, "wood", 0, function (u, v, k) { return v < -0.55 ? null : 0; });
@@ -31,10 +31,10 @@ function pose(o) {
     l.body(wave(t) * 2, 31 + wave(t + 0.25) * 2, 5, 6.5, 0, "gold", 0, function () { return 5; });
     for (i = -2; i <= 2; i++) f.tube([[i * 5, 12, 1.6], [i * 8.6, 30, 1.7], [i * 4, 50, 1.5]], "wood", null, 0);
     f.limb([[-9, 51, 3], [9, 51, 3]], "wood", 0); f.ink();
-    var roof = new Part(); roof.body(0, 12, 31, 12, 0, s > 0 ? "rose" : "plum", 0, function (u, v, k) { return v > 0.15 + 0.12 * Math.abs(Math.sin(u * 9)) ? null : Math.abs(Math.sin(u * 9)) < 0.16 ? k - 1 : k; }); roof.ink(); f.stamp(roof);
+    var roof = new Part(); roof.body(0, 12, 31, 12, 0, s > 0 ? "rose" : "plum", 0, function (u, v, k) { return v > 0.05 + 0.5 * hash(Math.floor(u * 9), 6) ? null : Math.abs(Math.sin(u * 9)) < 0.16 ? k - 1 : k; }); roof.ink(); f.stamp(roof);
     f.limb([[-29, 4, 3.2], [29, 4, 3.2]], "wood", 0);
-    for (i = -28; i <= 28; i++) { f.dot(i, 0, "wood", 4); if (i % 7 === 0) f.limb([[i, 14 - Math.abs(i) * 0.12, 1], [i + wave(t + i) * 0.8, 20 - Math.abs(i) * 0.1, 1]], "gold", 0); }
-    f.ink(); f.limb([[0, 54, 1.4], [wave(t) * 1.5, 62, 1.6]], s > 0 ? "rose" : "plum", -1); f.body(wave(t) * 1.5, 64, 2.6, 3.4, 0, "gold");
+    for (i = -28; i <= 28; i++) { f.dot(i, 0, "wood", 4); if (i % 9 === 0) f.line([[i, 12], [i + wave(t + i), 18 + hash(i, 2) * 7]], "bone", 1); }
+    f.ink(); f.line([[0, 54], [wave(t) * 1.5, 64]], "bone", 1);
   } else if (o.needle) { // out of the seam: how far, 0..1
     var len = 176 * o.needle, top = -len;
     f.tube([[0, 6, 11], [2, -len * 0.35, 10], [-2, -len * 0.7, 6], [0, top, 1]], "bone", function (u, v, k, d) { return d % 19 < 1.6 && u < 0.85 ? k - 1 : Math.abs(v + 0.15) < 0.09 && u > 0.05 ? k + 1 : k; });
@@ -52,16 +52,16 @@ function pose(o) {
   } else if (o.burst != null) { // the present, opened too soon: petals of silk round a light
     var k1 = o.burst, r = 38 + 15 * k1;
     for (i = 0; i < 11; i++) { var a = i / 11 * 2 * PI + 0.3, c = Math.cos(a), z = Math.sin(a) * 1.35, r0 = r * (0.35 + 0.4 * k1);
-      f.tube([[c * r0, z * r0, 5 * (1 - k1 * 0.6)], [c * r * 0.8, z * r * 0.8, 7 * (1 - k1 * 0.5)], [c * r + c * 4, z * r + 5 * k1, 1]], i % 3 ? "bone" : "rose", function (u, v, q) { return q + 1; }); }
+      f.tube([[c * r0, z * r0, 5 * (1 - k1 * 0.6)], [c * r * 0.8, z * r * 0.8, 7 * (1 - k1 * 0.5)], [c * r + c * 4, z * r + 5 * k1, 1]], i % 3 ? "bone" : "reed", function (u, v, q) { return q; }); }
     f.ink(true);
     l.body(0, 0, r * (0.72 - k1 * 0.12), r * (0.95 - 0.15 * k1), 0, "gold", 0, function (u, v) { var d = Math.sqrt(u * u + v * v); var in0 = k1 > 0.3 ? k1 * 0.86 + 0.05 * Math.sin(Math.atan2(v, u) * 11) : 0; if (d < in0) return null; return clamp(Math.round(6 - (d - in0) / (1 - in0) * 3.4), 2, 5); });
     for (i = 0; i < 16; i++) { var a2 = hash(i, 3) * 2 * PI, q2 = r * (0.7 + 0.55 * hash(i, 5)); l.dot(Math.cos(a2) * q2, Math.sin(a2) * q2 * 1.3, "gold", 4); l.dot(Math.cos(a2) * q2 + 1, Math.sin(a2) * q2 * 1.3, "gold", 5); }
   } else if (o.present) present(f, 0, 0, 17, t, 0.18 * wave(t));
-  else if (o.knot) { // what ties them together: a bow as old as they are
+  else if (o.knot) { // what ties them together: a hard old knot, pulled too often
     var pull = o.knot - 1;
-    [-1, 1].forEach(function (s) { var q = new Part(); q.tube([[s * 3, 0, 3], [s * 20, -13 + pull, 3.6], [s * 29, -1 + pull, 3.8], [s * 19, 9, 3.4], [s * 3, 1, 2.8]], "gold", function (u, v, k, d) { return d % 6 < 1.5 ? k - 1 : k; });
-      q.tube([[s * 2, 3, 2.8], [s * 9, 17, 2.8], [s * (15 + pull), 33, 2.2]], "gold", function (u, v, k, d) { return d % 6 < 1.5 ? k - 1 : k; }); q.ink(); f.stamp(q); });
-    f.body(0, 1, 6.5, 6.5, 0, "gold", 0, function (u, v, k) { return Math.abs(Math.sin(u * 6 + v * 3)) < 0.3 ? k - 1 : k; }); f.ink();
+    [-1, 1].forEach(function (s) { var q = new Part(); q.tube([[s * 3, -2, 3], [s * 13, -10 - s * 3 + pull, 3.2], [s * 18, -1 + pull, 3.2], [s * 11, 8 + s * 2, 3], [s * 2, 3, 2.8]], "gold", function (u, v, k, d) { return d % 6 < 1.5 ? k - 1 : k; });
+      q.tube([[s * 2, 3, 2.8], [s * 26, 5 - s * 5, 2.4], [s * (36 + pull), 16 - s * 9, 1.2]], "gold", function (u, v, k, d) { return d % 6 < 1.5 ? k - 1 : k; }); q.ink(); f.stamp(q); });
+    f.body(0, 1, 9, 8, 0.3, "gold", 0, function (u, v, k) { return Math.abs(Math.sin(u * 6 + v * 3)) < 0.3 ? k - 1 : k; }); f.ink();
   } else if (o.net) { // 32 wide, the floor: two threads and what is crocheted between them
     s = o.net - 1; // its seed
     for (var x1 = -16; x1 < 16; x1++) {
