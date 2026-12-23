@@ -68,3 +68,25 @@ for name, case in pairs({ ["a wall between"] = { { FLOOR, { x = 360, y = 300, w 
   ["a gap between"] = { { { x = 200, y = 400, w = 160, h = 40 }, { x = 400, y = 400, w = 200, h = 40 } }, 450 } }) do
   assert(not beetle():sees(case[1], frog(case[2]), 1, 230), "it should not see the frog: " .. name)
 end
+
+-- the shield keeps three blows and gives them back, in front of it and through whatever stands there
+do
+  local b, f = beetle(), frog(360)
+  local other = setmetatable({ w = 30, h = 20, spawnX = 350, spawnY = 380, startDir = 1, crawl = { update = function() end } }, { __index = Beetle })
+  other:respawn() other.appear = 0
+  b.mode, b.timer, b.dir = "scrape", 5, 1
+  for _ = 1, 3 do assert(b:hit(f) == "blocked") end
+  assert(b.mode == "full" and not b:hurts(f), "with the third it should lift its shield, as a warning")
+  local hit, high, behind = false, false, false
+  for _ = 1, 50 do
+    b:update({ FLOOR }, 1 / 60, f, {}, { b, other })
+    hit, high, behind = hit or b:hurts(f), high or b:hurts(frog(360, nil, 310)), behind or b:hurts(frog(250))
+  end
+  assert(hit and not high and not behind, "the wave should go straight ahead, not over or behind")
+  assert(other.state == "tumble", "and take the other one with it")
+  run(b, { FLOOR }, 0.2, f)
+  assert(b.lit == 0 and b.daze > 0 and b:hit(f) ~= "blocked", "which leaves it dark and open")
+  b = beetle() b.plain, b.mode, b.timer = true, "scrape", 5
+  for _ = 1, 4 do assert(b:hit(f) == "blocked") end
+  assert(b.mode == "scrape", "the Hollow's keep nothing")
+end

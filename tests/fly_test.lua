@@ -74,3 +74,18 @@ local taken = { x = 440, y = 350, by = settled() }
 taken.by.spot.perch = taken
 f = fly()
 assert(not run(f, 30, frog(900), is(f, "landed"), { taken }), "nor on one with another fly on it")
+
+-- frightened there are three of it, for a while; not in the Hollow
+f = fly()
+f:startle()
+run(f, 0.5, frog(900))
+assert(f.many > 0, "startled it should split")
+local mx, my = 0, 0
+for k = 1, 3 do local px, py = f:place(k) mx, my = mx + px, my + py end
+assert(math.abs(mx) < 1 and math.abs(my) < 3, "the three should turn round their middle")
+run(f, 4, frog(900))
+assert(f.many == 0 and f:place(2) == 0, "and be one again")
+f:startle()
+assert(f.many == 0, "but not again at once")
+f = fly() f.plain = true f:startle()
+assert(f.many == 0, "the Hollow's never")

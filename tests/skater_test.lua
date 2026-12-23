@@ -3,7 +3,7 @@ local Player = require("libs.player")
 local Skater = require("libs.skater")
 
 local function frog(x, feet, dir)
-  return setmetatable({ x = x - 13, y = feet - 28, w = 26, h = 28, attackKind = "poke", attackDir = dir or "forward", damage = 1 },
+  return setmetatable({ x = x - 13, y = feet - 28, w = 26, h = 28, vy = 0, attackKind = "poke", attackDir = dir or "forward", damage = 1 },
     { __index = Player })
 end
 local function skater()
@@ -52,3 +52,30 @@ run(s, 3.9, nil) -- 0.8 s sinking, then 6 s gone
 assert(s.state == "glide" and s.hp == 2 and not s:isSolidToPlayer(), "it should come back, harmless while it fades in")
 run(s, 0.6, nil)
 assert(s:isSolidToPlayer(), "after fading in it is back")
+
+-- every other time it rides a wave: warned of, high enough for a log, and let down by a poke at the stitches
+local function riding()
+  local s = skater()
+  s.waves = true -- it has lunged
+  run(s, 0.1, frog(520, 480))
+  assert(s.state == "lift" and not s:hurts(frog(400, 540)), "it should gather the water first, got " .. s.state)
+  run(s, 0.6, frog(520, 480))
+  assert(s.state == "ride", "then ride it")
+  return s
+end
+s = riding()
+local x, struck = s.x, false
+for _ = 1, 60 do s:update({}, 1 / 60, frog(520, 480)) struck = struck or s:hurts(frog(520, 480)) end
+assert(s.x > x + 100 and struck, "it should reach a frog on a log")
+s = riding()
+assert(s:hit(frog(s.x - 20, 550)) == "bounced" and s.hp == 2 and s.state == "fall" and s.h == 26, "a poke at the stitches should let it down")
+run(s, 0.5, nil)
+assert(s.state == "rest", "and leave it resting")
+s = riding()
+local f, up = frog(s.x + 38 - 70, 490), nil
+f.vy, f.spring = 200, function(_, v) up = v end
+s:update({}, 1 / 60, f)
+assert(up, "the back of the wave should throw the frog up")
+s = skater() s.waves = true
+s:update({ { x = 480, y = 480, w = 40, h = 200 } }, 1 / 60, frog(520, 480))
+assert(s.state == "windup", "without open water it only lunges")

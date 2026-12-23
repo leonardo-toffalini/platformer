@@ -8,4 +8,13 @@ return {
   ["leech"] = { w = 130, h = 76, ox = 65, oy = 68, wide = 8, tags = { ["loop"] = { 1, 6, 0.13 }, ["feel"] = { 7, 4, 0.16 }, ["reach"] = { 11, 2, 0.12 }, ["drink"] = { 13, 4, 0.22 }, ["roll"] = { 17, 4, 0.11 } } },
   ["whirligig-beetle"] = { w = 100, h = 72, ox = 50, oy = 46, wide = 8, tags = { ["circle"] = { 1, 4, 0.11 }, ["fast"] = { 5, 4, 0.05 }, ["scattered"] = { 9, 4, 0.09 } } },
   ["grass-snake"] = { w = 320, h = 180, ox = 140, oy = 168, wide = 8, tags = { ["sway"] = { 1, 6, 0.15 }, ["draw back"] = { 7, 2, 0.16 }, ["strike"] = { 9, 3, 0.08 }, ["play dead"] = { 12, 4, 0.26 }, ["slide"] = { 16, 6, 0.09 } } },
+  ["leech-frog"] = { w = 130, h = 100, ox = 65, oy = 90, wide = 8, tags = { ["full"] = { 1, 4, 0.09 }, ["take shape"] = { 5, 5, 0.11 }, ["sit"] = { 10, 4, 0.16 }, ["hop"] = { 14, 6, 0.075 }, ["give back"] = { 20, 4, 0.13 } } },
+  ["newt-partner"] = { w = 372, h = 160, ox = 112, oy = 148, wide = 8, tags = { ["call"] = { 1, 3, 0.12 }, ["she rises"] = { 4, 4, 0.12 }, ["dance"] = { 8, 8, 0.13 }, ["join"] = { 16, 4, 0.1 }, ["alone"] = { 20, 4, 0.15 } } },
+  ["mayfly-day"] = { w = 140, h = 130, ox = 72, oy = 74, wide = 8, tags = { ["dawn"] = { 1, 4, 0.07 }, ["noon"] = { 5, 4, 0.07 }, ["dusk"] = { 9, 4, 0.07 }, ["spend the day"] = { 13, 6, 0.13 }, ["night"] = { 19, 6, 0.15 } } },
+  ["beetle-blows"] = { w = 150, h = 96, ox = 44, oy = 86, wide = 8, tags = { ["guard"] = { 1, 2, 0.2 }, ["one"] = { 3, 3, 0.15 }, ["two"] = { 6, 3, 0.15 }, ["three"] = { 9, 3, 0.15 }, ["full"] = { 12, 1, 0.2 }, ["give back"] = { 13, 5, 0.08 } } },
+  ["horsefly-thief"] = { w = 170, h = 140, ox = 86, oy = 66, wide = 8, tags = { ["drink"] = { 1, 6, 0.11 }, ["full"] = { 7, 6, 0.05 }, ["let go"] = { 13, 4, 0.09 } } },
+  ["skater-wave"] = { w = 290, h = 150, ox = 130, oy = 134, wide = 8, tags = { ["lift"] = { 1, 4, 0.12 }, ["ride"] = { 5, 8, 0.09 }, ["break"] = { 13, 4, 0.1 } } },
+  ["snake-husk"] = { w = 520, h = 190, ox = 140, oy = 178, wide = 8, tags = { ["dead"] = { 1, 2, 0.4 }, ["slip out"] = { 3, 5, 0.13 }, ["get up"] = { 8, 2, 0.13 }, ["sway"] = { 10, 6, 0.15 }, ["strike"] = { 16, 1, 0.3 }, ["crumple"] = { 17, 4, 0.13 } } },
+  ["sky-well"] = { w = 270, h = 130, ox = 135, oy = 96, wide = 8, tags = { ["ring"] = { 1, 6, 0.09 }, ["open"] = { 7, 4, 0.09 }, ["well"] = { 11, 6, 0.07 }, ["close"] = { 17, 3, 0.1 } } },
+  ["moth-dream"] = { w = 170, h = 160, ox = 54, oy = 72, wide = 8, tags = { ["sleep"] = { 1, 4, 0.26 }, ["dream"] = { 5, 4, 0.18 }, ["flutter"] = { 9, 8, 0.09 }, ["wake"] = { 17, 3, 0.2 } } },
 }

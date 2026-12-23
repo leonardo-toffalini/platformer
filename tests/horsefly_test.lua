@@ -22,3 +22,21 @@ for i = 1, 1200 do
   h:update({ kit.FLOOR }, 1 / 60, f)
   assert(h.x >= 17 and h.x + h.w <= 943 and h.y >= 17 and h.y + h.h <= 400, "it should stay in its pane and out of the ground")
 end
+
+-- it takes the going of what it stings
+h, f = Horsefly(400, 250), kit.frog(520)
+local log = { solid = { x = 350, y = 330, w = 100, h = 20, oneway = true } }
+h.vx, h.vy, h.timer = 0, 480, 1
+h:go("dive")
+for _ = 1, 30 do h:update({ kit.FLOOR, log.solid }, 1 / 60, f, {}, {}, { log }) end
+assert(log.stopped and h.mode == "stuck", "a log it stings should stop")
+assert(h:hit(f) == true and not log.stopped, "and start again when it is poked")
+f.canDash = true
+h = Horsefly(400, 250)
+h:stung(f)
+kit.run(h, 0.1, f)
+assert(f.canDash == false, "a sting should take the dash")
+kit.run(h, 9.2, f) f.canDash = true kit.run(h, 0.1, f)
+assert(f.canDash, "but not for ever")
+h:take(log) h:beaten(1)
+assert(not log.stopped, "beaten, it should let go too")

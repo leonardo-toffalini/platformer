@@ -5,7 +5,9 @@ local Room = require("libs.room")
 -- back buzzing hard (the warning), darts at where the frog was and past it, then hangs tired for a moment. A tongue
 -- attack that misses close by makes it dart aside. Now and then, left alone, it sits down on a dead bough near home; the
 -- frog can creep up on it there, a few steps at a time, but hurrying or missing startles it.
--- Touching it hurts the frog. It has 1 health: the tongue catches it and reels it into the frog's mouth (a hit that
+-- It sees everything many times over, and frightened, by a miss, by being startled or after a dart, it makes the frog see
+-- that way too: for a while there are three of it, turning round each other. Only the real one glows, and only that one
+-- can be hurt or hurts. (Not in the Hollow: plain, set in main.lua.) Touching it hurts the frog. It has 1 health: the tongue catches it and reels it into the frog's mouth (a hit that
 -- left some would knock it away instead); it comes back to its home spot after a while. It never leaves the screen, nor chases a frog that has.
 local Fly = Object:extend()
 
@@ -38,6 +40,8 @@ local T = {
   homeSpeed = 70,
   screenEdge = 16,      -- stays this far inside the screen
   accel = 260,
+  manyTime = 3.6, manyRest = 5, -- there are three of it this long, and not again for this long after
+  spread = 0.18, turn = 0.9,    -- seconds to part, and turns per second
   buzz = 3,             -- screen pixels of high-frequency jitter (drawn only)
   backoffTime = 0.9,    -- after stinging the frog it flies off for this long
   reelTime = 0.13,      -- caught: pulled into the mouth over this long
@@ -78,6 +82,7 @@ function Fly:respawn()
   self.timer = 0
   self.appear = T.appearTime
   self.hp = T.health
+  self.many, self.whole = 0, 0
   self.rested, self.shy, self.bored, self.spot, self.watched = T.noticeTime, 0, 0, nil, nil
   self.patience = love.math.random() * T.flyTime[2] -- so they don't all sit down together
 end
@@ -86,6 +91,21 @@ function Fly:isSolidToPlayer()
   return self.state ~= "backoff" and self.state ~= "caught" and self.state ~= "gone" and self.appear <= 0
 end
 function Fly:isHarmless() return self.state == "landed" end
+
+-- three of it, for a while
+function Fly:split()
+  if self.plain or self.many > 0 or self.whole > 0 then return end
+  self.many, self.whole, self.parted, self.round = T.manyTime, T.manyTime + T.manyRest, 0, 0
+end
+
+-- where the kth of the three is from the middle of them; the first is the real one
+local PLACES = { { 0, -26 }, { -46, 14 }, { 46, 14 } }
+function Fly:place(k)
+  if self.many <= 0 then return 0, 0 end
+  local a, apart, p = self.round * 2 * math.pi, math.min(1, self.parted / T.spread, self.many / T.spread), PLACES[k]
+  local c, s = math.cos(a), math.sin(a)
+  return (p[1] * c - p[2] * 1.6 * s) * apart, (p[1] / 1.6 * s + p[2] * c) * apart
+end
 
 
 local function overlaps(x, y, w, h, s)
@@ -108,7 +128,7 @@ function Fly:hit(player)
   if not self:isSolidToPlayer() then return false end
   self.hp = self.hp - player:attackDamage()
   if self.hp > 0 then self:stung(player) return true end
-  self.state = "caught"
+  self.state, self.many = "caught", 0
   self.player = player
   self.timer = T.reelTime
   self.fromX, self.fromY = self.x, self.y
@@ -116,7 +136,7 @@ function Fly:hit(player)
 end
 
 -- by a water shrew (libs/shrew.lua)
-function Fly:eaten() self.state, self.timer = "gone", T.respawnTime end
+function Fly:eaten() self.many = 0 self.state, self.timer = "gone", T.respawnTime end
 
 -- stung the frog: back off for a moment so it doesn't sting again straight away
 function Fly:stung(player)
@@ -136,6 +156,7 @@ function Fly:update(solids, dt, player, perches)
   self.appear = math.max(self.appear - dt, 0)
   local cx, cy = self.x + self.w / 2, self.y + self.h / 2
 
+  self.whole = math.max(0, self.whole - dt)
   if self.state == "caught" then
     -- reeled into the frog's mouth
     self.timer = self.timer - dt
@@ -156,6 +177,10 @@ function Fly:update(solids, dt, player, perches)
   end
 
   self:watch(player)
+  local ox, oy = self:place(1)
+  if self.many > 0 then self.many, self.parted, self.round = math.max(0, self.many - dt), self.parted + dt, self.round + T.turn * dt end
+  local sx, sy = self:place(1)
+  sx, sy = sx - ox, sy - oy -- the real one turns with them
   self.rested = math.max(self.rested - dt, 0)
   self.shy = math.max(self.shy - dt, 0)
   self.timer = self.timer - dt
@@ -187,7 +212,7 @@ function Fly:update(solids, dt, player, perches)
     end
   elseif self.state == "tired" then
     tx, ty = cx, cy + math.sin(self.t * 5) * 4
-    if self.timer <= 0 then self:calm() end
+    if self.timer <= 0 then self:calm() self:split() end
   elseif self.state == "fly" then
     if chasing then -- hovers just out of the tongue's reach, on the side it is on, until it is ready to dart
       self.bored, self.spot = 0, nil
@@ -218,9 +243,9 @@ function Fly:update(solids, dt, player, perches)
   end
 
   -- slides along the level instead of flying through it; a dart ends there
-  local nx, bumped = self.x + self.vx * dt, false
+  local nx, bumped = self.x + self.vx * dt + sx, false
   if blocked(solids, nx, self.y, self.w, self.h) or leaving(self.x, nx, self.w, Room.paneW) then self.vx, bumped = -self.vx * 0.3, true else self.x = nx end
-  local ny = self.y + self.vy * dt
+  local ny = self.y + self.vy * dt + sy
   if blocked(solids, self.x, ny, self.w, self.h) or leaving(self.y, ny, self.h, Room.paneH) then self.vy, bumped = -self.vy * 0.3, true else self.y = ny end
   if bumped and self.state == "dart" then self:slow() end
 end
@@ -245,6 +270,7 @@ function Fly:watch(player)
       if self.state == "landed" then self:startle()
       elseif self.shy <= 0 and (self.state == "fly" or self.state == "aim") then
         self.state, self.timer, self.shy = "dodge", T.dodgeTime, T.shyTime
+        self:split()
         self.vx, self.vy = (dx >= 0 and 0.6 or -0.6) * T.dodgeSpeed, -0.8 * T.dodgeSpeed
       end
     end
@@ -316,6 +342,7 @@ end
 -- up off its bough, angry: it goes for the frog at once
 function Fly:startle()
   self:getUp()
+  self:split()
   self.rested, self.vx, self.vy = 0, 0, -160
 end
 
@@ -340,9 +367,17 @@ function Fly:draw()
   if self.state == "aim" then jitter = T.buzz * 2 end
   local jx = (love.math.noise(self.t * 14, self.seed) - 0.5) * 2 * jitter
   local jy = (love.math.noise(self.seed, self.t * 17) - 0.5) * 2 * jitter
+  local x, y = self.x + self.w / 2 + jx, self.y + self.h / 2 + jy
+  if self.many > 0 then -- the false ones are grey
+    local ox, oy = self:place(1)
+    love.graphics.setColor(0.6, 0.62, 0.8, alpha * 0.75)
+    for k = 2, 3 do
+      local kx, ky = self:place(k)
+      love.graphics.draw(image, quad, math.floor(x + kx - ox + 0.5), math.floor(y + ky - oy + 0.5), 0, self.dir, 1, BODY_X, BODY_Y)
+    end
+  end
   love.graphics.setColor(1, 1, 1, alpha)
-  love.graphics.draw(image, quad, math.floor(self.x + self.w / 2 + jx + 0.5), math.floor(self.y + self.h / 2 + jy + 0.5),
-    0, self.dir, 1, BODY_X, BODY_Y)
+  love.graphics.draw(image, quad, math.floor(x + 0.5), math.floor(y + 0.5), 0, self.dir, 1, BODY_X, BODY_Y)
   love.graphics.setColor(1, 1, 1)
 end
 
@@ -351,6 +386,7 @@ function Fly:drawGlow(lighting, ox, oy)
   if self.state == "gone" or self.state == "caught" then return end
   local a = (self.state == "aim" and 0.6 or 0.28) * (1 - self.appear / T.appearTime)
   lighting:glowAt(self.x + self.w / 2 + self.dir * 10 + ox, self.y + self.h / 2 + oy, 12, 1, 0.7, 0.25, a)
+  if self.many > 0 then lighting:glowAt(self.x + self.w / 2 - self.dir * 8 + ox, self.y + self.h / 2 + 3 + oy, 30, 1, 0.85, 0.4, 0.8) end -- the light only the real one has
 end
 
 function Fly:drawDebug()

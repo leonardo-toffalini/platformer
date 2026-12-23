@@ -11,11 +11,25 @@ assert(kit.run(s, 1, f, "draw back") and not kit.hurts(s, f), "it should warn")
 assert(kit.run(s, 1, f, "strike") and kit.hurts(s, f) and not kit.hurts(s, kit.frog(600)), "and strike as far as it reaches")
 assert(not kit.hurts(s, kit.frog(560, 310)), "a high jump should clear it")
 assert(kit.run(s, 1, f, "spent") and not kit.hurts(s, f), "stretched out it is harmless")
-for hp = 4, 2, -1 do assert(s:hit(f) == true and s.hp == hp) end
-assert(s:hit(f) == true and s.mode == "play dead" and s.hp == 1, "nearly beaten it should play dead")
-assert(kit.run(s, 2.8, kit.frog(480)) and s.mode == "play dead" and kit.run(s, 0.5, kit.frog(480), "sway"), "and rise again if it is left alone")
-s:go("play dead")
-assert(s:hit(f) == true and s.hp == 0 and not s:isSolidToPlayer(), "one more poke and it gives up")
+assert(s:hit(f) == true and s.hp == 4 and s:hit(f) == true and s.hp == 3 and s.mode == "play dead", "hurt, it should play dead")
+
+-- the empty skin
+local others = {}
+assert(kit.run(s, 1, f, "slip out", nil, others) and #others == 1, "and slip out of its skin")
+local her = others[1]
+assert(kit.run(s, 2, f, "sway", nil, others))
+kit.run(her, 0.1, f)
+assert(math.abs(her.cx - s.cx) > 100, "which gets up without it")
+assert(her:isSolidToPlayer() and not kit.hurts(her, kit.frog(her.cx)), "the snake lies hidden, harmless")
+assert(s:hit(f) == "blocked" and kit.run(s, 2, kit.frog(s.cx + s.dir * 150), "strike", nil, others), "the skin should fight as it did")
+assert(kit.run(s, 1, f, "spent", nil, others) and s:hit(f) == "bounced" and s.mode == "crumple" and s.hp == 3, "one hit and the skin falls; the snake isn't hurt")
+assert(kit.run(s, 1, f, "sway", nil, others) and not s.husk and s.cx == s.hideX and not her:isSolidToPlayer(), "and rises where it hid")
+s:go("spent")
+assert(s:hit(f) == true and s.hp == 2)
+s:go("spent")
+assert(s:hit(f) == true and s.mode == "play dead" and s.hp == 1 and kit.run(s, 3, f, "sway", nil, others) and #others == 1, "nearly beaten it does it again")
+kit.run(her, 0.1, f)
+assert(her:hit(kit.frog(900)) == true and s.hp == 0 and s.state == "tumble" and not her:isSolidToPlayer(), "found, one more poke and it gives up")
 local x = s.cx
 kit.run(s, 20, f)
 assert(s.cx < x - 100 and s.state == "tumble", "it should slide away from the frog and not come back")

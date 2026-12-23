@@ -6,7 +6,9 @@ local Sound = require("libs.sound")
 -- A glowing swamp beetle: crawls back and forth along its ledge, turning at walls, at edges and before
 -- the side of the screen. When it sees the frog on its ledge (turning round first if it is close behind) it swings its wing cases up as a shield,
 -- scrapes the ground (the warning) and charges in a straight line. The shield turns away anything from the front; its
--- back and top are soft. It skids to a stop at an edge, but a wall stuns it.
+-- back and top are soft. The shield keeps every blow it turns away: each lights one of its three spots, and with all three
+-- lit it lifts the shield high (the warning) and gives them back in a wave of light, straight ahead, through whatever
+-- else stands there. That leaves it dark and tired. (Not in the Hollow: plain, set in main.lua.) It skids to a stop at an edge, but a wall stuns it.
 -- Touching it hurts the frog. It has 2 health: a hit that leaves some shoves it back and dazes it, and one that
 -- takes the last knocks it off its feet, and it crawls back later. A poke takes 1 and a swipe 2 (Player:attackDamage).
 local Beetle = Object:extend()
@@ -22,6 +24,11 @@ local T = {
                        -- press still reaches it
   shoveDecel = 950,
   health = 2,
+  blows = 3,           -- the shield keeps this many...
+  fullTime = 0.5,      -- ...lifts high...
+  waveTime = 0.4,      -- ...and gives them back,
+  waveFar = 108, waveHigh = 78, -- this far in front of its middle and this high
+  spentTime = 1.8,
   seeFar = 230,        -- notices a frog this far in front of it...
   seeBehind = 150,     -- ...or this far behind it, and then turns round...
   turnTime = 0.25,     -- ...after stopping this long, its back still open
@@ -51,6 +58,9 @@ local FLAIL = 0.07            -- seconds per flailing frame
 local SWAY = 0.15             -- seconds per dazed frame
 local SCRAPE = 0.075          -- seconds per frame of scraping its foot
 local STRIDE = 0.05           -- seconds per charging frame
+
+Beetle.HOLD = { ["give back"] = true }
+local BLOWS = { full = true, ["give back"] = true } -- the modes drawn from the sheet of that power
 
 local image, crawlQuads, dazedQuads, flippedQuads, raiseQuads, scrapeQuads, chargeQuads, skidQuad
 
@@ -87,6 +97,7 @@ function Beetle:respawn()
   self.appear = T.appearTime
   self.daze, self.shove = 0, 0
   self.hp = T.health
+  self.lit = 0
 end
 
 function Beetle:isAlive() return self.state == "crawl" end
@@ -137,7 +148,7 @@ end
 -- poked: shoved away from the frog. Swiped, or poked while dazed: knocked out and flung away. "blocked" off its shield
 function Beetle:hit(player)
   if self.state ~= "crawl" then return false end
-  if self:shields(player) then return "blocked" end
+  if self:shields(player) then self:keep() return "blocked" end
   local fromX = player.x + player.w / 2
   self.mode, self.wary, self.turns = "crawl", 0, false
   local away = (self.x + self.w / 2 >= fromX) and 1 or -1
@@ -152,6 +163,37 @@ function Beetle:hit(player)
   self:flung(away)
   self.timer = T.respawnTime
   return true
+end
+
+-- another blow for the shield
+function Beetle:keep()
+  if self.plain or BLOWS[self.mode] then return end
+  self.lit = self.lit + 1
+  if self.lit == T.blows then self.mode, self.timer, self.turns = "full", T.fullTime, false Sound.play("scratch", 1.8) end
+end
+
+-- how far in front of it the wave has got, or nil
+function Beetle:wave()
+  return self.mode == "give back" and 20 + (T.waveFar - 20) * (1 - math.max(0, self.timer) / T.waveTime) or nil
+end
+
+-- is that box in the wave?
+function Beetle:inWave(p)
+  local far, feet = self:wave(), self.y + self.h
+  local d = self.dir * (p.x + p.w / 2 - self.x - self.w / 2)
+  return far ~= nil and d > 0 and d - p.w / 2 < far and p.y + p.h > feet - T.waveHigh and p.y < feet + 4
+end
+
+function Beetle:hurts(p) return overlaps(p.x, p.y, p.w, p.h, self) or self:inWave(p) end
+
+-- the wave takes whatever else it meets, but not what is bigger than it (the elites and guardians)
+function Beetle:sweep(others)
+  for _, o in ipairs(others or {}) do
+    if o ~= self and not o.elite and not (o.isHarmless and o:isHarmless()) and o:isSolidToPlayer() and self:inWave(o) then
+      if o.eaten then o:eaten()
+      elseif o.flung then o:flung(self.dir) o.timer = o.respawnTime or T.respawnTime end
+    end
+  end
 end
 
 -- knocked off its feet, to the side away
@@ -186,7 +228,7 @@ function Beetle:stung()
   if self.mode == "charge" then self.mode, self.timer, self.turns = "skid", T.skidTime, true end
 end
 
-function Beetle:update(solids, dt, player)
+function Beetle:update(solids, dt, player, _, others)
   self.appear = math.max(self.appear - dt, 0)
   self.daze = math.max(self.daze - dt, 0)
 
@@ -206,12 +248,15 @@ function Beetle:update(solids, dt, player)
   if self.daze > 0 then
     -- a shove stops at walls and edges: pokes never push it off its ledge
     if self:ahead(solids, shoved * dt) then self.shove = 0 else self.x = self.x + shoved * dt end
-  elseif self.mode == "turn" or self.mode == "raise" or self.mode == "scrape" or self.mode == "skid" then
+  elseif self.mode == "turn" or self.mode == "raise" or self.mode == "scrape" or self.mode == "skid" or BLOWS[self.mode] then
     self.timer = self.timer - dt
+    if self.mode == "give back" then self:sweep(others) end
     if self.timer <= 0 then
       if self.mode == "turn" then self.dir, self.mode, self.timer = -self.dir, "raise", T.raiseTime
       elseif self.mode == "raise" then self.mode, self.timer = "scrape", T.scrapeTime
       elseif self.mode == "scrape" then self.mode, self.timer = "charge", T.chargeTime
+      elseif self.mode == "full" then self.mode, self.timer, self.lit = "give back", T.waveTime, 0 Sound.play("crack", 1.3)
+      elseif self.mode == "give back" then self.mode, self.daze, self.wary = "crawl", T.spentTime, T.waryTime
       else
         self.mode, self.wary = "crawl", T.waryTime
         if self.turns then self.dir, self.turns = -self.dir, false end
@@ -256,16 +301,30 @@ function Beetle:draw()
   local rock = self.daze > 0 and math.sin(self.daze * self.daze * 14) * 0.16 * math.min(1, self.daze) or 0
   local cy = math.floor(self.y + (tumbling and self.h / 2 or self.h) + 0.5)
   love.graphics.setColor(1, 1, 1, alpha)
+  if not tumbling and BLOWS[self.mode] then
+    require("libs.mob").drawFrame(self, self.mode, (self.mode == "full" and T.fullTime or T.waveTime) - self.timer, cx, cy, 0, nil, nil, "beetle-blows")
+    love.graphics.setColor(1, 1, 1)
+    return
+  end
   love.graphics.draw(image, quad, cx, cy, tumbling and self.rot or rock, self.dir, 1, FOOT_X,
     tumbling and BODY_Y or FOOT_Y)
   love.graphics.setColor(1, 1, 1)
 end
+
+-- where its spots are, over its feet, with the shield down and up (tools/spriteGen/powers/beetle.js)
+local SPOTS, RAISED = { { 6, -11 }, { -2, -14 }, { -11, -11 } }, { { 10, -12 }, { 8, -20 }, { 1, -26 } }
 
 -- the glowing spots, drawn additively after lighting so the beetle shows in the dark
 function Beetle:drawGlow(lighting, ox, oy)
   if self.state == "tumble" and self.y > 800 then return end
   local a = (self.state == "crawl" and 0.35 or 0.2) * (1 - self.appear / T.appearTime)
   lighting:glowAt(self.x + self.w / 2 + ox, self.y + self.h * 0.35 + oy, 22, 0.85, 0.95, 0.35, a)
+  if self.state ~= "crawl" then return end
+  local cx, feet = self.x + self.w / 2 + ox, self.y + self.h + oy
+  local spots = (self.mode == "crawl" or self.mode == "turn") and SPOTS or RAISED
+  for i = 1, self.lit do lighting:glowAt(cx + self.dir * spots[i][1], feet + spots[i][2], 9, 0.8, 1, 0.4, 1) end
+  local far = self:wave()
+  if far then lighting:glowAt(cx + self.dir * far, feet - 30, 70, 0.8, 1, 0.4, 0.7) end
 end
 
 function Beetle:drawDebug()

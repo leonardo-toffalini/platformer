@@ -4,9 +4,10 @@ local cells = require("sprites.enemies.cells")
 -- What the later mobs share. As with the beetle, state is "crawl" while it lives and "tumble" once it is beaten; mode is
 -- what it is doing. A mob has a function for each mode in DO, and shows the animation of that name, or the one SHOW gives.
 -- On its class: sheet, w, h, health, first (its first mode), respawnTime (nil: not until its pane wakes again),
--- flies (it is placed by its middle, not its feet), HOLD (animations that stop at their last frame).
+-- flies (it is placed by its middle, not its feet), HOLD (animations that stop at their last frame), SHEETS (the modes
+-- that are drawn from another sheet).
 local Mob = Beetle:extend()
-Mob.DO, Mob.SHOW, Mob.HOLD = {}, {}, {}
+Mob.DO, Mob.SHOW, Mob.HOLD, Mob.SHEETS = {}, {}, {}, {}
 Mob.health, Mob.respawnTime = 2, 6
 
 local sheets = {} -- made when first drawn: tests load this without graphics
@@ -53,7 +54,7 @@ end
 
 function Mob:stung() end
 
-function Mob:update(solids, dt, player, perches, others)
+function Mob:update(solids, dt, player, perches, others, movers)
   self.clock, self.since = self.clock + dt, self.since + dt
   self.appear = math.max(self.appear - dt, 0)
   self.wary = math.max(self.wary - dt, 0)
@@ -64,17 +65,18 @@ function Mob:update(solids, dt, player, perches, others)
     return
   end
   if self.y > 900 then self:beaten(1) return end -- fell out of its pane
-  self.DO[self.mode](self, solids, dt, player, others)
+  self.DO[self.mode](self, solids, dt, player, others, movers)
 end
 
--- one frame of its sheet with the sheet's origin at x, y
-function Mob:drawFrame(tag, time, x, y, rot, dir, middle)
-  local c = cells[self.sheet]
-  local s = sheets[self.sheet]
+-- one frame of its sheet, or of the one named, with the sheet's origin at x, y
+function Mob:drawFrame(tag, time, x, y, rot, dir, middle, sheet)
+  sheet = sheet or self.state ~= "tumble" and self.SHEETS[self.mode] or self.sheet
+  local c = cells[sheet]
+  local s = sheets[sheet]
   if not s then
-    s = { image = love.graphics.newImage("sprites/enemies/" .. self.sheet .. ".png") }
+    s = { image = love.graphics.newImage("sprites/enemies/" .. sheet .. ".png") }
     s.quad = love.graphics.newQuad(0, 0, c.w, c.h, s.image:getDimensions())
-    sheets[self.sheet] = s
+    sheets[sheet] = s
   end
   local t = c.tags[tag]
   local i = math.floor(time / t[3])

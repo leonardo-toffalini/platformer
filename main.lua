@@ -8,6 +8,7 @@ local Lantern = require("libs.lantern")
 local Decor = require("libs.decor")
 local Obstacle = require("libs.obstacle")
 local Blade = require("libs.blade")
+local Mayfly = require("libs.mayfly")
 local Breeze = require("libs.breeze")
 local Wind = require("libs.wind")
 local Sound = require("libs.sound")
@@ -116,7 +117,9 @@ local function wakePane(p)
   p.enemies = {}
   for _, q in ipairs(p.perches) do q.by = nil end
   for _, sp in ipairs(p.spawns) do
-    p.enemies[#p.enemies + 1] = require("libs." .. sp.type)(sp.x, sp.y, sp.top)
+    local e = require("libs." .. sp.type)(sp.x, sp.y, sp.top)
+    e.plain = room.plain
+    p.enemies[#p.enemies + 1] = e
   end
   for _, e in ipairs(p.enemies) do e.appear = 0 end
   for _, k in ipairs(p.knots or {}) do p.enemies[#p.enemies + 1] = k end
@@ -211,6 +214,7 @@ end
 -- reads a level and puts the frog at its start, or in the pane named
 local function loadLevel(level, name)
   room = Room.new("maps/" .. level .. "/layout.lua")
+  room.plain = level == "hollow" -- there the beetles and flies have no powers yet: it is where they are met first
   for _, p in pairs(room.panes) do
     for i, sh in ipairs(p.shrines) do p.shrines[i] = Shrine.new(sh.x, sh.y) end
     p.cradles = {}
@@ -638,10 +642,11 @@ function love.update(dt)
     reading.sign, reading.open = signInReach(), true
     return
   end
+  local world = Mayfly.pace(dt) -- slower for a moment after a mayfly has spent its day; the frog is not
   if not fall then -- first, so that the frog moves on from where they carried it
     local still = gatherSolids(true)
-    for _, n in ipairs(near) do for _, o in ipairs(n.pane.movers) do o:update(dt, player, still, n.ox, n.oy) end end
-    for _, n in ipairs(near) do inPane(n, function() for _, b in ipairs(n.pane.blades) do b:update(dt, player) end end) end
+    for _, n in ipairs(near) do for _, o in ipairs(n.pane.movers) do if not o.stopped then o:update(world, player, still, n.ox, n.oy) end end end -- stopped: by a horsefly
+    for _, n in ipairs(near) do inPane(n, function() for _, b in ipairs(n.pane.blades) do b:update(world, player) end end) end
     Wind.update(dt, pane.wind, player, still)
   end
   solids = gatherSolids()
@@ -657,7 +662,7 @@ function love.update(dt)
     checkPaneExit()
   end
   for _, n in ipairs(near) do
-    inPane(n, function() for _, e in ipairs(n.pane.enemies) do e:update(n.pane.collision, dt, player, n.pane.perches, n.pane.enemies) end end)
+    inPane(n, function() for _, e in ipairs(n.pane.enemies) do e:update(n.pane.collision, world, player, n.pane.perches, n.pane.enemies, n.pane.movers) end end)
   end
   if boss and boss.quake then player.shake, boss.quake = math.max(player.shake, boss.quake), nil end
   if not fall then

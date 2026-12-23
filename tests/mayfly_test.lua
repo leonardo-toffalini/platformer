@@ -23,3 +23,17 @@ for _ = 1, 1200 do
   if a.mode == "rise" and a.since < 0.02 then assert(b.mode == "rise", "the swarm should rise together") a.met = true end
 end
 assert(a.met, "it should rise again")
+
+-- landed on, it spends its day: everything but the frog is slow, longest at dawn
+local function spends(x)
+  Mayfly.slow = 0
+  local m, t = Mayfly(x, 300), 0
+  m:hit()
+  while Mayfly.pace(1 / 60) < 1 / 60 do t = t + 1 / 60 end
+  return m:age(), t
+end
+local left = {}
+for x = 400, 464, 32 do local age, t = spends(x) left[age] = t end
+assert(left.dawn > left.noon and left.noon > left.dusk and left.dusk > 0, "the younger, the longer")
+Mayfly.slow = 0
+assert(Mayfly.pace(0.01) == 0.01)

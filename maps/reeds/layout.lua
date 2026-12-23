@@ -6,7 +6,7 @@
 --          6 a light wrapped in paper   5 the door of the nest, held shut until five of the six are torn open
 --          | what only the frog that can go under water gets through (what the guardian gives); shut for now
 --          ~ leech (lies here): takes a light, and gives it back if it is poked while it is full
---          @ the middle of a ring of whirligig beetles (on the water), three cells to either side
+--          @ the middle of a ring of whirligig beetles (on the water), three cells to either side. Two in a pane are a pair
 --          & grass snake, an elite (lies here), on a mat about twelve cells wide   R water shrew (stands here)
 -- Places kept for what is still to be made (the game takes them for air): 3 something to see that needs its own picture
 --          4 a guardian or optional boss
@@ -1876,7 +1876,7 @@ return {
         ".....................##.......", -- 19
       },
     },
-    { -- A ring of whirligigs between two skaters, turning where you want to land, and over it buds that open and shut. Or climb along the last stem
+    { -- Two rings of whirligigs beside a skater, turning where you want to land, and buds over them that open and shut. Wait on a bud and a well of stars opens in both rings: drop into one and the other throws you up. Or climb along the last stem
       id = "W12", gx = 11, gy = 5, page = 5, title = "Ring of Eyes", place = "willows",
       rows = {
         "..........................#...", -- 0
@@ -1895,7 +1895,7 @@ return {
         "..............................", -- 13
         "..==.......................==.", -- 14
         "..........................#...", -- 15
-        "....W........@........W...#...", -- 16
+        "....W........@.......@....#...", -- 16
         "..........................#...", -- 17
         "..........................#...", -- 18
         "..........................#...", -- 19

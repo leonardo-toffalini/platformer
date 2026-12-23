@@ -222,7 +222,11 @@ there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet
   a moment. So lingering on a log just above the water is dangerous. They hurt to touch, and in a lunge so does the
   thorn along its length. The thorn is drawn on its own, aimed (the last cell of `sprites/cradlewood/skater.png`). A downward poke bounces off them and pushes them
   under; two hits kill one, it sinks, and a new one glides out where it lived 6 seconds later.
-- Baglings (`libs/bagling.lua`) drop when the frog walks under them. They can only be poked while they sit dazed.
+- Every other time, with open water before it, a skater rides a wave instead: the water draws up under it (the warning) and
+  carries it at the frog, high enough for a log. Poke the stitches in the water to bring it down, or land on the wave's
+  back to be thrown up.
+- Baglings (`libs/bagling.lua`) drop when the frog walks under them. They can only be poked while they sit dazed. Asleep near
+  the frog they dream: a pale moth flies slowly to it. The dream never hurts, but touching or poking it wakes her and she drops.
 - The water mirrors the pane above it (the shader in `libs/lighting.lua`). Falling in costs a health.
 - Four tied doors (`J` in the layout, panes 2Q, 4Q, 5P and T) lie off the main way. Optional bosses will be behind them; for now they are
   only doors.
@@ -294,6 +298,11 @@ place it appears) and waits for jump to try again at the last shrine, or the sta
 R restarts from the start with full health.
 
 ### Enemies
+From the Cradlewood on, beetles and flies have a power each (in the Hollow they are `plain`). A beetle's shield keeps the
+blows it turns away: with three of its spots lit it lifts the shield high (the warning) and gives them back in a wave of
+light, which also takes other mobs, and is then dark and open. A bog fly that was missed, startled or has darted past looks
+like three for a while: only the real one glows.
+
 Swamp beetles (`libs/beetle.lua`) crawl back and forth on their ledge, turning at walls and edges.
 When one sees the frog on its ledge, in front of it or close behind (then it stops and turns round first), it swings its wing cases up as a shield, scrapes the ground for a
 moment (the warning), then charges in a straight line. The shield turns away pokes and swipes from the front and pushes
@@ -319,12 +328,12 @@ The mobs below share a base, `libs/mob.lua`: health, being flung, coming back, a
 |---|---|---|---|
 | Mole cricket (`cricket.lua`) | Tangle, Flagmead (`G`) | Swims after the frog's steps with its cap and lamp out of the soil like a fin, stops as its lamp shines up (the warning), leaps in an arc to where the frog is heading and dives back in, mostly twice | In the air; run under it or jump aside. Roots are safe; 3 health |
 | Water shrew (`shrew.lua`) | Tangle, Rushes (`R`) | Never stops: sniffs and rushes past, biting; next it is sucked into its snail shell, which whirls off in hops and turns back for the frog. Hit while it runs, it hides in there at once | Dizzy, when it falls out of the shell, or while it eats a fly it was led to: harmless both times. A poke sends the shell the other way; 3 health |
-| Horsefly (`horsefly.lua`) | Flagmead (`U`) | Sees only what moves: whines, then dives at where the frog is heading | Stand still until it is close, or once its thorn is stuck in the ground |
-| Mayfly (`mayfly.lua`) | Flagmead (`*`) | Harmless. A swarm rises for a few seconds; each throws the frog up once | Never |
-| Crested newt (`newt.lua`) | Flagmead (`%`) | Rears up and poisons the ground where the frog stood | From the front, while he is up; 3 health |
-| Leech (`leech.lua`) | Rushes (`~`) | Loops closer, stands up (the warning), reaches, and drinks a light | Any time. While it is full and glowing, a poke gives the light back |
-| Whirligig beetles (`whirligig.lua`) | Rushes (`@`: a ring of six) | Turn faster the nearer the frog is | From the side; from above the frog bounces off and it ducks under |
-| Grass snake (`snake.lua`) | Rushes (`&`), an elite, only one | Plays dead, rears up, draws back (the warning), strikes in a line | Its head, right after a strike, and while it plays dead; 5 health |
+| Horsefly (`horsefly.lua`) | Flagmead (`U`) | Sees only what moves: whines, then dives at where the frog is heading. What it stings stops: the frog loses its dash, a swinging log or leaf hangs still to stand on, and the fly dives faster | Stand still until it is close, or once its thorn is stuck. A poke gives back all it took; so does waiting 9 seconds |
+| Mayfly (`mayfly.lua`) | Flagmead (`*`) | Harmless. A swarm rises for a few seconds; each throws the frog up once, and then everything but the frog is slow: longest from a rose one (dawn), less from a blue one, hardly from an orange one | Never |
+| Crested newt (`newt.lua`) | Flagmead (`%`) | Rears up and poisons the ground where the frog stood. Where there is ground for her, his partner rises in green flame beyond it; they dance, shut their eyes (the warning), and an arch of fire joins them: stay low | From the front, while he is up, which also ends the dance; 3 health |
+| Leech (`leech.lua`) | Rushes (`~`) | Loops closer, stands up (the warning), reaches, and drinks a light. Then it takes the frog's shape and hops off with its double jump, up onto ledges | Any time. A poke gives back the light and the jump; so does waiting about 9 seconds |
+| Whirligig beetles (`whirligig.lua`) | Rushes (`@`: a ring of six) | Turn faster the nearer the frog is. Two rings in a pane are a pair: hang about over one and a well of stars opens in both; drop into it and the other throws you high | From the side, which also shuts the well; from above the frog bounces off and it ducks under |
+| Grass snake (`snake.lua`) | Rushes (`&`), an elite, only one | Plays dead, rears up, draws back (the warning), strikes in a line. Hurt, it plays dead again, twice in the fight, slips out of its skin and hides at the other end of the mat, while the pale skin fights on | Its head, right after a strike. The skin falls to one such hit but that doesn't hurt the snake: poke where its yellow flowers glow low in the reeds; 5 health |
 
 Bog flies (`libs/fly.lua`) buzz around their home spot. When the frog comes within reach one hovers just out of the
 tongue's range, pulls back buzzing hard (the warning), then darts at where the frog was and a little past it, and hangs

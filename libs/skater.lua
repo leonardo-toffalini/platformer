@@ -1,11 +1,14 @@
 local Object = require("libs.classic")
 local Room = require("libs.room")
+local Sound = require("libs.sound")
 
 -- A reed skater: guards its stretch of water. It glides back and forth with a thorn held out in front; when the frog
 -- comes over its water it stops, turns to face it, crouches with the thorn drawn back and aimed up at it (the
 -- warning), then lunges along the surface, stabbing up, and rests a moment before gliding on. So lingering just above
 -- its water is dangerous. Touching it hurts, and in a lunge so does the thorn. Hit from above it dips under for a moment while the frog bounces off; from the side it is pushed back. It
--- has health like the other mobs: killed, it sinks, and a while later a new one glides out where it lived.
+-- has health like the other mobs. Every other time, with open water before it, it picks the water up instead: it gathers
+-- a fold (the warning), stitches it, and rides it at the frog, high enough to reach a log. A poke at the stitches lets it
+-- down, skater and all, and the back of the wave throws up a frog that lands on it. Its health, as for the others: killed, it sinks, and a while later a new one glides out where it lived.
 local Skater = Object:extend()
 
 local T = {
@@ -26,6 +29,11 @@ local T = {
   lance = 78,        -- how far the thorn reaches past where it is held...
   thrust = 26,       -- ...and how much further, pushed out along its aim, in a lunge
   rest = 0.8,        -- after a lunge, still, before it can lunge again
+  liftTime = 0.5,    -- the water draws up under it...
+  rideTime = 2.2, rideSpeed = 165, waveHigh = 66, -- ...and it rides that high
+  fallTime = 0.4, fellRest = 1.5, -- let down, and how long it rests then
+  room = 150,        -- only with this much open water before it
+  crest = { 38, 98 }, up = 760, -- the back of the wave, behind its middle, and how hard it throws
   sinkTime = 0.8,
   respawnTime = 6,
   appearTime = 0.5,  -- fades back in, harmless, for this long
@@ -33,6 +41,8 @@ local T = {
 local CELL_W, CELL_H, OX, OY = 260, 90, 120, 70
 local GLIDE, REST, DIP, WINDUP, LUNGE, LANCE = 8, 9, 11, 12, 14, 15 -- GLIDE: how many; REST and WINDUP: two frames each
 local HELD = { [WINDUP] = { 8, -7 }, [WINDUP + 1] = { 8, -7 }, [LUNGE] = { 52, -14 } } -- where the lance is held in those frames (tools/spriteGen)
+Skater.HOLD = { lift = true, ["break"] = true }
+local WAVE = { lift = "lift", ride = "ride", fall = "break" } -- the states with a wave under it, and their pictures
 local image, quads, clip
 
 -- x: its middle; y: the water's surface
@@ -43,13 +53,13 @@ function Skater:new(x, y)
     for i = 1, LANCE do quads[i] = love.graphics.newQuad((i - 1) * CELL_W, 0, CELL_W, CELL_H, image:getDimensions()) end
     clip = love.graphics.newQuad(0, 0, CELL_W, CELL_H, image:getDimensions()) -- the part of it still above the water
   end
-  self.w, self.h = 76, 26
   self.homeX, self.water = x, y
   self:respawn()
   self.appear = 0
 end
 
 function Skater:respawn()
+  self.w, self.h, self.waves = 76, 26, false
   self.x, self.y = self.homeX - self.w / 2, self.water - 30
   self.dir = (math.floor(self.homeX / 32) % 2 == 0) and 1 or -1
   self.time, self.dipT, self.shove, self.vx = self.homeX * 0.013, 0, 0, 0
@@ -71,6 +81,8 @@ end
 
 -- does it hurt a frog (x, y, w, h) touching it: its body, and in a lunge the thorn along its length too
 function Skater:hurts(p)
+  if self.state == "ride" then return p.x < self.x + self.w and p.x + p.w > self.x and p.y < self.y + 26 and p.y + p.h > self.y end -- the water itself doesn't hurt
+  if WAVE[self.state] then return false end
   if p.x < self.x + self.w and p.x + p.w > self.x and p.y < self.y + self.h and p.y + p.h > self.y then return true end
   if self.state ~= "lunge" then return false end
   local hx, hy, tx, ty = self:lance()
@@ -83,6 +95,11 @@ end
 
 function Skater:hit(player)
   if not self:isSolidToPlayer() then return false end
+  if self.state == "ride" and player.attackDir ~= "down" and player.attackDir ~= "downForward" and player.y + player.h / 2 > self.y + 32 then
+    self:letDown() -- the stitches
+    return "bounced"
+  end
+  self:settle()
   self.hp = self.hp - player:attackDamage()
   if self.hp <= 0 then
     self.state, self.timer, self.vx, self.shove = "sink", T.sinkTime, 0, 0
@@ -93,6 +110,30 @@ function Skater:hit(player)
   if player.attackDir == "down" or player.attackDir == "downForward" then self.dipT = T.dip
   else self.shove = (self.x + self.w / 2 >= player.x + player.w / 2 and 1 or -1) * T.shove end
   return true
+end
+
+-- how high the wave under it stands
+function Skater:raise(k) self.h = 26 + T.waveHigh * k self.y = self.water - 30 - T.waveHigh * k end
+function Skater:settle() if WAVE[self.state] then self.h, self.y = 26, self.water - 30 end end
+function Skater:letDown() self:settle() self.state, self.timer = "fall", T.fallTime Sound.play("tap", 0.4) end
+
+-- open water before it?
+function Skater:open(solids, dir)
+  for d = 20, T.room, 20 do
+    local x = self.x + dir * d
+    if x < T.screenEdge or x + self.w > Room.paneW - T.screenEdge then return false end
+    for _, s in ipairs(solids) do
+      if not s.oneway and x < s.x + s.w and x + self.w > s.x and self.water - 90 < s.y + s.h and self.water > s.y then return false end
+    end
+  end
+  return true
+end
+
+-- the back of the wave throws up a frog that comes down on it
+function Skater:carry(player)
+  if not player or player.vy <= 0 then return end
+  local d, feet = -self.dir * (player.x + player.w / 2 - self.x - self.w / 2), player.y + player.h
+  if d > T.crest[1] and d < T.crest[2] and feet > self.water - T.waveHigh - 6 and feet < self.water - T.waveHigh + 24 then player:spring(T.up) end
 end
 
 -- moves it by v * dt unless something is in the way; true if it moved
@@ -150,11 +191,25 @@ function Skater:update(solids, dt, player)
     local slower = math.max(0, math.abs(self.vx) - T.lungeDecel * dt)
     self.vx = self.dir * slower
     if slower <= 0 or not self:move(solids, self.vx, dt) then self.state, self.timer, self.vx = "rest", T.rest, 0 end
+  elseif self.state == "lift" then
+    self:raise(1 - math.max(0, self.timer) / T.liftTime)
+    if self.timer <= 0 then self.state, self.timer = "ride", T.rideTime end
+  elseif self.state == "ride" then
+    self:carry(player)
+    if self.timer <= 0 or not self:move(solids, self.dir * T.rideSpeed, dt) then self:letDown() end
+  elseif self.state == "fall" then
+    if self.timer <= 0 then self.state, self.timer = "rest", T.fellRest end
   elseif self.state == "rest" then
     if self.timer <= 0 then self.state = "glide" end
   elseif self.dipT <= 0 and self.shove == 0 then -- gliding
     local seen = self.appear <= 0 and self:sees(player)
     if seen then
+      self.waves = not self.waves -- by turns: first the lunge
+      if not self.waves and self:open(solids, seen) then
+        self.state, self.timer, self.dir = "lift", T.liftTime, seen
+        Sound.play("scratch", 0.5)
+        return
+      end
       self.state, self.timer, self.dir, self.aim = "windup", T.windup, seen, T.aimLow
       return
     end
@@ -169,6 +224,12 @@ end
 
 function Skater:draw()
   if self.state == "gone" then return end
+  if WAVE[self.state] then
+    local all = self.state == "lift" and T.liftTime or self.state == "ride" and T.rideTime or T.fallTime
+    love.graphics.setColor(1, 1, 1)
+    require("libs.mob").drawFrame(self, WAVE[self.state], all - self.timer, self.x + self.w / 2, self.water + 1, 0, nil, nil, "skater-wave")
+    return
+  end
   local frame = math.floor(self.time * 10) % GLIDE + 1
   local x, sink = math.floor(self.x + self.w / 2 + 0.5), 0
   if self.dipT > 0 then frame = DIP

@@ -234,8 +234,12 @@ CONCEPTS.update({
 for name, mob in CONCEPTS.items():
     mob["out"] = "concept/mobs/sprites/" + name
 MOBS.update(CONCEPTS)
+# for the game, only what the power adds to its picture: the game draws the mob itself
+for name, concept_of, layer in [("snake-husk", "snake-skin", "skin"), ("sky-well", "whirligig-well", "well"), ("moth-dream", "bagling-dream", "dream")]:
+    MOBS[name] = dict(MOBS[concept_of], layers=layer, out="sprites/enemies/" + name, gif=None)
 # those of them that are in the game as they are: their sheets are copied to sprites/enemies
-IN_GAME = ["mole-cricket", "water-shrew", "horsefly", "mayfly", "crested-newt", "leech", "whirligig-beetle", "grass-snake"]
+IN_GAME = ["mole-cricket", "water-shrew", "horsefly", "mayfly", "crested-newt", "leech", "whirligig-beetle", "grass-snake",
+    "leech-frog", "newt-partner", "mayfly-day", "beetle-blows", "horsefly-thief", "skater-wave", "snake-husk", "sky-well", "moth-dream"]
 
 def blank(path, w, h, layers, ms, tags):
     text = lambda s: struct.pack("<H", len(s)) + s.encode()
@@ -283,7 +287,7 @@ def build(name):
         run(tmp, *files, "--sheet", out + ".png", "--sheet-type", "rows", "--sheet-width", str(w * mob.get("wide", len(ms))))
         if mob.get("gif"):
             run(tmp, "sprite.ase", "--scale", str(mob["gif"]), "--save-as", out + ".gif")
-    if name in IN_GAME:
+    if name in IN_GAME and name in CONCEPTS:
         shutil.copy(out + ".png", os.path.join(ROOT, "sprites/enemies", name + ".png"))
     with open(out + ".png", "rb") as png:
         print(name, len(ms), "frames, sheet %dx%d" % struct.unpack(">II", png.read(24)[16:]))

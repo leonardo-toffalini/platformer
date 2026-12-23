@@ -168,7 +168,7 @@ wrapped, so badly that it is mostly knot, and the knot is the one on your wrist.
 ## What lives here
 
 Real already: skaters (W3 W4 W6 W10 W11 W12), flies nearly everywhere, baglings (K3 T1 C3 N2 L6), beetles (W2 L2), a water shrew from the
-Tangle on the fallen stem (L7), and three that live only here: leeches (K3, two in L12), whirligig beetles in rings (W8 W12) and the grass snake, an elite (L9). What still has to be
+Tangle on the fallen stem (L7), and three that live only here: leeches (K3, two in L12), whirligig beetles in rings (one in W8, a pair in W12) and the grass snake, an elite (L9). What still has to be
 made has something in its place that asks the same question:
 
 | | To come | Panes | Until then |
@@ -370,7 +370,7 @@ The one idea of each pane, as it is written over it in `layout.lua`. The breathe
 | W9 | The Far Landing | Shrine. Ground at last, a lamp, and a fence somebody mended with reed |
 | W10 | Drifting | Between the roots of the leaning stem: a log that drifts to and fro, a skater on each side of it, and a leaf over them for whoever comes from above |
 | W11 | In Plain Sight | WRAPPED LIGHT, hung low over the water between two skaters, grey among grey buds that look just like it. Its test: the lily buds before it open in turn and carry you only while they are open; then see which one of the three is not like the others. Slow to see, easy to reach |
-| W12 | Ring of Eyes | A ring of whirligigs between two skaters, turning where you want to land, and over it buds that open and shut. Or climb along the last stem |
+| W12 | Ring of Eyes | Two rings of whirligigs beside a skater, turning where you want to land, and buds over them that open and shut. Wait on a bud and a well of stars opens in both rings: drop into one and the other throws you up. Or climb along the last stem |
 | W13 | Nobody Skates Here | Still water, and not one skater on it. Only leaves that fold, and a log that drifts before the far wall and never quite comes to rest. Lean on that wall (false) and you are in somebody's mouth, nearly |
 | W14 | The Quiet Pool | OPTIONAL BOSS: the pike, who has stood in this pool so long that weed grows on him. Floating stems and four landings; what you see of him is two eyes and a line on the water |
 
