@@ -33,9 +33,8 @@ leech` draws one again from its script, which replaces edits made by hand. The d
 | [Caddisfly larva](#caddisfly-larva) | Friendly NPC | Everywhere, one per area | Can't be hurt |
 | [Pond turtle](#pond-turtle) | Neutral, a moving platform | Sparse reeds, the lake | Can't be hurt |
 
-**What each can do that no real animal can** is under its own heading, as its *power*, for the mobs that are in the game. Three have theirs
-in the game already (README.md, Enemies): the mole cricket swims in the earth like a shark, the water shrew's shell is bigger inside than
-out and whirls off with it, and the bombardier beetle aims its boiling jet. The other ten are designs: how long, how strong and how it looks in the light is for whoever builds them. Every power
+**What each can do that no real animal can** is under its own heading, as its *power*, for the mobs that are in the game. All thirteen
+have theirs in the game now (README.md, Enemies). Where the game differs from the first design, this page says what the game does. Every power
 
 - comes from something the animal really does, or from what it already wears;
 - can be read before it matters, from its colors or its pose;
@@ -47,8 +46,8 @@ backswimmers under the gaps; a crayfish in a pane with a wall on one side only.
 
 ## The mobs from the first two areas
 
-In the game since before this page, so only their powers are here. They are the first mobs anybody meets: let each be met once or twice
-as it is now, and show its power only after that.
+In the game since before this page, so only their powers are here. They are the first mobs anybody meets: the flies and beetles of the
+Hollow stay plain, and show their powers from the Cradlewood on.
 
 ### Bog fly
 
@@ -66,6 +65,7 @@ as it is now, and show its power only after that.
 - **Power, it keeps every blow:** each poke its shield turns away lights one of its three spots. With all three lit, it gives them back in one wave of light.
 - **Tell:** count the spots. With the third, it lifts its shield high before it lets go.
 - **Dealing with it:** jump over it and hit its back, as now. Or light it on purpose: the wave goes straight ahead, through whatever else is standing there, and leaves the beetle dark and tired.
+- **Where:** from the Cradlewood on. The Hollow's beetles stay plain, like its flies.
 - **Note:** today hammering at the shield is only useless. This way it is a mistake, and later a trick.
 
 ### Reed skater
@@ -83,7 +83,7 @@ as it is now, and show its power only after that.
 
 - **Power, the dream:** a bagworm's daughter never grows wings. Asleep in her bag she dreams of the moth she will never be, and the dream comes out and flies, slowly, toward any light. You have three.
 - **Tell:** pale mist gathers under the bag before the dream has a shape. Two gold eyes on its wings show it in the dark.
-- **Dealing with it:** a dream can't be hurt, only woken from: poke it, or let it touch you, and she wakes with a start and drops. So stand clear of what is under the bag.
+- **Dealing with it:** a dream can't be hurt, only woken from: poke it, or let it touch you, and she wakes with a start and drops. So stand clear of what is under the bag. It never costs you a light.
 - **In the story:** the gentlest of them, and the one whose fight is saddest to win.
 
 ## On land and in the mud
@@ -127,6 +127,7 @@ as it is now, and show its power only after that.
 
 
 - **Power, the empty skin:** what plays dead is only her skin. She has slid out of it into the reeds, and it gets up and fights without her: pale, full of holes, and hollow behind the eyes.
+- **When:** she fights as herself first, and slips out of her skin when she is down to 3 health, and again at 1.
 - **How to tell them apart:** her marigolds are yellow and open. The skin's are dry and brown.
 - **Beating it:** the skin strikes as she does, but one good hit after its strike and it falls to flakes. She can only be hurt herself, so look for the yellow flowers low in the reeds while it keeps you busy.
 - **In the story:** she can leave everything behind but her flowers.
@@ -172,7 +173,7 @@ as it is now, and show its power only after that.
 
 
 - **Power, the well of sky:** their shells don't mirror the sky above, but another one. At full speed the ring wears the water through, and that sky shows in the hole, stars and all.
-- **What it does:** drop into the well and you come up out of the next ring, thrown high. Rings come in pairs that show the same stars.
+- **What it does:** drop into the well and you come up out of the next ring, thrown high. Rings come in pairs that show the same stars; a ring alone in its pane opens no well.
 - **How to open it:** they hurry when you are near, so hang about over them without landing. Hit one out of the ring and the well closes.
 - **In the story:** a way up for a soul, a ring at a time. Nobody has shown them which way is up.
 
@@ -280,7 +281,7 @@ as it is now, and show its power only after that.
 
 
 - **Power, the thief of movement:** it doesn't drink blood but movement. Whatever it stings stops dead, and the going of it turns round and round in its belly.
-- **What it does to things:** a swinging log, a falling leaf or a rolling trunk hangs still in the air until the fly lets go. So lead its dive into one, and you have somewhere to stand.
+- **What it does to things:** a swinging log, a leaf or a roller (things that move, not traps) hangs still in the air until the fly lets go. So lead its dive into one, and you have somewhere to stand.
 - **What it does to you:** a sting takes your dash, and the fly is the faster for it.
 - **Beating it:** full, it is heavy and flies low. Poke it and everything it took starts again at once, so mind what you are standing on.
 - **In the story:** it sees only what moves because that is all it is hungry for.
@@ -332,7 +333,8 @@ as it is now, and show its power only after that.
 
 ## To settle
 
-- Powers that need the level to answer: rings of whirligigs in pairs, logs and traps a horsefly can stop, ledges over a skater's water.
+- Powers that need the level to answer: rings of whirligigs in pairs (W12 has two; W8's has no partner, so no well opens there), logs and
+  leaves a horsefly can stop, ledges over a skater's water.
 - The leech and the horsefly both take a move from you, the double jump and the dash. Never both in one pane.
 - Which of them make it in. Sixteen is more than the next two areas need.
 - The water tiger waits for a way to be under water.
