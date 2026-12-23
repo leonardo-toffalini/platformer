@@ -94,7 +94,6 @@ end
 function Bagling:wake()
   if self.state ~= "hang" then return end
   self.state, self.t = "shiver", T.shiver
-  Sound.play("scratch", 1.6)
 end
 
 function Bagling:isSolidToPlayer() return self.state ~= "gone" and self.appear <= 0 end
@@ -102,7 +101,7 @@ function Bagling:isSolidToPlayer() return self.state ~= "gone" and self.appear <
 function Bagling:hit(player)
   if self.state ~= "dazed" then -- sticks: the tongue glances off
     self.knock = 0.3 * (self.cx >= player.x + player.w / 2 and 1 or -1)
-    Sound.play("tap", 1.3)
+    Sound.play("bagGlance")
     return false
   end
   self.hp = self.hp - player:attackDamage()
@@ -150,7 +149,7 @@ function Bagling:update(solids, dt, player, _, others)
     if hit and self.y + self.h <= hit.y + 1 then ny = hit.y - self.h else hit = nil end
     if ny > self.homeY + T.thread then ny, hit = self.homeY + T.thread, true end
     self.y = ny
-    if hit then self.state, self.t = "dazed", T.dazed Sound.play("tap", 0.6) end
+    if hit then self.state, self.t = "dazed", T.dazed end
   elseif s == "dazed" then
     if self.t <= 0 then self.state = "climb" end
   elseif s == "climb" then

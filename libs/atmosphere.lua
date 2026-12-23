@@ -1,4 +1,5 @@
 -- Swamp ambience: murky water along the bottom, drifting mist and fireflies.
+local Sound = require("libs.sound")
 local Atmosphere = {}
 Atmosphere.__index = Atmosphere
 
@@ -63,6 +64,7 @@ function Atmosphere:shift(dx, dy)
 end
 
 function Atmosphere:splash(x)
+  Sound.play("splash")
   for _ = 1, 14 do
     table.insert(self.splashes, {
       x = x + (random() - 0.5) * 16, y = self.waterY,

@@ -6,7 +6,6 @@
 --   E a teasel: a head of spines on a stalk. It only stands there, to be bounced on with a poke from above
 -- All cost what thorns cost. Those that a poke from above bounces off have a bounceBox. The still thorns: libs/thorns.lua.
 local Decor = require("libs.decor")
-local Sound = require("libs.sound")
 
 local Blade = {}
 Blade.__index = Blade
@@ -138,6 +137,13 @@ function Blade:bounceBox()
 end
 function Blade:bounced() self.dip = 0.4 end
 
+-- what it is doing, for its sounds (libs/voices.lua)
+function Blade:phase()
+  if self.o.ch == "H" then return self.t < T.lie and "lie" or self.t < T.lie + T.draw and "draw" or "whip" end
+  if self.o.ch == "j" then return math.cos(self.t / self.o.time * 2 * math.pi) > 0 and "there" or "back" end
+  return self.state
+end
+
 -- everywhere it can ever hurt: no place in there is one to come back to
 function Blade:reach()
   local o = self.o
@@ -156,27 +162,25 @@ function Blade:update(dt, p)
   local o = self.o
   self.t = self.t + dt
   local function go(state) self.state, self.t = state, 0 end
-  local function sound(name, pitch) if math.abs(p.x - o.x) < 480 and math.abs(p.y - o.y) < 320 then Sound.play(name, pitch) end end
   if o.ch == "H" then
-    if self.t - dt < T.lie + T.draw and self.t >= T.lie + T.draw then sound("whip") end
     if self.t >= T.lie + T.draw + T.whip then self.t, self.side = 0, -self.side end
   elseif o.ch == "V" then
     if self.state == "wait" then
       local feet = p.y + p.h
       if p.x + p.w > o.x and p.x < o.x + o.w * CELL and feet <= o.y + 1 and feet > o.y - T.notice and p.vy >= 0 then go("tremble") end
-    elseif self.state == "tremble" and self.t >= T.tremble then go("rise") sound("crack", 1.7)
+    elseif self.state == "tremble" and self.t >= T.tremble then go("rise")
     elseif self.state == "rise" and self.t >= T.rise then go("stay")
     elseif self.state == "stay" and self.t >= T.stay then go("sink")
     elseif self.state == "sink" and self.t >= T.sink then go("wait") end
   elseif o.ch == "I" then
     if self.state == "wait" then
-      if math.abs(p.x + p.w / 2 - o.x) < T.near and p.y > o.y and p.y < o.ground then go("shiver") sound("tap", 1.6) end
+      if math.abs(p.x + p.w / 2 - o.x) < T.near and p.y > o.y and p.y < o.ground then go("shiver") end
     elseif self.state == "shiver" and self.t >= T.shiver then go("fall") self.vy = 0
     elseif self.state == "fall" then
       self.vy = math.min(T.fastest, self.vy + T.gravity * dt)
       self.y = self.y + self.vy * dt
       if self.y > (o.water or 1e9) + 12 or o.ground >= ROWS * CELL and self.y > o.ground + 20 then go("gone")
-      elseif o.ground < ROWS * CELL and self.y >= o.ground - 10 then self.y = o.ground - 10 go("stick") sound("tap", 0.7) end
+      elseif o.ground < ROWS * CELL and self.y >= o.ground - 10 then self.y = o.ground - 10 go("stick") end
     elseif self.state == "stick" and self.t >= T.stick then go("crumble")
     elseif self.state == "crumble" and self.t >= T.crumble then go("gone")
     elseif self.state == "gone" and self.t >= T.gone then self.y = o.y go("grow")

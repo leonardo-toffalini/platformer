@@ -52,7 +52,6 @@ function Shrew:wounded() if not self:open() then self:tuck(true) end end
 function Shrew:tuck(short)
   self.short = short
   self:go("tuck")
-  Sound.play("whip", 0.6)
 end
 
 function Shrew:snack(others)
@@ -74,7 +73,6 @@ function Shrew:hunts(solids, dt, others)
     self.dir = fly.x + fly.w / 2 >= self:middle() and 1 or -1
     fly:eaten()
     self:go("eat")
-    Sound.play("tap", 0.8)
     return true
   end
 end
@@ -86,7 +84,7 @@ Shrew.DO = {
       for _, dir in ipairs({ self.dir, -self.dir }) do
         if self:sees(solids, player, dir, T.see) then
           self.dir = dir
-          if self.trick then self:tuck() else self:go("sniff") Sound.play("scratch", 1.9) end
+          if self.trick then self:tuck() else self:go("sniff") end
           self.trick = not self.trick
           return
         end
@@ -107,24 +105,23 @@ Shrew.DO = {
     if player then self:face(player) end
     self.hopping, self.lift = T.hop, 0
     self:go("whirl")
-    Sound.play("whip", 1.1)
   end,
   whirl = function(self, solids, dt, player)
     local lift = self.lift
     local mid, floor = self:middle(), self:feet() + lift
     self.w, self.h = nil, nil -- it needs the room of the whole shrew, to fall out in
     self.x, self.y = mid - self.w / 2, floor - self.h
-    if self:dash(solids, T.whirl, dt) then self.dir = -self.dir Sound.play("tap", 1.4) end
+    if self:dash(solids, T.whirl, dt) then self.dir = -self.dir Sound.play("shellTick", 1.2) end
     self.hopping = self.hopping - T.gravity * dt
     lift = lift + self.hopping * dt
     local roof = self.solidAt(solids, self:middle() - T.shellW / 2, self:feet() - lift - T.shellH, T.shellW, T.shellH)
     if roof and not roof.oneway and lift > 0 then lift, self.hopping = math.max(0, self.lift), math.min(0, self.hopping) end
     if lift <= 0 then
       lift = 0
-      if self.since >= T.whirlTime then self.lift = 0 self:go("dizzy") Sound.play("thud", 1.5) return end
+      if self.since >= T.whirlTime then self.lift = 0 self:go("dizzy") return end
       self.hopping = T.hop
       if player and self:gap(player) * self.dir < -T.turns then self.dir = -self.dir end
-      Sound.play("tap", 1)
+      Sound.play("shellTick")
     end
     mid = self:middle()
     self.w, self.h, self.lift = T.shellW, T.shellH, lift

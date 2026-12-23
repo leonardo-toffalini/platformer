@@ -22,7 +22,7 @@ function Knot:isSolidToPlayer() return not self.open end
 function Knot:isHarmless() return true end
 function Knot:hit()
   self.open, self.t = true, 0
-  Sound.play("crack", 1.3)
+  Sound.play("rootsOpen")
   return true
 end
 

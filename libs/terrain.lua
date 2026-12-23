@@ -162,13 +162,6 @@ end
 
 ---------------------------------------------------------------- the ground
 
--- a network of roots from the level lines of noise: 0 outside, else the roundness across the root (0..1) and its side
-local function rootAt(x, y, s, w, z)
-  local n = noise(x * s, y * s * 1.4, z) - 0.5
-  if abs(n) > w then return 0, 0 end
-  return sqrt(1 - (n / w) ^ 2), n / w
-end
-
 -- a clump of leaves, lit from above, its rim cut into leaf tips; inside it leaf overlaps leaf, each darker toward its tip
 local function clump(cv, cx, cy, r, rmp, shade, s)
   local lobes = 5 + floor(hash(s, 3) * 3)

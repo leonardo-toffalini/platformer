@@ -1,3 +1,4 @@
+local Sound = require("libs.sound")
 local Carving = require("libs.carving")
 local Thorns = require("libs.thorns")
 
@@ -57,7 +58,7 @@ function Map:nextPage(dir)
 end
 function Map:leaf(dir)
   local page = self:nextPage(dir)
-  if page then self:turnTo(page) end
+  if page then Sound.play("mapLeaf") self:turnTo(page) end
 end
 
 function Map:visit(p)
@@ -67,6 +68,7 @@ function Map:reset() self.seen, self.boards, self.open, self.fade = {}, {}, fals
 -- pane: where the frog is; the map opens at its page
 function Map:toggle(pane)
   self.open = not self.open
+  Sound.play(self.open and "uiOpen" or "uiClose")
   if self.open then self:turnTo(pane.page) end
 end
 

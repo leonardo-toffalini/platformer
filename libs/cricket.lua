@@ -1,5 +1,4 @@
 local Mob = require("libs.mob")
-local Sound = require("libs.sound")
 
 -- The mole cricket hunts like a shark, and the earth is its sea. Its cap and its lamp cut through the soil after the
 -- frog's steps; near it, it stops, the lamp shines up through the earth (the warning), and it leaps: out of the ground,
@@ -61,7 +60,6 @@ function Cricket:jump(solids, player)
   self:splash()
   self:go("leap")
   self:fly()
-  Sound.play("crack", 0.7)
 end
 
 -- puts it where it is in its leap; its box is around its middle
@@ -90,7 +88,6 @@ Cricket.DO = {
     if feels and self.appear <= 0 and self.since > self.rest and far < T.far and (far > T.near or self.since > self.rest + T.patience) then
       self:face(player)
       self:go("lamp")
-      Sound.play("scratch", 0.6)
       return
     end
     local step
@@ -120,7 +117,6 @@ Cricket.DO = {
     self.rest = self.leaps % 2 == 1 and T.again or T.rest
     self:splash()
     self:go("ridge")
-    Sound.play("scratch", 0.8)
   end,
 }
 

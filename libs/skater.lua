@@ -1,6 +1,5 @@
 local Object = require("libs.classic")
 local Room = require("libs.room")
-local Sound = require("libs.sound")
 
 -- A reed skater: guards its stretch of water. It glides back and forth with a thorn held out in front; when the frog
 -- comes over its water it stops, turns to face it, crouches with the thorn drawn back and aimed up at it (the
@@ -115,7 +114,7 @@ end
 -- how high the wave under it stands
 function Skater:raise(k) self.h = 26 + T.waveHigh * k self.y = self.water - 30 - T.waveHigh * k end
 function Skater:settle() if WAVE[self.state] then self.h, self.y = 26, self.water - 30 end end
-function Skater:letDown() self:settle() self.state, self.timer = "fall", T.fallTime Sound.play("tap", 0.4) end
+function Skater:letDown() self:settle() self.state, self.timer = "fall", T.fallTime end
 
 -- open water before it?
 function Skater:open(solids, dir)
@@ -207,7 +206,6 @@ function Skater:update(solids, dt, player)
       self.waves = not self.waves -- by turns: first the lunge
       if not self.waves and self:open(solids, seen) then
         self.state, self.timer, self.dir = "lift", T.liftTime, seen
-        Sound.play("scratch", 0.5)
         return
       end
       self.state, self.timer, self.dir, self.aim = "windup", T.windup, seen, T.aimLow

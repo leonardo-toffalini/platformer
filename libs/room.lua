@@ -108,7 +108,6 @@ local function newPane(def)
       p.cells[r][c] = ch == "7" and "#" or ch -- a false wall is wood to everything but the frog
     end
   end
-  p.seed = def.id:byte() * 31
   return p
 end
 
@@ -267,11 +266,6 @@ end
 
 function Room:build(p)
   local cells = p.cells
-  local back, bank, front = {}, {}, {}
-  local function set(layer, c, r, tile) layer[r * COLS + c] = tile end
-  local function get(layer, c, r) return layer[r * COLS + c] end
-  local function rnd(c, r, salt) return hash(c + 7, r + 11, p.seed + salt) end
-
   -- collision ---------------------------------------------------------------
   p.solids, p.oneways, p.hazards = {}, {}, {}
   for _, rc in ipairs(mergeRects(p.raw, function(ch) return ch == "#" end)) do

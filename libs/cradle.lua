@@ -61,7 +61,7 @@ function Cradle:hit(player)
   self.open = true
   self.light = { x = self.cx, y = self.rim + 8, t = 0 }
   self.swing = player.facing * 0.2
-  Sound.play("tap", 0.8)
+  Sound.play("untie")
   return true
 end
 

@@ -1,6 +1,5 @@
 local Object = require("libs.classic")
 local Platform = require("libs.platform")
-local Sound = require("libs.sound")
 
 -- What all bosses share (concept/bosses/README.md): hidden health, the break, the loose light, mercy, choosing moves,
 -- chains, openings. A boss (libs/tock.lua, libs/hush.lua) extends this and has:
@@ -89,7 +88,6 @@ function Boss:updateLight(dt, player)
     self.light = nil
     player.hp = math.min(player.maxHp, player.hp + 1)
     player:gulp()
-    Sound.play("snuff", 1.3)
   end
 end
 

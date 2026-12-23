@@ -1,4 +1,5 @@
--- The few sounds the game has, made from noise and sine waves when it starts: nothing is loaded from disk.
+-- Plays the sounds the game has, all made from noise and sine waves (libs/frogsound.lua, libs/forestsound.lua): nothing is loaded from disk.
+local Frog, Forest = require("libs.frogsound"), require("libs.forestsound")
 local Sound = {}
 
 -- how loud each kind is, in tenths: main goes over both others, and music is Hush's humming
@@ -25,30 +26,56 @@ local makers = {
   -- the click beetle's snap: a dry crack with a short wooden ring
   click = function() return make(0.14, function(t)
     return rnd() * math.exp(-t * 420) * 0.9 + math.sin(TAU * 1900 * t) * math.exp(-t * 90) * 0.5 + math.sin(TAU * 720 * t) * math.exp(-t * 60) * 0.35 end) end,
-  -- something heavy meets wood
-  thud = function() local n = dull(0.08) return make(0.5, function(t)
-    return math.sin(TAU * (48 + 70 * math.exp(-t * 22)) * t) * math.exp(-t * 9) * 0.8 + n() * math.exp(-t * 14) * 1.6 end) end,
-  -- the tongue against bark
-  tap = function() return make(0.08, function(t)
-    return math.sin(TAU * 430 * t) * math.exp(-t * 70) * 0.5 + rnd() * math.exp(-t * 300) * 0.3 end) end,
-  -- a bark plate or a cage breaking
-  crack = function() local n = dull(0.5) return make(0.35, function(t)
-    local snaps = (t < 0.03 or t > 0.06 and t < 0.08 or t > 0.13 and t < 0.145) and 1 or 0.18
-    return n() * snaps * math.exp(-t * 9) * 1.1 end) end,
-  -- the tongue hits something alive: a dry smack
-  smack = function() local n = dull(0.6) return make(0.16, function(t)
-    return n() * math.exp(-t * 60) * 1.3 + math.sin(TAU * (90 + 160 * math.exp(-t * 60)) * t) * math.exp(-t * 28) * 0.9 end) end,
-  -- the final blow, and the light goes out of an elite: a soft thump, then a breath sucked in
-  snuff = function() local n = dull(0.3) return make(0.42, function(t)
-    return math.sin(TAU * (70 + 100 * math.exp(-t * 50)) * t) * math.exp(-t * 22) * 0.9 + n() * math.exp(-((t - 0.2) / 0.07) ^ 2) * 0.7
-      + math.sin(TAU * (420 + 900 * t) * t) * math.exp(-((t - 0.24) / 0.07) ^ 2) * 0.12 end) end,
-  -- a cane cutting the air
-  whip = function() local n = dull(0.45) return make(0.2, function(t) return n() * math.sin(math.pi * t / 0.2) ^ 3 * 0.5 end) end,
-  -- one claw drawn down a wall
-  scratch = function() local n = dull(0.75) return make(0.16, function(t) return n() * math.sin(math.pi * t / 0.16) * 0.22 end) end,
 }
-local volume = { click = 0.7, thud = 0.8, tap = 0.4, crack = 0.6, scratch = 0.5, whip = 0.5, smack = 0.6, snuff = 0.7 }
+-- first, last: which of them
+local function samples(b, first, last)
+  local data = love.sound.newSoundData(last - first, RATE, 16, 1)
+  for j = first + 1, last do data:setSample(j - first - 1, b[j]) end
+  return data
+end
+-- the frog's: a few takes of each, so that repeats don't sound mechanical. from, to: which part of the take, in seconds
+local function takes(name, n, k, from, to)
+  return function()
+    local list = {}
+    for i = 1, n do
+      local b = Frog.take(name, k)
+      list[i] = love.audio.newSource(samples(b, math.floor((from or 0) * RATE), math.min(#b, math.floor((to or 9) * RATE))))
+    end
+    return list
+  end
+end
+local frog = {
+  step = takes("step", 6), jump = takes("jump", 4), dash = takes("dash", 3),
+  landSoft = takes("land", 3, 0.2), land = takes("land", 4, 0.35), landHard = takes("land", 3, 0.9),
+  -- the tongue in two parts, as how long it stays out varies: out, and home again
+  poke = takes("poke", 3, nil, 0, 0.11), pokeHome = takes("poke", 3, nil, 0.115),
+  swipe = takes("swipe", 3, nil, 0, 0.28), swipeHome = takes("swipe", 3, nil, 0.288),
+}
 local sources = {}
+-- the takes of a sound of libs/forestsound.lua, as sound data
+function Sound.make(name)
+  local s, list = Forest[name], {}
+  for i = 1, s.takes or 3 do
+    local b = Frog.render(s)
+    local n = #b
+    if s.loop then -- its end runs on under its start
+      local over = math.floor(s.loop * RATE)
+      n = n - over
+      for j = 1, over do local u = j / over * math.pi / 2 b[j] = b[j] * math.sin(u) + b[n + j] * math.cos(u) end
+    end
+    list[i] = samples(b, 0, n)
+  end
+  return list
+end
+local function forest(name, made)
+  local list = {}
+  for i, data in ipairs(made or Sound.make(name)) do
+    list[i] = love.audio.newSource(data)
+    if Forest[name].loop then list[i]:setLooping(true) end
+  end
+  sources[name] = list
+  return list
+end
 
 -- somebody humming a slow tune to herself, over and over: the notes, in half tones, one each beat (false: breath)
 local TUNE = { 0, 3, 7, 5, 3, false, 2, 3, 0, false, -5, -2, 0, 3, 2, -2, 0, false, false, false }
@@ -82,14 +109,85 @@ function Sound.hum(near)
   if near > 0 and not hum:isPlaying() then hum:play() elseif near == 0 then hum:pause() end
 end
 
+-- Where what sounds next is: dx, dy from the frog, in pixels, and how far off it can still be heard. Without them it is
+-- the frog's own, or everywhere
+local here -- { how loud from there, how far to the right }
+function Sound.from(dx, dy, reach)
+  if not dx then here = nil return end
+  here = { math.max(0, 1 - math.max(0, math.sqrt(dx * dx + dy * dy) - 180) / (reach or 620)) ^ 1.5, math.max(-0.7, math.min(0.7, dx / 600)) }
+end
+-- on a circle around the listener, so that only the side changes and not the loudness
+local function pan(s, x) s:setPosition(x, 0, -math.sqrt(1 - x * x)) end
+
+local made -- where the sounds come in from libs/soundthread.lua, in the first seconds of the game
+local function start(name, pitch, loud, side)
+  local s = sources[name]
+  if not s then
+    if makers[name] or frog[name] then s = (makers[name] or frog[name])() sources[name] = s
+    elseif made then return -- not there yet: rather silent than holding the game up
+    else s = forest(name) end
+  end
+  if not makers[name] then -- a take, but not the one just heard
+    local list = s
+    if #list > 1 then list.last = ((list.last or 1) - 1 + love.math.random(#list - 1)) % #list + 1 end
+    s = list[list.last or 1]
+  end
+  if s:isPlaying() then s = s:clone() end
+  s:setVolume((name == "click" and 0.7 or 1) * loud * Sound.levels.effects / 10)
+  s:setPitch(pitch or 1)
+  pan(s, side)
+  s:play()
+end
+
+local heard = {} -- what sounded somewhere in this step: a swarm that does the same at once is heard as one, the nearest
 function Sound.play(name, pitch)
   if not (love.audio and love.sound) then return end -- test tools run without them
-  local s = sources[name]
-  if not s then s = makers[name]() sources[name] = s end
-  if s:isPlaying() then s = s:clone() end
-  s:setVolume(volume[name] * Sound.levels.effects / 10)
-  s:setPitch(pitch or 1)
-  s:play()
+  if not here then start(name, pitch, 1, 0)
+  elseif here[1] > (heard[name] and heard[name].loud or 0) then heard[name] = { pitch = pitch, loud = here[1], side = here[2] } end
+end
+
+-- Keeps one of the loops of libs/forestsound.lua going, for as long as this is called every step. Each is heard once, from
+-- whatever holds it loudest. level: 0 to 1
+local wanted, loops = {}, {}
+function Sound.hold(name, level, pitch)
+  level = level * (here and here[1] or 1)
+  if level > 0 and level > (wanted[name] and wanted[name].level or 0) then wanted[name] = { level = level, pitch = pitch or 1, pan = here and here[2] or 0 } end
+end
+
+-- once a step, also while the game waits: what isn't held any more fades out
+function Sound.update(dt)
+  if not (love.audio and love.sound) then return end
+  if not made and love.thread then
+    made = love.thread.newChannel()
+    for k = 0, 3 do love.thread.newThread("libs/soundthread.lua"):start(made, k, 4) end
+  end
+  local got = made and made:pop()
+  if got then forest(got[1], got[2]) end
+  for name, h in pairs(heard) do start(name, h.pitch, h.loud, h.side) end
+  heard = {}
+  for loop, w in pairs(wanted) do
+    if not loops[loop] and sources[loop] then loops[loop] = { source = sources[loop][1], level = 0, pitch = w.pitch, pan = w.pan } end
+  end
+  for loop, l in pairs(loops) do
+    local w = wanted[loop]
+    local k = math.min(1, 7 * dt)
+    l.level = l.level + ((w and w.level or 0) - l.level) * k
+    if w then l.pitch, l.pan = l.pitch + (w.pitch - l.pitch) * k, l.pan + (w.pan - l.pan) * k end
+    if not w and l.level < 0.01 then l.source:pause() loops[loop] = nil
+    else
+      l.source:setVolume(l.level * Sound.levels.effects / 10)
+      l.source:setPitch(l.pitch)
+      pan(l.source, l.pan)
+      if not l.source:isPlaying() then l.source:play() end
+    end
+  end
+  wanted = {}
+end
+
+-- makes the frog's sounds now, so that the first step or jump isn't held up by it
+function Sound.prepareFrog()
+  if not (love.audio and love.sound) then return end
+  for name, make in pairs(frog) do sources[name] = sources[name] or make() end
 end
 
 function Sound.setLevel(kind, level)

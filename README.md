@@ -205,8 +205,10 @@ He greets you only the first time.
 - After hurting the frog he waits a moment, one claw held out to it, before the next attack. At the end he doesn't get up. Touching his light gives the double jump
   and opens the door and the cages.
 
-His clicks and thuds are
-the game's first sounds, made by `libs/sound.lua` when first played, without any sound files.
+Every sound is made in
+code, without any sound files: the frog's moves in `libs/frogsound.lua`, everything else in `libs/forestsound.lua`. `libs/voices.lua` says which
+sound goes with what a mob, hazard or obstacle does, `libs/ambience.lua` what each place sounds like, and `libs/sound.lua` plays them, quieter
+and to the side the further off they are. `luajit tools/soundGen/forest.lua` (and `frog.lua`) writes them to `concept/sound/` to listen to.
 
 ### The Cradlewood
 The second area, willows standing in still water: 98 panes on four pages of the map, in

@@ -169,7 +169,7 @@ end
 function Beetle:keep()
   if self.plain or BLOWS[self.mode] then return end
   self.lit = self.lit + 1
-  if self.lit == T.blows then self.mode, self.timer, self.turns = "full", T.fullTime, false Sound.play("scratch", 1.8) end
+  if self.lit == T.blows then self.mode, self.timer, self.turns = "full", T.fullTime, false end
 end
 
 -- how far in front of it the wave has got, or nil
@@ -255,7 +255,7 @@ function Beetle:update(solids, dt, player, _, others)
       if self.mode == "turn" then self.dir, self.mode, self.timer = -self.dir, "raise", T.raiseTime
       elseif self.mode == "raise" then self.mode, self.timer = "scrape", T.scrapeTime
       elseif self.mode == "scrape" then self.mode, self.timer = "charge", T.chargeTime
-      elseif self.mode == "full" then self.mode, self.timer, self.lit = "give back", T.waveTime, 0 Sound.play("crack", 1.3)
+      elseif self.mode == "full" then self.mode, self.timer, self.lit = "give back", T.waveTime, 0
       elseif self.mode == "give back" then self.mode, self.daze, self.wary = "crawl", T.spentTime, T.waryTime
       else
         self.mode, self.wary = "crawl", T.waryTime
@@ -268,7 +268,7 @@ function Beetle:update(solids, dt, player, _, others)
     if what == "wall" then -- ran into it: stunned, its wing cases fallen shut
       self.mode, self.daze, self.wary = "crawl", T.stunTime, T.waryTime
       self.shove = -self.dir * T.bounce
-      Sound.play("thud", 1.5)
+      Sound.play("bonk")
     elseif what or self.timer <= 0 then self.mode, self.timer = "skid", T.skidTime
     else self.x = self.x + self.dir * T.chargeSpeed * dt end
   else

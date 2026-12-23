@@ -2,6 +2,7 @@ local Object = require("libs.classic")
 local anim8 = require("libs.anim8")
 local Undertow = require("libs.undertow")
 local Input = require("libs.input")
+local Sound = require("libs.sound")
 
 local Player = Object:extend()
 
@@ -48,6 +49,8 @@ local T = {
   dashEndSpeed = 300,    -- speed kept along the dash direction when it ends
   dashJumpCarry = 0.72,  -- fraction of dash speed kept when jumping out of a ground dash
 
+  landSoft = 60,         -- falls shorter than this many px sound like a small hop
+  landHard = 240,        -- and longer than this, more than a double jump, like a long fall
   landTime = 0.16,       -- the landing crouch shows this long; moving or jumping cuts it short
 
   -- corrections
@@ -125,6 +128,7 @@ function Player:new(x, y)
       self.anims[kind .. "_" .. dir] = anim8.newAnimation(frames(at.first, #durations), durations, function(a)
         a:pauseAtEnd() -- hold the last frame, don't wrap to 1
         self.attacking = false
+        Sound.play(kind .. "Home")
         if kind == "swipe" then self.swipeCooldown = T.swipeCooldown
         else self.pokeCooldown = self.swallowing and T.swallowCooldown or T.pokeCooldown end
         self.swallowing = false
@@ -153,6 +157,7 @@ function Player:new(x, y)
   self.damage = 1 -- what a poke takes off a mob's health; a swipe takes twice that. Upgrades raise it
   self.maxHp = T.startHealth -- kept across respawns: only shrines and death refill it
   self.hp = self.maxHp
+  Sound.prepareFrog()
   self:respawn()
 end
 
@@ -176,6 +181,7 @@ function Player:respawn()
   self.flash = 0
   self.dustTimer = 0
   self.landTimer, self.lastVy = 0, 0
+  self.fellFrom = self.y  -- the top of the fall under way
   self.attacking = false
   self.attackDir = "forward"
   self.attackKind = "poke"
@@ -207,7 +213,7 @@ end
 
 -- moves the frog and everything trailing it, when it walks into the next pane
 function Player:shift(dx, dy)
-  self.x, self.y = self.x + dx, self.y + dy
+  self.x, self.y, self.fellFrom = self.x + dx, self.y + dy, self.fellFrom + dy
   for _, p in ipairs(self.particles) do p.x, p.y = p.x + dx, p.y + dy end
   for _, g in ipairs(self.ghosts) do g.x, g.y = g.x + dx, g.y + dy end
 end
@@ -345,6 +351,7 @@ end
 ---------------------------------------------------------------- actions
 
 function Player:groundJump()
+  Sound.play("jump")
   local fromDash = self.dashTimer > 0 and self.dashDirX ~= 0
   self:endDash()
   self.vy = -T.jumpVel
@@ -362,6 +369,7 @@ end
 
 -- thrown up by what it landed on (libs/obstacle.lua): always the full height, and the double jump and dash are back
 function Player:spring(v)
+  Sound.play("jump")
   self:endDash()
   self.vy = -v
   self.grounded, self.canCutJump = false, false
@@ -372,6 +380,7 @@ function Player:spring(v)
 end
 
 function Player:wallJump(dir)
+  Sound.play("jump")
   self:endDash()
   local climbing = Input.axisX() == dir
   self.vx = -dir * (climbing and T.wallClimbX or T.wallJumpX)
@@ -390,6 +399,7 @@ function Player:wallJump(dir)
 end
 
 function Player:airJump()
+  Sound.play("airJump")
   self:endDash()
   self.vy = -T.airJumpVel
   local ix = Input.axisX()
@@ -404,6 +414,7 @@ function Player:airJump()
 end
 
 function Player:startDash(ix, iy)
+  Sound.play("dash")
   local dx, dy = ix, iy
   if dx == 0 and dy == 0 then dx = self.facing end
   if self.grounded and dy > 0 then dy = 0 end -- down-dash on the ground: go sideways
@@ -439,6 +450,7 @@ end
 -- Returns true if it hurt (health is taken by the caller)
 function Player:hurt(fromX)
   if self.invuln > 0 then return false end
+  Sound.play("hurt")
   local away = (self.x + self.w / 2 >= fromX) and 1 or -1
   if self.dashTimer > 0 then self.dashTimer = 0 end
   self.attacking = false
@@ -455,6 +467,7 @@ end
 
 -- a tongue attack, aimed with the direction held: 8 ways, downward only in the air
 function Player:startAttack(kind, ix, iy)
+  Sound.play(kind)
   self.attacking, self.attackKind, self.swallowing = true, kind, false
   self.swipeId = self.swipeId + 1
   self.attackBuffer = 0
@@ -546,8 +559,9 @@ function Player:drawPokeLight(ox, oy)
   Undertow.crests(x + ox, y + oy, dx, dy, k)
 end
 
--- swallowed something: a happy throat bulge
-function Player:gulp()
+-- swallowed something: a happy throat bulge. sound: if it has one of its own
+function Player:gulp(sound)
+  Sound.play(sound or "gulp")
   self:squash(1.15, 0.9)
   local mx, my = self:mouthPosition()
   self:ring(mx, my, 6, 70, hitColor)
@@ -560,6 +574,8 @@ local function dashAnim(dx, dy)
   if dy == 0 then return "dash" end
   return (dy < 0 and "dashUp" or "dashDown") .. (dx ~= 0 and "Forward" or "")
 end
+
+local HANDS_DOWN = 11 -- the frame of the run where the hands touch the ground; the feet follow
 
 function Player:update(solids, dt)
   self.stun = math.max(self.stun - dt, 0)
@@ -631,6 +647,7 @@ function Player:update(solids, dt)
       self.charge = self.charge + dt
       if self.can.swipe and not self.swipeReady and self.charge >= T.chargeTime and self.swipeCooldown <= 0 and not self.attacking then
         self.swipeReady = true
+        Sound.play("puff")
         local dir = self.wallSliding and -self.wallDir or self.facing
         self:ring(self.x + self.w / 2 + dir * 14, self.y + 4, 6, 60, hitColor)
       end
@@ -692,6 +709,7 @@ function Player:update(solids, dt)
     local maxFall = (iy > 0) and T.fastFall or T.maxFall
     if self.wallDir ~= 0 and ix == self.wallDir and self.vy > 0 then
       self.wallSliding = true
+      Sound.hold("slide", 1)
       maxFall = T.wallSlideSpeed
       self.facing = self.wallDir
       if self.vy > maxFall then self.vy = approach(self.vy, maxFall, 5000 * dt) end
@@ -702,6 +720,9 @@ function Player:update(solids, dt)
 
   -- integrate in small steps so fast dashes never tunnel
   local fallSpeed = self.vy
+  -- wasGrounded too: a hair above the ground counts as grounded, a step before it lands
+  if self.wallSliding then self.fellFrom = self.y - 5 -- comes down softly, but is heard
+  elseif self.vy <= 0 or self.grounded and wasGrounded then self.fellFrom = self.y end
   local landed = false
   local dist = math.max(math.abs(self.vx), math.abs(self.vy)) * dt
   local steps = math.max(1, math.ceil(dist / 4))
@@ -717,6 +738,9 @@ function Player:update(solids, dt)
   if hitY then
     landed = self.vy > 0
     if landed and not wasGrounded then
+      local fell = self.y - self.fellFrom
+      if fell > 4 then Sound.play(fell < T.landSoft and "landSoft" or fell < T.landHard and "land" or "landHard") end -- less is a log moving under it
+      self.fellFrom = self.y -- heard once: this runs again on the next step
       -- landing: squash harder the faster we fell
       local k = math.min(fallSpeed / T.maxFall, 1)
       self:squash(1 + 0.35 * k, 1 - 0.3 * k)
@@ -768,7 +792,9 @@ function Player:update(solids, dt)
       self.anim:resume()
     end
   end
+  local was = self.anim.position
   self.anim:update(dt * speed)
+  if name == "run" and was < HANDS_DOWN and self.anim.position >= HANDS_DOWN then Sound.play("step") end
 
   for i = #self.particles, 1, -1 do
     local p = self.particles[i]

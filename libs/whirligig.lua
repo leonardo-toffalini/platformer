@@ -68,7 +68,7 @@ function Whirligig:wear(dt, player, others)
     player.x, player.y = self.pair.ringX - player.w / 2, self.water - T.catch - 4 - player.h
     player:spring(T.up)
     for _, r in ipairs({ self, self.pair }) do r.worn, r.well, r.shut = 0, nil, 0 end
-    Sound.play("whip", 0.5)
+    Sound.play("wellThrow")
   end
 end
 

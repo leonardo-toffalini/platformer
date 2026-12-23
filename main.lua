@@ -12,6 +12,8 @@ local Mayfly = require("libs.mayfly")
 local Breeze = require("libs.breeze")
 local Wind = require("libs.wind")
 local Sound = require("libs.sound")
+local Voices = require("libs.voices")
+local Ambience = require("libs.ambience")
 local Room = require("libs.room")
 local HUD = require("libs.hud")
 local Death = require("libs.death")
@@ -118,7 +120,7 @@ local function wakePane(p)
   for _, q in ipairs(p.perches) do q.by = nil end
   for _, sp in ipairs(p.spawns) do
     local e = require("libs." .. sp.type)(sp.x, sp.y, sp.top)
-    e.plain = room.plain
+    e.plain, e.kind = room.plain, sp.type
     p.enemies[#p.enemies + 1] = e
   end
   for _, e in ipairs(p.enemies) do e.appear = 0 end
@@ -135,7 +137,7 @@ local function wakePane(p)
     boss = boss or Guardian(p.boss, p.cages, p.arena.door, p.arena)
     if not boss:isDead() then boss:reset() end
   end
-  if Guardian and boss then p.enemies[1] = boss end
+  if Guardian and boss then p.enemies[1], boss.kind = boss, p.guardian end
   if Guardian and boss then
     boss.movers = p.movers
     for _, part in ipairs(boss.parts or {}) do p.enemies[#p.enemies + 1] = part end -- what else of it can be hit
@@ -289,6 +291,7 @@ end
 -- out of health: the frog lies where it died; fallen into the water, it floats on the surface
 local function startDeath()
   deaths = deaths + 1
+  Sound.play("die")
   player.vx, player.vy, player.invuln, player.attacking = 0, 0, 0, false
   if atmosphere.water and player.y + player.h > atmosphere.waterY then
     player.x = math.max(20, math.min(windowWidth - 20 - player.w, player.x))
@@ -342,6 +345,7 @@ end
 local function knotOpened()
   local n, enough = knotsOpen()
   if n > room.knots then return end
+  Sound.play("farDoor", enough and 1 or 1.3)
   caption.text, caption.t = enough and "Far away, a door lets go" or "Far away, a root lets go", 3.5
   if not enough then return end
   for _, q in ipairs(near) do
@@ -378,7 +382,7 @@ local function combatIn(n)
       local what = e:hit(player)
       if what == "blocked" then -- turned away by a beetle's shield: a spark, and the frog is pushed back
         atmosphere:hitMark((player.facing > 0 and e.x or e.x + e.w) + n.ox, ty + th / 2 + n.oy)
-        Sound.play("tap", 2.2)
+        Sound.play("block")
         player:pushBack()
       elseif what then
         local poke = player.attackKind == "poke"
@@ -403,8 +407,9 @@ local function combatIn(n)
           if again then stop = 0 end
           stop = math.max(stop, atmosphere.impact:land(e, q, mx + n.ox, my + n.oy, dx, dy, heavy, again, final))
           frozenBy = player.swipeId
-          Sound.play(final and "snuff" or "smack", ((heavy or final) and 0.8 or 1) * (0.94 + 0.12 * love.math.random()))
+          Sound.play(final and "snuff" or killed and "beaten" or heavy and "smackHard" or "smack", 0.94 + 0.12 * love.math.random())
         elseif not poke then atmosphere:hitMark(mx + n.ox, my + n.oy) end
+        if what == "bounced" then Sound.play("bounce") end
         hitstop = math.max(hitstop, stop)
         if e.is and e:is(Knot) then knotOpened() end
         if e.solid then q.collision[#q.collision + 1] = e.solid end -- an opened cradle can be stood on
@@ -433,6 +438,7 @@ local function combatIn(n)
     local hx = math.max(box.x, math.min(tx + tw / 2, box.x + box.w))
     local hy = math.max(box.y, math.min(ty + th / 2, box.y + box.h))
     player:tongueHit(hx, hy)
+    Sound.play("bounce")
     if wall then player:kickOff(-wall) end
     atmosphere:hitMark(hx + n.ox, hy + n.oy)
     hitstop = player.attackKind == "swipe" and 0.05 or 0.03
@@ -464,7 +470,7 @@ local function combat()
   for _, n in ipairs(near) do
     local what, x, y = inPane(n, function() return combatIn(n) end)
     if what == "death" then startDeath() return end
-    if what == "fall" then startFall(x, y) return end
+    if what == "fall" then Sound.play("spiked") startFall(x, y) return end
   end
 end
 
@@ -503,9 +509,11 @@ local function checkShrines()
           -- a new checkpoint: the last one dims, this one fills with fireflies
           if checkpoint and checkpoint.shrine then checkpoint.shrine:dim() end
           sh:light()
+          Sound.play("lanternLit")
           caption.text, caption.t = "The lantern is lit", 2.6
         elseif healed then
           sh:pulse()
+          Sound.play("lanternPulse")
         end
         checkpoint = { pane = pane, x = sh.x, y = sh.y, shrine = sh }
         player:restoreHealth()
@@ -525,9 +533,10 @@ local function updateSoul(dt)
   end
   if soul then
     soul.t = soul.t + dt
+    Sound.hold("glow", 1)
     if soul.t > 1.2 and soul.pane == pane and overlaps(player.x, player.y, player.w, player.h, { x = soul.x - 22, y = soul.y - 22, w = 44, h = 80 }) then
       atmosphere:burst(soul.x, soul.y)
-      player:gulp()
+      player:gulp("soul")
       soul = nil
       player.flash = 0.4
       abilities[#abilities + 1] = boss.gives
@@ -538,7 +547,7 @@ local function updateSoul(dt)
   end
   -- back at the dead lantern with a light inside: it glows, and goes out
   local d = pane.deadLantern
-  if d and player.can.doubleJump and not woke and math.abs(player.x - d.x) < 360 then woke, wake = true, 4 end
+  if d and player.can.doubleJump and not woke and math.abs(player.x - d.x) < 360 then woke, wake = true, 4 Sound.play("deadLantern") end
   wake = math.max(0, wake - dt)
 end
 
@@ -572,7 +581,7 @@ end
 local LEAVE = 0.7
 local function updateLeaving(dt)
   local d = pane.wayDown
-  if not leaving and d and d.open and room.next and player.grounded and math.abs(player.x + player.w / 2 - d.x) < 14 then leaving = LEAVE end
+  if not leaving and d and d.open and room.next and player.grounded and math.abs(player.x + player.w / 2 - d.x) < 14 then leaving = LEAVE Sound.play("wayDown") end
   if not leaving then return end
   leaving = leaving - dt
   fadeAlpha = math.min(1, 1 - leaving / LEAVE)
@@ -613,9 +622,13 @@ local function updateCamera(dt)
   cam.x, cam.y, cam.snap = cam.x + (x - cam.x) * k, cam.y + (y - cam.y) * k, false
 end
 
+-- without this LÖVE says nothing when a painter or sound thread breaks: panes or sounds would only be missing
+function love.threaderror(_, err) error(err, 0) end
+
 function love.update(dt)
   -- dt is always 1/60 (see love.run below); the clamp only guards other callers
   dt = math.min(dt, 1 / 30)
+  Sound.update(dt)
   if settings.open then Input.update() end -- the game waits while the settings are open
   settings:update(dt)
   if settings.open then return end
@@ -634,7 +647,7 @@ function love.update(dt)
   reading.visit = math.max(0, math.min(1, reading.visit + (reading.t > 1 and 0.7 or -1.8) * dt))
   if reading.open then
     Input.update()
-    if Input.pressed("interact") or Input.pressed("jump") or Input.pressed("attack") then reading.open = false end
+    if Input.pressed("interact") or Input.pressed("jump") or Input.pressed("attack") then reading.open = false Sound.play("uiClose") end
     return
   end
   caption.t = math.max(0, caption.t - dt)
@@ -662,6 +675,7 @@ function love.update(dt)
   if Input.pressed("map") and not fall then map:toggle(pane) return end
   if Input.pressed("interact") and not fall and signInReach() then
     reading.sign, reading.open = signInReach(), true
+    Sound.play("carving")
     return
   end
   local world = Mayfly.pace(dt) -- slower for a moment after a mayfly has spent its day; the frog is not
@@ -685,8 +699,10 @@ function love.update(dt)
     checkPaneExit()
   end
   for _, n in ipairs(near) do
-    inPane(n, function() for _, e in ipairs(n.pane.enemies) do e:update(n.pane.collision, world, player, n.pane.perches, n.pane.enemies, n.pane.movers) end end)
+    inPane(n, function() for _, e in ipairs(n.pane.enemies) do Voices.from(e, player) e:update(n.pane.collision, world, player, n.pane.perches, n.pane.enemies, n.pane.movers) end end)
+    inPane(n, function() Voices.pane(n.pane, player) end)
   end
+  Ambience.update(dt, pane, boss and boss.wall)
   if boss and boss.quake then player.shake, boss.quake = math.max(player.shake, boss.quake), nil end
   if not fall then
     combat()
@@ -964,7 +980,7 @@ end
 
 -- closes what is open, else opens the settings
 local function back()
-  if map.open then map:toggle() elseif reading.open then reading.open = false else settings:toggle() end
+  if map.open then map:toggle() elseif reading.open then reading.open = false Sound.play("uiClose") else settings:toggle() end
 end
 
 -- also when the window is closed, or full screen was changed with the window's own button

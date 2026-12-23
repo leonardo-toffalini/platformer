@@ -1,5 +1,4 @@
 local Beetle = require("libs.beetle")
-local Sound = require("libs.sound")
 
 -- The bombardier beetle, an elite: rare, big, and three times as tough as a swamp beetle (libs/beetle.lua). When it sees
 -- the frog it turns its back on it, and two lights brighten in its belly (the warning) while the cannon on its tail
@@ -185,8 +184,6 @@ function Bombardier:update(solids, dt, player)
     if self.mode == "turn" then self.dir, self.mode, self.timer = -self.dir, "aim", T.aimTime
     elseif self.mode == "aim" then
       self.mode, self.timer, self.reach = "fire", T.fireTime, self:clear(solids)
-      Sound.play("crack", 1.3)
-      Sound.play("whip", 0.6)
     elseif self.mode == "fire" then self.mode, self.timer = "spent", T.spentTime
     else self.mode, self.wary = "crawl", T.waryTime end
   end

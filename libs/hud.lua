@@ -1,5 +1,6 @@
 -- Health as a row of fireflies in the top-left corner, one per health slot. A lost health is the
 -- rightmost lit firefly flickering out; it stays in the row, dark, until a shrine relights it.
+local Sound = require("libs.sound")
 local HUD = {}
 HUD.__index = HUD
 
@@ -50,6 +51,7 @@ function HUD:update(dt, hp, maxHp)
     if lit ~= s.lit then
       s.lit, s.t = lit, 0
       s.mode = lit and "in" or "out"
+      if not lit then Sound.play("lightOut") end
       if lit then s.delay, relit = relit * IN_STAGGER, relit + 1 end
     end
     if s.mode == "out" then
@@ -65,6 +67,7 @@ function HUD:update(dt, hp, maxHp)
     elseif s.mode == "in" then
       s.delay = s.delay - dt
       if s.delay <= 0 then
+        if s.t == 0 then Sound.play("lightIn", 1 + 0.05 * i) end
         s.t = s.t + dt
         s.light = math.min(1, s.t / IN_TIME)
         if s.t > IN_TIME + 0.35 then s.mode = nil end

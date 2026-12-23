@@ -1,5 +1,4 @@
 local Mob = require("libs.mob")
-local Sound = require("libs.sound")
 
 -- The crested newt can't be hurried. He struts up and down; when the frog is close he rears up, his orange belly showing
 -- (the warning), and sways, and where the frog stood a patch of poison wells up for a few seconds. Only the belly is
@@ -59,11 +58,11 @@ function Newt:roomForHer(solids)
 end
 
 function Newt:wounded()
-  if self.SHEETS[self.mode] then self:go("alone") Sound.play("snuff", 1.4) end
+  if self.SHEETS[self.mode] then self:go("alone") end
 end
 
-local function after(time, mode, sound)
-  return function(self) if self.since >= time then self:go(mode) if sound then Sound.play(sound, 0.7) end if mode == "strut" then self.wary = T.wary end end end
+local function after(time, mode)
+  return function(self) if self.since >= time then self:go(mode) if mode == "strut" then self.wary = T.wary end end end
 end
 
 Newt.DO = {
@@ -74,7 +73,6 @@ Newt.DO = {
         if self:sees(solids, player, dir, T.see) then
           self.dir, self.spot = dir, player.x + player.w / 2
           self:go("rear")
-          Sound.play("scratch", 0.9)
           return
         end
       end
@@ -85,12 +83,11 @@ Newt.DO = {
     if self.since < T.rearTime then return end
     self.patch = { x = self.spot, y = self:feet(), t = T.patchTime }
     self:go(self:roomForHer(solids) and "call" or "sway")
-    Sound.play("tap", 0.5)
   end,
   sway = after(T.swayTime, "strut"),
   call = after(T.callTime, "she rises"),
   ["she rises"] = after(T.riseTime, "dance"),
-  dance = after(T.danceTime, "join", "whip"),
+  dance = after(T.danceTime, "join"),
   join = after(T.joinTime, "strut"),
   alone = after(T.aloneTime, "strut"),
 }

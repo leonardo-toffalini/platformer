@@ -1,6 +1,5 @@
 local Mob = require("libs.mob")
 local Room = require("libs.room")
-local Sound = require("libs.sound")
 
 -- The leech feels the frog's steps and loops toward it. Near it, it stands up and sways (the warning), then reaches. Whoever
 -- it touches it drinks a light from; full, it drops off and swells into a frog of its own, which hops away, up onto
@@ -38,7 +37,7 @@ function Leech:hurts(p)
 end
 
 -- it touched the frog, which costs a light (main.lua): it holds on and drinks it
-function Leech:stung() self:go("drink") Sound.play("tap", 0.5) end
+function Leech:stung() self:go("drink") end
 
 function Leech:beaten(away)
   self:giveBack()
@@ -108,7 +107,7 @@ Leech.DO = {
   end,
   feel = function(self, _, _, player)
     if player then self:face(player) end
-    if self.since >= T.feelTime then self:go("reach") Sound.play("whip", 1.8) end
+    if self.since >= T.feelTime then self:go("reach") end
   end,
   reach = function(self) if self.since >= T.reachTime then self:go("loop") self.wary = T.wary end end,
   drink = function(self, _, _, player) -- on the frog's back, wherever that goes
@@ -123,7 +122,7 @@ Leech.DO = {
     end
   end,
   full = function(self, solids, dt)
-    if self:fall(solids, dt) and self.since >= T.fullTime then self:go("take shape") Sound.play("tap", 0.4) end
+    if self:fall(solids, dt) and self.since >= T.fullTime then self:go("take shape") end
   end,
   ["take shape"] = function(self) if self.since >= T.shapeTime then self:go("sit") end end,
   sit = function(self, solids, dt, player)
@@ -134,7 +133,7 @@ Leech.DO = {
     self:go("hop")
   end,
   hop = function(self, solids, dt)
-    if fly(self, solids, self.w, self.h, dt) then self.vx, self.vy = 0, 0 self:go("sit") Sound.play("tap", 0.5) end
+    if fly(self, solids, self.w, self.h, dt) then self.vx, self.vy = 0, 0 self:go("sit") end
   end,
   ["give back"] = function(self) if self.since >= T.backTime then self:go("loop") self.wary = T.wary end end,
 }

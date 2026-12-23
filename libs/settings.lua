@@ -46,6 +46,7 @@ function Settings.new() return setmetatable({ open = false, fade = 0, row = 1, w
 
 function Settings:toggle()
   self.open, self.row = not self.open, 1
+  Sound.play(self.open and "uiOpen" or "uiClose")
   if not self.open then self:save() end
 end
 
@@ -69,14 +70,15 @@ function Settings:update(dt)
   if not self.open then return end
   if Input.pressed("up") then self.row = (self.row - 2) % #ROWS + 1 end
   if Input.pressed("down") then self.row = self.row % #ROWS + 1 end
+  if Input.pressed("up") or Input.pressed("down") then Sound.play("uiMove") end
   local row, dir = ROWS[self.row], Input.axisX()
-  if row.use and (Input.pressed("jump") or Input.pressed("attack")) then row.use() end
+  if row.use and (Input.pressed("jump") or Input.pressed("attack")) then Sound.play("uiPick") row.use() end
   self.wait = self.wait - dt
   local tapped = Input.pressed("left") or Input.pressed("right")
   if row.level and dir ~= 0 and (tapped or self.wait <= 0) then -- held, it keeps moving
     self.wait = tapped and 0.35 or 0.08
     Sound.setLevel(row.level, Sound.levels[row.level] + dir)
-    if row.level ~= "music" then Sound.play("tap") end -- to hear how loud it is now
+    if row.level ~= "music" then Sound.play("uiSlide") end -- to hear how loud it is now
   end
 end
 

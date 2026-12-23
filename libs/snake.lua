@@ -1,5 +1,4 @@
 local Mob = require("libs.mob")
-local Sound = require("libs.sound")
 
 -- The grass snake, an elite: there is one, and it plays dead. It lies on its back with its tongue out until the frog comes
 -- close or has walked past it; then it rears up, draws its neck back into an S (the warning), and strikes in a long
@@ -90,7 +89,7 @@ function Snake:guard()
   if self.husk then self:crumple() return "bounced" end
 end
 
-function Snake:crumple() self:go("crumple") Sound.play("crack", 1.6) end
+function Snake:crumple() self:go("crumple") end
 
 -- poked where it hides: the skin falls, and it has to come out
 function Snake:found(player)
@@ -105,7 +104,6 @@ function Snake:wounded(player)
     self.sheds = self.sheds + 1
     self.shedding = true
     self:go("play dead")
-    Sound.play("thud", 1.3)
   elseif self.mode == "play dead" then self:turn(player) self:go("sway") end
 end
 
@@ -143,28 +141,26 @@ Snake.DO = {
       self.hideX = self.homeX + (self.cx > self.homeX and -1 or self.cx < self.homeX and 1 or -self.dir) * T.hides
       if not self.hidden then self.hidden = Hidden(self) others[#others + 1] = self.hidden end
       self:go("slip out")
-      Sound.play("scratch", 0.6)
       return
     end
-    if far and far < T.wakes and self.since > 0.3 then self:turn(player) self:go("sway") Sound.play("whip", 0.5) end
+    if far and far < T.wakes and self.since > 0.3 then self:turn(player) self:go("sway") end
   end,
   ["slip out"] = function(self) if self.since >= T.slipTime then self:go("get up") end end,
-  ["get up"] = function(self, _, _, player) if self.since >= T.getUpTime then if player then self:turn(player) end self:go("sway") Sound.play("whip", 0.5) end end,
+  ["get up"] = function(self, _, _, player) if self.since >= T.getUpTime then if player then self:turn(player) end self:go("sway") end end,
   crumple = function(self, _, _, player) -- and the snake itself rises where it hid
     if self.since < T.crumpleTime then return end
     self.husk, self.cx = false, self.hideX
     if player then self:turn(player) end
     self:go("sway")
-    Sound.play("whip", 0.5)
   end,
   sway = function(self, _, _, player)
     local far = self:far(player)
     if far and far >= 20 and (player.x + player.w / 2 - self.cx) * self.dir < 0 then self:turn(player) self:go("sway") return end
     if self.since < T.swayTime then return end
-    if far and far < T.strikes then self:go("draw back") Sound.play("scratch", 0.7)
+    if far and far < T.strikes then self:go("draw back")
     elseif not far and self.since > 3 or far and far > T.forget and not self.husk then self:go("play dead") end
   end,
-  ["draw back"] = function(self) if self.since >= T.drawTime then self:go("strike") Sound.play("whip", 0.8) end end,
+  ["draw back"] = function(self) if self.since >= T.drawTime then self:go("strike") end end,
   strike = function(self) if self.since >= T.strikeTime then self:go("spent") end end,
   spent = function(self) if self.since >= T.spentTime then self:go("sway") end end,
 }

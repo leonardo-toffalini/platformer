@@ -180,6 +180,22 @@ end
 -- how hard the rollers drag right now, -1..1: they slow down before they turn
 function Obstacle:drag() return math.max(-1, math.min(1, math.sin(self.t / T.rollTime * 2 * math.pi) * 3)) end
 
+-- what it is doing, for its sounds (libs/voices.lua)
+function Obstacle:phase()
+  local ch = self.o.ch
+  if self.o.tie then return "hang" end
+  if ch == "e" then return self.load == 0 and "flat" or self.load < T.hold and "bend" or "fold"
+  elseif ch == "n" or ch == "N" then
+    local open = self:beat()
+    return not open and "shut" or open > T.open - T.warn and "tremble" or "open"
+  elseif ch == "M" then return self.load > 0 and "throw" or "wait"
+  elseif ch == "u" then
+    local k = self.t % (T.up + T.fall + T.down + T.rise)
+    return k < T.up - 0.35 and "up" or k < T.up and "tremble" or k < T.up + T.fall and "fall" or k < T.up + T.fall + T.down and "down" or "rise"
+  elseif ch == "O" then return self.o.k == 0 and self.t / T.wheelTime * 4 % 2 < 1 and "there" or "back" end
+  return ch ~= "d" and ch ~= "b" and math.cos(self.t / self.o.time * 2 * math.pi) > 0 and "there" or "back"
+end
+
 -- before the frog moves. still: what the frog collides with that doesn't move, in the frog's coordinates; ox, oy: where
 -- the obstacle's pane lies in them
 function Obstacle:update(dt, player, still, ox, oy)

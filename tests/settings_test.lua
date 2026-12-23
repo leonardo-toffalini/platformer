@@ -39,7 +39,7 @@ local main, last
 local function source()
   local v = { isPlaying = function() return false end }
   function v:setVolume(x) self.volume = x last = self end
-  for _, f in ipairs({ "setLooping", "setPitch", "play", "pause" }) do v[f] = function() end end
+  for _, f in ipairs({ "setLooping", "setPitch", "setPosition", "play", "pause" }) do v[f] = function() end end
   return v
 end
 love.sound = { newSoundData = function() return { setSample = function() end } end }
@@ -47,7 +47,7 @@ love.audio = { newSource = source, setVolume = function(v) main = v end }
 local function near(a, b) return math.abs(a - b) < 1e-9 end
 Sound.setLevel("music", 10) Sound.setLevel("effects", 5)
 Sound.hum(1) local hum = last
-Sound.play("tap") assert(near(last.volume, 0.2), "effects at half")
+Sound.play("tap") assert(near(last.volume, 0.5), "effects at half")
 assert(near(hum.volume, 0.55), "the hum doesn't follow effects")
 Sound.setLevel("music", 0) assert(hum.volume == 0, "the hum goes quiet at once")
 Sound.setLevel("main", 3) assert(near(main, 0.3))

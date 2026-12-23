@@ -1,6 +1,5 @@
 local Mob = require("libs.mob")
 local Room = require("libs.room")
-local Sound = require("libs.sound")
 
 -- The horsefly sees only what moves. A frog that runs or jumps near it is dived at in a straight line, to where it was
 -- heading, after the hum rises to a whine (the warning). For one that stands still it circles lower and lower, looking,
@@ -100,7 +99,7 @@ Horsefly.DO = {
       local moves = math.abs(player.vx) > T.moves or math.abs(player.vy) > T.moves
       self.alarm = moves and self.alarm + dt or math.max(0, self.alarm - dt)
       self.still = moves and 0 or self.still + dt
-      if self.alarm > T.alarm and self.wary <= 0 and self.appear <= 0 then self.vx, self.vy = 0, 0 self:go("whine") Sound.play("scratch", 2.4) return end
+      if self.alarm > T.alarm and self.wary <= 0 and self.appear <= 0 then self.vx, self.vy = 0, 0 self:go("whine") return end
       local k = math.min(1, self.still / T.lowerTime)
       tx = px + math.sin(self.clock * 1.6) * (T.wide + (T.near - T.wide) * k)
       local high = self.took and T.fullHigh or T.high
@@ -123,12 +122,11 @@ Horsefly.DO = {
     self.vx, self.vy, self.timer = dx / d * v, dy / d * v, (d + T.past) / v
     self.dir = dx >= 0 and 1 or -1
     self:go("dive")
-    Sound.play("whip", 1.3)
   end,
   dive = function(self, solids, dt, _, _, movers)
     local met, ground, what = self:drift(solids, dt)
     for _, m in ipairs(what and movers or {}) do if m.solid == what then self:take(m) break end end
-    if ground then self:go("stuck") Sound.play("tap", 0.8)
+    if ground then self:go("stuck")
     elseif met or self.since >= self.timer then self:go("look") end
   end,
   look = function(self, solids, dt) -- where did it go?
