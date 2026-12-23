@@ -13,6 +13,7 @@ local Figure = require("libs.figure")
 -- and shakes the cages loose.
 local Tock = Boss:extend()
 Tock.gives, Tock.learn = "doubleJump", "Press jump again in the air"
+Tock.song = "tock"
 
 local T = {
   wakeTime = 2.7, metTime = 0.7,           -- the greeting, and how long he takes once he knows you

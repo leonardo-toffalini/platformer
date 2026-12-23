@@ -712,7 +712,7 @@ function love.update(dt)
     inPane(n, function() for _, e in ipairs(n.pane.enemies) do Voices.from(e, player) e:update(n.pane.collision, world, player, n.pane.perches, n.pane.enemies, n.pane.movers) end end)
     inPane(n, function() Voices.pane(n.pane, player) end)
   end
-  Ambience.update(dt, pane, boss and boss.wall)
+  Ambience.update(dt, pane, boss and boss.wall, boss and boss:music())
   if boss and boss.quake then player.shake, boss.quake = math.max(player.shake, boss.quake), nil end
   if not fall then
     combat()

@@ -18,10 +18,10 @@ local AIR = {
 }
 
 local wait = 5
--- fight: a guardian is awake, and only it is to be listened to
-function Ambience.update(dt, pane, fight)
+-- fight: a guardian is awake, and only it is to be listened to. song: its music, if it has any
+function Ambience.update(dt, pane, fight, song)
   Sound.from()
-  Sound.still(fight)
+  Sound.still(fight, song)
   local air = AIR[pane.look] or AIR.canopy -- the test rooms have no look
   Sound.hold(air[1], air[2] * (fight and 0.5 or 1))
   if air[4] and not fight then Sound.hold(air[4], 0.65) end

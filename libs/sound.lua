@@ -158,32 +158,20 @@ end
 -- The music of a level: music/<level>-intro.flac once, then music/<level>.flac over and over. The one follows the other
 -- without a gap, as both go piece by piece into the same source.
 local MUSIC = 0.4 -- how loud it is against the sounds. It makes room for the humming
-local song, playing, quiet
+local song, quiet, fight -- of the level, whether it is still, and what is played instead
+local playing, leaving = nil, {}
 local room = 1 -- how much of it the humming leaves
 function Sound.music(level) song = level end
--- still: it dies away, and starts anew afterwards
-function Sound.still(yes) quiet = yes end
+-- still: it dies away, and starts anew afterwards. instead: what is played meanwhile, if anything
+function Sound.still(yes, instead) quiet, fight = yes, instead end
 local function open(level)
   local file = "music/" .. level
   if not love.filesystem.getInfo(file .. ".flac") then return end
   local intro, round = love.sound.newDecoder(file .. "-intro.flac", 65536), love.sound.newDecoder(file .. ".flac", 65536)
   return { name = level, part = intro, round = round, level = 1, source = love.audio.newQueueableSource(round:getSampleRate(), round:getBitDepth(), round:getChannelCount(), 8) }
 end
-local function updateMusic(dt)
-  local p = playing
-  if p and (quiet or p.name ~= song) then p.over = true end
-  if not p or p.over and p.level == 0 then
-    if p then p.source:stop() end
-    playing = not quiet and song and open(song) or nil
-    if quiet then return end
-    if not playing then song = nil end -- it has none
-    p = playing
-    if not p then return end
-  end
-  p.level = math.max(0, math.min(1, p.level + (p.over and -1 or 1) * dt / 2.5))
-  room = room + (1 - nearness - room) * math.min(1, 1.5 * dt)
+local function feed(p)
   p.source:setVolume(MUSIC * p.level * room * Sound.levels.music / 10)
-  if p.level == 0 then return end
   while p.source:getFreeBufferCount() > 0 do
     local piece = p.part:decode()
     if not piece then
@@ -194,6 +182,23 @@ local function updateMusic(dt)
     p.source:queue(piece)
   end
   if not p.source:isPlaying() then p.source:play() end
+end
+local none = {} -- those without any
+local function updateMusic(dt)
+  local want = song
+  if quiet then want = fight or nil end
+  room = room + (1 - nearness - room) * math.min(1, 1.5 * dt)
+  if playing and playing.name ~= want then leaving[#leaving + 1] = playing playing = nil end
+  for i = #leaving, 1, -1 do
+    local p = leaving[i]
+    p.level = p.level - dt / 2.5
+    if p.level <= 0 then p.source:stop() table.remove(leaving, i) else feed(p) end
+  end
+  if not playing and want and not none[want] and (quiet or #leaving == 0) then -- a fight doesn't wait for the last of the other
+    playing = open(want)
+    none[want] = not playing
+  end
+  if playing then feed(playing) end
 end
 
 -- once a step, also while the game waits: what isn't held any more fades out

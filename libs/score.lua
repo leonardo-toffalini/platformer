@@ -139,6 +139,60 @@ Score.cradlewood = {
   },
 }
 
+---------------------------------------------------------------- the guardians
+
+-- Fights go over a few chords again and again: each by its root, one bar long
+local CHORD = { G = "G2 D3 A3 Bb3", Eb = "Eb2 Bb2 G3 D4", C = "C2 G2 Eb3 D4", F = "F2 C3 G3 A3", D = "D2 A2 F3 C4", Bb = "Bb1 F2 D3 A3", Ab = "Ab2 Eb3 G3 C4" }
+local RUN = { -- eighths, up and down again
+  G = "G2 D3 G3 A3 Bb3 A3 G3 D3", Eb = "Eb2 Bb2 Eb3 F3 G3 F3 Eb3 Bb2", C = "C2 G2 C3 D3 Eb3 D3 C3 G2", F = "F2 C3 F3 G3 A3 G3 F3 C3",
+  D = "D2 A2 D3 F3 A3 F3 D3 A2", Bb = "Bb1 F2 Bb2 C3 D3 C3 Bb2 F2", Ab = "Ab1 Eb2 Ab2 Bb2 C3 Bb2 Ab2 Eb2" }
+local STAB = { G = "G3", Eb = "Eb3", C = "C3", F = "F3", D = "D3", Bb = "Bb2", Ab = "Ab2" }
+local function each(roots, f) local list = {} for root in roots:gmatch("%S+") do list[#list + 1] = f(root) end return list end
+local function chords(loud, roots, into) for _, c in ipairs(each(roots, function(r) return { 1, CHORD[r], loud } end)) do into[#into + 1] = c end return into end
+local function run(roots) return table.concat(each(roots, function(r) return (RUN[r]:gsub("%S+", "%0/0.5")) end), " ") end
+local function stab(roots) return table.concat(each(roots, function(r) return ("%s/1.5 %s/1.5 %s/1"):format(STAB[r], STAB[r], STAB[r]) end), " ") end
+local function times(n, text) return (text .. " "):rep(n) end
+
+-- Tock. He counted the days: the tick of the Hollow, uneven as it was (3 and 3 and 2), is now what drives it. The reed is he and the
+-- string is you, and both have the same tune, he first and you a bar behind him (17), so that neither hears it. At 49 the
+-- counting stops, and for a while they play it together: it is the hope of the Hollow. Then the drum comes back between them.
+do
+  local A, B = "G G Eb Eb C C F D", "G Eb C F G Eb C D G Eb Bb F C Eb F D"
+  local C, D = "Ab Ab G G Ab Ab C D Ab Ab G G Eb F D D", "Bb Bb F F Eb Eb Bb Bb Eb Eb F F Bb Bb G G Eb Eb C C F F D D"
+  local E, F = "G G Eb Eb Bb Bb F D C C Eb Eb F F D D", "Eb Eb C C F F D D"
+  local BEAT, OFF = "G2/1.5 G2/1.5 D3/1", "-/0.5 A2/0.5 A2/0.5 -/0.5 A2/0.5 A2/0.5 -/0.5 D3/0.5"
+  Score.tock = {
+    bpm = 132, bars = 96, late = 0.007, rise = 0.12, fall = 0.7, wet = 0.13, loud = 0.82,
+    intro = { bars = 2, voices = {
+      { 1, "wood", 0.9, "D3/1.6 A2/2.4 D3/1.6 A2/2.4" }, { 1, "swell", 0.9, "G2/8" }, { 1, "swell", 0.8, "-/2 D3/6" }, { 1, "swell", 0.8, "-/4 A3/4" }, { 2, "drum", 0.6, "-/3 G2/0.5 G2/0.5" },
+    } },
+    chords = chords(0.6, F, chords(1.1, E, chords(1, D, chords(0.9, C, chords(0.8, B, chords(0.7, A .. " " .. A, {})))))),
+    voices = {
+      { 1, "pick", 0.27, run(A .. " " .. A .. " " .. B .. " " .. C) }, { 49, "pick", 0.2, run(D) }, { 73, "pick", 0.32, run(E) }, { 89, "pick", 0.24, run(F) },
+      { 1, "drum", 0.8, times(32, BEAT) }, { 33, "drum", 1, times(15, BEAT) .. "G2/0.5 G2/0.5 G2/0.5 G2/0.5 -/2" },
+      { 1, "wood", 0.5, times(32, OFF) }, { 33, "wood", 0.7, times(15, OFF) .. "-/4" },
+      { 5, "bow", 0.5, stab("C C F D G G Eb Eb C C F D") }, { 17, "bow", 0.45, stab(B) }, { 33, "bow", 0.6, stab(C) }, { 73, "bow", 0.65, stab(E) },
+      -- he calls
+      { 9, "reed", 1.3, "G4/1 Bb4/1 D5/2 C5/1 Bb4/3 -/1 A4/1 Bb4/1 G4/1 -/4 G4/1 Bb4/1 D5/1 Eb5/1 D5/2 C5/2 C5/1 A4/3 -/4" },
+      { 17, "reed", 1.15, "G4/1 Bb4/1 D5/2 D5/1 Bb4/1 G4/2 Eb5/2 D5/2 C5/1 A4/3 D5/1 F5/1 D5/2 G5/3 F5/1 Eb5/1 D5/1 C5/2 A4/4 G4/1 Bb4/1 D5/2 F5/1 D5/1 Bb4/2 D5/1 C5/1 A4/2 C5/1 A4/1 F4/2 G4/1 Bb4/1 Eb5/2 D5/1 Bb4/1 G4/2 A4/1 C5/1 F5/2 D5/2 C5/1 A4/1" },
+      { 18, "pick", 0.52, "G4/1 Bb4/1 D5/2 D5/1 Bb4/1 G4/2 Eb5/2 D5/2 C5/1 A4/3 D5/1 F5/1 D5/2 G5/3 F5/1 Eb5/1 D5/1 C5/2 A4/4 G4/1 Bb4/1 D5/2 F5/1 D5/1 Bb4/2 D5/1 C5/1 A4/2 C5/1 A4/1 F4/2 G4/1 Bb4/1 Eb5/2 D5/1 Bb4/1 G4/2 A4/1 C5/1 F5/2" },
+      -- the two of them, against each other
+      { 33, "bow", 1.2, "C5/1.5 Eb5/1.5 G5/1 G5/1.5 Eb5/1.5 C5/1 D5/1.5 Bb4/1.5 A4/1 G4/4 C5/1.5 Eb5/1.5 G5/1 Eb5/1.5 F5/1.5 G5/1 Eb5/1.5 D5/1.5 C5/1 A4/4 C5/1.5 Eb5/1.5 G5/1 G5/1.5 Eb5/1.5 C5/1 D5/1.5 F5/1.5 D5/1 Bb4/4 G4/1.5 Bb4/1.5 D5/1 C5/1.5 A4/1.5 C5/1 D5/4 -/4" },
+      -- and together
+      { 49, "reed", 1, "D5/4 F5/4 C5/6 A4/2 Bb4/2 D5/2 G5/4 F5/4 D5/4 G4/2 Bb4/2 D5/4 C5/4 A4/4 Bb4/8 A4/2 Bb4/2 G4/4 G4/2 Bb4/2 D5/4 Eb5/4 D5/4 C5/4 A4/4 A4/8" },
+      { 49, "pluck", 0.6, "D5/4 F5/4 C5/6 A4/2 Bb4/2 D5/2 G5/4 F5/4 D5/4 G4/2 Bb4/2 D5/4 C5/4 A4/4 Bb4/8 A4/2 Bb4/2 G4/4 G4/2 Bb4/2 D5/4 Eb5/4 D5/4 C5/4 A4/4 A4/8" },
+      { 49, "drum", 0.35, times(8, "G2/0.5 G2/7.5") }, { 65, "drum", 0.55, times(4, "G2/1.5 G2/2.5") }, { 69, "drum", 0.75, times(3, BEAT) .. "G2/0.5 G2/0.5 G2/0.5 G2/0.5 G2/0.5 G2/0.5 D3/0.5 D3/0.5" },
+      { 67, "wood", 0.4, times(6, OFF) }, { 69, "bow", 0.5, stab("F F D D") },
+      -- too late
+      { 73, "drum", 1, times(16, BEAT) }, { 73, "wood", 0.7, times(16, OFF) },
+      { 73, "reed", 1.4, "G4/1 Bb4/1 D5/2 C5/1 Bb4/1 D5/2 G5/3 F5/1 D5/4 D5/1 F5/1 Bb5/2 A5/1 F5/1 D5/2 C5/2 F5/2 A4/4 G4/1 Bb4/1 Eb5/2 D5/1 C5/1 G4/2 Bb4/1 D5/1 G5/2 F5/1 D5/1 Bb4/2 A4/1 C5/1 F5/2 G5/1 F5/1 C5/2 D5/4 A4/4" },
+      { 73, "bow", 0.55, "D4/4 F4/4 G4/4 Bb4/4 F4/4 A4/4 A4/4 F4/4 Eb4/4 G4/4 G4/4 Bb4/4 C5/4 A4/4 F4/4 F4/4" },
+      { 89, "drum", 0.6, times(4, "G2/1.5 G2/6.5") }, { 89, "wood", 0.6, times(4, "D3/1.6 A2/6.4") },
+      { 89, "pluck", 0.6, "G4/1 Bb4/1 D5/2 C5/1 Bb4/3 -/1 A4/1 Bb4/1 G4/1 -/4 -/8 A4/8" },
+    },
+  }
+end
+
 local STEPS = { C = 0, D = 2, E = 4, F = 5, G = 7, A = 9, B = 11 }
 function Score.pitch(note) -- in Hz: "Bb3"
   local letter, flat, octave = note:match("^([A-G])(b?)(%d)$")
@@ -242,6 +296,17 @@ function play.pluck(out, at, _, f, loud, ring)
     put(out, at + i, v * loud * 2.1 * (i < swell and 0.5 - 0.5 * math.cos(math.pi * i / swell) or min(1, (n - i) / 8000)), side)
   end
 end
+-- the same with a hand on it, for what is quick
+function play.pick(out, at, length, f, loud) play.pluck(out, at, length, f, loud, length + 0.45) end
+-- a skin over a hollow log
+function play.drum(out, at, _, f, loud)
+  local phase = 0
+  for i = 0, floor(0.7 * RATE) do
+    local t = i / RATE
+    phase = phase + f * (0.8 + 0.9 * exp(-t * 38)) / RATE
+    put(out, at + i, loud * 0.36 * min(1, i / 90) * (sin(TAU * phase) * exp(-t * 9) + 0.4 * sin(TAU * 2.3 * phase) * exp(-t * 24)), 0)
+  end
+end
 function play.wood(out, at, _, f, loud)
   local side = f > 130 and -0.35 or 0.35
   for i = 0, floor(0.4 * RATE) do
@@ -286,6 +351,20 @@ local function pad(out, at, length, f, loud, rise, fall)
 end
 
 function play.swell(out, at, length, f, loud) pad(out, at, length, f, loud, length * 0.8) end
+
+-- the same strings, close by and with short bows
+function play.bow(out, at, length, f, loud)
+  local n = floor((min(length, 5) + 0.12) * RATE)
+  for v = 1, 3 do
+    local x, step = random() * WAVE, f * 2 ^ ((v - 2) * 5 / 1200) / RATE * WAVE
+    for i = 0, n do
+      local t, j = i / RATE, floor(x)
+      put(out, at + i, loud * 0.085 * min(1, i / 1300, (n - i) / 5000) * (0.45 + 0.55 * exp(-t * 3)) * (wave[j] + (wave[j + 1] - wave[j]) * (x - j)), (v - 2) * 0.5)
+      x = x + step
+      if x >= WAVE then x = x - WAVE end
+    end
+  end
+end
 
 -- the inside of a hollow tree: eight echoes that feed each other. The end runs on under the start, as it is gone through twice
 local ECHO = { 1931, 2213, 2521, 2843, 3187, 3571, 3989, 4409 }
