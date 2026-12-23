@@ -19,19 +19,19 @@ keys and his tally.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Charge** | any, but touching | 0.70 | 0.90 | 0.70 | 1 | Runs through you at 440 px/s and brakes behind you. **With a wall close behind you he can't brake:** he crashes and is dazed for 1.5, worth 3 hits | Jump over. Better: stand with your back near a wall first |
-| **Toss** | near | 0.70 | 0.15 | 0.75 | 2 | Head down, then up: a hook in front of him, as high as a jump | Step back, then in again |
-| **Hop** | near, mid | 0.60 | 0.60 | 0.80 | 2 | A small click: he flies in a flat arc and lands well behind you | **Don't jump.** Stay, and he goes over you. Turn round and follow |
-| **Toll** (magic) | near, mid | 0.65 | 0.50 | 0.70 | 1 | Rears up, his seal turning behind him, and strikes the floor. The days he counted run out along it both ways at 420, 34 high | Jump over them |
-| **Keys** (magic) | any but touching | 0.60 | 1.70 | 0.90 | 2 | Flies over you in an arch and lets go of his three keys on the way. Each hangs for 0.45, shows its way for the last 0.18, and shoots down it | Keep running, and be there when he lands |
-| **Dive** | any | 0.50 | 1.20 | 0.85 | 2 | Bent, a click, and he takes wing: up and back in a curve, over the top without stopping, and down on you. His seal on the floor follows you, stops, and 0.5 later he is down on it | Keep walking, and turn when the seal stops |
+| **Charge** | any, but touching | 0.50 | 0.75 | 0.70 | 1 | Runs through you at 540 px/s and brakes behind you. **With a wall close behind you he can't brake:** he crashes and is dazed for 1.5, worth 3 hits | Jump over. Better: stand with your back near a wall first |
+| **Toss** | near | 0.60 | 0.15 | 0.75 | 2 | Head down, then up: a hook in front of him, as high as a jump | Step back, then in again |
+| **Hop** | near, mid | 0.45 | 0.50 | 0.80 | 2 | A small click: he flies in a flat arc and lands well behind you | **Don't jump.** Stay, and he goes over you. Turn round and follow |
+| **Toll** (magic) | near, mid | 0.50 | 0.50 | 0.70 | 1 | Rears up, his seal turning behind him, and strikes the floor. The days he counted run out along it both ways at 420, 34 high | Jump over them |
+| **Keys** (magic) | any but touching | 0.50 | 1.50 | 0.90 | 2 | Flies over you in an arch and lets go of his three keys on the way. Each hangs for 0.45, shows its way for the last 0.18, and shoots down it. The first two go where you were, **the last where you are going** | Run, and turn back when the last one has settled |
+| **Dive** | any | 0.35 | 1.05 | 0.85 | 2 | Bent, a click, and he takes wing: up and back in a curve, over the top without stopping, and down on you. His seal runs **ahead of you** on the floor, stops, and 0.55 later he is down on it. Standing and walking on both get hit | Keep moving, and turn back when the seal stops |
 
-- **How it goes:** single moves only. A break turns him on his back and takes a plate, and he gets up with a dive. The room between you and the wall is the lesson:
+- **How it goes:** single moves until the first break, so that each is met alone once. A break turns him on his back and takes a plate, and he gets up with a dive. The room between you and the wall is the lesson:
   a player who chooses where to be charged gets three hits for one jump.
-- **Second phase, at the third break, no plates left:** charge → hop, hop → dive, toll → hop, and dive → dive. He clicks a second time at the top of
-  a dive, and comes down where you are going to be.
+- **Every plate gone makes him 5% faster,** down to 0.85 without any, and from the first one on he joins moves: charge → hop, hop → dive, toll → hop, and dive → dive.
+- **No plates left:** he clicks a second time at the top of a dive.
   Crashes and dives shake a cage loose above you, as now: it shakes for 0.7, then drops straight down. Two stay up.
-- **Greed:** he is up again 0.35 after an opening, and the toss reaches whoever is still standing there.
+- **Greed:** he is up again 0.2 after an opening (0.35 for the others), and the toss reaches whoever is still standing there.
 - **The end** stays: three clicks, each weaker, and the double jump.
 
 ## Latch

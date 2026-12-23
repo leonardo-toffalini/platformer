@@ -198,10 +198,10 @@ He greets you only the first time.
 - He can be hurt at any time, and his health is never shown. Every 8 hits turn him over: a bark plate comes off and he lies there, harmless,
   for 2.2 s. If the frog is hurt, a light comes loose beside him; swallow it to heal one. Then he clicks, takes wing and dives.
 - Six moves, each with one answer: he **charges** (jump over him; with a wall close behind you he crashes and is dazed), **tosses** his head
-  (step back), **hops** over you (don't jump) and **dives** in one curve at the seal on the floor (keep walking).
+  (step back), **hops** over you (don't jump) and **dives** in one curve at the seal on the floor, which runs ahead of you (turn back when it stops).
   Two are magic: the **toll**, his tally marks running out along the floor (jump), and his three **keys**, let go of as he flies over you, each
-  shooting to where you were (keep running).
-- After three plates he is faster and joins two moves together. He clicks again at the top of a dive and comes down where the frog is going to be. Crashes and
+  shooting to where you were, but the last to where you are going (run, then turn back).
+- Every plate gone makes him a little faster, and after the first he joins two moves together. After all three he clicks again at the top of a dive, and crashes and
   dives shake a cage loose above the frog (all but two).
 - `Tock:animate` eases how he turns, tilts and springs back into shape, and `Tock:drawSmeared` is the shader that drags him out behind himself when he is fast.
 - After hurting the frog he waits a moment, one claw held out to it, before the next attack. At the end he doesn't get up. Touching his light gives the double jump

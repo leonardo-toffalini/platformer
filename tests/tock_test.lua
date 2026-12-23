@@ -25,7 +25,7 @@ local function answers(f, h)
   local function poke() if gap < 45 then if p.grounded and p.facing ~= toward then h.x = toward end h.attack = f.t % 0.1 < 0.05 else h.x = toward end end
   if st == "sleep" then h.x = 1
   elseif st == "charge" then h.jump = p.grounded and gap < 85 or p.vy < 0
-  elseif st == "tossTell" or st == "toss" then if k.t > 0.3 and gap < 110 then h.x = -toward end
+  elseif st == "tossTell" or st == "toss" then if k.t > 0.25 and gap < 110 then h.x = -toward end
   elseif st == "climb" or st == "dive" or st == "coil" or st == "bent" then
     if st == "coil" or st == "bent" then f.way = gap < 20 and -toward or 0 -- not through him: he isn't soft yet
     elseif st == "climb" and k.t < 0.03 or not f.way or f.way == 0 then f.way = px < 464 and 1 or -1 end
@@ -95,10 +95,27 @@ for _, bare in ipairs({ false, true }) do
       if f.boss.FLYING[f.boss.state] then
         flown = flown + 1
         local d = math.sqrt((f.boss.x - x) ^ 2 + (f.boss.y - y) ^ 2) * 60
-        assert(d < 1900 and (d > 30 or flown < 3), ("%s: %.0f px/s in the air"):format(m, d))
+        assert(d < 2300 and (d > 30 or flown < 3), ("%s: %.0f px/s in the air"):format(m, d))
       end
     end
     assert(flown > 30, "he should fly")
+  end
+end
+
+-- walking away from the seal, or on under his keys, isn't enough: both end where the frog is going. Turning round when they settle is
+for _, c in ipairs({ { "dive", 3 }, { "dive", 0 }, { "keys", 3 }, { "keys", 0 } }) do
+  for _, turns in ipairs({ false, true }) do
+    f = room()
+    f.boss.met = true
+    step(f)
+    f.boss.plates, f.boss.x, f.frog.x = c[2], 72, 230
+    f.boss:start(c[1]) f.boss.after = nil
+    local way = 1
+    while (f.boss.state ~= "open" or f.boss.keys[1]) and f.frog.hp == 3 do
+      if turns and (f.boss.state == "climb" and f.boss.locked or f.boss.keys[1] and f.boss.keys[1].leads and f.boss.keys[1].toX) then way = -1 end
+      step(f, function(_, h) h.x = way end)
+    end
+    assert((f.frog.hp == 3) == turns, ("%s with %d plates, %s: %d lights left"):format(c[1], c[2], turns and "turning" or "walking on", f.frog.hp))
   end
 end
 
@@ -124,7 +141,7 @@ assert(not f.boss:fits("hop", f.frog), "no hop against a wall")
 f = room()
 f.boss.met = true
 f.boss:stung() f.boss:go("gap")
-for _ = 1, 50 do step(f) end
+for _ = 1, 45 do step(f) end
 assert(f.boss.state == "gap", "he lets a hurt frog get up")
 f.boss.hp = 1
 assert(f.boss:hit(f.frog) == "heavy" and f.boss.hp == 0 and not f.boss:hit(f.frog), "the last blow is the last")

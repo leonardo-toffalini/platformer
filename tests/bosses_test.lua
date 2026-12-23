@@ -20,7 +20,7 @@ Input.axisY = function() return 0 end
 local DT, FLOOR = 1 / 120, 1000
 local REACH, POKE = 72, 0.32 -- how far from its middle a poke hits, and how often it can (Player's poke and pokeCooldown)
 local BREAK = 2.2 + 0.8      -- a break, and getting up from it
-local BREAK_HITS, PAUSE = 4, 0.35
+local BREAK_HITS, PAUSE, TOCK_PAUSE = 4, 0.35, 0.2
 local ABILITIES = { ["single jump"] = {}, ["double jump"] = { "doubleJump" }, ["+ cling"] = { "doubleJump", "wall" },
   ["+ dash"] = { "doubleJump", "wall", "dash" } }
 
@@ -83,21 +83,22 @@ end
 -- move left it. wrong: what must get hit, if not standing still. lock: how long after the tell its aim is fixed
 local MOVES = {
   ["Tock"] = {
-    Charge = { run(200, 440, 104, 46), "jump" },
+    Charge = { run(200, 540, 104, 46), "jump" },
     Toss = { strike(-20, 60, 0, 110), "step", 50 },
-    Hop = { arc(220, 104, 46, 130, 0.6, 180), "stay", wrong = "jump" },
+    Hop = { arc(220, 104, 46, 130, 0.5, 180), "stay", wrong = "jump" },
     Dive = { function(t, aim) -- up in a curve, harmless, and down it from 240 behind the frog, 300 up
-        local u = (t - 0.75) / 0.45
+        local u = (t - 0.65) / 0.4
         if u < 0 or u > 1 then return {} end
         u = u * (0.4 + 0.6 * u)
         local x, y = aim + curve(240, 140, 95, 0, u), curve(300, 288, 115, 0, u)
         return { { x - 52, x + 52, y, y + 46 } }
-      end, "toward", lock = 0.62 },
-    Keys = { function(t, _, x, st) -- three, let go of on his way over. Each settles on the frog, waits, and flies there
-        local l = {}
-        for i, at in ipairs({ 0.3, 0.6, 0.9 }) do
-          local since, u = t - at, at / 1.7
-          if since >= 0.27 then st[i] = st[i] or x end
+      end, "sealed", lock = 0.5, lead = 0.37 },
+    Keys = { function(t, _, x, st) -- three, let go of on his way over. Each settles on the frog, the last one on where it is going, waits, and flies there
+        local l, v = {}, st.t and (x - st.x) / (t - st.t) or 0
+        st.x, st.t = x, t
+        for i, at in ipairs({ 0.22, 0.45, 0.68 }) do
+          local since, u = t - at, at / 1.5
+          if since >= 0.27 then st[i] = st[i] or x + (i == 3 and v * 0.5 or 0) end
           if since >= 0.45 then
             local kx, ky = curve(220, 280, -180, -180, u), curve(0, 360, 360, 0, u)
             local dx, dy = st[i] - kx, ky - 14
@@ -106,7 +107,7 @@ local MOVES = {
           end
         end
         return l
-      end, "flee", -495 },
+      end, "turnBack", -400 },
     Toll = { wave(130, 420, 34), "jump" },
   },
   ["Latch"] = { -- the whole fight is in tests/latch_test.lua
@@ -332,6 +333,8 @@ A.pipes = function(t, h, t0, T, p) local x = p.x + 13 local want = t + t0 < T + 
 A.along = function(t, h, t0, T, p) local want = 165 * math.max(0, (t + t0 - T) / T - 0.3) if want - p.x - 13 > 5 then h.x = 1 end end -- so is this one's
 A.sing = function(t, h, t0, T) local u = (t + t0 - T) / T * 0.85 h.jump = u > 0.28 and u < 0.42 or u > 1.9 and u < 2.04 end -- its tell is 0.85
 A.hops = function(t, h, t0, T) local u = (t + t0 - T) / T * 1.1 h.jump = u > 1.02 and u < 1.3 or u > 1.82 and u < 2.1 end -- its tell is 1.1
+A.turnBack = function(t, h, t0, T) h.x = t + t0 < T + 2.1 * T and -1 or 1 end -- once the last key has settled. Its tell is 0.5
+A.sealed = function(t, h, t0, T) h.x = t + t0 < T * 0.95 / 0.35 and 1 or -1 end -- turns back 0.1 after the seal stops. Its tell is 0.35
 A.near = function(_, h, _, _, p) if p.x + 13 < 165 then h.x = 1 end end
 A.column = function(_, h, _, _, p) if p.x + 13 < 116 then h.x = 1 end end
 
@@ -357,7 +360,7 @@ local function play(boss, m, k, tell, lasts, answer, t0, after, wall)
     if t >= t0 then answer(t - t0, held, t0, T, p) end
     if m.pull and t > T and t < T + m.lasts * k then p.x = p.x + m.pull * DT end
     p:update(solids, DT)
-    if t <= fixed then aim = p.x + 13 end
+    if t <= fixed then aim = p.x + 13 + p.vx * (m.lead or 0) end
     local at = (t - T) / k
     if m.pull then at = at - m.lasts + 0.1 end -- the mouth shuts at the end
     if at >= 0 then
@@ -429,7 +432,7 @@ for _, name in ipairs(order) do
   for _, m in ipairs(boss.moves) do
     local how = MOVES[name][m.name]
     check(how, "%s: no shape for %s", name, m.name)
-    time, hits, attacks = time + m.tell + m.lasts + m.open + PAUSE, hits + m.hits, attacks + 1
+    time, hits, attacks = time + m.tell + m.lasts + m.open + (name == "Tock" and TOCK_PAUSE or PAUSE), hits + m.hits, attacks + 1
     if how then
       local edge, far = how.free and how[1] or how[3]
       if not edge then

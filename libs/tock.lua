@@ -9,8 +9,8 @@ local Figure = require("libs.figure")
 -- He can be hurt at any time. Every 8 hits he is turned over (the break): a bark plate comes off, he lies there for a
 -- while, and shakes a light loose if the frog is hurt. Then he clicks, takes wing and dives at where the frog stands.
 -- His magic is what he has kept: the three keys on his ring, which he throws as light, and the tally of the days he waited,
--- which runs along the floor. With no plates left he is faster, joins his moves in twos, clicks a second time in the air,
--- and shakes the cages loose.
+-- which runs along the floor. He gets faster with every plate he loses, and from the first one on joins his moves in twos. With none left he
+-- clicks a second time in the air and shakes the cages loose. His dive and his last key come down where the frog is going, not where it is.
 local Tock = Boss:extend()
 Tock.gives, Tock.learn = "doubleJump", "Press jump again in the air"
 Tock.song = "tock"
@@ -18,40 +18,41 @@ Tock.song = "tock"
 local T = {
   wakeTime = 2.7, metTime = 0.7,           -- the greeting, and how long he takes once he knows you
   health = 56, breakEvery = 8, plates = 3,
-  faster = 0.85,                           -- without plates, tells and attacks take this much of their time. Openings don't
+  quicker = 0.05,                          -- each plate gone takes this share off the time of tells and attacks. Openings stay
+  gap = 0.2,                               -- between moves: shorter than the others' (Boss.R.gap)
   -- each move: how long its tell and its opening are, and the distances between the two bodies it starts from
-  charge = { tell = 0.7, open = 0.7, from = 30, to = 1000 },
-  toss = { tell = 0.7, open = 0.75, from = -200, to = 120 },
-  hop = { tell = 0.6, open = 0.8, from = 30, to = 320 },
-  dive = { tell = 0.5, open = 0.85, from = -200, to = 1000 },
-  keys = { tell = 0.6, open = 0.9, from = 30, to = 1000 },
-  toll = { tell = 0.65, open = 0.7, from = 30, to = 330 },
+  charge = { tell = 0.5, open = 0.7, from = 30, to = 1000 },
+  toss = { tell = 0.6, open = 0.75, from = -200, to = 120 },
+  hop = { tell = 0.45, open = 0.8, from = 30, to = 320 },
+  dive = { tell = 0.35, open = 0.85, from = -200, to = 1000 },
+  keys = { tell = 0.5, open = 0.9, from = 30, to = 1000 },
+  toll = { tell = 0.5, open = 0.7, from = 30, to = 330 },
   walk = 120, near = 100, nearest = 45, -- between moves he walks to this far from the frog
-  chargeSpeed = 440, chargeAccel = 5000, brake = 3000,
+  chargeSpeed = 540, chargeAccel = 5000, brake = 3000,
   past = 144,                              -- the middle of him stops this far behind the frog
   dazed = 1.5,                             -- when there was a wall there instead
-  tossTime = 0.15, tossReach = 80, tossHigh = 110,
-  sidle = 160,                             -- comes closer this fast while he winds up a toss, down to:
+  tossTime = 0.15, tossReach = 70, tossHigh = 110,
+  sidle = 120,                             -- comes closer this fast while he winds up a toss, down to:
   sidleTo = 35,
-  hopTime = 0.6, hopHigh = 130, hopPast = 180,
-  climbTime = 0.75, diveTime = 0.45,       -- one curve: up and back, over the top, and down on the frog
+  hopTime = 0.5, hopHigh = 130, hopPast = 180,
+  climbTime = 0.65, diveTime = 0.4,        -- one curve: up and back, over the top, and down on the frog
   top = 180, back = 240,                   -- the top of it (his feet, from the top of the screen), and how far behind the frog
   track = 420,                             -- the top follows the frog this fast...
-  lock = 0.62,                             -- ...and where he comes down is settled this long after taking off
-  lead = 0.12,                             -- without plates he clicks again there, and dives at where the frog will be this much later
+  lock = 0.5,                              -- ...and where he comes down is settled this long after taking off
+  lead = 0.45, leadEase = 12,              -- the seal runs this far ahead of the frog, and how quickly it follows when the frog turns
   skid = 480,
-  crossTime = 1.7, crossHigh = 270, crossPast = 180, -- throwing his keys he flies over the frog, to this far behind it
-  throws = { 0.3, 0.6, 0.9 },              -- when he lets go of each key
+  crossTime = 1.5, crossHigh = 270, crossPast = 180, -- throwing his keys he flies over the frog, to this far behind it
+  throws = { 0.22, 0.45, 0.68 },          -- when he lets go of each key
   keyAim = 0.27, keyHang = 0.45,           -- a key hangs there; where it goes is settled after keyAim
   keySpeed = 950, keyWide = 22,
   tollTime = 0.5, waveSpeed = 420, waveLife = 1, waveHigh = 34, waveWide = 44,
-  flipTime = 0.4, coilTime = 0.5,
+  flipTime = 0.4,
   gravity = 2300,
   cagesKept = 2,                           -- these stay up, to open when it is over
   cageWarn = 0.7, cageFall = 900,
 }
 Tock.T = T
-Tock.CHAIN = { charge = "hop", hop = "dive", dive = "dive", toll = "hop" } -- what follows what without plates
+Tock.CHAIN = { charge = "hop", hop = "dive", dive = "dive", toll = "hop" } -- what follows what once a plate is gone
 
 local W, H = 104, 46                       -- his body; a little smaller than he looks
 local FOOT_X, FOOT_Y = 146, 168
@@ -110,6 +111,11 @@ function Tock:reset()
 end
 
 function Tock:fast() return self.plates == 0 end
+function Tock:pace() return 1 - T.quicker * (T.plates - self.plates) end
+function Tock:start(move, chained)
+  Boss.start(self, move, chained)
+  if self.plates < T.plates and not chained then self.after = self.CHAIN[move] end
+end
 
 -- the interface the game uses for every enemy
 Tock.SOFT = { sleep = true, wake = true, open = true, dazed = true, flip = true, back = true, bent = true, climb = true, keys = true, dying = true, dead = true }
@@ -271,7 +277,7 @@ function Tock:update(solids, dt, player)
     self.sorry = self.mercy
     self.walking = way ~= 0 and not self.sorry
     if self.walking then self.x = within(self.x + self.dir * way * T.walk * dt) end
-    if t > Boss.R.gap + (self.mercy and Boss.R.mercy or 0) then self.mercy = false self:start(self:choose(player, MOVES)) end
+    if t > T.gap + (self.mercy and Boss.R.mercy or 0) then self.mercy = false self:start(self:choose(player, MOVES)) end
   elseif st == "chargeTell" then
     if self:tell(player, T.charge.tell) then self.vx = 0 self:go("charge") end
   elseif st == "charge" then
@@ -326,7 +332,7 @@ function Tock:update(solids, dt, player)
     if t > Boss.R.broken then self:start("dive") self.after = nil self:go("bent") end
   elseif st == "bent" or st == "coil" then
     if st == "coil" then self:face(player) end
-    if t > T.coilTime * pace then
+    if t > T.dive.tell * pace then
       if bare and not self.unbound then -- the last plate is gone: his light gets out
         self.unbound, self.quake = true, 0.2
         self:sparks(self:middle(), self.y + 10, 40, 420)
@@ -336,13 +342,12 @@ function Tock:update(solids, dt, player)
     end
   elseif st == "climb" then
     local q = math.min(1, t / (T.climbTime * pace))
-    if t < T.lock * pace then self.mark = px
+    if t < T.lock * pace then self.mark = self.mark + (within(px + player.vx * T.lead - W / 2) + W / 2 - self.mark) * (1 - math.exp(-T.leadEase * dt))
     elseif not self.locked then
       self.locked = true
       if bare then -- the second click
         self:click(1.25)
         self:sparks(self:middle(), self.y + H, 10, 200)
-        self.mark = px + player.vx * T.lead
       end
     end
     local step, want = T.track / pace * dt, within(self.mark - self.dir * T.back - W / 2)
@@ -388,7 +393,7 @@ function Tock:update(solids, dt, player)
     local at = T.throws[self.let + 1]
     if at and t >= at * pace then
       self.let = self.let + 1
-      self.keys[#self.keys + 1] = { x = self:middle(), y = self.y + H + 6, vx = self.goX * 0.4, t = 0 }
+      self.keys[#self.keys + 1] = { x = self:middle(), y = self.y + H + 6, vx = self.goX * 0.4, t = 0, leads = self.let == #T.throws }
       Sound.play("tap", 1.5 + 0.25 * self.let)
     end
     if q >= 1 then
@@ -462,7 +467,14 @@ function Tock:updateMagic(dt, player, pace)
   for i = #self.keys, 1, -1 do
     local k = self.keys[i]
     k.t = k.t + dt
-    if not k.toX and k.t > T.keyAim * pace then k.toX, k.toY = player.x + player.w / 2, player.y + player.h / 2 end
+    if not k.toX and k.t > T.keyAim * pace then
+      k.toX, k.toY = player.x + player.w / 2, player.y + player.h / 2
+      if k.leads then -- the last one goes to where the frog will be when it gets there
+        local far = math.sqrt((k.toX - k.x) ^ 2 + (k.toY - k.y) ^ 2)
+        local later = (T.keyHang - T.keyAim) * pace + far / (T.keySpeed / pace - math.abs(player.vx))
+        k.toX = math.max(a.x0 + 13, math.min(a.x1 - 13, k.toX + player.vx * later))
+      end
+    end
     if k.t <= T.keyHang * pace then
       k.x, k.vx = k.x + k.vx * dt, k.vx * math.exp(-7 * dt)
     else
@@ -633,7 +645,7 @@ function Tock:drawBody()
   face = (face < 0 and -1 or 1) * math.max(0.3, math.abs(face))
   if ON_BACK[math.floor(pose)] then face = -face end -- turned over, his head lies the other way in the sheet
   if st == "flip" then rot = -self.dir * math.pi * self.spin
-  elseif st == "bent" or st == "coil" then x = x + math.sin(self.t * 95) * math.floor(self.t / T.coilTime * 2.5)
+  elseif st == "bent" or st == "coil" then x = x + math.sin(self.t * 95) * math.floor(self.t / T.dive.tell * 2.5)
   elseif st == "chargeTell" then x = x - self.dir * math.floor(math.min(1, self.t * 2.5) ^ 0.5 * 12)
   end
   local sx, sy = 1 - self.squash * 0.6, 1 + self.squash
