@@ -10,8 +10,10 @@ for i = 1, n do left[i], right[i] = l[i - 1], r[i - 1] end
 os.execute("mkdir -p concept/music")
 Wav.write("concept/music/" .. name, left, right)
 
--- and as it is in the game, with the air of the place under it (libs/ambience.lua): the boughs, for now
-local Frog, Forest, AIR = require("libs.frogsound"), require("libs.forestsound"), require("libs.ambience").AIR.boughs
+-- and as it is in the game, with the air of the place under it (libs/ambience.lua): of its commonest look
+local LOOK = ({ hollow = "boughs", cradlewood = "willows" })[name] -- a fight has none
+if LOOK then
+local Frog, Forest, AIR = require("libs.frogsound"), require("libs.forestsound"), require("libs.ambience").AIR[LOOK]
 local LOUD = 0.4 -- how loud the music is against the game's sounds, whose steps are 0.11
 math.randomseed(7)
 local al, ar = Wav.new(n / Score.RATE), Wav.new(n / Score.RATE)
@@ -48,6 +50,7 @@ end
 for i = 1, n do al[i], ar[i] = al[i] * 0.9 / loudest, ar[i] * 0.9 / loudest end
 Wav.write("concept/music/" .. name .. "-with-air", al, ar)
 print(("and %.1f dB in all"):format(10 * math.log10(music / air)))
+end
 
 local before = Score[name].intro.bars
 local parts = (before + Score[name].bars) / 4
@@ -64,7 +67,7 @@ print(("going round: a step of %.5f, against %.5f at most just after it; the two
 
 -- for the game: the first time through up to where the tune begins, and from there round to the same place again
 if arg[2] == "game" then -- shortcut: afconvert is only on macOS, use flac or ffmpeg elsewhere
-  local at = math.floor(8 * 4 * 60 / Score[name].bpm * Score.RATE)
+  local at = math.floor(8 * (Score[name].meter or 4) * 60 / Score[name].bpm * Score.RATE)
   local first, off = { {}, {} }, n - n2
   for i = 1, off + at do first[1][i], first[2][i] = l[i - 1], r[i - 1] end
   local round = { {}, {} }

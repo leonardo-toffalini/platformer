@@ -157,8 +157,9 @@ end
 
 -- The music of a level: music/<level>-intro.flac once, then music/<level>.flac over and over. The one follows the other
 -- without a gap, as both go piece by piece into the same source.
-local MUSIC = 0.4 -- how loud it is against the sounds
+local MUSIC = 0.4 -- how loud it is against the sounds. It makes room for the humming
 local song, playing, quiet
+local room = 1 -- how much of it the humming leaves
 function Sound.music(level) song = level end
 -- still: it dies away, and starts anew afterwards
 function Sound.still(yes) quiet = yes end
@@ -180,7 +181,8 @@ local function updateMusic(dt)
     if not p then return end
   end
   p.level = math.max(0, math.min(1, p.level + (p.over and -1 or 1) * dt / 2.5))
-  p.source:setVolume(MUSIC * p.level * Sound.levels.music / 10)
+  room = room + (1 - nearness - room) * math.min(1, 1.5 * dt)
+  p.source:setVolume(MUSIC * p.level * room * Sound.levels.music / 10)
   if p.level == 0 then return end
   while p.source:getFreeBufferCount() > 0 do
     local piece = p.part:decode()

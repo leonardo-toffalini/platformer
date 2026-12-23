@@ -9,6 +9,7 @@ Score.RATE = RATE
 
 ---------------------------------------------------------------- the notes
 -- chords: { bars, notes, how loud }. A voice: { first bar, instrument, how loud, "note/beats note/beats ..." }, - is a rest.
+-- meter: beats in a bar, if not 4. late: how unevenly it is played, in seconds. rise, fall: how fast the chords come and go. wet: how big the room is. loud: all of it.
 -- intro: what is heard once before it, and never again as it goes round
 
 -- Waiting. The tune sets out again and again and stops on A, one step short of home. Bars 25 to 32 are the hope in it: the same
@@ -84,6 +85,60 @@ Score.hollow = {
   },
 }
 
+-- Holding. In three, like a cradle rocking, over water. The reeds (17, 65, 101) hold every note on into the next chord, where it
+-- hurts, and only then let it go a step down. The string has no more than the beginning of the tune: the whole of it is Hush's,
+-- and the nearer he is heard the more all this makes room for him (libs/sound.lua).
+Score.cradlewood = {
+  bpm = 52, meter = 3, bars = 124,
+  intro = { bars = 4, voices = {
+    { 1, "swell", 0.6, "Eb2/12" }, { 1, "swell", 0.6, "-/3 Bb2/9" }, { 1, "swell", 0.65, "-/5 F3/7" }, { 1, "swell", 0.65, "-/8 G3/4" },
+  } },
+  chords = {
+    { 2, "Eb2 Bb2 F3 G3", 0.7 }, { 2, "D2 Bb2 F3 G3", 0.7 }, { 2, "C2 G2 Eb3 D4", 0.7 }, { 2, "G2 D3 F3 A3", 0.7 },
+    { 2, "Eb2 Bb2 G3 D4", 0.8 }, { 2, "F2 C3 G3 A3", 0.8 }, { 1, "G2 D3 G3 C4", 0.8 }, { 1, "G2 D3 G3 Bb3", 0.8 }, { 2, "G2 D3 F3 Bb3", 0.7 },
+    { 2, "C2 G2 Eb3 D4", 0.8 }, { 2, "Bb1 G2 D3 G3", 0.8 }, { 2, "Ab2 Eb3 G3 C4", 0.9 }, { 2, "G2 Eb3 Bb3 D4", 0.8 },
+    { 2, "C2 G2 Eb3 D4", 0.8 }, { 2, "D2 A2 F3 C4", 0.8 }, { 2, "Eb2 Bb2 G3 D4", 0.9 }, { 2, "F2 C3 G3 A3", 0.8 },
+    { 2, "Eb2 Bb2 G3 D4", 0.8 }, { 2, "D2 Bb2 F3 D4", 0.8 }, { 2, "C2 G2 Eb3 D4", 0.8 }, { 2, "G2 D3 F3 A3", 0.8 },
+    { 2, "Eb2 Bb2 G3 D4", 0.9 }, { 2, "D2 Bb2 F3 D4", 0.9 }, { 2, "C2 G2 Eb3 Bb3", 0.8 }, { 2, "F2 C3 F3 A3", 0.8 },
+    { 4, "Ab2 Eb3 G3 C4", 0.7 }, { 4, "Bb1 F2 D3 A3", 0.7 }, { 4, "C2 G2 Eb3 D4", 0.7 }, { 2, "Eb2 Bb2 G3 D4", 0.7 }, { 2, "F2 C3 G3 A3", 0.8 },
+    { 2, "Bb1 F2 D3 A3", 0.9 }, { 2, "G2 D3 F3 Bb3", 1 }, { 2, "Eb2 Bb2 G3 D4", 1.1 }, { 2, "F2 C3 F3 A3", 1.1 },
+    { 2, "D2 A2 F3 C4", 1.1 }, { 2, "Eb2 Bb2 G3 D4", 1.1 }, { 2, "C2 G2 Eb3 D4", 1 }, { 2, "F2 C3 F3 A3", 1 }, { 4, "Bb1 F2 D3 F3 C4", 0.9 },
+    { 2, "G2 D3 F3 Bb3", 0.7 }, { 2, "Eb2 Bb2 G3 D4", 0.8 }, { 2, "C2 G2 Eb3 D4", 0.8 }, { 2, "D2 A2 F3 C4", 0.8 },
+    { 2, "G2 D3 F3 Bb3", 0.8 }, { 2, "Eb2 Bb2 G3 D4", 0.8 }, { 2, "Ab2 Eb3 G3 C4", 0.9 }, { 2, "F2 C3 G3 A3", 0.8 },
+    { 2, "C2 G2 Eb3 D4", 0.9 }, { 2, "Bb1 G2 D3 G3", 0.8 }, { 2, "Ab2 Eb3 G3 C4", 0.9 }, { 2, "G2 Eb3 Bb3 D4", 0.8 },
+    { 2, "F2 C3 F3 A3", 0.8 }, { 2, "G2 D3 F3 A3", 0.7 }, { 4, "Eb2 Bb2 G3 D4", 0.7 }, { 4, "C2 G2 Eb3 D4", 0.7 },
+    { 2, "F2 C3 G3 Bb3", 0.7 }, { 2, "F2 C3 G3 A3", 0.6 },
+  },
+  voices = {
+    -- rocking
+    { 3, "pluck", 0.5, "-/1 F4/2 -/3 -/1 G3/1 D4/1 Eb4/2 -/1 -/1 D4/1 F4/1 A4/2 -/1 -/1 Bb3/1 D4/1 G4/2 -/1 -/1 C4/1 G4/1 A4/2 -/1 C5/3 Bb4/3" },
+    { 5, "low", 0.35, "C2/6 G2/6 Eb2/6 F2/6 G2/12" },
+    -- two that won't let go
+    { 17, "reed", 0.7, "Eb5/7 D5/6 C5/6 Bb4/5 -/3 G4/4 F4/5 Bb4/7 A4/5" },
+    { 18, "reed", 0.55, "G4/9 -/3 Eb4/3 F4/3 G4/3" },
+    { 17, "pluck", 0.5, "-/4 G3/1 Eb4/1 -/4 G3/1 D4/1 -/4 G3/1 C4/1 -/4 Bb3/1 D4/1 -/4 G3/1 Eb4/1 -/4 A3/1 C4/1 -/4 G3/1 D4/1 -/4 C4/1 G4/1" },
+    { 17, "low", 0.5, "C2/6 Bb1/6 Ab1/6 G2/6 C2/6 D2/6 Eb2/6 F2/6 Eb2/6 D2/6 C2/6 G2/6 Eb2/6 D2/6 C2/6 F2/6" },
+    -- as much of the tune as is anyone else's
+    { 33, "pluck", 0.75, "G4/1 Bb4/1 D5/1 -/3 C5/1 Bb4/2 -/3 -/1 A4/1 Bb4/1 G4/3 -/6 G4/1 Bb4/1 D5/1 -/1 F5/2 D5/2 C5/1 Bb4/3 -/1 Bb4/1 A4/1 G4/3 -/1 G4/1 A4/1 C5/3" },
+    { 39, "reed", 0.6, "-/1 D4/1 F4/1 A4/3" },
+    -- still water
+    { 49, "pluck", 0.55, "-/3 G5/3 -/1 Eb5/2 -/3 -/3 -/2 F5/1 D5/3 -/3 -/3 -/1 G4/1 D5/1 Eb5/3 -/3 D5/3 Bb4/3 -/1 C5/1 A4/1 G4/3" },
+    { 49, "low", 0.35, "Ab1/12 Bb1/12 C2/12 Eb2/6 F2/6" },
+    -- the hope: B flat, and it rocks again
+    { 65, "reed", 0.8, "D5/3 C5/1 D5/1 F5/5 D5/2 G5/5 F5/1 C5/4 A4/2 A4/1 C5/1 F5/4 D5/4 Bb4/2 G4/1 Bb4/1 D5/1 Eb5/4 D5/1 C5/4 C5/3 Bb4/8 -/1" },
+    { 65, "pluck", 0.5, "-/1 D4/1 F4/1 A4/2 -/1 -/1 D4/1 F4/1 Bb4/2 -/1 -/1 D4/1 G4/1 Bb4/2 -/1 -/1 C4/1 F4/1 A4/2 -/1 -/1 C4/1 F4/1 A4/2 -/1 -/1 D4/1 G4/1 Bb4/2 -/1 -/1 D4/1 G4/1 Eb4/2 -/1 -/1 C4/1 F4/1 A4/2 -/1 -/1 D4/1 F4/1 C5/2 -/1 -/6" },
+    { 65, "low", 0.6, "Bb1/6 G2/6 Eb2/6 F2/6 D2/6 Eb2/6 C2/6 F2/6 Bb1/12" },
+    -- one moves, the other stays where it is
+    { 85, "pluck", 0.7, "D4/1 F4/1 G4/1 Bb4/3 A4/1 G4/2 -/3 -/1 D5/1 Eb5/1 D5/3 C5/1 A4/2 -/3 D4/1 F4/1 G4/1 Bb4/1 D5/2 -/1 Bb4/1 G4/1 F4/3 -/1 Eb4/1 G4/1 C5/3 Bb4/1 A4/2 -/3" },
+    { 88, "reed", 0.55, "G4/7 F4/5" }, { 96, "reed", 0.55, "G4/9 A4/3" },
+    { 85, "low", 0.45, "G2/6 Eb2/6 C2/6 D2/6 G2/6 Eb2/6 Ab1/6 F2/6" },
+    -- the first of them again, and the last note is held until there is nothing under it
+    { 101, "reed", 0.65, "Eb5/7 D5/6 C5/6 Bb4/5 A4/9 -/3" },
+    { 101, "pluck", 0.5, "-/1 G4/1 D4/1 -/3 -/1 D4/1 G4/1 -/3 -/1 C4/1 G4/1 -/3 -/1 Bb3/1 F4/1 -/3 -/1 C4/1 A4/1 -/3 -/6 G4/1 Bb4/1 D5/1 -/9 -/3 D5/1 C5/1 Bb4/1 G4/3 -/3 -/3 Bb4/3 A4/3 -/3" },
+    { 101, "low", 0.45, "C2/6 Bb1/6 Ab1/6 G2/6 F2/6 G2/6 Eb2/12 C2/12" },
+  },
+}
+
 local STEPS = { C = 0, D = 2, E = 4, F = 5, G = 7, A = 9, B = 11 }
 function Score.pitch(note) -- in Hz: "Bb3"
   local letter, flat, octave = note:match("^([A-G])(b?)(%d)$")
@@ -138,8 +193,8 @@ end
 -- a string of gut, plucked with a fingertip: the pluck runs up and down it and loses its highs at every turn. It swings two ways
 -- at once, not quite in tune with each other, and shakes the wooden body it is strung on
 local BODY = { { 118, 0.05, 0.5 }, { 217, 0.045, 0.8 }, { 405, 0.03, 0.7 }, { 730, 0.018, 0.5 }, { 1180, 0.011, 0.45 }, { 2350, 0.006, 0.35 } } -- Hz, how long it rings, how much
-function play.pluck(out, at, _, f, loud)
-  local n, side = floor(8 * RATE), (random() - 0.5) * 0.5
+function play.pluck(out, at, _, f, loud, ring)
+  local n, side, swell = floor((ring or 8) * RATE), (random() - 0.5) * 0.5, ring and 400 or 1100
   local y = buffer(n)
   for way = 1, 2 do
     local pitch = f * 2 ^ ((way == 1 and -1.1 or 1.1) / 1200)
@@ -184,7 +239,7 @@ function play.pluck(out, at, _, f, loud)
       m[5], m[4] = m[4], z
       v = v + z
     end
-    put(out, at + i, v * loud * 2.1 * (i < 1100 and 0.5 - 0.5 * math.cos(math.pi * i / 1100) or min(1, (n - i) / 8000)), side)
+    put(out, at + i, v * loud * 2.1 * (i < swell and 0.5 - 0.5 * math.cos(math.pi * i / swell) or min(1, (n - i) / 8000)), side)
   end
 end
 function play.wood(out, at, _, f, loud)
@@ -211,8 +266,8 @@ function play.reed(out, at, length, f, loud)
   end
 end
 -- many bowed strings far off, two of them on each side
-local function pad(out, at, length, f, loud, rise)
-  local fall = 2.6
+local function pad(out, at, length, f, loud, rise, fall)
+  fall = fall or 2.6
   rise = rise or 1.7
   local n = floor((length + fall) * RATE)
   loud = loud * 0.017 * min(1.2, (f / 220) ^ 0.3)
@@ -261,27 +316,28 @@ end
 -- out of the silence and with its intro; its end leads into the start of the other
 function Score.render(name, opening)
   local piece = Score[name]
-  local beat = 60 / piece.bpm
-  local before = opening and floor(piece.intro.bars * 4 * beat * RATE) or 0 -- in samples, so that both times are the same to the sample
+  local beat, meter = 60 / piece.bpm, piece.meter or 4
+  local before = opening and floor(piece.intro.bars * meter * beat * RATE) or 0 -- in samples, so that both times are the same to the sample
   seed = 7
-  local n = before + floor(piece.bars * 4 * beat * RATE)
+  local n = before + floor(piece.bars * meter * beat * RATE)
   local out = { l = buffer(n), r = buffer(n), n = n, once = opening }
   local bar = 0
   for _, c in ipairs(piece.chords) do
-    for note in c[2]:gmatch("%S+") do pad(out, before + floor(bar * 4 * beat * RATE), c[1] * 4 * beat, Score.pitch(note), c[3]) end
+    for note in c[2]:gmatch("%S+") do pad(out, before + floor(bar * meter * beat * RATE), c[1] * meter * beat, Score.pitch(note), c[3], piece.rise, piece.fall) end
     bar = bar + c[1]
   end
   local function voices(list, from)
     for _, v in ipairs(list) do
       for _, note in ipairs((Score.line(v[4]))) do
-        local late = random() * 0.03 -- nobody plays like a clock
-        play[v[2]](out, from + floor((((v[1] - 1) * 4 + note[1]) * beat + late) * RATE), note[2] * beat, note[3], v[3] * (0.85 + 0.15 * random()))
+        local late = random() * (piece.late or 0.03) -- nobody plays like a clock
+        play[v[2]](out, from + floor((((v[1] - 1) * meter + note[1]) * beat + late) * RATE), note[2] * beat, note[3], v[3] * (0.85 + 0.15 * random()))
       end
     end
   end
   voices(piece.voices, before)
   if opening then voices(piece.intro.voices, 0) end -- last, so that chance does the same to the rest both times
-  local l, r = hollow(out, 0.2)
+  local l, r = hollow(out, piece.wet or 0.2)
+  if piece.loud then for i = 0, n - 1 do l[i], r[i] = l[i] * piece.loud, r[i] * piece.loud end end
   return l, r, n
 end
 

@@ -386,7 +386,21 @@ loop("airTree", 0.055, 9, function(b) -- inside something enormous that is alive
   local g = gusts(0.6, 0.6)
   air(b, 0, 9.6, function(t) return 230 + 80 * g(t) end, 1.6, g) air(b, 0, 9.6, fixed(520), 3, function(t) return 0.4 * g(t + 3) end) tone(b, 0, 9.6, 82, 82, 1, function(t) return 0.25 * g(t + 1) end)
 end)
-loop("airWater", 0.05, 8, function(b) bubbles(b, 0, 8.5, 5, 420, 0.8, flat) local g = gusts(1.7, 0.8) air(b, 0, 8.6, function(t) return 420 + 260 * g(t) end, 1, function(t) return 0.5 * g(t) end) end)
+loop("airWater", 0.05, 12, function(b)
+  bubbles(b, 0, 12.4, 3, 420, 0.5, flat)
+  local g = gusts(0.8, 0.8)
+  breath(b, 0, 12.6, function(t) return 380 + 260 * g(t) end, function(t) return 0.6 * g(t) end)
+end)
+loop("airFrogs", 0.05, 19, function(b) -- cousins, on the far side of the water: a few call, others answer, and then it is quiet again
+  for _, c in ipairs({ { 0.6, 7, 980, 0.62 }, { 1.9, 5, 1110, 0.74 }, { 9.8, 8, 930, 0.68 }, { 11.4, 5.5, 1180, 0.8 } }) do
+    local t = 0
+    while t < c[2] do
+      local u = t / c[2]
+      tone(b, c[1] + t, 0.13, c[3] * 0.94, c[3] * vary(0.01), 0.05, swell(hill(u) * (0.6 + 0.4 * random()), 0.13, 0.4))
+      t = t + c[4] * vary(0.12)
+    end
+  end
+end)
 loop("airReeds", 0.055, 9, function(b) -- stalks against stalks
   local g = gusts(1.1, 0.8)
   air(b, 0, 9.6, function(t) return 2300 + 900 * g(t) end, 0.7, function(t) return 0.7 * g(t) ^ 1.5 end) grit(b, 0, 9.5, 11, 1500, 0.8, function(u) return g(u * 9.5) end, 4)
