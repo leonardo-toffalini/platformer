@@ -124,7 +124,7 @@ local function wakePane(p)
   p.blades = {}
   for i, o in ipairs(p.bladeSpots) do p.blades[i] = Blade.new(o) end
   p.toys = Toy.new(p.toySpots, p.gx * PW)
-  p.veil = Veil.new(p)
+  p.veil = Veil.new(p, function(c, r) return room:cellAt(p, c, r) or "#" end)
   p.water = room:neighbour(p, 0, 1) == nil and not p.dry -- water only where nothing lies below
   p.enemies = {}
   for _, q in ipairs(p.perches) do q.by = nil end
@@ -830,9 +830,9 @@ local function drawCaption()
   love.graphics.printf(caption.text, 0, 56, windowWidth, "center")
 end
 
--- draws fn(n) for every live pane n, moved to where that pane is
-local function eachPane(fn)
-  for _, n in ipairs(seen) do
+-- draws fn(n) for every live pane n in view (or in list), moved to where that pane is
+local function eachPane(fn, list)
+  for _, n in ipairs(list or seen) do
     love.graphics.push()
     love.graphics.translate(n.ox, n.oy)
     fn(n)
@@ -898,8 +898,8 @@ function love.draw()
   eachPane(function(n) n.pane.toys:draw(true) end) -- the reeds nearest to us
   eachPane(function(n)
     local q = n.pane
-    q.veil:draw(ex - q.gx * PW, ey - q.gy * PH, player.x + player.w / 2 - n.ox, player.y + player.h / 2 - n.oy, n.oy - cam.y)
-  end)
+    q.veil:draw(ex - q.gx * PW, ey - q.gy * PH, n.oy - cam.y, cam.x % 1, cam.y % 1)
+  end, near)
   love.graphics.pop()
   love.graphics.push()
   love.graphics.translate(sx, sy)
@@ -1021,6 +1021,12 @@ function love.draw()
   end
   atmosphere:drawGlowing(wx, wy)
   Wind.draw(windowWidth, windowHeight, cam.x, cam.y)
+  love.graphics.push()
+  love.graphics.translate(wx, wy)
+  for i = 1, Veil.LAYERS do -- the furthest of all the panes first
+    eachPane(function(n) n.pane.veil:drawFront(i, ex - n.pane.gx * PW, ey - n.pane.gy * PH, n.oy - cam.y, cam.x % 1, cam.y % 1) end, near)
+  end
+  love.graphics.pop()
   if not death then
     atmosphere.impact:draw(lighting, wx, wy, offsetOf)
     player:drawPokeLight(wx, wy)

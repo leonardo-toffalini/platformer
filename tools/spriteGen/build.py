@@ -212,7 +212,7 @@ PLACES = {
     # libs/veil.lua counts these
     "front": dict(
         out="sprites/places/front", size=(240, 340), origin=(120, 170), wide=5, layers="back leaf",
-        tags=[("stands", 4, 200), ("trunks", 3, 200), ("hangs", 3, 200)]),
+        tags=[("stands", 4, 200), ("hangs", 3, 200), ("snags", 2, 200)]),
     "hanging": dict(
         out="sprites/places/hanging", size=(64, 72), origin=(32, 10),
         layers="inside light cage top", tags=each(180, 4, "pod", "cage")),
@@ -509,8 +509,36 @@ def build(name):
             run(tmp, files[-1], "--scale", str(mob["gif"]), "--save-as", out + ".gif")
     if name in IN_GAME and name in CONCEPTS:
         shutil.copy(out + ".png", os.path.join(ROOT, "sprites/enemies", name + ".png"))
+    if name in ("veil", "front"):
+        spans(out, w, h)
     with open(out + ".png", "rb") as png:
         print(name, len(ms), "frames, sheet %dx%d" % struct.unpack(">II", png.read(24)[16:]))
+
+# how far each frame reaches to the sides of its middle, in pixels of the sheet, for every 16 rows from the top (-1: nothing there)
+def spans(out, w, h):
+    raw = open(out + ".png", "rb").read()
+    sw, sh, depth, kind = struct.unpack(">IIBB", raw[16:26])
+    assert (depth, kind) == (8, 6), "the sheet isn't RGBA"
+    at, data = 8, b""
+    while at < len(raw):
+        n, tag = struct.unpack(">I4s", raw[at:at + 8])
+        data += raw[at + 8:at + 8 + n] if tag == b"IDAT" else b""
+        at += n + 12
+    data, rows, last, n = zlib.decompress(data), [], bytearray(sw * 4), sw * 4 + 1
+    for y in range(sh):
+        f, line = data[y * n], bytearray(data[y * n + 1:(y + 1) * n])
+        for i in range(sw * 4):
+            a, b, c = line[i - 4] if i > 3 else 0, last[i], last[i - 4] if i > 3 else 0
+            p = a + b - c
+            line[i] = (line[i] + (0, a, b, (a + b) // 2, min((abs(p - a), 0, a), (abs(p - b), 1, b), (abs(p - c), 2, c))[2])[f]) & 255
+        rows.append(line[3::4])
+        last = line
+    with open(out + "-spans.lua", "w") as f:
+        f.write("-- written by tools/spriteGen/build.py: how far each frame reaches to the sides, for every 16 rows of it\nreturn {\n")
+        for y in range(0, sh, h):
+            for x in range(0, sw, w):
+                f.write("  { %s },\n" % ", ".join(str(max([max(w // 2 - i, i + 1 - w // 2) for r in rows[y + b:min(y + b + 16, y + h)] for i in range(w) if r[x + i]], default=-1)) for b in range(0, h, 16)))
+        f.write("}\n")
 
 def move(tmp, name, mob, out):
     """all the pictures between its keys, drawn by several LibreSprites side by side; and its keys. Gives the files of the keys"""

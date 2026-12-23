@@ -1,9 +1,10 @@
 -- What passes close before the eye: dark leaves, roots and grass at the top and foot of a pane, moving faster than the
 -- world as the camera and the frog go, the other way round from the depths of the distance (libs/terrain.lua). Only where
--- there is thick wood behind it, reaching a little out of it, and it clears away from the frog, so it hides nothing.
+-- there is thick wood behind it, reaching a little out of it. None of it ever fades: what turns transparent before the eye spoils it.
 local Decor = require("libs.decor")
 local Breeze = require("libs.breeze")
 local Thorns = require("libs.thorns")
+local SPANS = { veil = require("sprites.places.veil-spans"), front = require("sprites.places.front-spans") }
 
 local Veil = {}
 Veil.__index = Veil
@@ -13,18 +14,17 @@ local TS, COLS, ROWS = 32, 30, 20
 local ROW = { lag = -0.3, out = 0, seed = 0, chance = 0.75, c = { 0.1, 0.13, 0.17 } }
 -- the first level has a row behind that one, and one right before the eye
 local ROWS_OF = {
-  { lag = -0.14, out = 8, seed = 200, chance = 0.6, c = { 0.2, 0.25, 0.29 } },
-  ROW,
-  { lag = -0.5, out = -14, seed = 400, chance = 0.4, c = { 0.03, 0.04, 0.06 } },
+  { lag = -0.14, out = 4, seed = 200, chance = 0.45, c = { 0.2, 0.25, 0.29 } },
+  { lag = -0.3, out = 0, seed = 0, chance = 0.55, c = ROW.c },
+  { lag = -0.5, out = -14, seed = 400, chance = 0.3, c = { 0.03, 0.04, 0.06 } },
 }
 local DEEP = { canopy = true, boughs = true, trunk = true }
 local RISE = 0.25
 local STEP, WIDE = 5, 4      -- a place for one every so many cells, with wood this many cells to both sides of it
 local THICK = 3              -- cells of wood it needs
-local OVER = { hang = 50, stand = -6 } -- how far it comes out of the wood: not at all from below, where things walk
+local OVER = { hang = 42, stand = -6 } -- how far it comes out of the wood: not at all from below, where things walk
 local TALL = { hang = 150, stand = 156 }
-local HALF, FADE = 90, 40     -- half as wide as one is, and the pixels over which it goes as it drifts to the end of its wood
-local CLEAR, GONE = 230, 110 -- pixels from the frog where it begins to fade, and where nothing is left of it
+local ROOM = 96               -- how many pixels wide the place it drifts in is at least
 local KINDS = { oak = 0, willow = 4, roots = 8, bramble = 12, grass = 16 } -- first frames: two that hang, two that stand
 local OF = { canopy = "oak", boughs = "oak", willows = "willow", tops = "bramble", thicket = "bramble", flags = "grass", ditch = "grass", bank = "grass",
   heads = "grass", stand = "grass", straw = "grass" } -- by look; the rest have roots
@@ -34,34 +34,90 @@ local function hash(a, b)
   return v - math.floor(v)
 end
 
--- whether there is thick wood at column c, with nothing that hurts just under it
-local function thick(cells, side, c)
-  for r = 0, THICK - 1 do if cells[side == "hang" and r or ROWS - 1 - r][c] ~= "#" then return false end end
-  for r = THICK, side == "hang" and THICK + 1 or 0 do
-    local ch = cells[r][c]
-    if Thorns.is(ch) or ch == "H" or ch == "I" or ch == "j" then return false end
+-- where one is drawn, up and down. It slips out over the edge of the view that it came in from
+local function height(v, lag, ey, off)
+  local slip = v.side == "hang" and -math.max(0, off) or math.max(0, -off)
+  local y = v.y + lag * RISE * ey
+  -- the front sheet's cells are 680 pixels tall: no foot comes up into view, and no top comes down into it
+  if v.front and v.kind ~= "hang" then y = math.max(y, ROWS * TS - 330) end
+  if v.kind == "hang" then y = math.min(y, 330) end
+  return y + slip * 2.5
+end
+
+-- What has to stay in sight: all that hurts, moves, walks, carries the frog or is to be read or used. How many cells to the sides, up and
+-- down of its letter it may be; "ground": down to the ground
+local KEEP = {}
+for ch in ("=EltbUBQGRFrh%~&@W*sSDCKZXJyYiPnNMA6|5+"):gmatch(".") do KEEP[ch] = { 0, 0, 0 } end
+for ch in ("ape"):gmatch(".") do KEEP[ch] = { 4, 1, 1 } end
+KEEP.d, KEEP.H, KEEP.j, KEEP.V, KEEP.E = { 5, 1, 1 }, { 3, 3, 3 }, { 4, 1, 5 }, { 1, 2, 1 }, { 1, 2, 1 }
+KEEP.O, KEEP["8"], KEEP["9"] = { 4, 3, 3 }, { 1, 3, 3 }, { 1, 3, 3 }
+KEEP.I, KEEP.u = { 1, 1, "ground" }, { 1, 1, "ground" }
+-- the cells that have to stay in sight, in a pane and all around it. at(c, r): the letter there, also past the edges of the pane
+local function keepClear(at)
+  local shut = {}
+  for r = -ROWS, 2 * ROWS - 1 do shut[r] = {} end
+  for r = -ROWS, 2 * ROWS - 1 do for c = -COLS, 2 * COLS - 1 do
+    local ch = at(c, r)
+    local k = Thorns.is(ch) and KEEP["="] or KEEP[ch]
+    if k then
+      local down = k[3]
+      if down == "ground" then down = 1 while r + down < 2 * ROWS and at(c, r + down) ~= "#" do down = down + 1 end end
+      for y = math.max(-ROWS, r - k[2]), math.min(2 * ROWS - 1, r + down) do for x = c - k[1], c + k[1] do shut[y][x] = true end end
+    end
+  end end
+  return shut
+end
+-- how far to the sides of its middle v can hide something, by the row of the pane, wherever the view is while it shows
+local function reach(v, lag)
+  local spans, far = SPANS[v.front and "front" or "veil"][v.frame + 1], {}
+  local tall = v.front and 340 or 96
+  for t = -ROWS * TS, ROWS * TS, 8 do for lean = -90, 90, 90 do -- the view is t lower than the pane, and the eye a little off from it
+    local top = height(v, lag, t + lean, -t) - tall
+    for i, w in ipairs(spans) do
+      local y0, y1 = top + (i - 1) * TS - 8, top + i * TS + 8
+      if w >= 0 and y1 > t and y0 < t + ROWS * TS then
+        for r = math.max(-ROWS, math.floor(y0 / TS)), math.min(2 * ROWS - 1, math.floor(y1 / TS)) do far[r] = math.max(far[r] or 0, w * 2 + 8) end -- 8: it sways
+      end
+    end
+  end end
+  return far
+end
+-- the columns from c to both sides over which v can go without hiding anything, or nil. more(c): what else a column has to be
+local function room(shut, v, lag, c, more)
+  local far = reach(v, lag)
+  local function ok(q)
+    if q < 0 or q >= COLS or more and not more(q) then return false end
+    for r, w in pairs(far) do
+      for x = math.floor((q * TS - w) / TS), math.floor((q * TS + TS + w) / TS) do if shut[r][x] then return false end end
+    end
+    return true
   end
+  if not ok(c) then return end
+  local lo, hi = c, c
+  while ok(lo - 1) do lo = lo - 1 end
+  while ok(hi + 1) do hi = hi + 1 end
+  lo, hi = lo * TS, (hi + 1) * TS
+  if hi - lo >= ROOM then return lo, hi end
+end
+
+-- whether there is thick wood at column c
+local function thick(cells, side, c)
+  if c < 0 or c >= COLS then return false end
+  for r = 0, THICK - 1 do if cells[side == "hang" and r or ROWS - 1 - r][c] ~= "#" then return false end end
   return true
 end
 
 -- The first level's great black shapes, nearest of all (tools/spriteGen/front.js). They do pass over the frog, and may hide it for a
--- moment, but never what hurts, moves or is to be landed on. half: how far to each side they hide things. n: how many at most, gap: how
--- far apart; first, kinds: their frames
+-- moment, but nothing in KEEP. n: how many at most. first, kinds: their frames. down: how many cells further out of the view they are
+-- moved, one after the other, where they would hide something
 local FRONTS = {
-  trunk = { lag = -0.7, half = 66, n = 1, gap = 0, chance = 0.7, first = 4, kinds = 3 },
-  stand = { lag = -0.55, half = 150, n = 2, gap = 12, chance = 0.9, first = 0, kinds = 4 },
-  hang = { lag = -0.6, half = 200, n = 2, gap = 13, chance = 0.8, first = 7, kinds = 3 },
+  snag = { n = 1, chance = 0.9, first = 7, kinds = 2, down = { 1, 4 } }, -- a broken trunk
+  hang = { n = 1, chance = 0.15, first = 4, kinds = 3, down = { 0, -1, -2 } },
+  stand = { n = 1, chance = 0.8, first = 0, kinds = 4, down = { 0, 1, 2 } },
 }
-local KEEP = "=HIjVEltub" .. "BQGR%~&@W" .. "sSDCKZXJyY6iP" -- platforms and blades, those that walk, and what is to be read or used
-local MOVES = "apdeOnNM89"                                  -- these come this many cells to either side
-local FAR = 4
-local function plain(cells, c, r0, r1)
-  for r = r0, r1 do
-    if Thorns.is(cells[r][c]) or KEEP:find(cells[r][c], 1, true) then return false end
-    for q = math.max(0, c - FAR), math.min(COLS - 1, c + FAR) do if MOVES:find(cells[r][q], 1, true) then return false end end
-  end
-  return true
-end
+-- They stand at three distances, with few in each: the nearer the faster and the blacker. Drawn over the light, so no lamp flickers on them
+local LAYERS = { { lag = -0.35, c = { 0.035, 0.05, 0.07 } }, { lag = -0.6, c = { 0.016, 0.022, 0.034 } }, { lag = -0.95, c = { 0.004, 0.005, 0.01 } } }
+local APART = 9 -- columns between two of a pane, but for one that hangs over one that stands
 -- the highest ground in column c that is solid from there down out of the view
 local function ground(cells, c)
   local r = ROWS
@@ -73,81 +129,88 @@ local function airy(cells, c)
   for r = 0, ROWS - 1 do if cells[r][c] ~= "#" then n = n + 1 end end
   return n >= 6
 end
-local function fronts(list, p)
-  local cells, trunk = p.cells, nil
-  for i, kind in ipairs({ "trunk", "hang", "stand" }) do
-    local f, seed, last, n = FRONTS[kind], p.gx * 31 + p.gy * 17 + (i + 1) % 3 * 100, -99, 0
-    local function ok(c, at)
-      if kind == "trunk" then return plain(cells, c, 0, ROWS - 1) end
-      if kind == "hang" then return plain(cells, c, 0, 7) end
-      return ground(cells, c) <= math.max(at + 2, ROWS - 2) and plain(cells, c, at - 4, ROWS - 1) -- nor over a way through below
+local function fronts(list, p, shut)
+  local cells, put = p.cells, {}
+  for i, kind in ipairs({ "snag", "hang", "stand" }) do
+    local f, seed, n = FRONTS[kind], p.gx * 31 + p.gy * 17 + i * 100, 0
+    local function apart(c)
+      for _, q in ipairs(put) do if math.abs(q.c - c) < APART and not (q.kind == "hang" and kind == "stand") then return false end end
+      return true
     end
     for k = 0, COLS - 1 do
       local c = (k * 7 + math.floor(hash(seed, 1) * COLS)) % COLS -- all of them, from here and there
-      local at, lo, hi = math.max(11, math.min(ROWS - 2, ground(cells, c))), c, c
-      if n < f.n and math.abs(c - last) >= f.gap and (kind ~= "stand" or not trunk or math.abs(c - trunk) > 8) and ok(c, at) then
-        while lo > 0 and ok(lo - 1, at) do lo = lo - 1 end
-        while hi < COLS - 1 and ok(hi + 1, at) do hi = hi + 1 end
-        lo, hi = lo * TS + f.half, (hi + 1) * TS - f.half
-        local x = (c + 0.5) * TS
-        if x - lo > FADE and (kind ~= "trunk" or airy(cells, c)) and hi - x > FADE and hash(seed, c) < f.chance then
-          n, last, trunk = n + 1, c, kind == "trunk" and c or trunk
-          list[#list + 1] = { front = true, row = f, lo = lo, hi = hi, x = x, y = kind == "stand" and at * TS or ROWS * TS / 2, kind = kind,
-            frame = f.first + math.floor(hash(seed, c + 90) * f.kinds), flip = hash(c, seed + 3) > 0.5, up = -1 }
+      if n < f.n and apart(c) and hash(seed, c) < f.chance and (kind == "hang" or kind == "stand" or airy(cells, c)) then
+        for _, down in ipairs(f.down) do
+          local v = { front = true, kind = kind, side = kind == "hang" and "hang" or "stand", x = (c + 0.5) * TS,
+            y = (kind == "stand" and math.max(13, math.min(ROWS - 2, ground(cells, c))) or ROWS / 2) * TS + down * TS,
+            layer = (#put + math.floor(hash(p.gx * 5 + p.gy, 7) * 3)) % 3 + 1,
+            frame = f.first + math.floor(hash(seed, c + 90) * f.kinds), flip = hash(c, seed + 3) > 0.5 }
+          v.lo, v.hi = room(shut, v, LAYERS[v.layer].lag, c)
+          if v.lo then
+            n = n + 1
+            put[#put + 1] = { kind = kind, c = c }
+            list[#list + 1] = v
+            break
+          end
         end
       end
     end
   end
 end
 
-function Veil.new(p)
+-- at(c, r): the letter in a cell, also past the edges of the pane
+function Veil.new(p, at)
   local self, cells, gx, gy = setmetatable({}, Veil), p.cells, p.gx, p.gy
   if p.boss then return self end -- a fight needs a clear view
   local first = KINDS[OF[p.look] or "roots"]
+  local shut = keepClear(at or function(c, r) return cells[r] and cells[r][c] or "#" end)
   for i, row in ipairs(DEEP[p.look] and ROWS_OF or { ROW }) do for _, side in ipairs({ "hang", "stand" }) do
     local seed, last = gx * 13 + gy * 7 + (side == "stand" and 50 or 0) + row.seed, false
-    for c = WIDE + (row == ROW and 0 or i), COLS - 1 - WIDE, STEP do
+    for c = WIDE + (row.seed == 0 and 0 or i), COLS - 1 - WIDE, STEP do
       local solid = true
       for q = c - WIDE, c + WIDE do solid = solid and thick(cells, side, q) end
       last = solid and not last and hash(seed, c) < row.chance -- never two side by side
       if last then
         local out = THICK * TS + OVER[side] + (side == "hang" and row.out or math.min(0, row.out)) - TALL[side]
-        local lo, hi = c, c -- as far as its wood goes
-        while lo > 0 and thick(cells, side, lo - 1) do lo = lo - 1 end
-        while hi < COLS - 1 and thick(cells, side, hi + 1) do hi = hi + 1 end
-        self[#self + 1] = { row = row, lo = lo * TS + HALF, hi = (hi + 1) * TS - HALF, x = (c + hash(c, seed)) * TS, y = side == "hang" and out + 96 or ROWS * TS - out - 96, tip = side == "hang" and THICK * TS or (ROWS - THICK) * TS,
-          frame = first + (side == "stand" and 2 or 0) + math.floor(hash(seed, c + 90) * 2), flip = hash(c, seed + 3) > 0.5, up = side == "stand" and -1 or 1 }
+        local v = { row = row, side = side, x = (c + hash(c, seed)) * TS, y = side == "hang" and out + 96 or ROWS * TS - out - 96,
+          frame = first + (side == "stand" and 2 or 0) + math.floor(hash(seed, c + 90) * 2), flip = hash(c, seed + 3) > 0.5 }
+        v.lo, v.hi = room(shut, v, row.lag, c, function(q) return thick(cells, side, q - 2) and thick(cells, side, q + 2) end) -- as far as its wood goes
+        if v.lo then self[#self + 1] = v end
       end
     end
   end end
-  if DEEP[p.look] then fronts(self, p) end
+  if DEEP[p.look] then fronts(self, p, shut) end
   return self
 end
 
--- ex, ey: how far the eye is from where the pane fills the view. px, py: the frog, in the pane. off: how far the pane is up or down out of
--- view: what stands on its edge would show that it ends there
-function Veil:draw(ex, ey, px, py, off)
-  for _, v in ipairs(self) do if v.front then
-    -- black through and through, so they don't fade: they slow down toward the ends of where they may go, and slip out over
-    -- the edge of the view that they come in from
-    local mid, wide = (v.lo + v.hi) / 2, (v.hi - v.lo) / 2
-    local d = (v.x + v.row.lag * ex - mid) / wide
-    local x, y = mid + wide * d / math.sqrt(1 + d * d), v.y + v.row.lag * RISE * ey
-    if v.kind == "trunk" then y = y - off -- from the top of the view to its foot, until much of the next pane shows
-    elseif v.kind == "hang" then y = y - math.max(0, off) * 2.5 elseif v.kind == "stand" then y = y + math.max(0, -off) * 2.5 end
-    love.graphics.setColor(0.02, 0.02, 0.04, v.kind == "trunk" and math.max(0, math.min(1, (70 - math.abs(off)) / 30)) or 1)
-    Decor.sprite("front", v.frame, x, y, v.flip, 0, v.kind == "hang" and Breeze.at(x) * 0.015 or 0, 2)
-  else
-    local x, y = v.x + v.row.lag * ex, v.y + v.row.lag * RISE * ey
-    local d = math.sqrt((x - px) ^ 2 + (v.tip - py) ^ 2)
-    local a = math.max(0, math.min(1, (d - GONE) / (CLEAR - GONE))) * math.max(0, 1 - math.abs(off) / 70)
-      * math.max(0, math.min(1, (x - v.lo) / FADE, (v.hi - x) / FADE))
-    if a > 0 then
-      love.graphics.setColor(v.row.c[1], v.row.c[2], v.row.c[3], a)
-      Decor.sprite("veil", v.frame, x, y, v.flip, 0, Breeze.at(x) * 0.05 * v.up, 2)
-    end
+-- ex, ey: how far the eye is from where the pane fills the view. off: how far the pane is up or down out of view. fx, fy: the part of a
+-- pixel the camera is at, so that one that moves with it doesn't tremble
+local function place(v, lag, ex, ey, off, fx, fy)
+  -- it slows down toward the ends of where it may be
+  local mid, wide = (v.lo + v.hi) / 2, (v.hi - v.lo) / 2
+  local d = (v.x + lag * ex - mid) / wide
+  return math.floor(mid + wide * d / math.sqrt(1 + d * d) - fx + 0.5), math.floor(height(v, lag, ey, off) - fy + 0.5)
+end
+
+-- the dark leaves, in the world's light
+function Veil:draw(ex, ey, off, fx, fy)
+  for _, v in ipairs(self) do if not v.front then
+    local x, y = place(v, v.row.lag, ex, ey, off, fx, fy)
+    love.graphics.setColor(v.row.c)
+    Decor.sprite("veil", v.frame, x, y, v.flip, 0, Breeze.at(x) * 0.05 * (v.side == "stand" and -1 or 1), 2)
   end end
   love.graphics.setColor(1, 1, 1)
 end
+
+-- the black shapes of one of the LAYERS
+function Veil:drawFront(n, ex, ey, off, fx, fy)
+  love.graphics.setColor(LAYERS[n].c)
+  for _, v in ipairs(self) do if v.layer == n then
+    local x, y = place(v, LAYERS[n].lag, ex, ey, off, fx, fy)
+    Decor.sprite("front", v.frame, x, y, v.flip, 0, v.kind == "hang" and Breeze.at(x) * 0.015 or 0, 2)
+  end end
+  love.graphics.setColor(1, 1, 1)
+end
+Veil.LAYERS = #LAYERS
 
 return Veil

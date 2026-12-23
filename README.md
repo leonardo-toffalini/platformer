@@ -148,12 +148,14 @@ the camera still, so the depths also shift a little with the frog (`LEAN` in `ma
 is called once for each depth and paints what belongs in `job.depth`. A depth is a world of its own, smaller by its lag: place
 things in it by `job.wx` and `job.wy`, and use `job.at(y)` for a height in the real world, such as the water's.
 In front of it all, `libs/veil.lua` lets dark leaves, roots and grass pass by faster than the world (sprites from
-`tools/spriteGen/veil.js`). They keep to thick wood at the top and foot of a pane, clear away from the frog, and stay out of
-boss rooms.
+`tools/spriteGen/veil.js`). They keep to thick wood at the top and foot of a pane, and stay out of
+boss rooms. Nothing in front ever fades, and none of it may hide what hurts, moves, walks, carries the frog or is to be used: `KEEP`
+in `libs/veil.lua` says how much room each letter of a layout needs, and `build.py` writes down how far each shape reaches
+(`sprites/places/*-spans.lua`). A new letter for something important has to go into `KEEP`.
 The Hollow goes further, as the standard for the rest: its three styles paint five more depths between the others (the halves in
 `DEPTHS`: clouds, more crowns, mist, moonlight, creepers), and it has three rows of leaves in front instead of one. Nearest of all
-stand great black trunks, boughs and hills of fern (`FRONTS` in `libs/veil.lua`, `tools/spriteGen/front.js`). These do hide the frog
-for a moment, but they never drift over thorns, blades, enemies' places, moving things or what is to be landed on.
+stand great black broken trunks, boughs and hills of fern (`FRONTS` in `libs/veil.lua`, `tools/spriteGen/front.js`), few of them, at
+three distances (`LAYERS`). These do hide the frog for a moment. They are drawn over the light, so that no lamp flickers on them.
 
 What grows, hangs and stands there is `libs/decor.lua`: sprites from `sprites/places`, at the mobs' pixel density. It puts
 them where the layout has them, and adds moss, shoots, leaves over the corners and lichen (in the Cradlewood willow twigs)
