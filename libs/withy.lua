@@ -2,6 +2,7 @@ local Boss = require("libs.boss")
 local Platform = require("libs.platform")
 local Sound = require("libs.sound")
 local Decor = require("libs.decor")
+local Figure = require("libs.figure")
 
 -- Withy: a stick bug who has stood in this thicket for so long that the thicket takes her for a branch, and so does the frog. She bends, and
 -- lets go: she is her own bow and her own arrow. And whatever she lies down on grows. The question is where a long thing comes down, and how
@@ -31,13 +32,17 @@ Withy.CHAIN = { arrow = "topple", topple = "drop", wheel = "drop", lash = "arrow
 Withy:states({ "arrow", "topple", "wheel", "drop", "lash" }, "arrow topple wheel drop lash", "drop")
 Withy.SOFT.sprout = true
 local STAND, FLAT = { 44, 96 }, { 176, 30 }
-local cycle = Boss.cycle
--- the sheet (tools/spriteGen/withy.js): POLE is her whole length upright, turned here
-local POLE, BOW, HUNCH, PANT, WHIP, LIMP, SHOOT = 1, 3, 6, 8, 10, 11, 13
-local load = Boss.sheet("withy", 15, 8, 240, 270)
+local K -- the keys of the sheet (tools/spriteGen/withy.js)
+local through, around = Boss.through, Boss.around
+Withy.LIGHT, Withy.DUST = { 0.8, 1, 0.45 }, { 0.5, 0.44, 0.3 }
+local function load()
+  if K then return end
+  Withy.figure = Figure.load("withy")
+  K = Withy.figure.keys
+end
 
 function Withy:new(home, _, door, arena)
-  self.sheet, self.quads = load()
+  load()
   self.home, self.door, self.arena, self.w, self.h = home, door, arena, FLAT[1], FLAT[2]
   self:reset()
 end
@@ -45,7 +50,7 @@ end
 function Withy:reset()
   self.w, self.h = FLAT[1], FLAT[2]
   self:fresh((self.arena.x0 + self.arena.x1) / 2 - self.w / 2, self.arena.floor - 92, -1)
-  self.angle, self.grew = math.pi / 2, nil
+  self.angle, self.grew, self.leaned, self.lastState, self.touched = math.pi / 2, nil, -math.pi / 2, nil, nil -- leaned: how far the picture is turned
 end
 
 function Withy:fast() return self.breaks >= T.halfway end
@@ -182,6 +187,7 @@ function Withy:update(solids, dt, player)
     self:fly(self.grew, a.floor - 150, 900, dt)
     if t > T.sproutTime + 0.15 then self.grew = nil self:go("gap") end
   end
+  self:flourish(dt)
   self:done(solids, dt, player)
 end
 
@@ -198,45 +204,94 @@ end
 function Withy:pose()
   local st, t = self.state, self.t
   local lying = self.dir * math.pi / 2
-  if st == "sleep" then return POLE + (cycle(t, 0.25, 6) == 5 and 1 or 0), -math.pi / 2
-  elseif st == "wake" then return t < 0.9 and not self.met and POLE + 1 or HUNCH + cycle(t, 3, 2), 0
-  elseif st == "arrowTell" then return BOW + math.min(2, math.floor(t * 5)), 0
-  elseif st == "arrow" then return POLE, lying
-  elseif st == "toppleTell" then return POLE + cycle(t, 8, 2), math.sin(t * 14) * 0.05 * self.dir
-  elseif st == "wheelTell" then return POLE + 1, math.sin(t * 20) * 0.04
-  elseif st == "topple" or st == "wheel" then return POLE, self.angle
-  elseif st == "dropTell" then return POLE + 1, lying + (t > 0.5 and math.sin(t * 50) * 0.02 or 0)
-  elseif st == "drop" then return POLE, lying
-  elseif st == "lashTell" then return BOW + math.min(2, math.floor(t * 6)), 0
-  elseif st == "lash" then return WHIP, 0
+  if st == "sleep" then local u = t % 24 return K.pole + (u > 20 and math.sin((u - 20) / 4 * math.pi) ^ 0.4 or 0), -math.pi / 2
+  elseif st == "wake" then return t < 0.9 and not self.met and K.pole + 1 or K.hunch + around(t, 3, 2), 0
+  elseif st == "arrowTell" then return K.bow + through(t, 0.6, 3), 0
+  elseif st == "arrow" then return K.pole + 1, lying
+  elseif st == "toppleTell" then return K.pole + 1, math.sin(t * 14) * 0.02 * self.dir * (1 + t * 3)
+  elseif st == "wheelTell" then return K.pole + 1, math.sin(t * 20) * 0.04
+  elseif st == "topple" or st == "wheel" then return K.pole + 1, self.angle
+  elseif st == "dropTell" then return K.pole + 1, lying + (t > 0.5 and math.sin(t * 50) * 0.02 or 0)
+  elseif st == "drop" then return K.pole + 1, lying
+  elseif st == "lashTell" then return K.bow + through(t, 0.45, 3), 0
+  elseif st == "lash" then return K.lash + math.min(1, t / T.lashTime), 0
   elseif st == "open" then
-    if self.w > 100 then return POLE + cycle(t, 5, 2), lying + (self.move == "arrow" and math.sin(t * 60) * 0.05 * math.max(0, 1 - t * 2) or 0) end
-    return PANT + cycle(t, 4, 2), 0
-  elseif st == "flip" then return LIMP, -self.dir * t * 6
-  elseif st == "down" then return LIMP + cycle(t, 2, 2), 0
-  elseif st == "dying" then return t < 1.2 and LIMP + cycle(t, 5, 2) or POLE, t < 1.2 and 0 or lying
-  elseif st == "dead" then return POLE, lying end
-  return HUNCH + cycle(t, 5, 2), 0
+    if self.w > 100 then return K.pole + 0.5 + 0.5 * math.sin(t * 9), lying + math.sin(t * 60) * 0.05 * math.max(0, 1 - t * 2) end
+    return K.pant + around(t, 4, 2), 0
+  elseif st == "flip" then return K.limp, -self.dir * t * 6
+  elseif st == "down" then return K.limp + around(t, 2, 2), 0
+  elseif st == "dying" then return t < 1.2 and K.limp + around(t, 5, 2) or K.pole, t < 1.2 and 0 or lying
+  elseif st == "dead" then return K.pole, lying end
+  return K.hunch + around(t, 5, 2), 0
+end
+function Withy:eye()
+  local st, feet = self.state, self.y + self.h
+  if st == "dropTell" then return self:middle() + self.dir * 92, feet - 15 end
+  if st == "toppleTell" or st == "wheelTell" then return self:middle(), feet - 184 end
+  return self:middle() + self.dir * 48, feet - 100
+end
+
+function Withy:drawBody()
+  local key, angle = self:pose()
+  local st, x, y = self.state, math.floor(self:middle() + 0.5), math.floor(self.y + self.h + 0.5)
+  if st == "topple" then return self:put(key, self.foot, self.arena.floor, angle, self.dir, 1, 120, 248)
+  elseif st == "wheel" then return self:put(key, x, self.arena.floor - T.wheelHigh, self.leaned, self.dir, 0.86, 120, 145)
+  elseif st == "flip" then return self:put(key, x, y, angle, self.dir, 1, 120, 200) end
+  local flat = math.min(1, math.abs(self.leaned) / (math.pi / 2)) -- upright she stands on her end, flat she lies on her side
+  local face = flat > 0.2 and self.dir or (self.turn < 0 and -1 or 1) * math.max(0.55, math.abs(self.turn))
+  self:put(key, x, y - 15 * flat, self.leaned, face, 1, 120, 248 - 103 * flat)
 end
 
 function Withy:draw()
   local lg, a = love.graphics, self.arena
   self:drawDoors(Decor.roots)
   lg.setColor(1, 1, 1)
-  local frame, angle = self:pose()
-  local x, y = math.floor(self:middle() + 0.5), math.floor(self.y + self.h + 0.5)
   self:indoors(function()
-    if self.state == "topple" then lg.draw(self.sheet, self.quads[frame], self.foot, a.floor, angle, self.dir, 1, 120, 248)
-    elseif self.state == "wheel" then lg.draw(self.sheet, self.quads[frame], x, a.floor - T.wheelHigh, angle, self.dir, 0.86, 120, 145)
-    elseif frame <= POLE + 1 and math.abs(angle) > 1 then lg.draw(self.sheet, self.quads[frame], x, y - 15, angle, self.dir, 1, 120, 145)
-    else lg.draw(self.sheet, self.quads[frame], x, y, angle, self.dir, 1, 120, angle == 0 and 248 or 200) end
+    self:drawBody()
     if self.grew then -- what comes up where she lies
-      local left = self:openFor() - self.t
-      local up = self.state == "sprout" and math.sin(math.min(1, self.t / (T.sproutTime + 0.15)) * math.pi) ^ 0.5 or left < T.sproutTell and 0.14 + 0.1 * (1 - left / T.sproutTell) or 0
-      if up > 0 then for i = 0, 7 do lg.draw(self.sheet, self.quads[SHOOT + i % 3], self.grew - FLAT[1] / 2 + 11 + i * 22, a.floor + (1 - up) * (T.sproutHigh + 18), 0, i % 2 * 2 - 1, 1, 120, 248) end end
+      local left, shoot = self:openFor() - self.t, self.figure.tags[7][4]
+      for i = 0, 7 do
+        local up = self.state == "sprout" and math.sin(math.min(1, math.max(0, self.t - math.abs(i - 3.5) * 0.008) / (T.sproutTime + 0.15)) * math.pi) ^ 0.5 or left < T.sproutTell and 0.14 + 0.1 * (1 - left / T.sproutTell) or 0
+        if up > 0 then self.figure:draw(shoot + i % 3, self.grew - FLAT[1] / 2 + 11 + i * 22, a.floor + (1 - up) * (T.sproutHigh + 18), math.sin(self.clock * 17 + i * 1.7) * 0.05, i % 2 * 2 - 1, 0.9 + 0.12 * up) end
+      end
     end
   end)
   self:drawBits()
+end
+
+-- leaves and splinters
+function Withy:flourish(dt)
+  local fx, st, a, d = self.fx, self.state, self.arena, self.dir
+  local _, want = self:pose()
+  if st == "wheel" then -- she tips into it; angle is where she really is
+    if st ~= self.lastState then self.tips = want - 2 * math.pi * math.floor(want / (2 * math.pi) + 0.5) end
+    self.leaned = want - self.tips * math.exp(-self.t * 22)
+  elseif st == "topple" or st == "flip" then self.leaned = want
+  else
+    self.leaned = self.leaned - 2 * math.pi * math.floor((self.leaned - want) / (2 * math.pi) + 0.5)
+    self.leaned = self.leaned + (want - self.leaned) * (1 - math.exp((st == "arrow" and -55 or -15) * dt))
+  end
+  local x, feet = self:middle(), self.y + self.h
+  if st ~= self.lastState then
+    if st == "topple" then fx:arc(self.foot, a.floor, T.tall - 10, -math.pi / 2, d > 0 and 0 or -math.pi, 30, T.toppleTime + 0.12)
+    elseif st == "lash" then fx:arc(x, a.floor - 30, T.lashReach + 24, d > 0 and -1.9 or math.pi + 1.9, d > 0 and 0.35 or math.pi - 0.35, 30)
+    elseif st == "sprout" then
+      for i = 0, 7 do fx:chips(self.grew - FLAT[1] / 2 + 11 + i * 22, a.floor, 2, 300) fx:burst(self.grew - FLAT[1] / 2 + 11 + i * 22, a.floor - 20, 2, 330, -math.pi / 2, 0.5) end
+      fx:puffs(self.grew, a.floor, 10, 260)
+      fx:ring(self.grew, a.floor - 2, 120, 0.16, 0, 0.4)
+    elseif st == "open" and self.w > 100 then for i = -3, 3 do fx:puffs(x + i * 30, a.floor, 2, 120) end
+    elseif st == "flip" then for _ = 1, 14 do fx:ember(x + fx:random(-50, 50), feet - fx:random(10, 90), 70) end end
+    self.lastState, self.touched = st, nil
+  end
+  if st == "arrow" and fx:random(0, 1) < dt * 45 then fx:burst(x - d * 90, feet - fx:random(4, 26), 1, 300, d > 0 and math.pi or 0, 0.4)
+  elseif st == "wheel" then
+    local under = math.floor(self.angle / math.pi) -- one end after the other comes down
+    if self.touched and under ~= self.touched then
+      fx:chips(x, a.floor, 5, 260) fx:puffs(x, a.floor, 6, 170) fx:ring(x, a.floor - 2, 60, 0.16, 0, 0.3) fx:burst(x, a.floor - 6, 6, 330, -math.pi / 2, 1)
+    end
+    self.touched = under
+  end
+  if self.grew and st == "open" and self:openFor() - self.t < T.sproutTell and fx:random(0, 1) < dt * 30 then fx:chips(self.grew + fx:random(-0.5, 0.5) * FLAT[1], a.floor, 1, 140) end
 end
 
 function Withy:drawGlow(lighting, ox, oy)

@@ -1,6 +1,7 @@
 local Boss = require("libs.boss")
 local Sound = require("libs.sound")
 local Decor = require("libs.decor")
+local Figure = require("libs.figure")
 
 -- Dirge: a star-nosed mole, blind, who leads the singing down here. He doesn't walk: the ground carries him, and it stands up when he lifts
 -- his hands, like the pipes of an organ. What he sings can be seen coming, high or low, one note after another. The question is the tune:
@@ -27,19 +28,23 @@ Dirge.T = T
 Dirge.CHAIN = { tune = "toll", toll = "pipes", pipes = "tune", breath = "swat" }
 Dirge:states({ "tune", "pipes", "breath", "toll", "swat" }, "toll swat", "pipes")
 local W, H = 82, 68
-local cycle = Boss.cycle
--- the sheet (tools/spriteGen/dirge.js)
-local SLEEP, STAND, SING, INHALE, ROAR, RAISE, DROP, SWAT, PANT, LIMP = 1, 3, 5, 8, 10, 12, 14, 15, 17, 21
-local load = Boss.sheet("dirge", 22, 8, 240, 200)
+local K -- the keys of the sheet (tools/spriteGen/dirge.js)
+local through, around = Boss.through, Boss.around
+Dirge.LIGHT, Dirge.DUST = { 1, 0.74, 0.42 }, { 0.5, 0.4, 0.34 }
+local function load()
+  if K then return end
+  Dirge.figure = Figure.load("dirge")
+  K = Dirge.figure.keys
+end
 
 function Dirge:new(home, _, door, arena)
-  self.sheet, self.quads = load()
+  load()
   self.home, self.door, self.arena, self.w, self.h = home, door, arena, W, H
   self:reset()
 end
 function Dirge:reset()
   self:fresh(self.home.x - W / 2, self.arena.floor - H, 1)
-  self.song, self.rolls = {}, nil
+  self.song, self.rolls, self.lastState, self.lastTurn = {}, nil, nil, nil
 end
 
 function Dirge:fast() return self.breaks >= T.halfway end
@@ -125,7 +130,7 @@ function Dirge:update(solids, dt, player)
   elseif st == "tune" then
     local going
     for i, n in ipairs(self.song) do
-      if not n.x and not n.gone and t > (i - 1) * T.noteEvery * (0.5 + 0.5 * pace) then n.x = self:middle() + self.dir * 30 Sound.play("thud", n.high and 1.7 or 1.1) end
+      if not n.x and not n.gone and t > (i - 1) * T.noteEvery * (0.5 + 0.5 * pace) then n.x = self:middle() + self.dir * 30 Sound.play("thud", n.high and 1.7 or 1.1) n.new = true end
       if n.x then n.x = n.x + self.dir * T.noteSpeed * dt if n.x < a.x0 - 20 or n.x > a.x1 + 20 then n.x, n.gone = nil, true end end
       going = going or not n.gone
     end
@@ -155,27 +160,71 @@ function Dirge:update(solids, dt, player)
     self:fall(dt)
     if t > self:openFor() then self:crowded(player, "swat") end
   end
+  self:flourish(dt)
   self:done(solids, dt, player)
 end
 
+local function beat(t, rate) return 0.5 - 0.5 * math.cos(t * rate) end -- up and down again, 0..1
 function Dirge:pose()
   local st, t = self.state, self.t
-  if st == "sleep" then return SLEEP + cycle(t, 0.7, 2)
-  elseif st == "wake" then return t < 1.2 and not self.met and STAND + cycle(t, 2, 2) or RAISE + cycle(t, 5, 2)
-  elseif st == "tuneTell" then return RAISE + cycle(t, 5, 2)
-  elseif st == "tune" then return SING + cycle(t, 5, 3)
-  elseif st == "pipesTell" then return RAISE + (t > 0.6 and 1 or 0)
-  elseif st == "pipes" then return self:pipeTurn() and RAISE + 1 or RAISE
-  elseif st == "breathTell" then return INHALE + (t > 0.5 and 1 or 0)
-  elseif st == "breath" then return ROAR + cycle(t, 14, 2)
-  elseif st == "tollTell" or st == "toll" then return self.rolls and SWAT + 1 or DROP
-  elseif st == "swatTell" then return SWAT
-  elseif st == "swat" then return SWAT + 1
-  elseif st == "open" or st == "down" and t > 1.7 then return PANT + cycle(t, 5, 4)
-  elseif st == "flip" or st == "down" then return LIMP + cycle(t, 2, 2)
-  elseif st == "dying" then return t < 1.4 and SING + cycle(t, 2, 3) or LIMP + 1
-  elseif st == "dead" then return LIMP + 1 end
-  return STAND + cycle(t, 4, 2)
+  if st == "sleep" then return K.asleep + around(t, 0.7, 2)
+  elseif st == "wake" then return t < 1.2 and not self.met and K.stand + around(t, 2, 2) or K.raise + beat(t, 14)
+  elseif st == "tuneTell" then return K.raise + beat(t, 14) -- he counts it in
+  elseif st == "tune" then return K.sing + around(t, 5, 3)
+  elseif st == "pipesTell" then return K.raise + through(t - 0.15, 0.6, 2)
+  elseif st == "pipes" then
+    local later = T.pipeThen * self:pace()
+    return self:pipeTurn() and K.raise + 1 or K.raise + 0.5 + 0.5 * math.cos((t - T.pipeTime) / math.max(0.05, later - T.pipeTime) * 2 * math.pi)
+  elseif st == "breathTell" then return K.inhale + through(t, T.breath.tell * self:pace(), 2)
+  elseif st == "breath" then return K.roar + around(t, 14, 2)
+  elseif st == "tollTell" or st == "toll" then return self.rolls and K.swat + 1 or K.drop
+  elseif st == "swatTell" then return K.swat
+  elseif st == "swat" then return K.swat + math.min(1, t / 0.09)
+  elseif st == "open" and self.move == "swat" and t < 0.12 then return K.swat + 1
+  elseif st == "open" or st == "down" and t > 1.7 then return K.pant + around(t, 5, 4)
+  elseif st == "flip" or st == "down" then return K.limp + around(t, 2, 2)
+  elseif st == "dying" then return t < 1.4 and K.sing + around(t, 2, 3) or K.limp + 1
+  elseif st == "dead" then return K.limp + 1 end
+  return K.stand + around(t, 4, 2)
+end
+function Dirge:eye() return self:middle() + self.dir * 48, self.y + H - (self.state == "tollTell" and 24 or 58) end
+
+function Dirge:flourish(dt)
+  local fx, st, a, d, t = self.fx, self.state, self.arena, self.dir, self.t
+  local x, feet = self:middle(), self.y + H
+  local mx, my = self:eye()
+  if st ~= self.lastState then
+    if st == "swat" then fx:arc(x + d * 10, a.floor - 44, T.swatReach + 16, d > 0 and -1.8 or math.pi + 1.8, d > 0 and 0.6 or math.pi - 0.6, 34)
+    elseif st == "breath" then
+      for i = 0, 3 do fx:ring(mx, my, 150 + 90 * i, 1, i * 0.07, 0.5) end
+      for s = -1, 1, 2 do fx:puffs(x + s * 60, a.floor, 14, 620, s) end
+      fx:burst(mx, my, 26, 820)
+    end
+    self.lastState = st
+  end
+  local turn = self:pipeTurn()
+  if turn and turn ~= self.lastTurn then
+    for _, px in ipairs(self:pipesAt(turn)) do
+      local cx = px + T.pipeWide / 2
+      fx:chips(cx, a.floor, 6, 330) fx:puffs(cx, a.floor, 5, 170) fx:burst(cx, a.floor - T.pipeHigh, 7, 460, -math.pi / 2, 0.5)
+    end
+  end
+  self.lastTurn = turn
+  if (st == "pipesTell" and self.aim or st == "pipes" and not turn) and fx:random(0, 1) < dt * 40 then -- the ground is moving there
+    local l = self:pipesAt(st == "pipes" and 1 or 0)
+    local px = l[math.floor(fx:random(1, #l + 0.99))]
+    if px then fx:chips(px + fx:random(10, T.pipeWide - 10), a.floor, 1, 170) end
+  end
+  for _, n in ipairs(self.song) do
+    if n.new then n.new = nil fx:ring(mx, my, 54, 1, 0, 0.35) fx:burst(mx, my, 8, 380, d > 0 and 0 or math.pi, 0.6) end
+    if n.x and fx:random(0, 1) < dt * 30 then fx:burst(n.x - d * 14, a.floor - (n.high and (T.highTo + T.highFrom) / 2 or T.lowHigh / 2) + fx:random(-10, 10), 1, 90) end
+  end
+  for _, r in ipairs(self.rolls or {}) do
+    if fx:random(0, 1) < dt * 45 then fx:chips(r.x, a.floor, 1, 260) end
+    if fx:random(0, 1) < dt * 45 then fx:puffs(r.x, a.floor, 1, 80, -r.dir) end
+    if fx:random(0, 1) < dt * 40 then fx:burst(r.x, a.floor - 10, 1, 300, -math.pi / 2, 0.7) end
+  end
+  if st == "breathTell" and fx:random(0, 1) < dt * 30 then local s = fx:random(0, 1) < 0.5 and -1 or 1 fx:puffs(x + s * fx:random(90, 260), a.floor, 1, 160, -s) end
 end
 
 -- a pipe of earth, up this far: rings of root and soil, with a dark mouth
@@ -198,6 +247,12 @@ local function pipe(x, floor, w, high)
   lg.setColor(1, 1, 1)
 end
 
+function Dirge:drawBody()
+  local spins = self.state == "flip" and 34 or 0
+  self:put(self:pose(), math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - spins, spins > 0 and -self.dir * self.t * 6 or 0,
+    (self.turn < 0 and -1 or 1) * math.max(0.55, math.abs(self.turn)), 1, 120, 158 - spins, nil, spins)
+end
+
 function Dirge:draw()
   local lg, a, st = love.graphics, self.arena, self.state
   self:drawDoors(Decor.roots)
@@ -216,8 +271,7 @@ function Dirge:draw()
       else for i = -4, 4 do local r = math.cos(i / 5 * math.pi / 2) * (high + 4) lg.setColor(0.07, 0.045, 0.06) lg.rectangle("fill", x + i * 13 - 8, a.floor - r - 2, 16, r + 2) lg.setColor(0.36, 0.25, 0.19) lg.rectangle("fill", x + i * 13 - 7, a.floor - r, 14, r) lg.setColor(0.56, 0.41, 0.28) lg.rectangle("fill", x + i * 13 - 7, a.floor - r, 14, 2) end end
     end
     lg.setColor(1, 1, 1)
-    local face = st == "flip" and -self.dir * self.t * 6 or 0
-    lg.draw(self.sheet, self.quads[self:pose()], x, feet - (face ~= 0 and 34 or 0), face, self.dir, 1, 120, face ~= 0 and 124 or 158)
+    self:drawBody()
   end)
   self:drawBits()
 end

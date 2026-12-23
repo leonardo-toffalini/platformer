@@ -197,11 +197,35 @@ colors. Most hold the same things three times, for the Tangle, the Flagmead and 
 each of the three, and the counts in `decor.lua`, `obstacle.lua` and `blade.lua` go up. `blades`, `bough` and `hanging` are one
 script for both sheets: what differs is in a table at its top.
 
-## 8. Touching it up by hand
+## 8. Bosses: pictures between the poses
+
+A boss is on screen for a minute and fills a quarter of it, so its poses are only **keys**, and the pictures between them are drawn
+too: its numbers glide from key to key along a curve. A tag with a fourth number asks for that.
+
+```python
+    "stilt": dict(..., base="calm", apart="asleep", joins=["drop>pant", "strain>pant"],
+        tags=[("calm", 2, 400, 12), ("drop", 2, 90, -6), ...]),
+```
+
+- `12`: twelve pictures round and round its keys. `-6`: six from the first key to the last, once.
+- `joins`: three pictures from one tag into another, played the other way too. `base` joins one tag to all but those in `apart`.
+- `rows=3`: more sets of the same pictures below each other, for something it loses (`less` in `draw`) or for others of its kind (`KIND`).
+- In the script, `DEF` holds what a number is where a key leaves it out, `TURN` the angles that go the short way round in a join, and `SNAP`
+  what must not be mixed. Lists only mix with lists of the same length: give every key the same number of feet, in the same order.
+- `mark([x, y])` notes a point of the picture, such as an eye, for the light the game puts there.
+- `KEYS=1 python3 tools/spriteGen/build.py stilt` writes a sheet of only the keys, to look at.
+
+It also writes `<name>.lua`, which says where each picture is; build again after every change. `libs/figure.lua` plays it: a boss says
+which key it is at and may be between two (`K.drop + 0.4`), and gets the joins by itself. What bosses throw up and trail behind them (dust,
+sparks, rings, arcs) is in `libs/flourish.lua`, and what they all do alike, such as gathering before a move and giving way when they
+land, in `Boss:live` (`libs/boss.lua`).
+
+## 9. Touching it up by hand
 
 Open the `.ase` in LibreSprite, change it, save it, and export the sheet over the `.png` with the same layout: by rows, no
 padding, as wide as it was. Most sheets are a single row. The frog's and Tock's hold several versions of every frame, so
-for those it is much easier to change the script.
+for those it is much easier to change the script. A sheet with a `.lua` beside it (the bosses') is packed tight, so exporting by hand
+doesn't fit it: change the script.
 
 **Building again replaces the `.ase` and the `.png`.** Once you have edited one by hand, stop building that one, and don't
 run `build.py` without a name: that rebuilds all of them.

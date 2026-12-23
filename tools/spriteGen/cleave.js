@@ -15,7 +15,7 @@ function pose(o) {
     var c = Math.cos(a), s = Math.sin(a), long = o.long || 58, k = [w[0] + c * long * 0.5 - s * 9, w[1] + s * long * 0.5 + c * 9], tip = [w[0] + c * long + s * 4, w[1] + s * long - c * 4];
     p.tube([[w[0], w[1], 3.4], [k[0], k[1], 5.6], [tip[0], tip[1], 0.8]], "bone", function (t, v, z, d) { return v > 0.35 ? ["edge", clamp(z + 1, 2, 5)] : v < -0.7 ? 1 : d % 13 < 1.2 ? 1 : z; }, dim); p.ink(); }
   // wings: a torn skirt, or open
-  function wing(p, a, dim) { q = p; [0.0, 0.22, 0.44].forEach(function (d, n) { q.wing(C[0] - 6, C[1] + 6, a - d * (o.open ? 1.7 : 0.5), (o.open ? 96 : 84) - n * 10, o.open ? 15 : 9, "veil", dim, n % 2); }); q.ink(true); }
+  function wing(p, a, dim) { q = p; [0.0, 0.22, 0.44].forEach(function (d, n) { q.wing(C[0] - 6, C[1] + 6, a - d * (0.5 + 1.2 * (o.open || 0)), 84 + 12 * (o.open || 0) - n * 10, 9 + 6 * (o.open || 0), "veil", dim, n % 2); }); q.ink(true); }
   var wa = o.wing === undefined ? -PI + 0.62 : o.wing;
   if (o.open) wing(L.wingFar, wa - 0.5, 1);
   var f = o.feet || [[-26, 0], [22, 0], [-40, 0], [36, 0]];
@@ -32,7 +32,7 @@ function pose(o) {
   var A = o.look || 0; q = turned(A, 0, 0, hd[0], hd[1]); q.limb([[-3, -8, 1.1], [-12, -26, 0.8], [-26, -36, 0.5]], "husk", 1); q.limb([[4, -8, 1.1], [6, -28, 0.8], [-4, -42, 0.5]], "husk", 0);
   q.tube([[-9, -8, 5], [0, -4, 8.6], [6, 4, 5.4], [9, 13, 1.4]], "bone", function (t, v, k) { return clamp(k + 1, 1, 5); }); q.body(-6, -8, 6.4, 5.4, -0.4, "husk", 0); q.body(8, -9, 5.4, 5, 0.4, "husk", 0); q.ink(); L.head.stamp(q);
   q = turned(A, 0, 0, hd[0], hd[1]); q.keep = true;
-  if (o.shut) { q.line([[-9, -7], [-3, -6]], "ink", 0); q.line([[6, -8], [11, -8]], "ink", 0); } else { q.body(-5.6, -8, 4.4, 3.6, -0.4, "look", 0, function (u, v) { var d = u * u + v * v; return d < 0.16 ? 5 : d < 0.6 ? 3 : 1; }); q.body(8.4, -9, 3.6, 3.2, 0.4, "look", 0, function (u, v) { var d = u * u + v * v; return d < 0.16 ? 5 : d < 0.6 ? 3 : 1; }); }
+  if (o.shut > 0.5) { q.line([[-9, -7], [-3, -6]], "ink", 0); q.line([[6, -8], [11, -8]], "ink", 0); } else { q.body(-5.6, -8, 4.4, 3.6, -0.4, "look", 0, function (u, v) { var d = u * u + v * v; return d < 0.16 ? 5 : d < 0.6 ? 3 : 1; }); q.body(8.4, -9, 3.6, 3.2, 0.4, "look", 0, function (u, v) { var d = u * u + v * v; return d < 0.16 ? 5 : d < 0.6 ? 3 : 1; }); }
   q.line([[1, -2], [3, 5]], "edge", 1); q.line([[-3, 0], [-1, 5]], "edge", 1); // she has wept, or eaten
   q.limb([[7, 11, 1.3], [12, 15 + (o.gape || 0) * 3, 0.6]], "husk", 0); L.head.stamp(q);
   if (o.blades[0]) { b = o.blades[0]; blade(L.bladeNear, [C[0], C[1] + 3], b[0], b[1], b[2], 0); }
@@ -50,4 +50,5 @@ seq(2, function (t, i) { F.push({ open: 1, wing: PI * 0.8 - i * 0.1, hip: [-2, -
 F.push({ hip: [-2, -44], chest: [20, -78], head: [32, -98], feet: [[-34, 0], [30, 0], [-50, 0], [46, 0]], blades: [[[44, -92], [66, -104], -0.5], [[48, -72], [72, -72], 0.1]], gape: 1, look: 0.1 }, { hip: [0, -42], chest: [24, -72], head: [38, -90], feet: [[-34, 0], [32, 0], [-50, 0], [50, 0]], blades: [[[50, -58], [74, -44], 0.7], [[52, -66], [78, -58], 0.35]], gape: 1, look: 0.2 });
 seq(4, function (t, i) { var w = wave(t); F.push({ hip: [-6, -36 + w], chest: [18, -60 + w * 2], head: [32, -72 + w * 3], feet: [[-36, 0], [28, 0], [-52, 0], [42, 0]], tail: [[-22, 14], [-46, 22], [-66, 24]], blades: [[[36, -42], [46, -22 + w], 0.55], [[44, -46], [56, -26 + w], 0.5]], look: 0.5, gape: 0.6, long: 50 }); });
 seq(2, function (t, i) { F.push({ hip: [-20, -12], chest: [16, -12], head: [40, -10 + i], feet: [[-34, -40 - i * 3], [6, -44], [-46, -34], [16, -40 + i * 3]], tail: [[-22, 4], [-44, 6], [-64, 7]], blades: [[[28, -26], [44, -14], 0.12], [[4, -26], [-12, -32], -2.6]], wing: PI + 0.02, look: 1.2, shut: i, long: 48 }); });
+DEF = { hip: [0, -46], chest: [14, -86], head: [20, -108], feet: [[-26, 0], [22, 0], [-40, 0], [36, 0]], tail: [[-22, 12], [-46, 16], [-64, 8]], wing: -PI + 0.62, long: 58 }; TURN = { wing: 2 * PI };
 draw(F, pose);

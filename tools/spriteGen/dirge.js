@@ -17,7 +17,7 @@ function pose(o) {
   var A = o.arms; // near and far: [elbow, wrist, angle]
   function arm(p, a, sh, dim) { var w = part().at(sh[0], sh[1]); hand(p, w, a[0], a[1], a[2], dim); p.ink(); }
   arm(L.armFar, A[1], [16, -44], 1);
-  q = L.legs; [[-20, 1], [4, 0]].forEach(function (f) { var h = part().at(f[0], -14); q.limb([[h[0], h[1], 8], [f[0] + (o.limp ? -20 : 0), -4, 5]], "velvet", f[1]); for (i = -1; i < 2; i++) q.limb([[f[0] + (o.limp ? -20 : 2), -3, 3], [f[0] + (o.limp ? -32 : 13) + i, -2 + i * 1.6, 1]], "flesh", f[1]); }); q.ink();
+  q = L.legs; [[-20, 1], [4, 0]].forEach(function (f) { var h = part().at(f[0], -14); q.limb([[h[0], h[1], 8], [f[0] - 20 * (o.limp || 0), -4, 5]], "velvet", f[1]); for (i = -1; i < 2; i++) q.limb([[f[0] + 2 - 22 * (o.limp || 0), -3, 3], [f[0] + 13 - 45 * (o.limp || 0) + i, -2 + i * 1.6, 1]], "flesh", f[1]); }); q.ink();
   q = L.body = part(); q.limb([[-34, -14, 4], [-46, -10, 3], [-56, -16, 1.6]], "flesh", 1);
   q.body(-6, -34, 36 + big * 4, 30 + big * 6, -0.5, "velvet", -0.06, nap); q.body(12, -48, 23 + big * 3, 21 + big * 4, -0.6, "velvet", 0.08, nap);
   for (i = 0; i < 12; i++) q.line([[-34 + i * 5, -46 + Math.abs(i - 7) * 2], [-37 + i * 5, -39 + Math.abs(i - 7) * 2]], "velvet", 4);
@@ -29,7 +29,7 @@ function pose(o) {
   var hd = part().at(28, -56), a = rot * 0.5 + (o.look || 0), n = o.sing || 0; hd = [hd[0] + (o.hx || 0), hd[1] + (o.hy || 0)];
   q = turned(a, 0, 0, hd[0], hd[1]); q.body(-2, 0, 21, 15.4, 0.06, "velvet", 0.3, nap); q.line([[2, -5], [6, -4], [10, -5]], "velvet", 0); q.line([[2, -4], [6, -3], [10, -4]], "velvet", 4); q.ink(); L.head.stamp(q);
   var rays = 11, sx = 19, c0 = turned(a, 0, 0, hd[0], hd[1]);
-  for (i = 0; i < rays; i++) { var b = i / rays * 2 * PI + 0.2 + (o.turn || 0), l = 9 + 7 * n + (i % 2) * 2 - (o.shut ? 4 : 0), ex = sx + Math.cos(b) * l * 0.62 + 3, ey = Math.sin(b) * l; c0.limb([[sx, 0, 3.4], [sx + Math.cos(b) * l * 0.3 + 2, Math.sin(b) * l * 0.55, 2.8], [ex + n * 2, ey, 1.4]], "flesh", Math.cos(b) < -0.2 ? 1 : 0); } c0.ink(); L.head.stamp(c0);
+  for (i = 0; i < rays; i++) { var b = i / rays * 2 * PI + 0.2 + (o.turn || 0), l = 9 + 7 * n + (i % 2) * 2 - 4 * (o.shut || 0), ex = sx + Math.cos(b) * l * 0.62 + 3, ey = Math.sin(b) * l; c0.limb([[sx, 0, 3.4], [sx + Math.cos(b) * l * 0.3 + 2, Math.sin(b) * l * 0.55, 2.8], [ex + n * 2, ey, 1.4]], "flesh", Math.cos(b) < -0.2 ? 1 : 0); } c0.ink(); L.head.stamp(c0);
   q = turned(a, 0, 0, hd[0], hd[1]); q.keep = true; q.body(sx + 2, 0, 2.6 + 3 * n, 3 + 4.6 * n, 0, n ? "song" : "flesh", 0, function (u, v) { var d = u * u + v * v; return n ? (d < 0.3 ? 5 : d < 0.7 ? 3 : 1) : d < 0.5 ? 0 : 1; }); L.head.stamp(q);
   if (!o.nearBehind) arm(L.armNear, A[0], [6, -40], 0);
   return L;

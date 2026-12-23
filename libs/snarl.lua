@@ -1,6 +1,7 @@
 local Boss = require("libs.boss")
 local Sound = require("libs.sound")
 local Decor = require("libs.decor")
+local Figure = require("libs.figure")
 
 -- Snarl: three rats whose tails have grown into one knot. Each wants the food on another wall, so none of them has ever got to any. When they
 -- pull together, they are a wheel, a flail and a rope. After each break another of them leads. The question is where the other two are.
@@ -28,14 +29,18 @@ Snarl.T = T
 Snarl.CHAIN = { wheel = "flail", flail = "heap", heap = "tug", tug = "wheel" }
 Snarl:states({ "wheel", "flail", "heap", "tug", "bite" }, "wheel heap bite", "heap")
 local W, H, MW, MH = 68, 46, 56, 38
-local cycle = Boss.cycle
--- the sheet (tools/spriteGen/snarl.js): a row of these for each of the three, by whose turn it is
-local SLEEP, RUN, CROUCH, REAR, LEAP, BALL, BITE, PANT, LIMP, N = 1, 2, 6, 7, 8, 9, 10, 12, 14, 14
+Snarl.LIGHT, Snarl.DUST = { 1, 0.7, 0.42 }, { 0.5, 0.42, 0.36 }
 local TAIL = { { 0.62, 0.42, 0.38 }, { 0.5, 0.4, 0.42 }, { 0.7, 0.58, 0.5 } }
-local load = Boss.sheet("snarl", 3 * N, N, 150, 110)
+local K -- the keys of the sheet (tools/spriteGen/snarl.js)
+local through, around = Boss.through, Boss.around
+local function load()
+  if K then return end
+  Snarl.figure = Figure.load("snarl")
+  K = Snarl.figure.keys
+end
 
 function Snarl:new(home, _, door, arena)
-  self.sheet, self.quads = load()
+  load()
   self.home, self.door, self.arena, self.w, self.h = home, door, arena, W, H
   self:reset()
 end
@@ -43,8 +48,8 @@ end
 function Snarl:reset()
   self:fresh(self.home.x - W / 2, self.arena.floor - H, -1)
   self.mates = {}
-  for i = 1, 2 do self.mates[i] = { x = self:middle() + (i * 2 - 3) * 52, y = self.arena.floor, dir = i * 2 - 3, pose = SLEEP, turn = 0 } end
-  self.knot = { x = self:middle(), y = self.arena.floor - 14 }
+  for i = 1, 2 do self.mates[i] = { x = self:middle() + (i * 2 - 3) * 52, y = self.arena.floor, dir = i * 2 - 3, pose = "asleep", turn = 0, shows = {}, press = 0, vy = 0, face = i * 2 - 3 } end
+  self.knot, self.lastState = { x = self:middle(), y = self.arena.floor - 14 }, nil
 end
 
 function Snarl:fast() return self.breaks >= T.halfway end
@@ -191,36 +196,82 @@ function Snarl:update(solids, dt, player)
   local cx, cy = (self:middle() + m1.x + m2.x) / 3, (self.y + H + m1.y + m2.y) / 3 - 16
   local k = math.min(1, 14 * dt)
   self.knot.x, self.knot.y = self.knot.x + (cx - self.knot.x) * k, self.knot.y + (cy - self.knot.y) * k
+  self:flourish(dt)
   self:done(solids, dt, player)
 end
 
-local POSES = { run = function(t) return RUN + cycle(t, 14, 4) end, sit = function(t) return PANT + cycle(t, 3, 2) end, crouch = function() return CROUCH end, leap = function() return LEAP end,
-  ball = function() return BALL end, pant = function(t) return PANT + cycle(t, 6, 2) end, limp = function() return LIMP end }
+local POSES = { asleep = function(t) return K.asleep + around(t, 1, 2) end, run = function(t) return K.run + around(t, 14, 4) end, sit = function(t) return K.pant + around(t, 3, 2) end,
+  crouch = function(t) return K.crouch + around(t, 7, 2) end, leap = function(t) return K.leap + around(t, 9, 2) end, ball = function() return K.ball end,
+  pant = function(t) return K.pant + around(t, 6, 2) end, limp = function(t) return K.limp + around(t, 3, 2) end }
 
 function Snarl:pose()
   local st, t = self.state, self.t
-  if st == "sleep" then return SLEEP
-  elseif st == "wake" then return t < 0.8 and PANT or REAR
-  elseif st == "wheelTell" or st == "wheel" then return BALL
-  elseif st == "flailTell" then return REAR
-  elseif st == "flail" then return CROUCH
-  elseif st == "heapTell" then return t < 0.22 and CROUCH or LEAP
-  elseif st == "heap" then return LEAP
-  elseif st == "tugTell" then return REAR
-  elseif st == "tug" then return CROUCH
-  elseif st == "biteTell" then return REAR
-  elseif st == "bite" then return BITE + math.min(1, math.floor(t / 0.05))
-  elseif st == "open" or st == "down" and t > 1.7 then return PANT + cycle(t, 6, 2)
-  elseif st == "flip" or st == "down" or st == "dead" then return LIMP
-  elseif st == "dying" then return t < 1.3 and PANT + cycle(t, 3, 2) or LIMP end
-  return RUN + cycle(t, 14, 4)
+  local function rear() return K.rear + around(t, 6, 2) end
+  if st == "sleep" then return POSES.asleep(t)
+  elseif st == "wake" then return t < 0.8 and POSES.sit(t) or rear()
+  elseif st == "wheelTell" or st == "wheel" then return K.ball
+  elseif st == "flailTell" or st == "tugTell" or st == "biteTell" then return rear()
+  elseif st == "flail" or st == "tug" then return POSES.crouch(t)
+  elseif st == "heapTell" then return t < 0.22 and K.crouch + through(t, 0.2, 2) or POSES.leap(t)
+  elseif st == "heap" then return POSES.leap(t)
+  elseif st == "bite" then return K.bite + math.min(1, t / 0.08)
+  elseif st == "open" and self.move == "bite" and t < 0.12 then return K.bite + 1
+  elseif st == "open" or st == "down" and t > 1.7 then return POSES.pant(t)
+  elseif st == "flip" or st == "down" or st == "dead" then return POSES.limp(t)
+  elseif st == "dying" then return t < 1.3 and K.pant + around(t, 3, 2) or K.limp end
+  return POSES.run(t)
+end
+function Snarl:eye()
+  local st, feet = self.state, self.y + H
+  if st == "wheelTell" then return self:middle(), feet - 24 end
+  if st == "heapTell" then return self:middle() + self.dir * 36, feet - 24 end
+  return self:middle() + self.dir * 34, feet - 62
+end
+
+function Snarl:flourish(dt)
+  local fx, st, a, d = self.fx, self.state, self.arena, self.dir
+  local x, feet = self:middle(), self.y + H
+  if st ~= self.lastState then
+    if st == "bite" then fx:arc(x + d * 8, feet - 34, T.biteReach + 4, d > 0 and -1.3 or math.pi + 1.3, d > 0 and 0.6 or math.pi - 0.6, 20)
+    elseif st == "flip" then
+      fx:burst(self.knot.x, self.knot.y, 14, 420) fx:ring(self.knot.x, self.knot.y, 60, 1, 0, 0.35)
+      for _, m in ipairs(self.mates) do m.press = 0.2 end
+    end
+    self.lastState = st
+  end
+  if st == "wheel" then
+    if fx:random(0, 1) < dt * 45 then fx:burst(x - d * 10, a.floor - 4, 1, 420, d > 0 and math.pi + 0.5 or -0.5, 0.4) end
+    if fx:random(0, 1) < dt * 30 then fx:chips(x, a.floor, 1, 240) end
+  elseif st == "wheelTell" and self.t > 0.3 and fx:random(0, 1) < dt * 26 then fx:puffs(x, a.floor, 1, 200, self.side) end -- spinning in place
+  for _, m in ipairs(self.mates) do
+    m.wasX, m.wasY = m.wasX or m.x, m.wasY or m.y
+    local vx, vy = (m.x - m.wasX) / dt, (m.y - m.wasY) / dt
+    if m.vy > 260 and vy < 40 and m.y > a.floor - 4 then -- he lands
+      m.press = 0.24
+      fx:ring(m.x, a.floor - 2, 70, 0.16, 0, 0.35) fx:puffs(m.x, a.floor, 9, 220) fx:chips(m.x, a.floor, 5, 280)
+    end
+    if m.bites then
+      if fx:random(0, 1) < dt * 40 then fx:burst(m.x, m.y - (st == "tug" and 3 or 22), 1, 200, math.atan2(-vy, -vx), 0.5) end
+      if m.y > a.floor - 4 and math.abs(vx) > 150 and fx:random(0, 1) < dt * 30 then fx:puffs(m.x, a.floor, 1, 60, vx > 0 and -1 or 1) end
+    end
+    m.trail = m.trail or {}
+    m.soon = (m.soon or 0) - dt
+    if m.soon < 0 then
+      m.soon = 0.03
+      table.insert(m.trail, 1, m.bites and math.abs(vx) + math.abs(vy) > 220 and { m.x, m.y, m.turn or 0 } or false)
+      m.trail[5] = nil
+    end
+    m.press = m.press * math.exp(-9 * dt)
+    m.face = math.max(-1, math.min(1, m.face + m.dir * 12 * dt))
+    m.wasX, m.wasY, m.vy = m.x, m.y, vy
+  end
 end
 
 -- a tail, from a rat's back to the knot: slack, or taut
-local function tail(x0, y0, x1, y1, taut, color)
+local function tail(x0, y0, x1, y1, taut, color, t)
   local lg, n = love.graphics, 14
   local far = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
-  local sag = taut and 2 or math.max(3, 34 - far * 0.2)
+  local sag = taut and 3 * math.sin(t * 75) or math.max(3, 34 - far * 0.2)
   local before
   for pass = 1, 2 do
     before = nil
@@ -237,24 +288,44 @@ local function tail(x0, y0, x1, y1, taut, color)
   lg.setLineWidth(1)
 end
 
+local function width(turn) return (turn < 0 and -1 or 1) * math.max(0.55, math.abs(turn)) end
+
+function Snarl:drawBody()
+  local st = self.state
+  local key = self:pose()
+  local turn = st == "wheel" and self.dir * self.t * 11 or st == "wheelTell" and self.t * 9 or st == "flip" and -self.dir * self.t * 7 or 0
+  local up = (key == K.ball or st == "flip") and 22 or 0
+  self:put(key, math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - up, turn, width(self.turn), 1, 75, 84 - up, self.breaks % 3, up)
+end
+
+function Snarl:drawMate(i)
+  local lg, m = love.graphics, self.mates[i]
+  local key, row = POSES[m.pose](self.clock + i * 0.13), (self.breaks + i) % 3
+  local ball = m.pose == "ball"
+  local up, n = ball and 22 or 0, self.figure:frame(m.shows, key, self.clock)
+  for j = #(m.trail or {}), 1, -1 do
+    local g = m.trail[j]
+    if g then lg.setColor(1, 0.75, 0.5, 0.34 - 0.07 * j) self.figure:draw(n, math.floor(g[1] + 0.5), math.floor(g[2] + 0.5) - up, g[3], width(m.face), 1, 75, 84 - up, row) end
+  end
+  lg.setColor(1, 1, 1)
+  self.figure:draw(n, math.floor(m.x + 0.5), math.floor(m.y + 0.5) - up, m.turn or 0, width(m.face) * (1 + m.press * 0.7), 1 - m.press, 75, 84 - up, row)
+end
+
 function Snarl:draw()
-  local lg, a, st = love.graphics, self.arena, self.state
+  local lg, st = love.graphics, self.state
   self:drawDoors(Decor.roots)
   local who = self.breaks % 3
-  local body = { { x = self:middle(), y = self.y + H, dir = self.dir, frame = self:pose(), turn = st == "wheel" and self.dir * self.t * 11 or st == "wheelTell" and self.t * 9 or st == "flip" and -self.dir * self.t * 7 or 0, who = who } }
-  for i, m in ipairs(self.mates) do body[i + 1] = { x = m.x, y = m.y, dir = m.dir, frame = type(m.pose) == "string" and POSES[m.pose](self.t + i * 0.13) or m.pose, turn = m.turn or 0, who = (who + i) % 3 } end
   self:indoors(function()
-    for i = 3, 1, -1 do
-      local b = body[i]
-      local back = b.frame == BALL and 0 or -30 * b.dir
-      tail(b.x + back, b.y - (b.frame == BALL and 20 or 16), self.knot.x, self.knot.y, st == "tug" or st == "tugTell" or st == "flail", TAIL[b.who + 1])
+    local taut = st == "tug" or st == "tugTell" or st == "flail"
+    for i = 2, 0, -1 do
+      local m = self.mates[i]
+      local x, y, face, ball = self:middle(), self.y + H, width(self.turn), st == "wheel" or st == "wheelTell"
+      if m then x, y, face, ball = m.x, m.y, width(m.face), m.pose == "ball" end
+      tail(x + (ball and 0 or -30 * face), y - (ball and 20 or 16), self.knot.x, self.knot.y, taut, TAIL[(who + i) % 3 + 1], self.clock + i)
     end
-    for i = 3, 1, -1 do
-      local b = body[i]
-      lg.setColor(1, 1, 1)
-      local spin = b.frame == BALL or st == "flip"
-      lg.draw(self.sheet, self.quads[b.who * N + b.frame], math.floor(b.x + 0.5), math.floor(b.y + 0.5) - (spin and 22 or 0), b.turn, b.dir, 1, 75, spin and 62 or 84)
-    end
+    self:drawMate(2) self:drawMate(1)
+    lg.setColor(1, 1, 1)
+    self:drawBody()
     -- the knot itself
     local x, y = math.floor(self.knot.x), math.floor(self.knot.y)
     for i = 0, 5 do

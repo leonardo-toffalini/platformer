@@ -1,6 +1,7 @@
 local Boss = require("libs.boss")
 local Sound = require("libs.sound")
 local Decor = require("libs.decor")
+local Figure = require("libs.figure")
 
 -- Eddy: an otter who drowned in his own pool and never noticed. Moss has grown over him, and he passes for an island. He plays with whatever
 -- comes in, and won't have it leave. The water does what he does: it stands on its end, it goes up to the roof when he throws it, and the
@@ -27,19 +28,23 @@ Eddy.T = T
 Eddy.CHAIN = { slide = "twirl", twirl = "slide", spout = "slide", rain = "spout" }
 Eddy:states({ "slide", "twirl", "rain", "spout", "slap" }, "slide twirl slap", "rain")
 local W, H = 80, 44
-local cycle = Boss.cycle
--- the sheet (tools/spriteGen/eddy.js)
-local SLEEP, STAND, CROUCH, SLIDE, TWIRL, JUGGLE, DIVE, UP, SLAP, PANT, LIMP = 1, 3, 5, 6, 8, 12, 16, 17, 18, 20, 24
-local load = Boss.sheet("eddy", 25, 7, 240, 180)
+local K -- the keys of the sheet (tools/spriteGen/eddy.js)
+local through, around = Boss.through, Boss.around
+Eddy.LIGHT, Eddy.DUST = { 0.6, 0.96, 0.96 }, { 0.5, 0.68, 0.7 } -- it is spray that he throws up
+local function load()
+  if K then return end
+  Eddy.figure = Figure.load("eddy")
+  K = Eddy.figure.keys
+end
 
 function Eddy:new(home, _, door, arena)
-  self.sheet, self.quads = load()
+  load()
   self.home, self.door, self.arena, self.w, self.h = home, door, arena, W, H
   self:reset()
 end
 function Eddy:reset()
   self:fresh(self.home.x - W / 2, self.arena.floor - H, 1)
-  self.patch, self.under, self.pool = nil, 0, 1 -- under: how far he is in the floor, 0..1; pool: how much water stands on it
+  self.patch, self.under, self.pool, self.lastState = nil, 0, 1, nil -- under: how far he is in the floor, 0..1; pool: how much water stands on it
 end
 
 function Eddy:fast() return self.breaks >= T.halfway end
@@ -123,26 +128,68 @@ function Eddy:update(solids, dt, player)
     self:fall(dt)
     if t > self:openFor() then self:crowded(player, "slap") end
   end
+  self:flourish(dt)
   self:done(solids, dt, player)
 end
 
 function Eddy:pose()
   local st, t = self.state, self.t
-  if st == "sleep" then return SLEEP + (cycle(t, 0.4, 9) == 8 and 1 or 0)
-  elseif st == "wake" then return t < 1.1 and not self.met and STAND + cycle(t, 14, 2) or JUGGLE + cycle(t, 7, 4)
-  elseif st == "slideTell" or st == "twirlTell" then return CROUCH
-  elseif st == "slide" then return SLIDE + cycle(t, 12, 2)
-  elseif st == "twirl" then return TWIRL + cycle(t, 16, 4)
-  elseif st == "rainTell" or st == "rain" then return JUGGLE + cycle(t, 8, 4)
-  elseif st == "spoutTell" then return DIVE
-  elseif st == "spout" then return self.vy < 200 and UP or CROUCH
-  elseif st == "slapTell" then return SLAP
-  elseif st == "slap" then return SLAP + 1
-  elseif st == "open" or st == "down" and t > 1.7 then return PANT + cycle(t, 6, 4)
-  elseif st == "flip" or st == "down" then return LIMP + cycle(t, 2, 2)
-  elseif st == "dying" then return t < 1.4 and PANT + cycle(t, 4, 4) or LIMP + 1
-  elseif st == "dead" then return SLEEP + 1 end
-  return t % 0.4 < 0.2 and DIVE or CROUCH
+  if st == "sleep" then return K.island + (t % 22 > 20 and 1 or 0)
+  elseif st == "wake" then return t < 1.1 and not self.met and K.stand + around(t, 14, 2) or K.juggle + around(t, 7, 4)
+  elseif st == "slideTell" or st == "twirlTell" then return K.crouch + through(t, 0.55, 2)
+  elseif st == "slide" then return K.slide + around(t, 12, 2)
+  elseif st == "twirl" then return K.twirl + around(t, 16, 4)
+  elseif st == "rainTell" or st == "rain" then return K.juggle + around(t, 8, 4)
+  elseif st == "spoutTell" then return K.dive
+  elseif st == "spout" then return self.vy ~= 0 and self.vy < 200 and K.up or self.vy ~= 0 and K.hop + 3 or K.hop
+  elseif st == "slapTell" then return K.slap
+  elseif st == "slap" then return K.slap + math.min(1, t / 0.09)
+  elseif st == "open" and self.move == "slap" and t < 0.12 then return K.slap + 1
+  elseif st == "open" or st == "down" and t > 1.7 then return K.pant + around(t, 6, 4)
+  elseif st == "flip" or st == "down" then return K.limp + around(t, 2, 2)
+  elseif st == "dying" then return t < 1.4 and K.pant + around(t, 4, 4) or K.limp + 1
+  elseif st == "dead" then return K.island + 1 end
+  return K.hop + math.min(3.999, t * 8 / math.pi % 1 * 4) -- in step with the hops in update
+end
+function Eddy:isGone() return self.under > 0.5 end
+function Eddy:eye()
+  local st, feet = self.state, self.y + H
+  if st == "rainTell" then return self:middle() + self.dir * 14, feet - 84 elseif st == "slapTell" then return self:middle() + self.dir * 8, feet - 80 end
+  return self:middle() + self.dir * 48, feet - 18
+end
+
+function Eddy:splash(x, n, speed)
+  local fx, f = self.fx, self.arena.floor
+  fx:ring(x, f - 4, 24 + n * 5, 0.2, 0, 0.45)
+  fx:burst(x, f - 6, n, speed, -math.pi / 2, 0.8)
+  fx:puffs(x, f, math.ceil(n / 2), speed * 0.4)
+end
+function Eddy:flourish(dt)
+  local fx, st, a, d, t = self.fx, self.state, self.arena, self.dir, self.t
+  local x, feet = self:middle(), self.y + H
+  if st ~= self.lastState then
+    if st == "slap" then fx:arc(x + d * 6, a.floor - 36, T.slapReach + 10, d > 0 and -1.9 or math.pi + 1.9, d > 0 and 0.6 or math.pi - 0.6, 30) self:splash(x + d * 60, 8, 340)
+    elseif st == "spout" then
+      self:splash(self.aim, 18, 620)
+      fx:ring(self.aim, a.floor - 60, 90, 1, 0, 0.4)
+    elseif st == "wake" or st == "flip" or st == "dead" then self:splash(x, 12, 360)
+    elseif st == "open" and self.move == "twirl" then self:splash(x, 6, 220) end
+    self.lastState = st
+  end
+  local function often(rate) return fx:random(0, 1) < dt * rate end
+  if st == "gap" and math.floor(t * 8 / math.pi) ~= math.floor((t - dt) * 8 / math.pi) then self:splash(x, 5, 220)
+  elseif st == "slide" then -- a wave before him, and one behind
+    if often(55) then fx:burst(x + d * 54, a.floor - 6, 2, 360, d > 0 and -0.9 or math.pi + 0.9, 0.5) end
+    if often(30) then fx:ring(x - d * 30, a.floor - 4, 34, 0.2, 0, 0.4) end
+  elseif st == "twirl" then
+    local r = t * 25
+    if often(60) then fx:burst(x + fx:random(-40, 40), self.y + H / 2 + math.sin(r) * 18, 1, 260, math.sin(r) > 0 and 1.4 or -1.4, 0.6) end
+  elseif st == "spoutTell" then
+    if self.under > 0.1 and self.under < 0.9 and often(40) then self:splash(x, 3, 240) end
+    if self.under > 0.9 and often(10 + 30 * t) then fx:burst(x + fx:random(-24, 24), a.floor - 6, 1, 220, -math.pi / 2, 0.4) end
+  elseif st == "spout" and t < T.spoutTime then
+    for _ = 1, 2 do if often(60) then fx:burst(self.aim + fx:random(-0.5, 0.5) * T.spoutWide, a.floor - fx:random(0, 260), 1, 420, -math.pi / 2, 0.25) end end
+  elseif st ~= "dead" and st ~= "sleep" and often(7) then fx:burst(x + fx:random(-40, 40), feet - fx:random(16, 40), 1, 30, math.pi / 2, 0.3) end -- he drips
 end
 
 -- the pool on the floor: a skin of black water, with rings where he is
@@ -158,14 +205,19 @@ function Eddy:drawPool()
   end
 end
 
+function Eddy:drawBody()
+  if self.under >= 0.95 then return end
+  local spins = self.state == "flip" and 22 or 0
+  self:put(self:pose(), math.floor(self:middle() + 0.5), math.floor(self.y + H + self.under * 90 + 0.5) - spins, spins > 0 and -self.dir * self.t * 7 or 0,
+    (self.turn < 0 and -1 or 1) * math.max(0.55, math.abs(self.turn)), 1, 120, 140 - spins, nil, spins)
+end
+
 function Eddy:draw()
-  local lg, a, st = love.graphics, self.arena, self.state
   self:drawDoors(Decor.roots)
-  lg.setColor(1, 1, 1)
-  local face = st == "flip" and -self.dir * self.t * 7 or 0
+  love.graphics.setColor(1, 1, 1)
   self:indoors(function()
-    if self.under < 0.95 then lg.draw(self.sheet, self.quads[self:pose()], math.floor(self:middle() + 0.5), math.floor(self.y + H + self.under * 90 + 0.5) - (face ~= 0 and 22 or 0), face, self.dir, 1, 120, face ~= 0 and 118 or 140) end
-    if not self.outlined then self:drawPool() end
+    self:drawBody()
+    self:drawPool()
   end)
   self:drawBits()
 end
@@ -210,7 +262,16 @@ function Eddy:drawGlow(lighting, ox, oy)
     for i = 0, 2 do local s = (t * 1.8 + i / 3) % 1 lg.setColor(0.7, 1, 0.97, (1 - s) * (0.3 + 0.6 * k)) lg.ellipse("line", x, a.floor - 3 + oy, 10 + 44 * s, 2 + 7 * s) end
   elseif st == "spout" then
     local fade = math.max(0, 1 - t / (T.spoutTime + 0.1))
-    Boss.band(self.aim - T.spoutWide / 2 + ox, a.top + oy, T.spoutWide, a.floor - a.top, 0.55, 0.92, 0.95, 0.6 * fade)
+    Boss.band(self.aim - T.spoutWide / 2 + ox, a.top + oy, T.spoutWide, a.floor - a.top, 0.55, 0.92, 0.95, 0.5 * fade)
+    for i = -3, 3 do -- strands of it, racing up
+      local sx = self.aim + i / 3 * (T.spoutWide / 2 - 4)
+      for y = a.floor - (t * 1500 + i * i * 37) % 90, a.top, -90 do
+        lg.setColor(0.85, 1, 1, 0.75 * fade)
+        lg.rectangle("fill", math.floor(sx + math.sin(y * 0.03 + t * 20 + i) * 3) + ox, math.max(a.top, y - 46) + oy, i % 2 == 0 and 4 or 2, math.min(46, y - a.top))
+      end
+    end
+    lg.setColor(0.9, 1, 1, 0.8 * fade)
+    for i = 0, 7 do lg.ellipse("fill", self.aim + (i - 3.5) * 11 + ox, a.floor - 5 + oy, 9 + 3 * math.sin(t * 30 + i * 2), 6 + 4 * math.sin(t * 24 + i)) end
   elseif st == "slapTell" then lighting:glowAt(x + self.dir * 66, a.floor - 30 + oy, 44, 0.5, 0.95, 0.95, 0.45 * k)
   elseif st == "slap" then for i = 1, 5 do lighting:glowAt(x + self.dir * i * 24, a.floor - 14 - i * 6 + oy, 22, 0.6, 1, 1, 0.5) end end
   lg.setColor(1, 1, 1)

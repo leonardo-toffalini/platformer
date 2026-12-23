@@ -123,25 +123,26 @@ MOBS = {
         layers="leg", tags=[("thigh", 1, 200), ("shin", 1, 200), ("lit", 1, 200)]),
     # the optional bosses of the Tangle: libs/withy.lua, snarl.lua, eddy.lua, dirge.lua and cleave.lua count these. Snarl's rows are his three rats
     "withy": dict(
-        out="sprites/enemies/withy", size=(240, 270), origin=(120, 248), wide=8, **{"with": "critters"},
-        layers="legsFar body head legsNear",
-        tags=[("pole", 2, 700), ("bow", 3, 160), ("hunch", 2, 200), ("pant", 2, 260), ("lash", 1, 200), ("limp", 2, 400), ("shoot", 3, 200)]),
+        out="sprites/enemies/withy", size=(240, 270), origin=(120, 248), **{"with": "critters"}, base="hunch", apart="limp, shoot, lash",
+        layers="legsFar body head legsNear", joins=["bow>pole", "bow>lash", "lash>pant", "limp>pant", "limp>pole"],
+        tags=[("pole", 2, 700, -5), ("bow", 3, 160, -13), ("hunch", 2, 200, 12), ("pant", 2, 260, 14), ("lash", 2, 200, -6), ("limp", 2, 400, 10), ("shoot", 3, 200, 3)]),
     "snarl": dict(
-        out="sprites/enemies/snarl", size=(150, 110), origin=(75, 84), wide=14, **{"with": "critters"},
-        layers="legsFar body legsNear head",
-        tags=[(n + str(w), c, d) for w in range(3) for n, c, d in [("asleep", 1, 500), ("run", 4, 70), ("crouch", 1, 200), ("rear", 1, 200), ("leap", 1, 200), ("ball", 1, 200), ("bite", 2, 60), ("pant", 2, 160), ("limp", 1, 500)]]),
+        out="sprites/enemies/snarl", size=(150, 110), origin=(75, 84), rows=3, **{"with": "critters"}, base="run", apart="ball",
+        layers="legsFar body legsNear head", joins=["crouch>leap", "rear>bite", "rear>crouch", "bite>pant", "leap>pant", "limp>pant", "crouch>pant"],
+        tags=[("asleep", 2, 500, 12), ("run", 4, 70, 14), ("crouch", 2, 200, 6), ("rear", 2, 200, 8), ("leap", 2, 200, 6), ("ball", 1, 200, 1), ("bite", 2, 60, -7), ("pant", 2, 160, 10), ("limp", 2, 500, 10)]),
     "eddy": dict(
-        out="sprites/enemies/eddy", size=(240, 180), origin=(120, 140), wide=7, **{"with": "critters"},
-        layers="tail legsFar body legsNear moss head",
-        tags=[("island", 2, 900), ("stand", 2, 240), ("crouch", 1, 200), ("slide", 2, 80), ("twirl", 4, 60), ("juggle", 4, 120), ("dive", 1, 200), ("up", 1, 200), ("slap", 2, 120), ("pant", 4, 160), ("limp", 2, 500)]),
+        out="sprites/enemies/eddy", size=(240, 180), origin=(120, 140), **{"with": "critters"}, base="hop", apart="island, up, twirl, limp",
+        layers="tail legsFar body legsNear moss head", joins=["crouch>slide", "crouch>twirl", "slide>pant", "twirl>pant", "juggle>pant", "slap>pant", "limp>pant", "up>hop", "stand>juggle"],
+        tags=[("island", 2, 900, 2), ("stand", 2, 240, 10), ("crouch", 2, 200, -8), ("hop", 4, 100, 16), ("slide", 2, 80, 8), ("twirl", 4, 60, 16), ("juggle", 4, 120, 20), ("dive", 1, 200, 1), ("up", 1, 200, 1), ("slap", 2, 120, -8), ("pant", 4, 160, 16), ("limp", 2, 500, 10)]),
     "dirge": dict(
-        out="sprites/enemies/dirge", size=(240, 200), origin=(120, 158), wide=8, **{"with": "critters"},
-        layers="armFar legs body armNear head",
-        tags=[("asleep", 2, 700), ("stand", 2, 250), ("sing", 3, 200), ("inhale", 2, 300), ("roar", 2, 70), ("raise", 2, 200), ("drop", 1, 200), ("swat", 2, 120), ("pant", 4, 200), ("limp", 2, 500)]),
+        out="sprites/enemies/dirge", size=(240, 200), origin=(120, 158), **{"with": "critters"}, base="stand", apart="limp, roar",
+        layers="armFar legs body armNear head", joins=["raise>sing", "raise>pant", "sing>pant", "inhale>roar", "roar>pant", "drop>swat", "swat>pant", "limp>pant"],
+        tags=[("asleep", 2, 700, 14), ("stand", 2, 250, 10), ("sing", 3, 200, 15), ("inhale", 2, 300, -11), ("roar", 2, 70, 6), ("raise", 2, 200, -9), ("drop", 1, 200, 1), ("swat", 2, 120, -8), ("pant", 4, 200, 16), ("limp", 2, 500, 10)]),
     "cleave": dict(
-        out="sprites/enemies/cleave", size=(320, 240), origin=(160, 200), wide=6, **{"with": "critters"},
+        out="sprites/enemies/cleave", size=(320, 240), origin=(160, 200), **{"with": "critters"}, base="stand", apart="limp, dash, leap, fall, reap",
         layers="wingFar legsFar bladeFar abdomen legsNear chest wingNear head bladeNear",
-        tags=[("sit", 2, 700), ("stand", 2, 300), ("ready", 2, 160), ("dash", 1, 200), ("slash", 2, 120), ("leap", 1, 200), ("fall", 1, 200), ("wide", 2, 130), ("reap", 2, 60), ("pant", 4, 200), ("limp", 2, 500)]),
+        joins=["ready>dash", "dash>slash", "ready>leap", "leap>fall", "fall>slash", "wide>slash", "wide>reap", "slash>pant", "reap>pant", "limp>pant", "sit>slash", "sit>pant", "pant>sit"],
+        tags=[("sit", 2, 700, 12), ("stand", 2, 300, 10), ("ready", 2, 160, -8), ("dash", 1, 200, 1), ("slash", 2, 120, -8), ("leap", 1, 200, 1), ("fall", 1, 200, 1), ("wide", 2, 130, -8), ("reap", 2, 60, -7), ("pant", 4, 200, 16), ("limp", 2, 500, 10)]),
 }
 
 # the places: what grows, hangs and stands in them. libs/decor.lua counts their frames in this order

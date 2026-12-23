@@ -152,15 +152,6 @@ function Boss:strikeBox(reach, high)
   return self.dir > 0 and self:middle() or self:middle() - long, self.y + self.h - high, long, high
 end
 
--- a sheet of n pictures, loaded once: a function that gives the image and its pictures
-function Boss.sheet(name, n, wide, w, h)
-  local image, quads
-  return function()
-    if not image then image = love.graphics.newImage("sprites/enemies/" .. name .. ".png") quads = Boss.cut(image, n, wide, w, h) end
-    return image, quads
-  end
-end
-
 function Boss:within(x) return math.max(self.arena.x0, math.min(self.arena.x1 - self.w, x)) end
 -- the side of x (1 right, -1 left) with room for something this far from it: the one it is on, if that will do
 function Boss:sideOf(x, far)
@@ -216,8 +207,7 @@ function Boss.cut(image, n, wide, w, h)
   for i = 0, n - 1 do l[i + 1] = love.graphics.newQuad(i % wide * w, math.floor(i / wide) * h, w, h, image:getDimensions()) end
   return l
 end
-function Boss.cycle(t, rate, n) return math.floor(t * rate) % n end
-function Boss.around(t, rate, n) return math.min(t * rate % n, n - 1e-3) end -- the same for a sheet with in-betweens: anywhere between two keys
+function Boss.around(t, rate, n) return math.min(t * rate % n, n - 1e-3) end -- round and round n keys, and anywhere between two of them
 
 -- draws it, but nothing past the walls or in the floor
 function Boss:indoors(draw)

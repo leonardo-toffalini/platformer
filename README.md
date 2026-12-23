@@ -377,6 +377,8 @@ Everything is pixel art drawn by scripts; run them from the repo root.
   - The frog's sheet has every frame twice, the second time with its throat puffed up. `sprites/player/frog.lua` says which
     frames each animation has, and holds each attack's mouth position and tongue hitbox per frame: the art follows those.
   - Tock's sheet has a row for each number of bark plates left. His layers `plate1` to `plate3` are the plates.
+  - The bosses move with pictures drawn between their poses, and a `.lua` beside each sheet says where they are (`libs/figure.lua` plays
+    them). The dust, sparks and light they throw up are in `libs/flourish.lua`.
 - `love tools/conceptGen` writes `concept/cradlewood`, pictures of the second area (not used by the game).
 - The same script draws the places: `flora`, `shelf`, `trail`, `thorns`, `hanging`, `bough` and `gates` in `sprites/places`, the
   `shrine` (its post, and its lantern empty, dim and lit; the game sways it and adds its light and fireflies) and the
