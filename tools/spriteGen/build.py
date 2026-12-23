@@ -153,6 +153,13 @@ MOBS = {
         tags=[("calm", 2, 700, 10), ("step", 4, 120, 10), ("still", 2, 400, 4), ("fold", 3, 200, -6), ("struck", 3, 60, -7), ("lift", 3, 200, -6), ("slam", 2, 100, -4), ("raise", 3, 200, -6),
             ("sweep", 4, 120, -8), ("draw up", 2, 200, -4), ("kick", 3, 80, -6), ("crouch", 2, 200, -4), ("fly", 6, 95, 12), ("fall", 2, 60, 2), ("pierced", 2, 200, 4), ("limp", 2, 500, 6),
             ("wide", 2, 300, 6), ("bow", 2, 500, -5), ("asleep", 2, 900, 6), ("spear", 2, 60, -4)]),
+    "swallower": dict(
+        out="sprites/enemies/swallower", size=(300, 240), origin=(130, 120), rows=2, **{"with": "critters"},
+        layers="crown throat tongue jaw head eye bloom", base="calm", apart="small, tuft",
+        joins=["gather>strike", "strike>shut", "gape>strike", "limp>retch", "shut>gather", "taste>gather"],
+        tags=[("calm", 2, 700, 12), ("taste", 4, 110, 12), ("gather", 3, 250, -9), ("gape", 3, 200, -8), ("strike", 2, 80, 6), ("shut", 2, 400, 12), ("limp", 2, 900, 12), ("retch", 3, 120, -9),
+            ("small", 4, 90, 12), ("tuft", 3, 200, 3)]),
+    "swallower-skin": dict(out="sprites/enemies/swallower-skin", size=(128, 64), origin=(0, 32), layers="skin", tags=[("alive", 1, 200), ("shed", 1, 200)]),
     "cleave": dict(
         out="sprites/enemies/cleave", size=(320, 240), origin=(160, 200), **{"with": "critters"}, base="stand", apart="limp, dash, leap, fall, reap",
         layers="wingFar legsFar bladeFar abdomen legsNear chest wingNear head bladeNear",

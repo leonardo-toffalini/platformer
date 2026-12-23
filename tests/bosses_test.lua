@@ -302,6 +302,21 @@ local MOVES = {
     Ring = { run(330, 800, 126, 44), "jump", 100 },
     Flurry = { arc(200, 126, 44, 200, 0.3), "toward" },
   },
+  ["The Swallower"] = { -- the whole fight, on her coils, is in tests/swallower_test.lua
+    Strike = { run(214, 1150, 112, 54), "jump", 85 },
+    Weight = { function(t, aim) return t > 0.06 and t < 0.25 and { { aim - 60, aim + 60, math.max(0, 305 - 13500 * t * t), 400 } } or {} end, "toward", 60 },
+    Gulp = { rise(112, 175, 0.6), "toward", 120 },
+    Lump = { function(t) -- two, 0.8 apart, from her head at the other end of the room
+        local l = {}
+        for i = 0, 1 do local x = 560 - 430 * (t - 0.8 * i) l[#l + 1] = t > 0.8 * i and { x - 20, x + 20, 0, 34 } or nil end
+        return l
+      end, "hops", 300 }, -- one walks toward her between them
+    Tail = { run(500, 900, 130, 92, 58), "stay", 100, wrong = "jump" },
+    Noose = { function(t) -- a loop of her round the frog, pulled tight
+        local d = math.max(16, 165 - 414 * t)
+        return t < 0.52 and { { -d - 14, -d + 14, 0, 76 }, { d - 14, d + 14, 0, 76 } } or {}
+      end, "double", 100 },
+  },
 }
 -- answers with more than one part, timed from the tell's end (T) rather than from when they start
 A.beside = function(t, h, t0, T) if t < 0.5 then h.x = 1 end h.jump = t + t0 > T + 0.33 and t + t0 < T + 0.63 end
@@ -316,6 +331,7 @@ A.columns = function(t, h, t0, T, p) local x = p.x + 13 local want = t + t0 < T 
 A.pipes = function(t, h, t0, T, p) local x = p.x + 13 local want = t + t0 < T + 0.32 * T and 64 or 128 if math.abs(x - want) > 6 then h.x = x < want and 1 or -1 end end -- its tell is 1.0
 A.along = function(t, h, t0, T, p) local want = 165 * math.max(0, (t + t0 - T) / T - 0.3) if want - p.x - 13 > 5 then h.x = 1 end end -- so is this one's
 A.sing = function(t, h, t0, T) local u = (t + t0 - T) / T * 0.85 h.jump = u > 0.28 and u < 0.42 or u > 1.9 and u < 2.04 end -- its tell is 0.85
+A.hops = function(t, h, t0, T) local u = (t + t0 - T) / T * 1.1 h.jump = u > 1.02 and u < 1.3 or u > 1.82 and u < 2.1 end -- its tell is 1.1
 A.near = function(_, h, _, _, p) if p.x + 13 < 165 then h.x = 1 end end
 A.column = function(_, h, _, _, p) if p.x + 13 < 116 then h.x = 1 end end
 
@@ -371,7 +387,7 @@ for line in io.lines("concept/bosses/README.md") do
     order[#order + 1], pages[page] = name, true
   end
 end
-assert(#order == 16, "bosses in the list: " .. #order)
+assert(#order == 17, "bosses in the list: " .. #order)
 for page in pairs(pages) do
   local boss
   for line in io.lines("concept/bosses/" .. page) do

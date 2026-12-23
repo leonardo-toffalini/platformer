@@ -1,6 +1,6 @@
-# Later: the heron and the stoat
+# Later: the heron, the stoat and the Swallower
 
-The heron is built, with a small level of her own. The stoat is built too, in the wet meadow. The rules all bosses share and the full list are in [README.md](README.md). Times are in seconds, distances in pixels (a cell is 32).
+The heron is built, with a small level of her own. The stoat and the Swallower are built too, in the wet meadow. The rules all bosses share and the full list are in [README.md](README.md). Times are in seconds, distances in pixels (a cell is 32).
 Who they are, and the pictures of their moves, are in [concept/mobs](../mobs/README.md). The tells here are at least as long as the drawn ones.
 
 ## The heron
@@ -30,6 +30,37 @@ The question is the ground: what is about to come out of it, and where it has ju
 - **Her light:** the swipe. Her wing gate is one.
 
 **What went from the older draft:** the logs that split and sink, the knee, the feathers, the lure, the gust and the shake. They were ways to be moved about, and none of them was hers. The reflection is.
+
+## The Swallower
+
+**Guardian of the wet meadow (B).** Required. The frog has the double jump, the cling and the dash. Built: `libs/swallower.lua`, `just swallower`.
+
+She was given a light once, when she was small, and she has never been full since. Everything she swallowed shines through her skin. **What looks like islands in her pool is her.**
+The question is where the rest of her is: you stand on her, and what you stand on is about to move. She is not the snake of the Rushes, large: that one plays dead and leaves its skin to fight. This one is the room.
+
+**The room:** her pool, one pane wide, a bank five cells deep on each side, and three coils of her between them, level with the banks. Roots shut the way back and the shaft. Falling in costs a light, as everywhere.
+
+**Her coils.** Between moves one goes under and the last one comes up again. **Its lights go out and it shakes for 0.8 s first.** In the first phase that is every second move, in the second every move. Never more than one at a time. Whoever is hurt has them all back.
+
+**Before it starts** she lifts her head, looks at you, opens her mouth and waits 6.5 s to be fed. She knows you, and you always brought something. A poke starts it sooner. Only the first time.
+
+**Her tell** is her lights: they run together at her throat, and the neck draws up into an S. Every opening ends with her head on a bank. In between it hangs over the pool, in reach of a jump.
+
+| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
+|---|---|---|---|---|---|---|---|
+| **Strike** | any | 0.95 | 0.45 | 1.35 | 3 | She backs off and shoots along the ground to the wall behind you, as long as she is | Jump over |
+| **Weight** | you are on a bank | 1.00 | 0.25 | 1.35 | 3 | Her head goes up to the roof over you, and comes down with all of her behind it | Step aside |
+| **Gulp** | you are on a coil | 1.00 | 0.60 | 1.40 | 2 | Light under the coil, and it sinks. Her mouth comes up where it was. Then she flops onto the nearest bank | Off that coil, to either side |
+| **Lump** | any | 1.10 | 2.40 | 1.55 | 2 | She lies down across the whole room, her head on the far bank. Two lights go through her, one after the other, and what goes through her throws you | Hop over each. Then to her head |
+| **Tail** | any | 0.85 | 1.05 | 1.40 | 3 | It comes up out of the pool on the far side, and sweeps the room at the height of a jump | **Don't jump** |
+| **Noose** (second phase) | any | 0.95 | 0.52 | 1.45 | 3 | A loop of her lies round you, and is pulled tight | Double jump, as it closes |
+
+- **Second phase, at the second break:** she opens her mouth and swallows the light in the room. Her own lights are all there is, and they are her tells. She starts with the noose. Faster, three lights in the lump, and joined up: strike → tail,
+  weight → noose, gulp → strike, tail → strike.
+- **Greed:** the fourth hit. And staying out on the coils after an opening, with one of them dark.
+- **The end:** she rolls over and plays dead, one eye on you. Then she gives it all back: light after light goes up from her mouth, and with each she is thinner. The skin stays, grey and empty, and is the bridge over her pool. Out of it comes a
+  snake no longer than your arm, and goes home.
+- **Her light:** the spit. The frog lets one light go, in an arc. It lights the place where it lies, opens the shut buds, and comes back.
 
 ## The stoat
 

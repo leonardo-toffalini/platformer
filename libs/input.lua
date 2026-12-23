@@ -10,6 +10,7 @@ local keys = {
   jump  = { "space", "z", "k", "c" },
   dash  = { "lshift", "rshift", "x", "j" },
   attack = { "return", "kpenter", "l", "v" },
+  spit = { "f", "u" },
   map = { "m", "tab" },
   interact = { "e" },
 }
@@ -22,6 +23,7 @@ local padButtons = {
   jump  = { "a" },
   dash  = { "x", "b", "rightshoulder" },
   attack = { "y", "leftshoulder" },
+  spit = {},
   map = { "back" },
   interact = { "dpup" },
 }
@@ -32,6 +34,7 @@ local stickAxis = {
   right = { "leftx", 1 },
   up    = { "lefty", -1 },
   down  = { "lefty", 1 },
+  spit  = { "triggerleft", 1 },
 }
 
 -- true while the last thing pressed was on a gamepad, so the signs can show its buttons

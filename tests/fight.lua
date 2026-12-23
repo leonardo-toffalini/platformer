@@ -1,7 +1,7 @@
 -- For tests of a boss's fight: the real frog (libs/player.lua) against the real boss, stepped as main.lua does it.
 --   F = require("tests.fight")   stubs what needs LÖVE, until F.done()
 --   F.frog(x, y, abilities)      a frog at rest
---   F.step(f, does)              f: { frog, boss, solids, t, lost, by }, and movers and still if footing moves; does(f, held) says what is held down
+--   F.step(f, does)              f: { frog, boss, solids, t, lost, by }, and movers and still if footing moves, water if there is any; does(f, held) says what is held down
 local Player, Input, Sound = require("libs.player"), require("libs.input"), require("libs.sound")
 local F = { DT = 1 / 60 }
 local graphics, play, random, real, held, before = nil, nil, nil, {}, {}, {}
@@ -57,6 +57,11 @@ function F.step(f, does)
   end
   local cage = k:cageHits(p.x, p.y, p.w, p.h)
   if cage then hurt(cage.x, cage.what) end
+  if f.water and p.y + p.h > f.water then -- back on the last safe ground
+    if p.invuln < 90 then p:loseHealth() f.lost = f.lost + 1 f.by[#f.by + 1] = "water in " .. k.state .. (" %.2f"):format(k.t) end
+    p:placeAt(p.x < 480 and 120 or 840, k.arena.floor)
+    if p.invuln < 90 then p.invuln = 0.8 end
+  end
 end
 
 return F

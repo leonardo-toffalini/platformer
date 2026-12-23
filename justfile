@@ -77,6 +77,10 @@ dirge: _check-love
 cleave: _check-love
     {{love}} . tangle M
 
+# go straight to the fight of the wet meadow's guardian
+swallower: _check-love
+    {{love}} . meadow B
+
 # go straight to the fight of the wet meadow's optional boss
 fleet: _check-love
     {{love}} . meadow N

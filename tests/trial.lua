@@ -1,6 +1,6 @@
 -- A whole boss put to the test by the real frog (tests/fight.lua): each move ends inside the room and within reach, a break does what it
 -- should, whoever gives the answers wins 40 fights in about a minute each, and no single habit wins any. b:
---   name, kind (the boss), arena, solids, home, door, frog { x, y }, abilities, moves, chains, answers(f, h), quiet (states with nothing to hit)
+--   name, kind (the boss), arena, solids, home, door, frog { x, y }, abilities, moves, chains, answers(f, h), quiet (states with nothing to hit), build(f): changes the room, as f.movers, f.still, f.water
 -- NAME=1 luajit tests/run.lua tests/name_test.lua prints how it went.
 local F = require("tests.fight")
 local step = F.step
@@ -14,6 +14,7 @@ return function(b)
     for _, s in ipairs(b.solids or {}) do f.solids[#f.solids + 1] = s end
     f.boss = b.kind(b.home, nil, b.door, A)
     f.frog = F.frog(b.frog[1], b.frog[2], b.abilities)
+    if b.build then b.build(f) end -- ground of its own
     return f
   end
 

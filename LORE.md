@@ -298,7 +298,7 @@ Optional, and they don't explain themselves either. Each is tied to something.
 ## The fourth area: the Flagmead
 
 **Theme: swallowing.** The wet meadow, bright on top and dark underneath, around the pool of a grass snake who is never full. Every light you free flies to her.
-The level is there up to the guardian; the story in it is a proposal: the map, the guardian, the move she gives and what you once did for her are in [maps/meadow/DESIGN.md](maps/meadow/DESIGN.md).
+The level is there, with its guardian; the story in it is a proposal: the map, the guardian, the move she gives and what you once did for her are in [maps/meadow/DESIGN.md](maps/meadow/DESIGN.md).
 
 ## The fifth area: the Rushes
 

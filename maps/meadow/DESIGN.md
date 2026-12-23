@@ -1,7 +1,7 @@
 # The Flagmead (fourth area)
 
 All 88 panes are built (`layout.lua`): each has its own idea, with creatures, obstacles, folding leaves, thorns and wind that work. The creatures that are still to be made have
-stand-ins, named in [What lives here](#what-lives-here); the five optional bosses, the guardian and what happens when a light is cut loose are not built. Nothing leads here from
+stand-ins, named in [What lives here](#what-lives-here); four of the five optional bosses and what happens when a light is cut loose are not built. Nothing leads here from
 the Tangle yet. The story of the world is in [LORE.md](../../LORE.md), the creatures in [concept/mobs](../../concept/mobs/README.md), the fights in [concept/bosses](../../concept/bosses/README.md).
 
 Everything here is a **proposal**: the names, the theme, the guardian, the bosses and the move she gives. (Flags are yellow irises, a mead is a meadow.)
@@ -13,7 +13,7 @@ Everything here is a **proposal**: the names, the theme, the guardian, the bosse
 | Place | The wet meadow: grasses and irises under an open sky, and under the turf the ditches and burrows |
 | Theme | **Swallowing.** Someone who is never full. She keeps lights exactly as the first lamplighter did, and as you are doing |
 | You arrive with | Double jump, cling, dash |
-| You leave with | **The spit**: one swallowed light let go again, as a small throw (to be decided) |
+| You leave with | **The spit**: one swallowed light let go again, as a small throw |
 | Guardian | **The Swallower**, a huge grass snake |
 | Optional bosses | Five: the stoat, three in secret places, one only after the guardian |
 | Goals | Three lights, in any order. All three open her pool |
@@ -119,14 +119,14 @@ In V1 to V4 there are two lines, one over the other: the lark's road goes on abo
 
 ## The guardian: the Swallower
 
-The idea, the room, the tell, the opening and the end. **The fight itself is for the bosses' own design.**
+The idea, the room, the tell, the opening and the end. **The fight is built:** [its page](../../concept/bosses/later.md#the-swallower), `libs/swallower.lua`, `just swallower`.
 
 - **In nature:** grass snakes swallow frogs whole and alive. They swim with the head up. They lie coiled in the sun, shed their skin in one piece, and lay their eggs
   in heaps of rotting reed, because those are warm. When they are in danger they bring up what they have eaten, and if that doesn't help they roll over
   and play dead with the tongue hanging out.
 - **Look:** grey-green, as thick as three frogs, longer than two panes, with the yellow collar grown over by marsh marigolds. **Everything she swallowed shines through her
   skin,** in a row, small lights and larger ones. In the dark she is a string of lights before she is a snake.
-- **The room (B):** her pool, one pane, black water, a bank on each side. What looks like islands is her. The low shelves are where her coils lie.
+- **The room (B):** her pool, one pane, black water, a bank on each side. What looks like islands is her: three coils (`+`), level with the banks, and nothing else to stand on.
 - **Before it starts:** she doesn't attack. She lifts her head out of the water, looks at you, opens her mouth, and waits. She knows you, and you always brought something.
   It begins when you strike, or when she has waited long enough.
 - **The question it asks:** where is the rest of her? You stand on her, and what you stand on is about to move.
@@ -273,7 +273,7 @@ What is built. Breathers and views, on purpose without anything that hurts: A, H
 | D7 | The Dry Side | The far bank. Out of the water, into the smell of dry earth. Down is the warren |
 | D8 | Small Hole, Big Dark | A burrow like any other, off to the side, with a bagling over it, and at the bottom something bright goes past. Then again, the other way. The right wall is shut buds, with stakes in the ground before them: she lets nobody near her voice |
 | C | Nobody's Voice | To come: optional boss, the corncrake, once light opens the buds. A room of standing grass, quite dark. You have heard it in every pane of the meadow, and never seen it. A thrown light shows for a moment where it stands, which is never where it calls |
-| B | The Swallower | To come: the giant grass snake. What looks like islands is her. Everything she swallowed shines through her skin, so you see the whole length of her at once. She doesn't strike first: she looks at you, and opens her mouth, and waits to be fed |
+| B | The Swallower | The guardian, the giant grass snake. What looks like islands is her. Everything she swallowed shines through her skin, so you see the whole length of her at once. She doesn't strike first: she looks at you, and opens her mouth, and waits to be fed |
 | S1 | What She Was Lying On | After the fight: the outlet of the pool, plugged by her coils all these years. The water runs again, and carries you |
 | S2 | The Old Ditch | After the fight: one long dash with the current behind you. The buds at the far end are the first the new light opens |
 
@@ -390,19 +390,19 @@ Tiles of 32 px. Worked out from `libs/player.lua`; the rows marked + were also j
 
 1. A playtest: are ten cells over nothing fun, can you tell which hole leads where, is going down as good as staying up? Is the bough in V6 fair in the wind?
 2. The lights that fly to the pool, and her lights under the lid. Without them nobody understands what they are doing here.
-3. A look for the lid, the side door and the buds. The Hollow's roots and the Cradlewood's threads stand in.
+3. A look for the lid, the side door and the buds. The Hollow's roots and the Cradlewood's threads stand in. (The buds do open.)
 4. A painted style for the meadow: no trees, a low far horizon, irises as tall as a pane. For now it is the Hollow's open air without its near trees (`treeless` in the layout).
 5. What happens when each light is cut loose: wind, water, roof. The tests before them are there.
 6. Horsefly, mayflies and mole cricket, then the rest.
-7. The guardian: her fight, then her in the other panes (F5, D4, R3, U2).
-8. The spit, and what light opens.
+7. The guardian in the other panes; her fight is built (F5, D4, R3, U2).
+8. The spit is built (`libs/spit.lua`). Whatever else light should open or show, besides the buds.
 9. The optional bosses. The stoat is built; the others are to come.
 10. The way in from the Tangle's X, and on to the Rushes from X here.
 
 ## To decide
 
 - **The spit.** LORE.md asks what an EX move could be, and says it would be the only time before the ending that you let a light go. The spit would be exactly that, so the two should be one thing. If it is to stay the *only* time, it
-  has to cost a light that matters, and then the buds in X ask for a real one. If it is free, the sign in X is not true.
+  has to cost a light that matters, and then the buds in X ask for a real one. If it is free, the sign in X is not true. **As built it is free:** the light comes back.
 - **How much of her is seen before the fight.** Seven panes may be too many for a surprise. She is meant to be dread, not a surprise.
 - **The grass snake as a mob.** The Rushes have one as an elite (L9). After this one she would have to be a small one, perhaps this one.
 - **Is it too much** that freeing lights feeds her? It should feel wrong the second time, and the end gives them all back.

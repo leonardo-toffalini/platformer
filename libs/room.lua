@@ -122,7 +122,7 @@ function Room.new(path)
   self.treeless = layout.treeless -- the open air has no trees near or overhead
   self.woods = layout.willows -- { from, to }: the rows of panes its willows are painted over, if not the Cradlewood's three
   self.tree = layout.tree and { limbs = BigTree.grow(layout), boughs = layout.tree.boughs, from = layout.tree.from, to = layout.tree.to } -- only to look at
-  self.silk = layout.silk -- its curtains (|) are silk, and tear
+  self.silk, self.buds = layout.silk, layout.buds -- its curtains (|) are silk, and tear; or buds, and open for a light
   self.waterY = layout.water and layout.water * TS * SCALE + 8 -- where still water stands in the lowest panes
   for i, def in ipairs(layout.panes) do
     local p = newPane(def)
@@ -245,7 +245,9 @@ function Room:arenaAround(p, c, r)
   local f = p.fight
   if f then -- the layout says it
     local function box(d) return d and { x = d[1] * T, y = d[2] * T, w = d[3] * T, h = d[4] * T } end
-    return { x0 = f[1] * T, x1 = f[2] * T, top = f[3] * T, floor = f[4] * T, door = box(f.door), other = box(f.other) }
+    local coils = {} -- what of the boss can be stood on
+    for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "+" end)) do coils[#coils + 1] = { x = rc.x, y = rc.y, w = rc.w } end
+    return { x0 = f[1] * T, x1 = f[2] * T, top = f[3] * T, floor = f[4] * T, door = box(f.door), other = box(f.other), pool = f.pool and { f.pool[1] * T, f.pool[2] * T }, water = self.waterY, coils = coils }
   end
   if cells[r][0] ~= "#" then
     local r0, c0, c1 = r, 0, c
@@ -290,7 +292,7 @@ function Room:build(p)
   end
   for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "|" end)) do -- a curtain of threads: shut
     local s = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 0, 0 })
-    s.silk = self.silk -- the dash tears it (main.lua)
+    s.silk, s.bud = self.silk, self.buds -- the dash tears it (main.lua), or a light opens it (libs/spit.lua)
     p.solids[#p.solids + 1] = s
   end
   if p.glass then -- water that holds the frog, from ground to ground

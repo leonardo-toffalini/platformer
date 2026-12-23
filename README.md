@@ -33,8 +33,8 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
   shaft to kick off, floor thorns one, two and three cells tall, and ceiling thorns. Every move is unlocked.
 - `just tangle` (or `just tangle fork`) plays the third level, whose guardians are two spiders (`just web` goes straight to them) ([map](concept/tangle/1-map.png)). Wind blows in its open air
   (`wind` in a pane, `libs/wind.lua`), and golden threads lead to its three knots (`threads` in the layout, `libs/thread.lua`).
-- `just meadow` plays the fourth level, the Flagmead, up to its guardian, who isn't built yet ([DESIGN.md](maps/meadow/DESIGN.md), [map](concept/meadow/1-map.png)).
-- `just reeds` plays the fifth level, the Rushes, up to its guardian, who isn't built yet either ([DESIGN.md](maps/reeds/DESIGN.md), [map](concept/reeds/1-map.png)).
+- `just meadow` plays the fourth level, the Flagmead, with its guardian, a giant grass snake (`just swallower` goes straight to her) ([DESIGN.md](maps/meadow/DESIGN.md), [map](concept/meadow/1-map.png)).
+- `just reeds` plays the fifth level, the Rushes, up to its guardian, who isn't built yet ([DESIGN.md](maps/reeds/DESIGN.md), [map](concept/reeds/1-map.png)).
 - `just sparse` plays the start of the sixth level, the sparse reeds: only its guardian so far, the heron.
 - `just quiet` takes the same names as `just run` but opens the game without focus or sound, for testing while you do
   something else (`tools/quiet.sh`). It leaves your saved settings alone.
@@ -48,6 +48,7 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
 | Aim dash | W / S or arrow keys (combine with left/right for diagonals) | left stick / d-pad |
 | Jump, double jump, wall jump (down + jump drops through a log) | Space, Z, K or C | A |
 | Dash | Shift, X or J | X, B or right bumper |
+| Spit: let a light go (with up: higher) | F or U | left trigger |
 | Tongue: tap to poke, hold and let go to swipe (aim with the direction keys, 8 ways) | Enter, L or V | Y or left bumper |
 | Read a sign close up (the game waits) | E | d-pad up |
 | Map (the game waits) | M or Tab | Back |
@@ -274,6 +275,14 @@ The guardian of the sixth level, the sparse reeds, which for now is only her wat
 - When she stands stock-still, her **reflection** strikes from below: keep walking.
 - From the second break on she flies: over you, then her reflection back under the water, and then the **dive**.
 - Her light gives the swipe. She is drawn by `tools/spriteGen/heron-boss.js`, on the concept's bird in `heron.js`.
+
+### The Swallower
+The guardian of the wet meadow (`libs/swallower.lua`, `just swallower`), a grass snake longer than her room. What looks like islands in her pool is her.
+- You stand on her coils (`+` in the layout). Before one goes under, its lights go out. In between her head hangs over the pool, in reach of a jump.
+- She waits to be fed first. Then she **strikes** along the ground (jump), drops her **weight** on you (aside), comes up under a coil (off it), sends a **lump** of light through herself (hop over it) and sweeps with her **tail** (don't jump).
+- At the second break she swallows the light in the room, and pulls a **noose** tight round you (double jump). Her own lights show what is coming.
+- Her light gives the **spit** (`libs/spit.lua`): one light at a time, in an arc. It shines where it lies, opens shut buds (`|` in a level with `buds`), and comes back. It costs nothing and hurts nobody.
+- Her head is drawn by `tools/spriteGen/swallower.js`; the rest is one strip of skin (`swallower-skin.js`) laid along a line every frame.
 
 ### The runner
 **Fleet** (`libs/fleet.lua`, `just fleet`), a stoat, is the optional boss of the wet meadow (N, the Warren).

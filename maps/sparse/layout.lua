@@ -2,7 +2,7 @@
 -- glass: the water has stood still so long that it holds whoever walks on it (libs/room.lua). The heron did that (libs/heron.lua), and
 -- it stays so once she has flown. Her light gives the swipe, so nothing before it may need one. Nothing leads here from the Rushes yet.
 return {
-  abilities = { "doubleJump", "wall", "dash" },
+  abilities = { "doubleJump", "wall", "dash", "spit" },
   water = 14, treeless = true,
   looks = { canopy = "heads" },
   pages = { "The Still Water" },

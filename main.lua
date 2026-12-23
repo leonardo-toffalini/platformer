@@ -22,8 +22,9 @@ local Shrine = require("libs.shrine")
 local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush"), spiders = require("libs.spiders"), latch = require("libs.latch"), rime = require("libs.rime"),
   briar = require("libs.briar"), vesper = require("libs.vesper"), molt = require("libs.molt"), stilt = require("libs.stilt"),
   withy = require("libs.withy"), snarl = require("libs.snarl"), eddy = require("libs.eddy"), dirge = require("libs.dirge"), cleave = require("libs.cleave"),
-  heron = require("libs.heron"), fleet = require("libs.fleet") } -- by the name in the layout (boss)
+  heron = require("libs.heron"), fleet = require("libs.fleet"), swallower = require("libs.swallower") } -- by the name in the layout (boss)
 local Map = require("libs.map")
+local Spit = require("libs.spit")
 local Settings = require("libs.settings")
 local Looks = require("libs.looks")
 local Platform = require("libs.platform")
@@ -57,6 +58,7 @@ local hud
 local reading = { open = false, k = 0, t = 0, visit = 0 } -- the close-up of a carved sign: the game waits while it is open
 local marker           -- points at the frog while it is above the screen
 local death            -- the death sequence while it plays, else nil
+local spit = Spit.new() -- the light the frog has let go of, if any
 local deaths = 0       -- shown only on the death screen
 local checkpoint       -- where dying brings the frog back: the last shrine touched, or the start
 local abilities        -- the moves the frog has now, a list of names
@@ -144,6 +146,7 @@ local function wakePane(p)
   local k = p.keeper
   if k then
     p.enemies[1], k.kind, k.movers, k.mouths = k, p.guardian, p.movers, p.mouths
+    for _, c in ipairs(k.coils or {}) do p.movers[#p.movers + 1], p.collision[#p.collision + 1] = c, c.solid end -- what of it can be stood on
     for _, part in ipairs(k.parts or {}) do p.enemies[#p.enemies + 1] = part end -- what else of it can be hit
   end
   for _, c in ipairs(p.cradles) do
@@ -173,7 +176,7 @@ local function enterPane(p, seamless)
   end
   for _, n in ipairs(old) do if not live[n.pane] then n.pane.enemies = nil end end
   boss = p.keeper or boss
-  if not seamless then cam.snap = true end
+  if not seamless then cam.snap = true spit:clear() end
   lighting:clear()
   for _, n in ipairs(seen) do
     local q, ox, oy = n.pane, n.ox, n.oy
@@ -579,6 +582,7 @@ local function checkPaneExit()
   player:shift(-dx * PW, -dy * PH)
   cam.x, cam.y = cam.x - dx * PW, cam.y - dy * PH
   atmosphere:shift(-dx * PW, -dy * PH)
+  spit:shift(-dx * PW, -dy * PH)
   -- going up: a little lift so the frog clears the edge instead of dropping straight back
   if dy == -1 then player.vy = math.min(player.vy, -560) end
   enterPane(n, true)
@@ -703,6 +707,12 @@ function love.update(dt)
     local wasAbove = player.y + player.h < atmosphere.waterY
     player:update(solids, dt)
     tearSilk()
+    if player.can.spit and player.stun <= 0 and Input.pressed("spit") then spit:throw(player, Input.down("up")) end
+    local bud = spit:update(dt, player, near, atmosphere.water and atmosphere.waterY)
+    if bud then
+      Sound.play("leafFold", 0.8) Sound.play("lanternLit", 1.2)
+      for i = 0, math.floor((bud.w + bud.h) / 48) do local k = 48 * i atmosphere:burst(bud.x + math.min(bud.w / 2, k), bud.y + math.min(bud.h, k)) end
+    end
     if atmosphere.water and wasAbove and player.y + player.h >= atmosphere.waterY then
       atmosphere:splash(player.x + player.w / 2)
     end
@@ -875,6 +885,7 @@ function love.draw()
   local sox, soy
   if soul then sox, soy = offsetOf(soul.pane) end
   local soulY = sox and soul.y + soy + math.sin(soul.t * 2) * 5
+  lights[#lights + 1] = spit:source()
   if sox then lights[#lights + 1] = { x = soul.x + sox, y = soulY, radius = 260, color = { 1.2, 1.3, 0.8 } } end
   -- the still water's reflection: the frog's pane's water, else the nearest live pane's
   -- shortcut: one water line for the whole view, while room.waterY is one height for the level; split it if panes
@@ -898,6 +909,7 @@ function love.draw()
     love.graphics.pop()
   end
   love.graphics.setBlendMode("add")
+  spit:glow(lighting, wx, wy)
   for _, n in ipairs(seen) do for _, e in ipairs(n.pane.enemies) do e:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
   local open, enough = knotsOpen()
   for _, n in ipairs(seen) do

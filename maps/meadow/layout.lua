@@ -3,7 +3,8 @@
 -- be, with the map and the routes, is in DESIGN.md; the legend is the Hollow's (maps/hollow/layout.lua) and the Cradlewood's, and:
 --          x where the frog came from   Z the way on, sealed: the end, for now   J a tied door, or the place of an optional boss
 --          5 the lid of lily pads on her pool, and its side door, held shut until all three lights (6) are free   7 a false wall, or floor
---          | iris buds, shut: they open for a light, which only the move won from the guardian can give them (the threads stand in for them)
+--          | iris buds, shut: they open for a light, which only the move won from the guardian can give them (libs/spit.lua)
+--          + a coil of the guardian's, to stand on   K where she lies
 --          * mayfly (hangs here for a few seconds): throws the frog up once. A few make a stair
 --          % crested newt, G mole cricket (stand here)
 --          U horsefly (hovers here), which only sees what moves
@@ -22,6 +23,7 @@ return {
   water = 17,
   looks = { canopy = "flags", willows = "ditch", trunk = "roots" }, -- how its regions are dressed (libs/looks.lua)
   willows = { from = 3, to = 6 }, -- where the panes painted as willows are (gy)
+  buds = true, -- its curtains (|) open for a light (libs/spit.lua)
   treeless = true, -- open sky: only the far trees
   knots = 3, -- how many of the lights (6) have to be free before her pool opens
   pages = { "The Near Flags", "The Wild Flags", "The Ditches", "Under the Turf" },
@@ -1226,8 +1228,9 @@ return {
         "########....##################", -- 19
       },
     },
-    { -- 4: the giant grass snake. What looks like islands is her. Everything she swallowed shines through her skin, so you see the whole length of her at once. She doesn't strike first: she looks at you, and opens her mouth, and waits to be fed
-      id = "B", gx = 6, gy = 3, page = 3, title = "The Swallower", place = "willows",
+    { -- The guardian (K): the Swallower, a giant grass snake. What looks like islands (+) is her. She doesn't strike first: she looks at you, and opens her mouth, and waits to be fed
+      id = "B", gx = 6, gy = 3, page = 3, title = "The Swallower", place = "willows", boss = "swallower", enter = { 4, 12 },
+      fight = { 2, 28, 2, 13, pool = { 8, 22 }, door = { 0, 8, 2, 5 }, other = { 8, 0, 14, 1 } },
       rows = {
         "########..............########", -- 0
         "########..............########", -- 1
@@ -1237,22 +1240,22 @@ return {
         "##..........................##", -- 5
         "##..........................##", -- 6
         "##..........................||", -- 7
-        "55...==................==...||", -- 8
+        "55..........................||", -- 8
         "55..........................||", -- 9
         "55..........................||", -- 10
         "55..........................||", -- 11
-        "55..........................||", -- 12
-        "###.....===........===.....###", -- 13
-        "###...........4............###", -- 14
-        "#####.......======.......#####", -- 15
-        "#####....................#####", -- 16
-        "#####....................#####", -- 17
-        "#####....................#####", -- 18
-        "#####....................#####", -- 19
+        "55.............K............||", -- 12
+        "########.+++.++++.+++.########", -- 13
+        "########..............########", -- 14
+        "########..............########", -- 15
+        "########..............########", -- 16
+        "########..............########", -- 17
+        "########..............########", -- 18
+        "########..............########", -- 19
       },
     },
     { -- After the fight: the outlet of the pool, plugged by her coils all these years. The water runs again, and carries you
-      id = "S1", gx = 7, gy = 3, page = 4, title = "What She Was Lying On", place = "willows", wind = 0.6,
+      id = "S1", gx = 7, gy = 3, page = 4, title = "What She Was Lying On", place = "willows", wind = 0.6, abilities = { "doubleJump", "wall", "dash", "spit" },
       rows = {
         "##############...#############", -- 0
         "##############...#############", -- 1
@@ -1277,7 +1280,7 @@ return {
       },
     },
     { -- After the fight: one long dash with the current behind you. The buds at the far end are the first the new light opens
-      id = "S2", gx = 8, gy = 3, page = 4, title = "The Old Ditch", place = "willows", wind = 0.6,
+      id = "S2", gx = 8, gy = 3, page = 4, title = "The Old Ditch", place = "willows", wind = 0.6, abilities = { "doubleJump", "wall", "dash", "spit" },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -1402,7 +1405,7 @@ return {
       },
     },
     { -- 4: optional boss, the corncrake, once light opens the buds. A room of standing grass, quite dark. You have heard it in every pane of the meadow, and never seen it. A thrown light shows for a moment where it stands, which is never where it calls
-      id = "C", gx = 13, gy = 3, page = 4, title = "Nobody's Voice", place = "willows",
+      id = "C", gx = 13, gy = 3, page = 4, title = "Nobody's Voice", place = "willows", abilities = { "doubleJump", "wall", "dash", "spit" },
       rows = {
         "#################..###########", -- 0
         "#################..###########", -- 1

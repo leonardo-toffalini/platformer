@@ -19,7 +19,7 @@
 -- The frog has the double jump, the cling and the dash (the swipe comes from an optional boss, so nothing needs it). Nothing here is out of reach by height: only 5 and | keep it out.
 -- just test walks the whole level (tests/reeds_test.lua).
 return {
-  abilities = { "doubleJump", "wall", "dash" },
+  abilities = { "doubleJump", "wall", "dash", "spit" },
   water = 17,
   looks = { canopy = "heads", willows = "stand", trunk = "under", A = "bank", K = "bank", L = "straw", O = "straw", N = "nest", B = "nest" }, -- how its regions are dressed (libs/looks.lua)
   willows = { from = 1, to = 5 }, -- the rows of panes the reeds stand in, from their heads to the water
