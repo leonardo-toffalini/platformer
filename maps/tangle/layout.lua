@@ -3,13 +3,12 @@
 -- DESIGN.md; the legend is the Hollow's (maps/hollow/layout.lua) and the Cradlewood's, and:
 --          | silk, shut: only the dash tears it (silk = true, below)
 --          8 9 a chair and a lamp (2x1), always in twos: one sinks under the frog, its twin goes up (libs/obstacle.lua)
---          x where the frog came from   Z the way on, sealed: the end, for now   J a tied door, before an optional boss
+--          x where the frog came from   Z the way on, sealed: the end, for now   K the guardian, or an optional boss (boss: which one, in libs; fight: as in the Cradlewood)
 --          5 the web's doors, held shut by the three knots (6), one in each far corner   7 a false wall, or floor: it looks
 --            like wood and lets the frog through
 --          Q bombardier beetle, an elite (stands here): on a long floor, as it fires along it
 --          G mole cricket (stands here): on ground it can dig along, with a root or a wall to be safe on
 --          R water shrew (stands here), with a fly near it to lead it to
---          4 where a guardian or optional boss will be (the game takes it for air)
 -- wind: gusts that push the frog while it is in the air, and how strong they are (libs/wind.lua; below 0 they blow left).
 -- spikes: emberthorn, the red kind, lines what is a shortcut; the burrows have splinters, wild ground has cutgrass.
 -- Until this area has creatures of its own others stand in for them; which pane waits for which is in DESIGN.md.
@@ -383,8 +382,9 @@ return {
         "######....####################", -- 19
       },
     },
-    { -- Optional boss: the stick bug. An empty thicket and one light far left, until one of the branches moves. No door, no warning
+    { -- Optional boss: Withy, a stick bug. An empty thicket and one light far left, until one of the branches moves. No door, no warning
       id = "P", gx = 2, gy = 5, page = 3, title = "The Dead End", place = "boughs",
+      boss = "withy", enter = { 27, 8 }, fight = { 2, 24, 3, 15, door = { 24, 3, 2, 6 }, other = { 0, 10, 2, 5 } },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -392,15 +392,15 @@ return {
         "##..........................##", -- 3
         "##..........................##", -- 4
         "##............................", -- 5
-        "##......====..................", -- 6
+        "##............................", -- 6
         "##............................", -- 7
-        "##==..........4...............", -- 8
-        "##...........======.....######", -- 9
+        "##............................", -- 8
+        "##......................######", -- 9
         "77......................######", -- 10
-        "77...=====..............######", -- 11
-        "77................===...######", -- 12
-        "77...................i..######", -- 13
-        "##..hT........k.........######", -- 14
+        "77......................######", -- 11
+        "77......................######", -- 12
+        "77......................######", -- 13
+        "77hT..m.....K.......m...######", -- 14
         "##############################", -- 15
         "##############################", -- 16
         "##############################", -- 17
@@ -983,8 +983,9 @@ return {
         "##############################", -- 19
       },
     },
-    { -- Optional boss: the old shrew who hoards, behind the door. Full of food nobody ate
+    { -- Optional boss: Snarl, three rats tied by their tails. Full of food nobody ate
       id = "L", gx = 8, gy = 5, page = 4, title = "The Larder", place = "trunk",
+      boss = "snarl", enter = { 11, 3 },
       rows = {
         "##########....################", -- 0
         "##########....################", -- 1
@@ -992,15 +993,15 @@ return {
         "###........................###", -- 3
         "###........................###", -- 4
         "###........................###", -- 5
-        "###........................###", -- 6
-        "###......===...............###", -- 7
+        "###....=====...............###", -- 6
+        "###........................###", -- 7
         "###........................###", -- 8
         "###........................###", -- 9
         "###........................###", -- 10
-        "###...........===..........###", -- 11
+        "###........................###", -- 11
         "###........................###", -- 12
         "###........................###", -- 13
-        "###..c.mo............J..4..###", -- 14
+        "###..c.mo......K.....c..m..###", -- 14
         "##############################", -- 15
         "##############################", -- 16
         "##############################", -- 17
@@ -1758,29 +1759,30 @@ return {
         "#####.......................##", -- 19
       },
     },
-    { -- Optional boss, behind a false wall, open who. An island in a black pool, moss, soft underfoot. Then it blinks
+    { -- Optional boss, behind a false wall: Eddy. An island in a black pool, moss, soft underfoot. Then it blinks
       id = "U10", gx = 7, gy = 8, page = 4, title = "A Mossy Island", place = "trunk",
+      boss = "eddy", dry = true, enter = { 27, 13 }, fight = { 5, 28, 2, 14, door = { 28, 11, 2, 3 }, other = { 24, 0, 4, 2 } },
       rows = {
-        "#####.......................##", -- 0
-        "#####.......................##", -- 1
+        "########################....##", -- 0
+        "########################....##", -- 1
         "#####.......................##", -- 2
         "#####.......................##", -- 3
         "#####.......................##", -- 4
         "#####.......................##", -- 5
         "#####.......................##", -- 6
         "#####.......................##", -- 7
-        "#####m......................##", -- 8
-        "#######.==..................##", -- 9
+        "#####.......................##", -- 8
+        "#####.......................##", -- 9
         "#####.......................##", -- 10
         "#####.......................77", -- 11
         "#####.......................77", -- 12
-        "#####....................m..77", -- 13
-        "#####..................#######", -- 14
-        "#####..................#######", -- 15
-        "#####........4.........#######", -- 16
-        "#####..................#######", -- 17
-        "#####..................#######", -- 18
-        "#####..................#######", -- 19
+        "#####.m.........K........m..77", -- 13
+        "##############################", -- 14
+        "##############################", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
       },
     },
     { -- The flooded hall's west end, with a shrine nobody seems to need: it looks like the end. Water runs out of the wood, though, and the moss glows. The first skater, and two landings to watch it from
@@ -2208,8 +2210,9 @@ return {
         "##############################", -- 19
       },
     },
-    { -- Optional boss, under a false floor: the old mole cricket who leads the singing. Two rows of mushrooms, like seats
+    { -- Optional boss, under a false floor: Dirge, who leads the singing. Two rows of mushrooms, like seats
       id = "G13", gx = 4, gy = 9, page = 3, title = "The Choir", place = "trunk", dry = true,
+      boss = "dirge", enter = { 23, 3 },
       rows = {
         "######################...#####", -- 0
         "######################...#####", -- 1
@@ -2217,15 +2220,15 @@ return {
         "###........................###", -- 3
         "###........................###", -- 4
         "###........................###", -- 5
-        "###........................###", -- 6
-        "###.....===................###", -- 7
-        "###...............===......###", -- 8
+        "###...............=====....###", -- 6
+        "###........................###", -- 7
+        "###........................###", -- 8
         "###........................###", -- 9
         "###........................###", -- 10
         "###........................###", -- 11
         "###........................###", -- 12
         "###........................###", -- 13
-        "###.m.o..4..........m.o..m.###", -- 14
+        "###.m.o.......K.....m.o..m.###", -- 14
         "##############################", -- 15
         "##############################", -- 16
         "##############################", -- 17
@@ -2408,8 +2411,9 @@ return {
         "##############################", -- 19
       },
     },
-    { -- Optional boss, only after the guardians: the mantis, with her split-reed blades. She ate hers. One cup, one plate, very clean
+    { -- Optional boss, only after the guardians: Cleave, a mantis. She ate hers. One cup, one plate, very clean
       id = "M", gx = 11, gy = 4, page = 2, title = "A Table for One", place = "boughs", dry = true, abilities = { "doubleJump", "wall", "dash" },
+      boss = "cleave", enter = { 1, 12 }, fight = { 2, 28, 3, 13, door = { 0, 8, 2, 5 } },
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -2419,11 +2423,11 @@ return {
         "##..........................##", -- 5
         "##..........................##", -- 6
         "##..........................##", -- 7
-        "........===.................##", -- 8
+        "............................##", -- 8
         "............................##", -- 9
         "............................##", -- 10
         "............................##", -- 11
-        "....T...............4....h..##", -- 12
+        "....T.........K..........h..##", -- 12
         "##############################", -- 13
         "##############################", -- 14
         "##############################", -- 15

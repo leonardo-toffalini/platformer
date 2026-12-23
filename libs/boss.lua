@@ -125,6 +125,37 @@ function Boss:fresh(x, y, dir)
   self:go("sleep")
 end
 
+-- a kind of boss's sets of states, from its moves. attacks: those of them in which its body hurts. first: what it does when it is up from a break
+function Boss:states(moves, attacks, first)
+  local function set(names) local s = {} for n in names:gmatch("%S+") do s[n] = true end return s end
+  self.MOVES, self.FIRST, self.ATTACK = moves, first, set(attacks)
+  self.UNHURT, self.DOWN = set("sleep wake dying dead"), set("flip down")
+  self.SOFT = set("sleep wake gap open flip down dying dead")
+  for _, m in ipairs(moves) do self.SOFT[m .. "Tell"], self.SOFT[m] = true, not self.ATTACK[m] or nil end
+end
+function Boss:begin(move) self:go(move .. "Tell") end
+function Boss:again() self:start(self.FIRST) self.after = nil end
+function Boss:soulAt() return self:middle(), self.arena.floor - 60 end
+function Boss:release() self.opening, self.freed = true, 0 end
+-- room to step back from a strike
+function Boss:roomBehind(player, far) local px = player.x + player.w / 2 return px > self.arena.x0 + far and px < self.arena.x1 - far end
+-- another size, in the same place
+function Boss:shape(w, h) self.x, self.y, self.w, self.h = self:middle() - w / 2, self.y + self.h - h, w, h end
+-- a strike forward from its middle: x, y, w, h
+function Boss:strikeBox(reach, high)
+  local long = self.w / 2 + reach
+  return self.dir > 0 and self:middle() or self:middle() - long, self.y + self.h - high, long, high
+end
+
+-- a sheet of n pictures, loaded once: a function that gives the image and its pictures
+function Boss.sheet(name, n, wide, w, h)
+  local image, quads
+  return function()
+    if not image then image = love.graphics.newImage("sprites/enemies/" .. name .. ".png") quads = Boss.cut(image, n, wide, w, h) end
+    return image, quads
+  end
+end
+
 function Boss:within(x) return math.max(self.arena.x0, math.min(self.arena.x1 - self.w, x)) end
 -- the side of x (1 right, -1 left) with room for something this far from it: the one it is on, if that will do
 function Boss:sideOf(x, far)
@@ -209,7 +240,7 @@ function Boss:drawFreed(lighting, ox, oy, r, g, b)
 end
 
 function Boss:drawDoors(roots)
-  if self.shut <= 0 then return end
+  if self.shut <= 0 or self.outlined then return end
   roots(self.door, self.shut)
   if self.arena.other then roots(self.arena.other, self.shut) end
 end

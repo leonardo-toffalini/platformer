@@ -281,6 +281,20 @@ Optional, and like the two in the Hollow they don't explain themselves. Each hol
 **Theme: being tied.** The shrubs, a red thicket around the web of two spiders who won't let go of each other. The map and its
 routes are in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md); what you had to do with them is still open.
 
+### The five off the path
+
+Optional, and they don't explain themselves either. Each is tied to something.
+
+**Withy.** A stick bug who stood still in a thicket once, until something had gone by. She is part of the thicket now.
+
+**Snarl.** Three rats whose tails have grown together. There was food on every wall. Each wanted another wall, so none of them ever got there.
+
+**Eddy.** An otter who drowned in his own pool, and hasn't been told. He plays with whatever comes in, and is sorry when it leaves.
+
+**Dirge.** A blind mole who leads the singing in the burrows. Somebody has to begin, or the others hear how quiet it is.
+
+**Cleave.** A mantis who was tied to one other, and ate her. One cup, one plate, very clean.
+
 ## The fourth area: the Flagmead
 
 **Theme: swallowing.** The wet meadow, bright on top and dark underneath, around the pool of a grass snake who is never full. Every light you free flies to her.
@@ -299,13 +313,10 @@ the release does is undecided. It could matter to the story: it is the only time
 
 ### The other enemies and guardians
 Who they are, how they look and fight, and which light returns which move. Loose ideas that follow the world rules:
-a beetle in polished shell and bark plates, a water scorpion with a thorn sword, a mantis with split-reed blades, a
+a beetle in polished shell and bark plates, a water scorpion with a thorn sword, a
 snail that is a walking shrine, wasps with stinger spears and chewed-paper masks.
 
 Worked-out proposals, with art, are in [concept/mobs](concept/mobs/README.md).
-
-**Wanted: a stick bug boss**, in some later area. Which one, and the fight itself, are undecided. One idea: the arena looks like
-an empty thicket until one of the branches you are standing on moves.
 
 ### The areas
 Which places on the way down become levels of their own, and how they connect.

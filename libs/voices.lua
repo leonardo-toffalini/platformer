@@ -31,6 +31,11 @@ local SAY = {
   vesper = { wake = "lampUp", lowTell = { "inhale", 0.9 }, highTell = { "inhale", 1.2 }, moonTell = { "dreamGather", 0.9 }, pounceTell = "snakeDraw", cuffTell = "leafFold", dying = { "letGo", 0.9 } },
   molt = { wake = { "shellTick", 1.2 }, rushTell = { "scrape", 1.1 }, leapTell = { "snakeDraw", 1.1 }, hookTell = { "newtRear", 0.9 }, wingsTell = { "whine", 0.8 }, pincerTell = "skinSlip", flip = "skinSlip", dying = { "letGo", 1.1 } },
   stilt = { wake = { "creak", 0.8 }, cageTell = { "creak", 1.3 }, scytheTell = { "scrape", 0.8 }, rakeTell = { "creak", 0.7 }, pinTell = { "creak", 1.6 }, dropTell = "swell", dying = { "letGo", 0.7 } },
+  withy = { wake = { "creak", 0.7 }, arrowTell = { "creak", 1.5 }, toppleTell = { "creak", 0.9 }, wheelTell = "leafFold", dropTell = "rustle", lashTell = "lashDraw", lash = "lash", dying = { "letGo", 1.1 } },
+  snarl = { wake = "sniff", wheelTell = { "scrape", 1.3 }, flailTell = "swing", heapTell = { "sniff", 0.8 }, tugTell = { "creak", 1.4 }, biteTell = { "snakeDraw", 1.3 }, dying = { "letGo", 1.2 } },
+  eddy = { wake = "waveLift", slideTell = "waveFall", twirlTell = { "waveLift", 1.2 }, rainTell = "inhale", rain = "steam", spoutTell = "under", slapTell = { "snakeDraw", 0.8 }, dying = { "letGo", 0.9 } },
+  dirge = { wake = "hushTell", tuneTell = { "hushTell", 1.2 }, pipesTell = "swell", breathTell = "inhale", breath = "hushWake", tollTell = "earthOut", swatTell = "scrape", dying = { "letGo", 0.8 } },
+  cleave = { wake = { "thornDraw", 0.8 }, drawTell = "thornDraw", hemTell = { "thornDraw", 1.2 }, crossTell = { "snakeDraw", 1.2 }, weaveTell = { "thornDraw", 1.4 }, table = "leafFold", reapTell = { "snakeDraw", 1.4 }, dying = { "letGo", 1.3 } },
 
   H = { draw = "lashDraw", whip = "lash" }, j = { there = "swing", back = { "swing", 0.92 } },
   V = { tremble = "shiver", rise = "stakes", sink = { "creak", 1.5 } }, I = { shiver = "shiver", stick = "nutLand", crumble = "rustle" },

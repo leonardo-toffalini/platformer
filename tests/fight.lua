@@ -48,7 +48,8 @@ function F.step(f, does)
   for _, e in ipairs(k.parts or { k }) do
     if x and e:isSolidToPlayer() and e.lastSwipe ~= p.swipeId and F.touching({ x = x, y = y, w = w, h = h }, e.x, e.y, e.w, e.h) then
       e.lastSwipe = p.swipeId
-      if e:hit(p) then p:tongueHit(e.x + e.w / 2, e.y, true) end
+      local what = e:hit(p)
+      if what == "blocked" then p:pushBack() elseif what then p:tongueHit(e.x + e.w / 2, e.y, true) end
     elseif e:isSolidToPlayer() and not e:isHarmless() and (e.hurts and e:hurts(p) or not e.hurts and F.touching(p, e.x, e.y, e.w, e.h)) then
       hurt(e == k and k:middle() or e.x + e.w / 2)
       if e.stung and e ~= k and k.mercy then e:stung(p) end

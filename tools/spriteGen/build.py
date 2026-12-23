@@ -101,6 +101,27 @@ MOBS = {
     "stilt-legs": dict(
         out="sprites/enemies/stilt-legs", size=(256, 28), origin=(12, 14), wide=1, **{"with": "critters"},
         layers="leg", tags=[("thigh", 1, 200), ("shin", 1, 200), ("lit", 1, 200)]),
+    # the optional bosses of the Tangle: libs/withy.lua, snarl.lua, eddy.lua, dirge.lua and cleave.lua count these. Snarl's rows are his three rats
+    "withy": dict(
+        out="sprites/enemies/withy", size=(240, 270), origin=(120, 248), wide=8, **{"with": "critters"},
+        layers="legsFar body head legsNear",
+        tags=[("pole", 2, 700), ("bow", 3, 160), ("hunch", 2, 200), ("pant", 2, 260), ("lash", 1, 200), ("limp", 2, 400), ("shoot", 3, 200)]),
+    "snarl": dict(
+        out="sprites/enemies/snarl", size=(150, 110), origin=(75, 84), wide=14, **{"with": "critters"},
+        layers="legsFar body legsNear head",
+        tags=[(n + str(w), c, d) for w in range(3) for n, c, d in [("asleep", 1, 500), ("run", 4, 70), ("crouch", 1, 200), ("rear", 1, 200), ("leap", 1, 200), ("ball", 1, 200), ("bite", 2, 60), ("pant", 2, 160), ("limp", 1, 500)]]),
+    "eddy": dict(
+        out="sprites/enemies/eddy", size=(240, 180), origin=(120, 140), wide=7, **{"with": "critters"},
+        layers="tail legsFar body legsNear moss head",
+        tags=[("island", 2, 900), ("stand", 2, 240), ("crouch", 1, 200), ("slide", 2, 80), ("twirl", 4, 60), ("juggle", 4, 120), ("dive", 1, 200), ("up", 1, 200), ("slap", 2, 120), ("pant", 4, 160), ("limp", 2, 500)]),
+    "dirge": dict(
+        out="sprites/enemies/dirge", size=(240, 200), origin=(120, 158), wide=8, **{"with": "critters"},
+        layers="armFar legs body armNear head",
+        tags=[("asleep", 2, 700), ("stand", 2, 250), ("sing", 3, 200), ("inhale", 2, 300), ("roar", 2, 70), ("raise", 2, 200), ("drop", 1, 200), ("swat", 2, 120), ("pant", 4, 200), ("limp", 2, 500)]),
+    "cleave": dict(
+        out="sprites/enemies/cleave", size=(320, 240), origin=(160, 200), wide=6, **{"with": "critters"},
+        layers="wingFar legsFar bladeFar abdomen legsNear chest wingNear head bladeNear",
+        tags=[("sit", 2, 700), ("stand", 2, 300), ("ready", 2, 160), ("dash", 1, 200), ("slash", 2, 120), ("leap", 1, 200), ("fall", 1, 200), ("wide", 2, 130), ("reap", 2, 60), ("pant", 4, 200), ("limp", 2, 500)]),
 }
 
 # the places: what grows, hangs and stands in them. libs/decor.lua counts their frames in this order

@@ -180,8 +180,9 @@ function Map:carve()
   return Carving.finish(img)
 end
 
+local OPTIONAL = { rime = true, briar = true, vesper = true, molt = true, stilt = true, withy = true, snarl = true, eddy = true, dirge = true, cleave = true } -- bosses off the main way: marked
+
 -- the pane's name on a small board of its own
-local OPTIONAL = { rime = true, briar = true, vesper = true, molt = true, stilt = true } -- bosses off the main way: marked
 local function nameBoard(title)
   local w, h = Carving.widthOf(title:lower()) + 18, 19
   local img, px = Carving.blank(w + 4, h + 4)

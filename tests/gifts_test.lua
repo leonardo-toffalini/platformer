@@ -1,4 +1,4 @@
--- The small gifts of the Cradlewood's optional bosses (Player.GIFTS), on the real frog: with each, and without
+-- The small gifts of the optional bosses of the Cradlewood and the Tangle (Player.GIFTS), on the real frog: with each, and without
 local F = require("tests.fight")
 F.begin()
 local function frog(gift) local p = F.frog(0, 0, { "wall", gift }) p.attackKind = "poke" return p end
@@ -17,4 +17,25 @@ local function slides(p)
   return p.vy
 end
 assert(slides(frog("grip")) == 80 and slides(frog()) == 150, "slower down a wall")
+
+local function reach(p)
+  local boss = { update = function() end, isSolidToPlayer = function() return false end, cageHits = function() end }
+  local f, best = { frog = p, boss = boss, solids = {}, t = 0, lost = 0, by = {} }, 0
+  for i = 1, 14 do
+    F.step(f, function(_, h) h.attack = i < 3 end)
+    local x, _, w = p:getTongueHitbox()
+    if x then best = math.max(best, w) end
+  end
+  return best
+end
+assert(reach(frog("long")) > reach(frog()), "a longer reach")
+
+local function eats(p) p.hp = p.maxHp - 1 local hp = p.hp for _ = 1, 10 do p:killed() end return p.hp - hp end
+assert(eats(frog("hoard")) == 1 and eats(frog()) == 0, "the tenth gives a light back")
+
+local angry, calm = frog("encore"), frog()
+for _, p in ipairs({ angry, calm }) do p:hurt(50) end
+assert(angry:attackDamage() == 2 * calm:attackDamage(), "twice, after a hurt")
+angry.sinceHurt = 5
+assert(angry:attackDamage() == calm:attackDamage(), "and not for long")
 F.done()

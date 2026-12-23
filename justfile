@@ -65,6 +65,18 @@ molt: _check-love
 stilt: _check-love
     {{love}} . cradlewood T
 
+# go straight to the fights of the Tangle's optional bosses
+withy: _check-love
+    {{love}} . tangle P
+snarl: _check-love
+    {{love}} . tangle L
+eddy: _check-love
+    {{love}} . tangle U10
+dirge: _check-love
+    {{love}} . tangle G13
+cleave: _check-love
+    {{love}} . tangle M
+
 # go straight to Hush's fight
 hush: _check-love
     {{love}} . cradlewood hush

@@ -20,7 +20,8 @@ local Death = require("libs.death")
 local Marker = require("libs.marker")
 local Shrine = require("libs.shrine")
 local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush"), spiders = require("libs.spiders"), latch = require("libs.latch"), rime = require("libs.rime"),
-  briar = require("libs.briar"), vesper = require("libs.vesper"), molt = require("libs.molt"), stilt = require("libs.stilt") } -- by the name in the layout (boss)
+  briar = require("libs.briar"), vesper = require("libs.vesper"), molt = require("libs.molt"), stilt = require("libs.stilt"),
+  withy = require("libs.withy"), snarl = require("libs.snarl"), eddy = require("libs.eddy"), dirge = require("libs.dirge"), cleave = require("libs.cleave") } -- by the name in the layout (boss)
 local Map = require("libs.map")
 local Settings = require("libs.settings")
 local Looks = require("libs.looks")

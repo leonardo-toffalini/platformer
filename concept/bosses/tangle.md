@@ -1,7 +1,7 @@
-# The Tangle: five fights
+# The Tangle: six fights
 
 The rules they share and the full list are in [README.md](README.md). Times are in seconds, distances in pixels (a cell is 32).
-The frog has the double jump and the cling, and only against the mantis the dash as well.
+The frog has the double jump and the cling, and only against Cleave the dash as well.
 
 ## The Weaver and the Suitor
 
@@ -130,78 +130,122 @@ She alone: her needle → her needle, her hem → she tears it down. He alone: h
 They were on the floor with you, and threads you could stick to were what the fight was about. Now nothing sticks. The gift, the thorns, the golden thread, both trunks, the doors and the ending are the same. It also needs no new art to be
 tried: she waits, raises and stabs, he runs, pounces and is stuck.
 
-## The stick bug
+## Withy
 
-**The dead end,** P. Optional. The trick is only the way in: a branch you stand on moves. From then on it is an open fight with something as big as the room, all reach and weight. The question is where to stand
-among legs.
+**The dead end,** P. Optional. Built: `libs/withy.lua`, `just withy`.
 
-**The room:** P as it is, 22 cells wide, 12 high. It stands over all of it on long legs, its body a double jump above the floor. Legs and body can be hit alike, and the head counts twice.
+A stick bug who has stood so long in this thicket that everybody takes her for a branch. You stand on her before you know it. **She is her own bow and her own arrow:** she bends, and lets go. **And
+whatever she lies down on grows.** The question is where a long thing comes down, and how soon to be gone from there.
 
-| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
-|---|---|---|---|---|---|---|---|
-| **Spear** | any | 0.65 | 0.20 | 0.90 | 2 | A front leg comes down on where you stand, point first, and is stuck | One step aside |
-| **Scythe** | mid | 0.75 | 0.55 | 0.80 | 2 | The same leg laid down and drawn across the floor | Jump over |
-| **Stamp** | near | 0.70 | 0.90 | 0.75 | 2 | Two legs together, close by, and the floor jumps: a wave both ways, knee high | Back, and jump the wave |
-| **Fall** | any | 1.00 | 0.35 | 1.60 | 4 | It sways, three times, like a twig in wind, and drops flat with its whole length | Up: a shelf, a wall, or a late double jump. Then the head is on the floor |
-
-- **It sheds legs.** At each break it leaves one behind. It stands lower with every leg, so the body, then the head, come into reach of a single jump.
-- **Second phase, at the third break:** spear → spear → spear, walking; scythe → fall.
-- **Greed:** after a fall, being beside it as it stands up. That is a stamp.
-- **The end:** it stops moving, and is a branch. You can stand on it.
-
-## The old shrew
-
-**The larder,** L. Optional. Small, half blind, never still, always eating too late. The question is breath: she attacks without a pause and pays for it all at once.
-
-**The room:** 24 cells of flat floor, two shelves. A snail shell covers her back: a poke from above bounces you off and does nothing, from the front and behind it wounds.
+**The room:** 22 cells of flat floor, 12 high. In and out over the ledge on the right, or by the false wall on the left. Roots shut both.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Rush** | mid | 0.55 | 0.35 | 0.10 | 0 | A short dash through you at 640 px/s | A small jump. She turns at once |
-| **Leap** | mid | 0.55 | 0.45 | 0.10 | 0 | At your face, in a flat arc | **Don't jump.** Toward her, under it |
-| **Snap** | near | 0.60 | 0.12 | 0.10 | 0 | Up on her hind legs, teeth, as high as you jump | Step back. **Don't jump** |
-| **Out of breath** | any | 0.10 | 0.10 | 1.50 | 4 | After three to five of the others she stops, sides heaving, and looks at the food on the walls | Hit her |
+| **Arrow** | any | 0.75 | 0.60 | 1.05 | 2 | Draws herself like a bow, and shoots along the floor at 860. She sticks in the wall | Jump |
+| **Topple** | any | 1.00 | 0.32 | 1.15 | 2 | Stands on end, as high as the room allows, and falls over you with her whole length | Go toward her foot, and past it |
+| **Wheel** | any | 0.80 | 1.10 | 1.00 | 1 | Cartwheels across the room. Her ends touch the floor only where it glimmers | Stand between two marks |
+| **Drop** | any | 0.90 | 0.30 | 1.15 | 2 | Hangs level over you, follows, stops, and falls flat | Out from under her |
+| **Lash** | near | 0.60 | 0.14 | 0.80 | 1 | Bends right over, and strikes with her head | Step back |
 
-- **How it goes:** the chain is always three moves long at first, four after the first break, five after the third. Counting them is the fight. Within a chain she can be hit too, in
-  passing, by someone who turns fast enough: a poke behind you as she goes by.
-- **Second phase, at half:** faster. That is all.
-- **Greed:** a poke at the end of a chain that had one more in it.
-- **The end:** she takes something from the wall and eats it, and falls asleep.
+- **What grows:** where she has lain after a topple or a drop, shoots come up as she rises: 176 wide, higher than the frog, half a second after the floor begins to glow. So hit her, and be gone.
+- **After a break** she always drops.
+- **Second phase, from the second break:** faster, and joined up: arrow → topple, topple → drop, wheel → drop, lash → arrow.
+- **Greed:** the third hit after a topple.
+- **The end:** she lies down among the twigs, and is a branch.
+- **Her light:** the tongue reaches a little further (8 px more leeway).
 
-## The mole cricket
+## Snarl
 
-**The choir,** G13. Optional. The old one who leads the singing. The question is rhythm: everything she does falls on a beat of **0.35**, which starts before the fight and holds until the second phase.
+**The larder,** L. Optional. Built: `libs/snarl.lua`, `just snarl`.
 
-**The room:** 24 cells of earth floor, two shelves. She can't dig through shelves, but they shake after two beats and throw you off, so they are for a breath.
+Three rats whose tails have grown into one knot: a fat one, a thin one, and a pale one who doesn't sleep. The walls were full of food, and each wanted another wall. **When they pull together they are a wheel, a flail
+and a rope.** Each break puts another of them in front. The question is where the other two are.
 
-| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
-|---|---|---|---|---|---|---|---|
-| **Burst** | any | 0.70 | 0.35 | 0.70 | 2 | Dug in, she follows you as a ridge. It stops for two beats, then she is up through it, as high as the first shelf | Keep going when it stops |
-| **Furrow** | mid, far | 0.70 | 1.05 | 0.70 | 1 | Both hands into the floor, and a roll of earth runs across it at 380 px/s | Jump over |
-| **Clap** | near | 0.70 | 0.15 | 0.75 | 2 | Both hands together in front of her | Step back |
-| **Roof** | any | 0.70 | 1.05 | 1.05 | 3 | She sings one high note. Earth comes down in every other column of the room, and two beats later in the others | Between them, then one step over |
-
-- **How it goes:** the tell is always two beats and the blow always on the third. Someone who hears it can close their eyes.
-- **Second phase, at half:** the beat goes to 0.30, and each opening lasts until the next whole beat. The moves come joined: burst → clap, furrow → furrow, roof → burst.
-- **Greed:** most openings are two beats. Three pokes don't fit in two beats.
-- **The end:** she stops on the beat. The others in the walls go on for four more, and then don't.
-
-## The mantis
-
-**A table for one,** M. Optional, after the guardians, with the dash. The hardest fight of the level: a duel at blade's length. The question is restraint. She doesn't waste a move, and neither can you.
-
-**The room:** M as it is, 26 cells of flat floor. One shelf.
+**The room:** 24 cells of flat floor, 12 high. In by the hole in the roof, and out by it: a shelf hangs beside the shaft, new with this fight.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Strike** (clash) | near, mid | 0.55 | 0.10 | 0.55 | 1 | One arm, straight out, 150 px along the ground. The fastest thing in the level | Jump over it, or dash back |
-| **Reap** (clash) | near | 0.60 | 0.25 | 0.75 | 2 | Both blades up and through the air in front of her and over her | **Don't jump.** Back out |
-| **Lunge** (clash) | mid, far | 0.55 | 0.45 | 0.80 | 2 | The length of the room at 800 px/s, blades first | Jump over, turn in the air |
-| **From above** | mid | 0.60 | 0.55 | 0.90 | 2 | Wings open, up, and down with both blades where you stood | Dash under her |
-| **At table** | near, mid | 0.50 | 1.20 | 0.10 | 0 | She folds her blades and stands quite still. **Hit her now and she answers with a strike that has no tell** | Leave her alone. Use it to get behind her or fetch your breath |
+| **Wheel** | any | 0.80 | 0.80 | 1.10 | 2 | All three roll up round the knot, and across the room at 500 | Double jump |
+| **Flail** | any | 0.75 | 1.00 | 1.05 | 1 | Two hold on, and the third is thrown at you by the tail. Then they drag it home along the floor | Aside. Jump it if you are in its way home |
+| **Heap** | any | 0.85 | 0.31 | 1.00 | 2 | Up to the roof, and down, one on you and one on each side | Between two of them |
+| **Tug** | any | 0.90 | 0.80 | 1.05 | 2 | Two run to the walls, and the one in the middle yanks them in | One jump, over both of them |
+| **Bite** | near | 0.60 | 0.14 | 0.80 | 1 | The one in front, all teeth | Step back |
 
-- **First phase:** pairs from the beginning: strike → reap, lunge → strike.
-- **Second phase, at half:** she opens her wings, and it goes to threes and fours: strike → strike → reap, from above → lunge, strike → reap → lunge → at table.
-- **The clash** is at its best here. Three met in a row break her at once.
-- **Greed:** at table is the only time in the whole list that a boss who looks open isn't, and she shows it the same way every time.
+- **Only the one in front** can be hurt. The other two are in the way, and hurt only in the attacks.
+- **After a break** they always heap.
+- **Second phase, from the second break:** faster, and joined up: wheel → flail, flail → heap, heap → tug, tug → wheel.
+- **Greed:** chasing the thrown one instead of the one who threw it.
+- **The end:** they lie down on top of each other, as they slept.
+- **Their light:** every tenth mob you finish off gives a firefly back.
+
+## Eddy
+
+**A mossy island,** U10. Optional. Built: `libs/eddy.lua`, `just eddy`.
+
+An otter who drowned in his own pool, and hasn't noticed. Moss has grown over him. He is the island, until he blinks. He only wants to play, and he won't have you leave. **The water does what he does:** it stands on
+its end, and when he throws it at the roof it stays up there a while. The question is to go along with it.
+
+**The room:** 23 cells of floor under a skin of black water, 12 high. In by the false wall on the right. While the fight lasts, roots shut that and the opening in the roof.
+
+| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
+|---|---|---|---|---|---|---|---|
+| **Slide** | any | 0.70 | 0.70 | 1.05 | 2 | On his belly through the shallows, at 580 | Jump |
+| **Twirl** | any | 0.75 | 0.70 | 1.00 | 2 | Through the air as if it were water, turning, at the height of a jump | **Don't jump** |
+| **Rain** | any | 1.00 | 2.30 | 1.00 | 2 | Juggles the pool up to the roof, and it comes down everywhere but in one dry place. That begins where you are, and walks | Walk with it |
+| **Spout** | any | 0.95 | 0.35 | 1.00 | 2 | Dives into a floor that is an inch deep. Rings follow you, stop, and a column of water goes up with him in it | Step off the rings when they stop |
+| **Slap** | near | 0.60 | 0.15 | 0.80 | 1 | Both paws, flat | Step back |
+
+- **After a break** he always makes it rain.
+- **Second phase, from the second break:** faster, and joined up: slide → twirl, twirl → slide, spout → slide, rain → spout.
+- **Greed:** jumping before you have seen how high he goes.
+- **The end:** he rolls onto his front, and is an island.
+- **His light:** the frog swallows faster.
+
+## Dirge
+
+**The choir,** G13. Optional. Built: `libs/dirge.lua`, `just dirge`.
+
+A blind mole with a star for a face, who leads the singing down here. He doesn't walk: **the ground carries him, and when he lifts his hands it stands up like the pipes of an organ.** What he sings can be seen coming.
+The question is the tune: read all of it, and go to him when he draws breath.
+
+**The room:** 24 cells of earth floor, 12 high. In by the false floor of the pane above, and out the same way: a shelf hangs beside the shaft, new with this fight.
+
+| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
+|---|---|---|---|---|---|---|---|
+| **Tune** | any | 0.85 | 2.40 | 1.05 | 2 | Shows three notes over his head, high or low, and sings them along the room, 0.82 apart | Jump the low ones. **Stay down for the high ones** |
+| **Pipes** | any | 1.00 | 1.15 | 1.00 | 2 | Every other strip of floor shoots up, higher than a jump. Then the others | On a quiet one, then one step over |
+| **Breath** | any | 1.35 | 0.40 | 1.15 | 2 | Draws in the air of the whole room, and roars it out. Only close to him is it still | Go to him |
+| **Toll** | any | 0.85 | 0.80 | 1.00 | 2 | A pipe lifts him over you, stops, and is gone. He comes down like a bell, and the floor rolls away from him on both sides | Aside, then jump |
+| **Swat** | near | 0.60 | 0.15 | 0.80 | 1 | Both spades of hands | Step back |
+
+- **After a break** he always plays the pipes.
+- **Second phase, from the second break:** faster, four notes, and joined up: tune → toll, toll → pipes, pipes → tune, breath → swat.
+- **Greed:** staying with him after the breath.
+- **The end:** he stops in the middle of a line. The others in the walls finish it.
+- **His light:** for four seconds after a hurt, pokes count twice.
+
+## Cleave
+
+**A table for one,** M. Optional, after the guardians, with the dash. The hardest fight of the level. Built: `libs/cleave.lua`, `just cleave`.
+
+A mantis who ate the one she was tied to, and has set the table for one since. She cuts, and nothing happens. **The cut hangs in the air, a red thread, and opens a moment later.** She is never where the harm is. The question
+is restraint: to stand still in a cage of cuts, and to leave her alone while she sits.
+
+**The room:** 26 cells of flat floor, 10 high. In and out on the left. Roots shut it.
+
+| Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
+|---|---|---|---|---|---|---|---|
+| **Draw** | any | 0.60 | 0.66 | 0.95 | 2 | She is past you before you see it, and there is a cut along the whole floor | Wait for it, then jump |
+| **Hem** | any | 0.65 | 0.66 | 0.95 | 2 | Two cuts, close on either side of you, and one over your head | **Don't move, and don't jump** |
+| **Cross** | any | 0.60 | 1.08 | 0.95 | 2 | A leap onto you, and where she lands two cuts through each other | Go under her, and on |
+| **Weave** | any | 0.75 | 0.78 | 0.95 | 2 | Cuts from roof to floor through the whole room, one of them through you | Between two of them. When she is faster, a second set, in between |
+| **At table** | near | 0.35 | 1.30 | 1.20 | 3 | Folds her blades, and sits. **Hit her now and she answers:** a cut to each side, at once | Leave her alone. Then she is open for longer than ever |
+| **Reap** | near | 0.60 | 0.14 | 0.75 | 1 | Both blades | Step back |
+
+- **Between moves** her blades are up, and turn a poke aside.
+- **Crowding her:** whoever stays inside her finds her at table.
+- **After a break** she always weaves.
+- **Second phase, from the second break:** faster, and joined up: draw → hem, hem → cross, cross → draw, weave → draw, reap → hem.
+- **Greed:** the only time in the whole list that a boss who looks open isn't. She shows it the same way every time.
 - **The end:** she sits down again.
+- **Her light:** the dash is back sooner.

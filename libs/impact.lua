@@ -160,7 +160,9 @@ local function outline(h, canvas)
   lg.translate(SIZE / 2 - floor(e.x + e.w / 2), SIZE / 2 - floor(e.y + e.h / 2))
   squeeze(h)
   lg.setShader(shader)
+  e.outlined = true -- only the creature: not its doors or its pool (libs/boss.lua)
   if e.drawBody then e:drawBody() else e:draw() end
+  e.outlined = nil
   lg.pop()
 end
 

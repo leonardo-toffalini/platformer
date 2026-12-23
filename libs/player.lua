@@ -47,6 +47,7 @@ local T = {
   dashSpeed = 760,
   dashTime = 0.14,       -- ~105 px
   dashCooldown = 0.22,
+  keenCooldown = 0.08,   -- with Cleave's light (libs/cleave.lua)
   dashEndSpeed = 300,    -- speed kept along the dash direction when it ends
   dashJumpCarry = 0.72,  -- fraction of dash speed kept when jumping out of a ground dash
 
@@ -65,6 +66,10 @@ local T = {
   swallowCooldown = 0.3, -- instead, after one that finished off a mob: the frog swallows it
   sharpEvery = 5,        -- with Briar's light (libs/briar.lua) every so many pokes that hit, one counts twice
   pokePad = 8,           -- the poke hits this far around the drawn tongue, so near misses count
+  longPad = 16,          -- pokePad with Withy's light (libs/withy.lua)
+  hoardEvery = 10,       -- with Snarl's light (libs/snarl.lua) every so many mobs finished off give a firefly back
+  gulpCooldown = 0.12,   -- swallowCooldown with Eddy's light (libs/eddy.lua)
+  encoreTime = 4,        -- with Dirge's light (libs/dirge.lua) pokes count twice for so long after a hurt
   attackBuffer = 0.1,    -- attack pressed this early before the tongue is free still pokes
   chargeTime = 0.2,      -- hold this long to ready a swipe
   swipeCooldown = 0.35,  -- after a swipe ends, before the next can be ready (pokes still work)
@@ -86,7 +91,7 @@ local T = {
 }
 
 -- the small gifts of optional bosses: they go along into the next level (main.lua)
-Player.GIFTS = { quick = true, warm = true, sharp = true, farsight = true, steady = true, grip = true }
+Player.GIFTS = { quick = true, warm = true, sharp = true, farsight = true, steady = true, grip = true, long = true, hoard = true, gulp = true, encore = true, keen = true }
 
 local function sign(v) return v > 0 and 1 or (v < 0 and -1 or 0) end
 
@@ -139,7 +144,7 @@ function Player:new(x, y)
         self.attacking = false
         Sound.play(kind .. "Home")
         if kind == "swipe" then self.swipeCooldown = T.swipeCooldown
-        else self.pokeCooldown = self.swallowing and T.swallowCooldown or self.can.quick and T.quickCooldown or T.pokeCooldown end
+        else self.pokeCooldown = self.swallowing and (self.can.gulp and T.gulpCooldown or T.swallowCooldown) or self.can.quick and T.quickCooldown or T.pokeCooldown end
         self.swallowing = false
       end)
     end
@@ -197,6 +202,7 @@ function Player:respawn()
   self.attackBuffer, self.pokeCooldown, self.swipeCooldown = 0, 0, 0
   self.charge = nil       -- how long attack has been held, nil when it isn't
   self.swipeReady = false -- throat puffed up: letting go swipes
+  self.sinceHurt = 0
   self.stun, self.invuln = 0, 0
   self.dropTimer = 0
 end
@@ -433,7 +439,7 @@ function Player:startDash(ix, iy)
 
   self.dashDirX, self.dashDirY = dx, dy
   self.dashTimer = T.dashTime
-  self.dashCooldown = T.dashCooldown
+  self.dashCooldown = self.can.keen and T.keenCooldown or T.dashCooldown
   self.canDash = false
   self.canCutJump = false
   self.wallJumpLock = 0
@@ -509,12 +515,18 @@ function Player:pushBack()
 end
 
 -- the attack under way finished off a mob: a poke swallows it, and the next poke waits longer
-function Player:killed() self.swallowing = self.attackKind == "poke" end
+function Player:killed()
+  self.swallowing = self.attackKind == "poke"
+  if not (self.can and self.can.hoard) then return end
+  self.hoarded = (self.hoarded or 0) + 1
+  if self.hoarded >= T.hoardEvery and self.hp < self.maxHp then self.hoarded, self.hp = 0, self.hp + 1 self:gulp() end
+end
 
 -- how much health the attack under way takes off a mob
 function Player:attackDamage()
   local sharp = self.can and self.can.sharp and self.attackKind == "poke" and self.landed % T.sharpEvery == T.sharpEvery - 1
-  return self.damage * ((self.attackKind == "swipe" or sharp) and 2 or 1)
+  local encore = self.can and self.can.encore and (self.sinceHurt or 99) < T.encoreTime
+  return self.damage * ((self.attackKind == "swipe" or sharp or encore) and 2 or 1)
 end
 
 -- light: it hit something alive with a poke, whose light shows the hit instead of the ring (libs/undertow.lua)
@@ -604,6 +616,7 @@ function Player:update(solids, dt)
   self.jumpBuffer = math.max(self.jumpBuffer - dt, 0)
   self.wallCoyote = math.max(self.wallCoyote - dt, 0)
   self.wallJumpLock = math.max(self.wallJumpLock - dt, 0)
+  self.sinceHurt = (self.sinceHurt or 99) + dt
   self.dashCooldown = math.max(self.dashCooldown - dt, 0)
   self.shake = math.max(self.shake - dt, 0)
   self.flash = math.max(self.flash - dt, 0)
@@ -850,7 +863,7 @@ function Player:getTongueHitbox()
   if not box then return nil end
   local cx, feet = self.x + self.w / 2, self.y + self.h
   local x = (self.facing > 0) and (cx + box[1]) or (cx - box[1] - box[3])
-  local pad = self.attackKind == "poke" and T.pokePad or 0
+  local pad = self.attackKind == "poke" and (self.can.long and T.longPad or T.pokePad) or 0
   return x - pad, feet + box[2] - pad, box[3] + 2 * pad, box[4] + 2 * pad
 end
 

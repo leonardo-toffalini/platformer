@@ -212,34 +212,65 @@ local MOVES = {
         return { { x - 35, x + 35, y, y + 40 } }
       end, "toward" },
   },
-  ["The stick bug"] = {
-    Spear = { rise(50, 300, 0.2), "toward", 20 },
-    Scythe = { run(190, 620, 40, 36), "jump" },
-    Stamp = { both(strike(-30, 90, 0, 90, 0.15), wave(30, 340, 34)), "stepJump", 40 },
-    Fall = { strike(-300, 300, 0, 44, 0.35), "double", 20 },
-  },
-  ["The old shrew"] = {
-    Rush = { run(150, 640, 70, 34), "jump" },
-    Leap = { arc(200, 60, 36, 110, 0.45), "toward" },
-    Snap = { strike(-18, 50, 0, 120), "step", 0 },
-    ["Out of breath"] = { free = true, 100 },
-  },
-  ["The mole cricket"] = {
-    Burst = { rise(90, 130, 0.35), "toward", 0 },
-    Furrow = { run(300, 380, 60, 36), "jump" },
-    Clap = { strike(-22, 80, 0, 80, 0.15), "step", 60 },
-    Roof = { function(t) -- columns 80 wide: every other one, then the others
-        local l, odd = {}, t < 0.5 and 0 or 1
-        if t % 0.7 < 0.1 then for i = -3, 3 do if i % 2 == odd then l[#l + 1] = { i * 80 - 38, i * 80 + 38, 0, 300 } end end end
+  ["Withy"] = { -- the fights of these five are in tests/withy_test.lua and so on
+    Arrow = { run(150, 860, 206, 22), "jump" },
+    Topple = { function(t) -- on end 80 away, and over
+        local l, a = {}, math.pi / 2 * math.min(1, t / 0.32) ^ 2
+        if a > 0.3 then for s = 0, 200, 20 do local x, y = 80 - s * math.sin(a), s * math.cos(a) l[#l + 1] = { x - 8, x + 8, y - 8, y + 8 } end end
         return l
-      end, "columns", 120 },
+      end, "toward", 80 },
+    Wheel = { function(t) -- her ends on the floor every 276, and one of them on the frog
+        local l, x, a = {}, 200 - 330 * t, (200 - 330 * t) / 88
+        for s = -88, 88, 16 do l[#l + 1] = { x + s * math.sin(a) - 8, x + s * math.sin(a) + 8, 88 + s * math.cos(a) - 8, 88 + s * math.cos(a) + 8 } end
+        return l
+      end, "toward" },
+    Drop = { drop(176, 300, 1000), "toward" },
+    Lash = { strike(-13, 75, 0, 112, 0.14), "step", 50 },
   },
-  ["The mantis"] = {
-    Strike = { strike(-60, 90, 10, 40, 0.1), "jump", 80 },
-    Reap = { strike(-22, 70, 0, 170, 0.25), "step", 60 },
-    Lunge = { run(240, 800, 110, 60), "over" },
-    ["From above"] = { drop(90, 300, 700), "dash" },
-    ["At table"] = { free = true, 80 },
+  ["Snarl"] = {
+    Wheel = { run(170, 500, 78, 78), "double" },
+    Flail = { function(t, aim) -- thrown, lies there, and is dragged home
+        local u = math.min(1, t / 0.5)
+        local x, y = 250 + (aim - 250) * u + 560 * math.max(0, t - 0.72), 4 * 130 * u * (1 - u)
+        return { { x - 28, x + 28, y, y + 38 } }
+      end, "step", 216 },
+    Heap = { function(t, aim) local y, l = math.max(0, 330 - 1050 * t), {} for i = -1, 1 do l[i + 2] = { aim + i * 172 - 30, aim + i * 172 + 30, y, y + 40 } end return l end, "toward", 34 },
+    Tug = { both(run(300, 540, 56, 38), function(t) return { { -356 + 540 * t, -300 + 540 * t, 0, 38 } } end), "jump", 60 },
+    Bite = { strike(-13, 72, 0, 58, 0.14), "step", 50 },
+  },
+  ["Eddy"] = {
+    Slide = { run(170, 580, 80, 44), "jump" },
+    Twirl = { run(170, 540, 80, 44, 52), "stay", wrong = "jump" },
+    Rain = { function(t, aim) local x = aim + 165 * math.max(0, t - 0.3) return { { -4000, x - 68, 0, 400 }, { x + 68, 4000, 0, 400 } } end, "along", 330 },
+    Spout = { rise(66, 400, 0.35), "toward", 0 },
+    Slap = { strike(-13, 80, 0, 66, 0.15), "step", 55 },
+  },
+  ["Dirge"] = {
+    Tune = { function(t) -- low, high, low
+        local l = {}
+        for i = 0, 2 do local x = 230 - 430 * (t - i * 0.82) if x <= 230 then l[#l + 1] = { x - 13, x + 13, i == 1 and 46 or 0, i == 1 and 104 or 24 } end end
+        return l
+      end, "sing", 189 },
+    Pipes = { function(t)
+        local l, odd = {}, t < 0.5 and 0 or 1
+        if t % 0.85 < 0.3 then for i = -6, 6 do if i % 2 == odd then l[#l + 1] = { i * 64 - 32, i * 64 + 32, 0, 170 } end end end
+        return l
+      end, "pipes", 200 },
+    Breath = { function() return { { -4000, 107, 0, 400 }, { 363, 4000, 0, 400 } } end, "near", 194 },
+    Toll = { both(drop(82, 310, 1050), wave(0, 400, 24, 0.3)), "beside", 0 },
+    Swat = { strike(-13, 82, 0, 92, 0.15), "step", 55 },
+  },
+  ["Cleave"] = { -- a cut opens for 0.16, 11 to each side
+    Draw = { function(t) return t >= 0.5 and { { -400, 400, 6, 28 } } or {} end, "jump", -150 },
+    Hem = { function(t) return t >= 0.5 and { { -77, -55, 0, 300 }, { 55, 77, 0, 300 }, { -66, 66, 55, 77 } } or {} end, "stay", 150, wrong = "jump" },
+    Cross = { both(arc(190, 50, 92, 165, 0.5), function(t, aim) return t >= 0.92 and { { aim - 70, aim + 70, 0, 140 } } or {} end), "toward", 0 },
+    Weave = { function(t, aim)
+        local l = {}
+        if t >= 0.62 then for i = -4, 4 do l[#l + 1] = { aim + i * 112 - 11, aim + i * 112 + 11, 0, 300 } end end
+        return l
+      end, "aside", 150 },
+    ["At table"] = { free = true, 100 },
+    Reap = { strike(-19, 85, 0, 108, 0.14), "step", 55 },
   },
   ["The heron"] = {
     Stab = { rise(60, 400, 0.1), "toward", 40 },
@@ -274,6 +305,10 @@ A.late = function(t, h, t0, T) if t + t0 > T + 0.2 and t + t0 < T + 0.5 then h.x
 A.aside = function(t, h) if t < 0.22 then h.x = -1 end end
 A.wall = function(t, h, _, _, p) h.x = -1 h.jump = t < 0.3 or p.wallSliding and p.vy > 100 end
 A.columns = function(t, h, t0, T, p) local x = p.x + 13 local want = t + t0 < T + 0.12 and 80 or 160 if math.abs(x - want) > 6 then h.x = x < want and 1 or -1 end end
+A.pipes = function(t, h, t0, T, p) local x = p.x + 13 local want = t + t0 < T + 0.32 * T and 64 or 128 if math.abs(x - want) > 6 then h.x = x < want and 1 or -1 end end -- its tell is 1.0
+A.along = function(t, h, t0, T, p) local want = 165 * math.max(0, (t + t0 - T) / T - 0.3) if want - p.x - 13 > 5 then h.x = 1 end end -- so is this one's
+A.sing = function(t, h, t0, T) local u = (t + t0 - T) / T * 0.85 h.jump = u > 0.28 and u < 0.42 or u > 1.9 and u < 2.04 end -- its tell is 0.85
+A.near = function(_, h, _, _, p) if p.x + 13 < 165 then h.x = 1 end end
 A.column = function(_, h, _, _, p) if p.x + 13 < 116 then h.x = 1 end end
 
 ---------------------------------------------------------------- playing one
@@ -328,7 +363,7 @@ for line in io.lines("concept/bosses/README.md") do
     order[#order + 1], pages[page] = name, true
   end
 end
-assert(#order == 15, "bosses in the list: " .. #order)
+assert(#order == 16, "bosses in the list: " .. #order)
 for page in pairs(pages) do
   local boss
   for line in io.lines("concept/bosses/" .. page) do

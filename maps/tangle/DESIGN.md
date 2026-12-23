@@ -1,7 +1,7 @@
 # The Tangle (third area)
 
 **Built, and playable from the first pane to the last knot.** All 96 panes are in `layout.lua`, with mobs, obstacles, wind, lights and
-hidden places: `just tangle`, or `just tangle K9` to start in a pane. What isn't there yet: the optional bosses, the creatures
+hidden places: `just tangle`, or `just tangle K9` to start in a pane. What isn't there yet: the creatures
 made for this area (others stand in for them, [listed below](#creatures-still-to-come)), and a way in from the Cradlewood.
 The story of the world is in [LORE.md](../../LORE.md), the creatures in [concept/mobs](../../concept/mobs/README.md).
 
@@ -106,15 +106,15 @@ beside you, no danger. You break up through the floor of H, where you stood at t
 
 ## Optional bosses
 
-How all of them fight, and the guardians, is in [concept/bosses](../../concept/bosses/tangle.md). Each has a shrine at most two panes from its door.
+How all of them fight, and the guardians, is in [concept/bosses](../../concept/bosses/tangle.md). They are built, with a room each. The nearest shrine is one or two panes off, but three from G13.
 
 | Where | Who | How you find them |
 |---|---|---|
-| **P, The Dead End** | **The stick bug** wanted in LORE.md | You get lost, and end up in an empty thicket with one light at the far end. Then one of the branches you stand on moves. No door, no warning |
-| **L, The Larder** | **The old shrew** who hoards food she never gets round to eating (a proposal) | A bundle of stolen things hangs on one thread in E2. Cut it: it falls into E3 and breaks the lid in the floor. The "do something elsewhere" obstacle of REVIEW.md |
-| **U10, A Mossy Island** | **Open.** It was the giant bullfrog, who is Hush in the Cradlewood now | Behind a **false wall** at the dead west end of the flooded hall (U11), where water runs out of the wood. You stand on the island in the pool. It blinks. So it wants somebody who can pass for an island |
-| **G13, The Choir** | **The old mole cricket** who leads the singing (a proposal) | Under a **false floor** in G11, the one burrow where nobody sings |
-| **M, A Table for One** | **The mantis** with split-reed blades from LORE.md's loose ideas | **Only after the guardians:** the silk in E6 needs the dash. Past the bench for two in E10 is a table for one. She ate hers. The hardest fight of the level, and its theme turned round: someone who is tied to nobody |
+| **P, The Dead End** | **Withy**, a stick bug (`just withy`) | You get lost, and end up in an empty thicket with one light at the far end. Then one of the branches you stand on moves. No door, no warning |
+| **L, The Larder** | **Snarl**, three rats tied by their tails, who never get to the food because each wants another wall (`just snarl`) | To come: a bundle of stolen things hangs on one thread in E2. Cut it: it falls into E3 and breaks the lid in the floor. The "do something elsewhere" obstacle of REVIEW.md |
+| **U10, A Mossy Island** | **Eddy**, an otter who drowned and grew over (`just eddy`) | Behind a **false wall** at the dead west end of the flooded hall (U11), where water runs out of the wood. There is an island in the shallows. It blinks |
+| **G13, The Choir** | **Dirge**, a blind mole who leads the singing (`just dirge`) | Under a **false floor** in G11, the one burrow where nobody sings |
+| **M, A Table for One** | **Cleave**, a mantis with split-reed blades (`just cleave`) | **Only after the guardians:** the silk in E6 needs the dash. Past the bench for two in E10 is a table for one. She ate hers. The hardest fight of the level, and its theme turned round: someone who is tied to nobody |
 
 ## Hidden places
 
@@ -124,7 +124,7 @@ A **false wall** looks like wood and lets the frog through. Each has a tell, and
 | Where | How it is hidden | What is there |
 |---|---|---|
 | W5 The Pedlar | High on the left of W4, behind leaves; or from the bush through a false wall (N5) | His camp: a lamp, a mended fence, mushrooms. He isn't in (the caddisfly larva, later). Also a short way between thicket and bush |
-| N7 to P | A false wall into the back of the dead end; mushrooms glow beside it | You come up behind the stick bug, beside the lamp and the fence that made this look like a safe place |
+| N7 to P | A false wall into the back of the dead end; mushrooms glow beside it | You come up behind Withy, beside the lamp and the fence that made this look like a safe place |
 | K2, top of the stem | The quiet end of the air, out of the wind. Climb between the stem and the wall | A lamp, and flowers planted round it |
 | T5, top of the stem | At the quiet end of the tops, up at the edge of the screen | A lamp, a sign and the widest view |
 | T3, the pocket | Behind the last block, right beside the way down | A fence and a lamp in the lee: someone sat out the wind |
@@ -132,7 +132,6 @@ A **false wall** looks like wood and lets the frog through. Each has a tell, and
 | C2, left | Under the last thorns of the Throat, off the line you fall along | A lamp, a sign, a fence. Someone gave up here |
 | R2, left | Across the hole, in the dark | A lamp and a fence, facing the doorstep they never reached |
 | G3, the corner | High over the Great Hollow | A lamp, a fence, and the whole hall to look at |
-| U10, G13, P, M | Behind each of these bosses | Open: what they guard |
 | E10 Two Seats | Behind silk, with the dash | A bench for two, dusty |
 
 Those who sat up here all chose places for one. Only E10 has room for two.
@@ -251,7 +250,7 @@ The one idea of each pane, as it is written over it in `layout.lua`.
 | W6 | Which Way | The maze. Four ways that look alike: back to the thread, down, up through thorns, and right to a window in the Red Throat. A beetle below, a bagling under the bough. This one has the orange mushrooms |
 | W7 | The Same Twig Twice | The maze. Built like W6 so the frog doubts itself, with the same beetle and the same bagling; but the glow here is blue. Left leads back to the thread; the thorny hole is a short way to the burrows' end |
 | W8 | Round Again | The thread comes down from W4 onto a felled trunk and goes on down on the left. Over the ledge, left, past a fly, is what looks like a dead end |
-| P | The Dead End | Optional boss: the stick bug. An empty thicket and one light far left, until one of the branches moves. No door, no warning |
+| P | The Dead End | Optional boss: Withy, a stick bug. An empty thicket and one light far left, until one of the branches moves. No door, no warning |
 | C1 | The Red Throat | Hard. Down between thorns, sliding and kicking off. In the middle a cane whips under the bough just where the thorns make you jump. The window on the left lets in whoever got lost in the maze |
 | C2 | Too Narrow | Hard. Tighter still: a chestnut lets go behind you, and stakes wait on the last ledge. Behind the last thorns, left, someone sat down: a hidden place and a sign |
 | D1 | His Doorstep | Shrine, quiet. The door is shut until all three knots are cut, and three threads run off from it. Most players see it long before they can open it |
@@ -282,8 +281,8 @@ The one idea of each pane, as it is written over it in `layout.lua`.
 | E8 | The Last Dry Twigs | The ground is getting wet. Horned chestnuts hang under the last dry bough, and drop on whoever hurries through |
 | E9 | The Slack Threads | Her first threads, over a drop: a leaf that folds, and a bagling over each safe landing. Slip, and you are in the flooded hall |
 | E10 | Two Seats | Hidden, after the dash. A bench for two, dusty, and a shrine. The way on, right, is for whoever wants one more fight |
-| L | The Larder | Optional boss: the old shrew who hoards, behind the door. Full of food nobody ate |
-| M | A Table for One | Optional boss, only after the guardians: the mantis, with her split-reed blades. She ate hers. One cup, one plate, very clean |
+| L | The Larder | Optional boss: Snarl, three rats in one knot. A shelf beside the shaft, for the way out |
+| M | A Table for One | Optional boss, only after the guardians: Cleave, a mantis with her split-reed blades. She ate hers. One cup, one plate, very clean |
 | D2 | Her Doorstep | Shrine, quiet. The same door from her side |
 
 **The burrows and the Great Hollow**
@@ -307,7 +306,7 @@ The one idea of each pane, as it is written over it in `layout.lua`.
 | G10 | Something Dug Here | The low burrow. Fresh earth, and claw marks bigger than they should be. A beetle under a horned chestnut: let it fall on him |
 | G11 | The Song Stops | The low burrow. Everywhere else something moves. Here nothing does, and the ground sounds hollow: a false floor, with a glow coming through |
 | G12 | The Lower Door | Shrine, at the way down from the thread. The low burrow begins: one root to hop, and it is quiet |
-| G13 | The Choir | Optional boss, under a false floor: the old mole cricket who leads the singing. Two rows of mushrooms, like seats |
+| G13 | The Choir | Optional boss, under a false floor: Dirge, a blind mole who leads the singing. Two rows of mushrooms, like seats. A shelf beside the shaft, for the way out |
 
 **The drowned roots**
 
@@ -322,7 +321,7 @@ The one idea of each pane, as it is written over it in `layout.lua`.
 | U7 | The Middle of Nothing | The flooded hall. No wall in sight on any side, and a wheel of logs turning for nobody |
 | U8 | Slow Drops | The flooded hall. Boles that sink onto their roots and are pulled up again: ride one up |
 | U9 | The Foot of the Stem | The flooded hall. The great stem goes down into the water. Flowers in turn along it, the only light, and a fly that likes them |
-| U10 | A Mossy Island | Optional boss, behind a false wall, open who. An island in a black pool, moss, soft underfoot. Then it blinks |
+| U10 | A Mossy Island | Optional boss, behind a false wall: Eddy, a drowned otter. An island in black shallows, moss. Then it blinks. Up through the roof is U4 |
 | U11 | The Wall That Drips | The flooded hall's west end, with a shrine nobody seems to need: it looks like the end. Water runs out of the wood, though, and the moss glows. The first skater, and two landings to watch it from |
 | U12 | Black Water | The flooded hall, low over the black water: logs that drift, between landings that don't |
 | U13 | The Lantern on the Island | Shrine, on the only dry ground in the hall |
@@ -356,7 +355,7 @@ What stands in for them now is in the pane; each wants its own creature once tha
 3. A painted style for the shrubs. The Hollow's stand in.
 4. The creatures above.
 5. The spider pair's fight, their chairs and their lamps are built and drawn (`libs/spiders.lua`). To do: a person playing it.
-6. The bundle and the lid (a cage of light hangs in the bundle's place in E2, and the lid is open), then the optional bosses.
+6. The bundle and the lid (a cage of light hangs in the bundle's place in E2, and the lid is open).
 7. What a cut knot sets off (wind, water, crickets).
 8. The way in from the Cradlewood, once Hush is there.
 9. Pages of the map above and below each other (planned in README.md). Until then the four are leafed through in a row.
@@ -364,7 +363,7 @@ What stands in for them now is in the pane; each wants its own creature once tha
 ## To decide
 
 - **The dash** as the spider pair's light.
-- **What the optional bosses and hidden places give.** No extra hearts until the question in the Cradlewood's DESIGN.md is settled.
+- **What the hidden places give.** The optional bosses each give a small gift (`Player.GIFTS`). No extra hearts until the question in the Cradlewood's DESIGN.md is settled.
 - **Your fault here.** With Tock you left, and you taught Hush to hold on. A suggestion, which the sign in D1 already leans on: you tied these two together, so
   neither would get lost in the dark.
 - **The names**: the Tangle, the Weaver, the Suitor.

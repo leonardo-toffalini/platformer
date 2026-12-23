@@ -11,7 +11,7 @@
 
 The story and world are in [LORE.md](LORE.md). The second area, the Cradlewood, is described in [maps/cradlewood/DESIGN.md](maps/cradlewood/DESIGN.md),
 and the third, the Tangle, in [maps/tangle/DESIGN.md](maps/tangle/DESIGN.md).
-How the bosses fight, required and optional, is designed in [concept/bosses](concept/bosses/README.md); the ones of the Hollow and the Cradlewood and the spider pair are built.
+How the bosses fight, required and optional, is designed in [concept/bosses](concept/bosses/README.md); those of the Hollow, the Cradlewood and the Tangle are built.
 
 ### Running
 Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `love` on PATH) and [just](https://github.com/casey/just); `just run` says how to install LÖVE if it is missing.
@@ -253,6 +253,14 @@ Each has its own file and its own `T` table; what they do alike is in `libs/boss
 - **Vesper** (4Q, `just vesper`), an owl with a moon in each eye. She shuts them and is gone, and burns whatever she looks at. The frog's light reaches further.
 - **Molt** (5P, `just molt`), a cicada. The skin she climbs out of does what she has just done. You are on your feet sooner after a hurt.
 - **Stilt** (T, `just stilt`, after Hush), a harvestman as tall as his room. The legs he lets go of fight on. You slide down walls more slowly.
+
+### The five off the thread
+In the Tangle, made like those four.
+- **Withy** (P, `just withy`), a stick bug you take for a branch. She is her own bow and arrow, and whatever she lies on grows. Your tongue reaches a little further.
+- **Snarl** (L, `just snarl`), three rats tied by their tails: a wheel, a flail and a rope. Every tenth mob you finish off gives a firefly back.
+- **Eddy** (U10, `just eddy`), a drowned otter under moss. He throws his pool at the roof, and one dry place walks through the rain. You swallow faster.
+- **Dirge** (G13, `just dirge`), a blind mole. The floor is his organ, and you can see what he sings coming. After a hurt your pokes count twice for a while.
+- **Cleave** (M, `just cleave`, after the spiders), a mantis whose cuts hang in the air and open a moment later. Your dash is back sooner.
 
 **The stoat** (`libs/stoat.lua`) is an optional boss, finished and parked: no level has her yet.
 
