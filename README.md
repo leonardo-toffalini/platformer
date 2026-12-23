@@ -31,7 +31,7 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
   fast they go is in `T` at the top of the file. A frog that falls never comes back on one that moves.
 - `just thorntest` is a test room with every kind of thorn (`maps/thorntest/layout.lua`): thorns on both walls of a
   shaft to kick off, floor thorns one, two and three cells tall, and ceiling thorns. Every move is unlocked.
-- `just tangle` (or `just tangle fork`) plays the third level up to its guardians, who aren't built yet ([map](concept/tangle/1-map.png)). Wind blows in its open air
+- `just tangle` (or `just tangle fork`) plays the third level, whose guardians are two spiders (`just web` goes straight to them) ([map](concept/tangle/1-map.png)). Wind blows in its open air
   (`wind` in a pane, `libs/wind.lua`), and golden threads lead to its three knots (`threads` in the layout, `libs/thread.lua`).
 - `just meadow` plays the fourth level, the Flagmead, up to its guardian, who isn't built yet ([DESIGN.md](maps/meadow/DESIGN.md), [map](concept/meadow/1-map.png)).
 - `just reeds` plays the fifth level, the Rushes, up to its guardian, who isn't built yet either ([DESIGN.md](maps/reeds/DESIGN.md), [map](concept/reeds/1-map.png)).

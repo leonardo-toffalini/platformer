@@ -1,7 +1,7 @@
 # Boss fights: the mechanics
 
 How every boss of the three levels fights, required and optional, and the two from [concept/mobs](../mobs/README.md) that have no level yet.
-Mechanics only: looks, effects, sound and music are made elsewhere. **Tock and Hush are built** (`libs/tock.lua`, `libs/hush.lua`), and no person has playtested them yet. The rest is a design.
+Mechanics only: looks, effects, sound and music are made elsewhere. **Tock, Hush and the spider pair are built** (`libs/tock.lua`, `libs/hush.lua`, `libs/spiders.lua`), and no person has playtested them yet. The rest is a design.
 
 - **This page:** the rules all of them share, and the list.
 - **[hollow.md](hollow.md):** Tock, Latch, the maybug.
@@ -114,7 +114,7 @@ the break as well. It is a reward for going where it is dangerous, and none of t
 
 So if a number in `libs/player.lua` changes, the test says which fights it breaks. `BOSSES=1 luajit tests/run.lua` prints it all.
 
-**What it can't say:** whether a fight is any good. In the test bosses are boxes, the floor is flat, one attack comes at a time, and the pair don't fight together. Their heights are checked apart, in `tests/spiders_test.lua`, with everything hanging still. Rhythm, reading a tell, and how fair it feels
+**What it can't say:** whether a fight is any good. In the test bosses are boxes, the floor is flat, one attack comes at a time, and the pair don't fight together. Their heights are checked in `tests/spiders_test.lua`, and the built fight, both of them at once, in `tests/pair_test.lua`. Rhythm, reading a tell, and how fair it feels
 need playing. The clash, the breaks and the rooms with holes, logs and shelves are not in it either.
 
 ## To build it
@@ -123,7 +123,9 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 2. **Tock:** built. To do: a person playing him.
 3. **Hush:** built, a third time: the giant bullfrog, with the bullfrog's drawings. The leap, the swipe and the open mouth borrow his sitting ones (`Hush:pose`). To do: a person playing him.
    The stoat, who was Hush before, is built and parked (`libs/stoat.lua`).
-4. Next the optional ones of the Hollow, which are small. The pair last: they need everything, and footing that hangs in twos (the Hollow's boles go up and down by themselves, and don't feel the frog).
+4. **The spider pair:** built, with their room (the tied chairs and lamps are in `libs/obstacle.lua`) and silk that the dash tears. They borrow the concept's pictures (`Spiders:pose`): his present is still in his arms
+   while it is on its way to you, and chairs, lamps and thorn are plain shapes. A bot that stays on the net takes about 80 s. To do: a person playing them.
+5. Next the optional ones of the Hollow, which are small.
 
 **The levels need, for this:**
 - **Shrines nearer the optional bosses.** Counted in panes from the boss: Y3 6, T 5, W13 4, and 2Q, 4Q, 5P, G13 and M 3 each. Two at most is the rule above.

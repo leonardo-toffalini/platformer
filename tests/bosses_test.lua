@@ -184,7 +184,7 @@ local MOVES = {
     ["Her embrace"] = { strike(-30, 75, 0, 130, 0.2), "step", 60 },
     ["The skipping rope"] = { function(t) return t % 0.9 < 0.1 and { { -400, 400, 0, 24 } } or {} end, "skip", 60 },
     ["She tears it down"] = { run(220, 420, 130, 90), "double" },
-    ["He falls up"] = { function(t) -- from the top of one bound to the next, landing at 0.3 and 0.9
+    ["He falls up"] = { function(t) -- from the top of one bound to the next, landing at 0.3, and at 0.9 at the end
         local u = (t / 0.6 + 0.5) % 1
         local x, y = 260 - 300 * t, 4 * 260 * u * (1 - u)
         return { { x - 35, x + 35, y, y + 40 } }

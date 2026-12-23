@@ -124,6 +124,7 @@ function Room.new(path)
   self.treeless = layout.treeless -- the open air has no trees near or overhead
   self.woods = layout.willows -- { from, to }: the rows of panes its willows are painted over, if not the Cradlewood's three
   self.tree = layout.tree and { limbs = BigTree.grow(layout), boughs = layout.tree.boughs, from = layout.tree.from, to = layout.tree.to } -- only to look at
+  self.silk = layout.silk -- its curtains (|) are silk, and tear
   self.waterY = layout.water and layout.water * TS * SCALE + 8 -- where still water stands in the lowest panes
   for i, def in ipairs(layout.panes) do
     local p = newPane(def)
@@ -279,7 +280,9 @@ function Room:build(p)
     p.solids[#p.solids + 1] = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 0, 0 })
   end
   for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "|" end)) do -- a curtain of threads: shut
-    p.solids[#p.solids + 1] = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 0, 0 })
+    local s = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 0, 0 })
+    s.silk = self.silk -- the dash tears it (main.lua)
+    p.solids[#p.solids + 1] = s
   end
   p.doors = mergeRects(cells, function(ch) return ch == "5" end) -- held shut by the knots: solid until those are open (main.lua)
   for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "=" end, 0, 6)) do
@@ -402,7 +405,7 @@ end
 -- every rectangle the frog collides with in a pane (one-way logs included, flagged .oneway)
 function Room:collisionFor(p)
   local all = {}
-  for _, s in ipairs(p.solids) do all[#all + 1] = s end
+  for _, s in ipairs(p.solids) do if not s.torn then all[#all + 1] = s end end
   for _, s in ipairs(self:edgeWalls(p)) do all[#all + 1] = s end
   for _, s in ipairs(p.oneways) do all[#all + 1] = s end
   return all

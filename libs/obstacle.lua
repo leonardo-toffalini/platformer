@@ -3,7 +3,8 @@
 -- ground and is pulled up again (u), and a leaf that folds under the frog's weight (e). Harder ones: rollers that drag the
 -- frog one way and then the other (b), a ram that shoves it along (p), night flowers that are only there while they are
 -- open (n, and N on the other beat), a cap that throws it up (M), and a wheel of three logs (O, its hub). They have a collision box and no
--- hitbox. The moving ones carry the frog; where it is in the way they wait for it, so nothing is ever crushed.
+-- hitbox. The chairs (8) and the lamps (9) of the spiders' house hang in twos: one sinks under the frog, its twin rises as far.
+-- The moving ones carry the frog; where it is in the way they wait for it, so nothing is ever crushed.
 local Decor = require("libs.decor")
 
 local Obstacle = {}
@@ -15,11 +16,13 @@ local SIZES = {
   l = { ["3x1"] = 0, ["4x2"] = 1 }, t = { ["1x1"] = 2, ["1x2"] = 3, ["1x3"] = 4 },
   a = { ["3x1"] = 5 }, u = { ["2x2"] = 6 }, d = { ["3x1"] = 7 }, e = { ["2x1"] = 16 },
   p = { ["3x1"] = 24 }, b = { ["4x1"] = 25 }, O = { ["1x1"] = 29 }, n = { ["2x1"] = 38 }, N = { ["2x1"] = 38 }, M = { ["2x1"] = 41 },
+  ["8"] = { ["2x1"] = 0 }, ["9"] = { ["2x1"] = 0 }, -- drawn here, not in the sheet
 }
+local TWINS = { ["8"] = 70, ["9"] = 60 } -- how far they go up and down
 -- how many frames on the same is again as it looks in the Cradlewood; the flowers and the cap look the same in both
-local WILLOW = { l = 8, t = 8, a = 8, u = 8, d = 8, e = 4, p = 7, b = 7, O = 7, n = 0, N = 0, M = 0 }
+local WILLOW = { l = 8, t = 8, a = 8, u = 8, d = 8, e = 4, p = 7, b = 7, O = 7, n = 0, N = 0, M = 0, ["8"] = 0, ["9"] = 0 }
 -- past the great tree the sheet has 24 frames for each kit of libs/looks.lua, with no gaps: how many the same is further back
-local WILD = { l = 0, t = 0, a = 0, u = 0, d = 0, e = 8, p = 12, b = 12, O = 12, n = 19, N = 19, M = 19 }
+local WILD = { l = 0, t = 0, a = 0, u = 0, d = 0, e = 8, p = 12, b = 12, O = 12, n = 19, N = 19, M = 19, ["8"] = 0, ["9"] = 0 }
 local T = {
   swing = 64, swingTime = 3.4,       -- how far to each side, and there and back
   drift = 4 * CELL, driftSpeed = 90, -- how far to each side at most, and the fastest it goes
@@ -29,6 +32,7 @@ local T = {
   roll = 170, rollTime = 4.4,        -- how fast the rollers drag (the frog runs 260), and one way and back again
   open = 1.4, shut = 1.2, warn = 0.4, -- the flowers; they tremble this long before they close
   spring = 950,                      -- how fast the cap throws the frog up: six cells
+  sink = 50, settle = 30, moved = 160, -- the twins: how fast under the frog, back by themselves, and when the house comes down or goes up
   wheel = 80, wheelTime = 7,         -- how far its logs are from the hub, and once round
   hold = 0.55, gone = 1.5,           -- the leaf: how long it carries the frog, and how long it stays folded
 }
@@ -39,6 +43,7 @@ local LOG_H = 22 -- the swinging and drifting logs are thinner than a cell
 function Obstacle.find(cells, look, waterY, inTree, openSky)
   look = look or {}
   local found = { still = {}, moving = {} }
+  local ties = {}
   local function at(c, r) return cells[r] and cells[r][c] end
   local function solid(c, r) local ch = at(c, r) return ch == nil or ch == "#" end
   -- openSky: a vine that goes up to the edge of the pane hangs from nothing, unless a shelf is there
@@ -82,6 +87,13 @@ function Obstacle.find(cells, look, waterY, inTree, openSky)
         o.fade = n == ROWS and "foot" or nil -- it goes on out of sight
         o.h, o.foot, o.stalk = 6, n * CELL + 6, look.grey and { 0.25, 0.32, 0.235 } or { 0.12, 0.275, 0.22 }
       elseif ch == "M" then o.h = 12
+      elseif TWINS[ch] then
+        local top, n = r, r + 1
+        while top > 0 and at(c, top - 1) ~= "#" do top = top - 1 end
+        while n < ROWS and not solid(c, n) do n = n + 1 end
+        o.h, o.top, o.ground = 10, top * CELL, n * CELL
+        o.side, o.tie = ties[ch] and -1 or 1, ties[ch] or {}
+        ties[ch] = o.tie
       elseif ch == "O" then -- the logs, and the frog on the top one, need this much room
         for i = -4, 3 do for j = -4, 4 do assert(at(c + j, r + i) ~= "#", ("no room for the wheel at column %d, row %d"):format(c, r)) end end
         o.x, o.w, o.h, o.hub = o.x + CELL / 2 - CELL, 2 * CELL, LOG_H, { x = o.x + CELL / 2, y = o.y + CELL / 2 }
@@ -108,6 +120,7 @@ function Obstacle.new(o)
   self.t = o.x * 0.013 -- so that two in a row don't move as one
   if ("unNO"):find(o.ch) then self.t = 0 end -- these keep time with each other
   self.turned = 0
+  if o.tie then o.tie.d, o.tie.lift, o.tie.house, o.tie[1], o.tie[-1] = 0, 0, nil, nil, nil end
   self.solid.x, self.solid.y = self:at(self.t)
   return self
 end
@@ -126,6 +139,7 @@ function Obstacle:at(t)
     local half = (o.hi - o.lo) / 2
     x = o.lo + half + half * math.sin(t * T.driftSpeed / math.max(half, 1))
     y = y + math.sin(t * 1.9) * 1.5
+  elseif o.tie then y = y + o.side * o.tie.d - o.tie.lift
   elseif o.ch == "u" then
     local k = t % (T.up + T.fall + T.down + T.rise)
     if k < T.up then k = 0
@@ -135,6 +149,19 @@ function Obstacle:at(t)
     y = y + o.drop * k
   end
   return math.floor(x + 0.5), math.floor(y + 0.5)
+end
+
+-- the twins. tie.house: "down" when nothing holds the house up any more (the lamps lie on the floor, the chairs hang still),
+-- "up" when nothing holds it down (libs/spiders.lua)
+function Obstacle:weigh(dt, rides)
+  local o, tie = self.o, self.o.tie
+  tie[o.side] = rides
+  if o.side < 0 then return end -- once for the two of them
+  local function to(v, want, speed) return v < want and math.min(want, v + speed * dt) or math.max(want, v - speed * dt) end
+  local range, a, b = TWINS[o.ch], tie[1], tie[-1]
+  if tie.house or not a and not b then tie.d = to(tie.d, 0, T.settle)
+  elseif a ~= b then tie.d = to(tie.d, a and range or -range, T.sink) end
+  tie.lift = to(tie.lift, tie.house == "up" and range or tie.house == "down" and o.ch == "9" and o.y + 20 - o.ground or 0, T.moved)
 end
 
 function Obstacle:updateLeaf(dt, rides)
@@ -179,6 +206,7 @@ function Obstacle:update(dt, player, still, ox, oy)
     if rides then player:moveX(still, dx) end
     return
   end
+  if self.o.tie then self:weigh(dt, rides) end
   local x, y = self:at(self.t + dt)
   local dx, dy = x - s.x, y - s.y
   -- coming up under falling feet, it catches them as if they had landed
@@ -200,6 +228,7 @@ end
 function Obstacle:draw()
   local o, s, frame = self.o, self.solid, self.o.frame
   local x, y = s.x + s.w / 2, s.y
+  if o.tie then return self:drawTwin(x, y) end
   if o.ch == "a" or o.ch == "p" or o.ch == "b" then
     local d = o.ch == "b" and 60 or 34
     for i = -d, d, 2 * d do Decor.vine(o.x + o.w / 2 + i, o.top - 8, x + i, y + 4, o.cord, o.fade) end
@@ -232,8 +261,26 @@ function Obstacle:draw()
   Decor.sprite(o.sheet, frame, x, y)
 end
 
+local WOOD, EDGE, GOLD = { 0.44, 0.3, 0.23 }, { 0.66, 0.5, 0.36 }, { 1, 0.82, 0.42 }
+function Obstacle:drawTwin(x, y)
+  local lg, o = love.graphics, self.o
+  local function box(c, bx, by, w, h) lg.setColor(c) lg.rectangle("fill", x + bx, y + by, w, h) end
+  if o.tie.house ~= "down" or o.ch == "8" then for d = -1, 1, 2 do Decor.vine(o.x + o.w / 2 + d * 26, o.top - 8, x + d * 26, y + 2, { 0.62, 0.58, 0.5 }) end end
+  if o.ch == "8" then
+    box(WOOD, -o.side * 28 - 3, -34, 6, 34) box(EDGE, -o.side * 28 - 3, -34, 6, 3) box(WOOD, -o.side * 14 - 14, -28, 28, 6) -- its back
+    for d = -1, 1, 2 do box(WOOD, d * 24 - 3, 8, 6, 20) end
+  else
+    for i = 0, 2 do box(WOOD, -20 + i * 18, 8, 4, 26) end
+    box(GOLD, -13, 12, 26, 18) box({ 1, 0.95, 0.75 }, -7, 16, 14, 10)
+    box(WOOD, -22, 32, 44, 5)
+  end
+  box(WOOD, -32, 0, 64, 10) box(EDGE, -32, 0, 64, 3)
+  lg.setColor(1, 1, 1)
+end
+
 -- a faint light, so that it is seen where it goes
 function Obstacle:light()
+  if self.o.ch == "9" then return { x = self.solid.x + self.o.w / 2, y = self.solid.y + 20, radius = 170, color = { 0.95, 0.78, 0.45 } } end
   return { x = self.solid.x + self.o.w / 2, y = (self.solid.y < 1e5 and self.solid.y or self.o.y) + 10, radius = 80, color = { 0.42, 0.42, 0.36 } }
 end
 

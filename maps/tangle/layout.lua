@@ -1,7 +1,8 @@
 -- The Tangle: the third area, the shrubs, on four pages of the map (page: two above, two below). A web in the middle whose doors
 -- three knots hold shut, one in each far corner. What it is meant to be, with the map, the routes and an idea for each pane, is in
 -- DESIGN.md; the legend is the Hollow's (maps/hollow/layout.lua) and the Cradlewood's, and:
---          | silk, shut: only the dash will tear it, so for now nothing behind it can be reached
+--          | silk, shut: only the dash tears it (silk = true, below)
+--          8 9 a chair and a lamp (2x1), always in twos: one sinks under the frog, its twin goes up (libs/obstacle.lua)
 --          x where the frog came from   Z the way on, sealed: the end, for now   J a tied door, before an optional boss
 --          5 the web's doors, held shut by the three knots (6), one in each far corner   7 a false wall, or floor: it looks
 --            like wood and lets the frog through
@@ -20,6 +21,7 @@
 return {
   abilities = { "doubleJump", "wall" },
   water = 17,
+  silk = true,
   looks = { canopy = "tops", boughs = "thicket", trunk = "burrow", U = "drowned" }, -- how its regions are dressed (libs/looks.lua)
   -- the golden threads (libs/thread.lua): { knot, then points in cells of the world }, laid along the safe ways, from the web outwards
   threads = {
@@ -156,29 +158,29 @@ return {
         "#############....#############", -- 19
       },
     },
-    { -- The guardians. Her web between two bare walls, black water under it. Both doors are held by the three knots; the ceiling opens with the dash
-      id = "B", gx = 6, gy = 6, page = 3, title = "The Weaver and the Suitor", place = "trunk",
+    { -- The guardians (libs/spiders.lua). Their house, hung between two bare walls over a net and black water: chairs and lamps in twos. Both doors are held by the three knots; the ceiling opens with the dash
+      id = "B", gx = 6, gy = 6, page = 3, title = "The Weaver and the Suitor", place = "trunk", boss = "spiders", enter = { 2, 15 },
       rows = {
         "#############||||#############", -- 0
         "#############||||#############", -- 1
         "##..........................##", -- 2
         "##..........................##", -- 3
         "##..........................##", -- 4
-        "##..c...===........===...c..##", -- 5
+        "##..........................##", -- 5
         "##..........................##", -- 6
-        "##............4.............##", -- 7
-        "##...........====...........##", -- 8
+        "##..........................##", -- 7
+        "##........99......99........##", -- 8
         "##..........................##", -- 9
-        "55....===............===....55", -- 10
+        "55..........................55", -- 10
         "55..........................55", -- 11
-        "55..........................55", -- 12
-        "55.....4....................55", -- 13
-        "#####=====..======..=====#####", -- 14
-        "#####....................#####", -- 15
-        "#####....................#####", -- 16
-        "#####....................#####", -- 17
-        "#####....................#####", -- 18
-        "#####....................#####", -- 19
+        "55...88................88...55", -- 12
+        "55..........................55", -- 13
+        "##..........................##", -- 14
+        "##............K.............##", -- 15
+        "##############################", -- 16
+        "##..........................##", -- 17
+        "##..........................##", -- 18
+        "##..........................##", -- 19
       },
     },
     { -- The first fork. Left the thread, down the Red Throat, the short way to his doorstep. The first bagling, over safe ground

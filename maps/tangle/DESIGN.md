@@ -1,7 +1,7 @@
 # The Tangle (third area)
 
 **Built, and playable from the first pane to the last knot.** All 96 panes are in `layout.lua`, with mobs, obstacles, wind, lights and
-hidden places: `just tangle`, or `just tangle K9` to start in a pane. What isn't there yet: the guardians and the optional bosses, the dash, the creatures
+hidden places: `just tangle`, or `just tangle K9` to start in a pane. What isn't there yet: the optional bosses, the creatures
 made for this area (others stand in for them, [listed below](#creatures-still-to-come)), and a way in from the Cradlewood.
 The story of the world is in [LORE.md](../../LORE.md), the creatures in [concept/mobs](../../concept/mobs/README.md).
 
@@ -98,8 +98,8 @@ are no dead ends without something in them. Nothing is one-way either: the frog 
 
 **The doorsteps** (D1, D2) have a shrine and no enemies. His is lined with gifts nobody took, hers is swept and empty.
 
-**B, the web.** The fight and the room are in [concept/bosses](../../concept/bosses/tangle.md#the-weaver-and-the-suitor): two trunks, a net for a floor, and chairs and lamps that hang in tied pairs. The pane in
-`layout.lua` is still the older room. It must be winnable without the dash.
+**B, the web.** The fight and the room are in [concept/bosses](../../concept/bosses/tangle.md#the-weaver-and-the-suitor): two trunks, a net for a floor, and chairs and lamps that hang in tied pairs. It is won without the dash,
+which is their light. `just web` starts there.
 
 **The way out.** The dash tears open the ceiling of the web. S1 and S2 are the reward: a long climb with room to use it, the freed lights
 beside you, no danger. You break up through the floor of H, where you stood at the start, and go right to X and the meadow.
@@ -355,7 +355,7 @@ What stands in for them now is in the pane; each wants its own creature once tha
 2. The knots and the web's doors work, but look like the Hollow's root cages.
 3. A painted style for the shrubs. The Hollow's stand in.
 4. The creatures above.
-5. The spider pair, the dash as their light, silk that tears, and footing that hangs in twos (one sinks under the frog, its twin rises). The boss room code (`Room:arenaAround`) knows one door, on the right; this one has two.
+5. Pictures of their own for the spider pair and their chairs and lamps. The fight is built (`libs/spiders.lua`).
 6. The bundle and the lid (a cage of light hangs in the bundle's place in E2, and the lid is open), then the optional bosses.
 7. What a cut knot sets off (wind, water, crickets).
 8. The way in from the Cradlewood, once Hush is there.

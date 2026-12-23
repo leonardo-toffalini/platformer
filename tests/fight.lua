@@ -1,7 +1,7 @@
 -- For tests of a boss's fight: the real frog (libs/player.lua) against the real boss, stepped as main.lua does it.
 --   F = require("tests.fight")   stubs what needs LÖVE, until F.done()
 --   F.frog(x, y, abilities)      a frog at rest
---   F.step(f, does)              f: { frog, boss, solids, t, lost, by, pane }; does(f, held) says what is held down
+--   F.step(f, does)              f: { frog, boss, solids, t, lost, by }, and movers and still if footing moves; does(f, held) says what is held down
 local Player, Input, Sound = require("libs.player"), require("libs.input"), require("libs.sound")
 local F = { DT = 1 / 60 }
 local graphics, play, random, real, held, before = nil, nil, nil, {}, {}, {}
@@ -38,16 +38,22 @@ function F.step(f, does)
   before, held = held, {}
   if does then does(f, held) end
   local p, k = f.frog, f.boss
+  for _, m in ipairs(f.movers or {}) do m:update(F.DT, p, f.still, 0, 0) end
   p:update(f.solids, F.DT)
   k:update(f.solids, F.DT, p)
   f.t = f.t + F.DT
   local x, y, w, h = p:getTongueHitbox()
   local function lose(why) p:loseHealth() f.lost = f.lost + 1 f.by[#f.by + 1] = why .. (k.chained and "+" or "") .. (" %.2f"):format(k.t) k:stung() end
-  local function hurt(from) if p:hurt(from) then lose(from == k:middle() and k.state or "cage") end end
-  if x and k:isSolidToPlayer() and k.lastSwipe ~= p.swipeId and F.touching({ x = x, y = y, w = w, h = h }, k.x, k.y, k.w, k.h) then
-    k.lastSwipe = p.swipeId
-    if k:hit(p) then p:tongueHit(k:middle(), k.y, true) end
-  elseif k:isSolidToPlayer() and not k:isHarmless() and k:hurts(p) then hurt(k:middle()) end
+  local function hurt(from) if p:hurt(from) then lose((from == k:middle() or k.parts) and k.state or "cage") end end
+  for _, e in ipairs(k.parts or { k }) do
+    if x and e:isSolidToPlayer() and e.lastSwipe ~= p.swipeId and F.touching({ x = x, y = y, w = w, h = h }, e.x, e.y, e.w, e.h) then
+      e.lastSwipe = p.swipeId
+      if e:hit(p) then p:tongueHit(e.x + e.w / 2, e.y, true) end
+    elseif e:isSolidToPlayer() and not e:isHarmless() and (e.hurts and e:hurts(p) or not e.hurts and F.touching(p, e.x, e.y, e.w, e.h)) then
+      hurt(e == k and k:middle() or e.x + e.w / 2)
+      if e.stung and e ~= k and k.mercy then e:stung(p) end
+    end
+  end
   local cage = k:cageHits(p.x, p.y, p.w, p.h)
   if cage then hurt(cage.x) end
 end

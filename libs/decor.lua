@@ -89,7 +89,7 @@ function Decor.place(p, at)
   end) end
   eachCell(function(ch, c, r, x, y)
     if GATES[ch] then put(under, "gates", GATES[ch], x, y)
-    elseif ch == "|" then put(under, "gates" .. wild, (kit and kit * 2 or THREADS) + (c + wc) % 2, x, y)
+    elseif ch == "|" then put(under, "gates" .. wild, (kit and kit * 2 or THREADS) + (c + wc) % 2, x, y, { silk = true })
     elseif ch == "s" and type(p.signTexts[1]) == "string" then put(under, "gates", BOARD, x, y) -- not carved: the training room
     elseif ch == "c" then
       local top = r
@@ -216,11 +216,16 @@ function Decor.cage(x, y, seed, top, kit)
   Decor.sprite(kit and "hanging-wilds" or "hanging", (kit or 0) * 8 + CAGE + math.floor(Breeze.t * 5 + seed) % 4, x, y)
 end
 
--- list: a pane's under or over
-function Decor.draw(decor, list)
+local function torn(it, solids)
+  for _, s in ipairs(solids) do if s.torn and it.x > s.x and it.x < s.x + s.w and it.y > s.y and it.y <= s.y + s.h then return true end end
+end
+
+-- list: a pane's under or over. solids: the pane's, whose torn silk isn't drawn
+function Decor.draw(decor, list, solids)
   love.graphics.setColor(1, 1, 1)
   for _, it in ipairs(decor[list]) do
-    if it.vine then Decor.vine(unpack(it.vine))
+    if it.silk and solids and torn(it, solids) then -- gone
+    elseif it.vine then Decor.vine(unpack(it.vine))
     elseif it.alive then Decor.cage(it.x, it.y, it.seed, it.top, it.kit)
     else Decor.sprite(it.sheet, it.frame + (it.sway and Decor.lean(it.x + decor.wx, it.seed) or 0), it.x, it.y, it.flip) end
   end

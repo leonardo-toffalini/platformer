@@ -55,6 +55,10 @@ tock: (run "N")
 hush: _check-love
     {{love}} . cradlewood hush
 
+# go straight to the spider pair's fight
+web: _check-love
+    {{love}} . tangle B
+
 # stop with install steps for this OS when LÖVE is missing
 [private]
 _check-love:

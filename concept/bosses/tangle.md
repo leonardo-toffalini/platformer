@@ -5,7 +5,7 @@ The frog has the double jump and the cling, and only against the mantis the dash
 
 ## The Weaver and the Suitor
 
-**The guardians,** B. Required, and won without the dash. They float over your head on the two ends of one golden thread, turning round each other, and from the ground you get only what
+**The guardians,** B. Required, and won without the dash. **Built** (`libs/spiders.lua`), with the concept's pictures. They float over your head on the two ends of one golden thread, turning round each other, and from the ground you get only what
 they let fall. The question is height: get up there, and stay up there, with two of them to watch.
 
 ### Why they float
@@ -40,7 +40,7 @@ is a step higher than it was. Whoever keeps crossing the room keeps rising, and 
 ```
 row 0  #############||||#############   || silk: the way out, with the dash
     2  ##..........................##
-    5  ##........LL......LL........##   L  the lamps, a pair, 2 cells wide
+    8  ##........LL......LL........##   L  the lamps, a pair, 2 cells wide
    10  55...........................55  5  the doors, shut during the fight. Bare wood over them
    12  55...CC................CC....55  C  the chairs, a pair, 2 cells wide
    16  ##==========================##   =  the net, 14 cells under the ceiling
@@ -50,8 +50,8 @@ row 0  #############||||#############   || silk: the way out, with the dash
 
 | What | Lowest | At rest | Highest | |
 |---|---|---|---|---|
-| The chairs | 60 | 130 | 200 | Near the trunks. Under the frog one sinks at 50 px/s, and its twin rises as fast. Empty, they drift back at 30 |
-| The lamps | 170 | 230 | 290 | Further in, a jump from the chairs. The same |
+| The chairs | 58 | 128 | 198 | Near the trunks. Under the frog one sinks at 50 px/s, and its twin rises as fast. Empty, they drift back at 30 |
+| The lamps | 196 | 256 | 316 | Further in, a jump from the chairs. The same |
 | The Suitor | 205 | 305 | 405 | 100 from the middle of the thread |
 | The Weaver | 205 | 265 | 325 | 60 from it: she is the heavier |
 
@@ -60,8 +60,8 @@ row 0  #############||||#############   || silk: the way out, with the dash
 | From | One jump and a poke up | With the double jump |
 |---|---|---|
 | The net | 188: neither of them, ever | 265: whoever is low, for a hit or two |
-| A chair | 318: whoever is low | 395: her, anywhere |
-| A lamp | 418: both, anywhere | |
+| A chair | 316: whoever is low | 393: her, anywhere |
+| A lamp | 444: both, anywhere | |
 | The trunks | The cling takes you to any height, and a kick off the wood into the middle. The quickest way, and she sews there too | |
 
 **And then stay up.** A hit in the air gives back the double jump. So under one of them you can poke, jump, poke, jump, and not come down until you miss: about two hits a second. That is the fight at its best, and nobody
@@ -90,7 +90,7 @@ every 3 seconds. You never wait for them longer than that.
 |---|---|---|---|---|---|---|---|
 | **His dive** | any | 0.65 | 0.35 | 0.90 | 2 | Hugs the present shut, and with its light gone drops like a stone onto where you stood. Then he hangs at 40 upside down, letting the light out bit by bit, until it lifts him | Out from under |
 | **His present** | any | 1.00 | 0.20 | 1.40 | 2 | He lets the present go. It floats to you, and unwraps where you were: a burst of light 100 px wide, higher than a jump. **Without it he has no lift,** and hangs at 100 until it has come back | Walk away from it. Or poke it before it opens: it goes back to him, and nobody ever gave him one before. He is open 0.3 longer |
-| **She throws him** | mid, far | 0.70 | 0.50 | 0.90 | 2 | Swings him once round her head on the thread and lets it run: across the room, low, at 620. He hangs at 40 from the trunk he hit, all legs | Jump over |
+| **She throws him** | any | 0.70 | 0.75 | 0.90 | 2 | Swings him down to one side of you and lets the thread run: along the net at 620, until it stops him 170 past you. There he hangs at 40, all legs | Jump over |
 | **Her needle** | any | 0.75 | 0.25 | 1.20 | 3 | **She sews through the room.** She puts a thorn into the air beside her, and it comes out where you were: through the net, a trunk, a chair, or nothing at all if you were in the air. A bright slit opens there first. The thorn is stuck in it | Away from the slit. Then hit the thorn: she feels it. Or go up while she can't move: **hits on her body count twice** until it is out |
 | **Her hem** | mid | 0.75 | 0.70 | 0.80 | 2 | The same thorn in and out along the net, stitch after stitch, at 480. The last stitch pulls her down to it: she hangs at 130 | Jump over. A chair is as good |
 | **Her embrace** | near | 0.65 | 0.20 | 1.20 | 2 | All eight legs open, and close on whoever is within 75 px of her, over or under. They are empty, and she hangs at 205, holding herself | Let go of her: down, or aside |
@@ -109,21 +109,21 @@ every 3 seconds. You never wait for them longer than that.
 
 Whoever is left has at least 16 health again. What the fight becomes is up to you, by who you let stay, and both follow from who held whom.
 
-**She is left.** Nothing holds her up any more. She comes down with the thread in her hand, and the house comes down after her: the lamps lie on the net, the chairs hang still at 130. All the height is gone out
+**She is left.** Nothing holds her up any more. She comes down with the thread in her hand, and the house comes down after her: the lamps lie on the net, the chairs hang still. All the height is gone out
 of the fight. She is on the net and the trunks, as big as she is, easy to reach and hard to be near.
 
-**He is left.** Nothing holds him down. The house goes up: chairs and lamps rise to their highest and stay. He bumps along the ceiling, at 360, hauling himself down by threads that end nowhere, and comes at you
+**He is left.** Nothing holds him down. The house goes up: chairs and lamps rise to their highest and stay. He bumps along under the ceiling, at 340, hauling himself down by threads that end nowhere, and comes at you
 whenever he manages it. Easy to beat and hard to get to: from the lamps, or off a trunk.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
 | **She tears it down** (second phase) | mid | 0.70 | 0.80 | 1.00 | 3 | She comes through what is left of her house at 420, as tall as a double jump is high, and doesn't look where she is going | Double jump over, or up a trunk |
-| **He falls up** (second phase) | mid | 0.60 | 1.20 | 0.90 | 2 | Nobody has the other end. He drops to the net, falls up again, drops, falls, across the room toward you, 0.6 from one landing to the next. He ends on his back, and hangs at 40 | Under him, while he is up |
+| **He falls up** (second phase) | any | 0.60 | 0.90 | 0.90 | 2 | Nobody has the other end. He drops to the net, falls up again, drops, falls, across the room toward you, 0.6 from one landing to the next. He ends on his back, and hangs at 40 | Wait for the first landing, then under him while he is up |
 
 She alone: her needle → her needle, her hem → she tears it down. He alone: his dive → his dive → his dive, his present → he falls up.
 
-**The end.** Whoever is left goes back to the other and holds on, and stops fighting. The golden thread is still tied. Cut it. His present comes open, and for once she looks at him. Both lights rise, and the last of it is
-**the dash,** the move that tears you free.
+**The end.** Whoever is left goes back to the other and holds on, and stops fighting. The golden thread is still tied, in a knot between them. Poke it. His present comes open, and for once she looks at him. Both lights rise, and the last of it is
+**the dash,** the move that tears you free, and the silk in the ceiling with it. The house hangs as it did, so the lamps are the way up and out.
 
 ### What makes it different from the draft before
 

@@ -17,7 +17,7 @@ local HUD = require("libs.hud")
 local Death = require("libs.death")
 local Marker = require("libs.marker")
 local Shrine = require("libs.shrine")
-local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush") } -- by the name in the layout (boss)
+local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush"), spiders = require("libs.spiders") } -- by the name in the layout (boss)
 local Map = require("libs.map")
 local Settings = require("libs.settings")
 local Looks = require("libs.looks")
@@ -136,6 +136,10 @@ local function wakePane(p)
     if not boss:isDead() then boss:reset() end
   end
   if Guardian and boss then p.enemies[1] = boss end
+  if Guardian and boss then
+    boss.movers = p.movers
+    for _, part in ipairs(boss.parts or {}) do p.enemies[#p.enemies + 1] = part end -- what else of it can be hit
+  end
   for _, c in ipairs(p.cradles) do
     c:settle()
     p.enemies[#p.enemies + 1] = c
@@ -196,7 +200,7 @@ local startPane, startAt -- where the game (and R) starts: the P marker, or a pa
 local function restart()
   local p = startPane
   boss, soul, leaving = nil, nil, nil
-  for _, q in pairs(room.panes) do for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end end
+  for _, q in pairs(room.panes) do for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
   map:reset()
   player:placeAt(startAt.x, startAt.y)
   player:restoreHealth()
@@ -341,6 +345,23 @@ local function knotOpened()
   if not enough then return end
   for _, q in ipairs(near) do
     for i = #q.pane.collision, 1, -1 do if q.pane.collision[i].held then table.remove(q.pane.collision, i) end end
+  end
+end
+
+-- a dash into silk tears it, and gives back the dash and the jump in the air, so that a long way through is one flight
+local function tearSilk()
+  if player.dashTimer <= 0 then return end
+  for _, n in ipairs(near) do
+    for i = #n.pane.collision, 1, -1 do
+      local s = n.pane.collision[i]
+      if s.silk and overlaps(player.x - 6 - n.ox, player.y - 6 - n.oy, player.w + 12, player.h + 12, s) then
+        s.torn = true
+        table.remove(n.pane.collision, i)
+        player.canDash, player.airJumps, player.dashCooldown = true, 1, 0
+        atmosphere:burst(player.x + player.w / 2, player.y)
+        Sound.play("crack", 1.5)
+      end
+    end
   end
 end
 
@@ -656,6 +677,7 @@ function love.update(dt)
   else
     local wasAbove = player.y + player.h < atmosphere.waterY
     player:update(solids, dt)
+    tearSilk()
     if atmosphere.water and wasAbove and player.y + player.h >= atmosphere.waterY then
       atmosphere:splash(player.x + player.w / 2)
     end
@@ -758,7 +780,7 @@ function love.draw()
   -- all the plants before any ground, and what lies over it after all of it: they reach into the panes beside theirs
   eachPane(function(n)
     for _, th in ipairs(room.golden) do th:draw(n.pane.gx * PW, n.pane.gy * PH, PW, PH, knotOpen(th.knot)) end
-    Decor.draw(n.pane.decor, "under")
+    Decor.draw(n.pane.decor, "under", n.pane.solids)
     for _, o in ipairs(n.pane.movers) do o:draw() end
     for _, b in ipairs(n.pane.blades) do b:draw() end
   end)

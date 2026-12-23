@@ -1,6 +1,6 @@
 -- The spider pair's fight is up in the air (concept/bosses/tangle.md): the heights on that page against the real frog. What it can reach
 -- from the net, the chairs and the lamps, and whether each opening is long enough to get up there and land its hits.
--- shortcut: the footing stands still and the pair hang still; replace with the real fight once it is built
+-- Here the footing stands still and the pair hang still; the fight itself is played in tests/pair_test.lua.
 local F, Input = require("tests.fight"), require("libs.input")
 F.begin()
 local DT, GROUND, HALF = 1 / 60, 1000, 35 -- HALF: half as wide as he is, the narrower of the two
