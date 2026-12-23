@@ -129,7 +129,7 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 6. Next the optional ones of the Cradlewood.
 
 **The levels need, for this:**
-- **Shrines nearer the optional bosses.** Counted in panes from the boss: Y3 6, W17 5, T 5, and 2Q, 4Q, 5P, G13 and M 3 each. Two at most is the rule above.
+- **Shrines nearer the optional bosses.** Counted in panes from the boss: W17 and Y3 2 each (W12, Y1), T 5, and 2Q, 4Q, 5P, G13 and M 3 each. Two at most is the rule above.
 - **A room behind each tied door** (`J`), of the size its page gives.
 - **U10,** in the Tangle: another boss. The bullfrog was meant to be there, and is Hush now.
 

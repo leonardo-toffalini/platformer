@@ -13,7 +13,7 @@ everything works is in [README.md](../../README.md). `just run weights` starts i
 | You leave with | **The double jump**, from Tock |
 | Guardian | **Tock, the Doorkeeper** (N) |
 | Optional bosses | Two, both built: Latch (W17, behind W13) before Tock, Rime (Y3) only after him |
-| Size | 52 panes on 2 pages of the map, 7 shrines, 8 signs |
+| Size | 53 panes on 2 pages of the map, 7 shrines, 8 signs |
 
 ## The shape of it
 
