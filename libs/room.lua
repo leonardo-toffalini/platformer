@@ -35,7 +35,7 @@ local function key(gx, gy) return gx .. "," .. gy end
 
 ---------------------------------------------------------------- building
 
-local PAINTERS = 4
+local PAINTERS = 4 -- more are no faster: they get in each other's way
 
 -- queues every pane for the painter threads: nearest s, the pane the frog starts in, first, as the camera shows the
 -- panes around the frog's; then as they come in the layout
@@ -44,7 +44,12 @@ function Room:startPainting(s)
   local jobs, list = love.thread.newChannel(), {}
   for _, p in pairs(self.panes) do list[#list + 1] = p self.byId[p.id] = p end
   for _, p in pairs(self.fills) do list[#list + 1] = p self.byId[p.id] = p end
-  local function dist(p) return math.max(math.abs(p.gx - s.gx), math.abs(p.gy - s.gy)) end
+  local function dist(p)
+    local dx, dy = p.gx - s.gx, p.gy - s.gy
+    local d = math.max(math.abs(dx), math.abs(dy))
+    if d == 1 and not ((dx == 0 or self:opensTo(s, dx, 0)) and (dy == 0 or self:opensTo(s, 0, dy))) then return 1.5 end -- out of sight
+    return d
+  end
   table.sort(list, function(a, b) if dist(a) ~= dist(b) then return dist(a) < dist(b) end return a.order < b.order end)
   for _, p in ipairs(list) do
     local rows, covered, areas, E = {}, {}, {}, Terrain.EDGE -- covered: the same with what is hidden still wood
@@ -64,7 +69,7 @@ function Room:startPainting(s)
     local moons = {} -- in this pane's art pixels: its own moon and its neighbours', whose glow reaches over the edge
     for dy = -1, 1 do for dx = -1, 1 do
       local q = self:neighbour(p, dx, dy)
-      if q and q.moon then moons[#moons + 1] = { q.moon[1] + dx * COLS * TS, q.moon[2] + dy * ROWS * TS } end
+      if q and q.moon then moons[#moons + 1] = { q.moon[1] + dx * COLS * TS, q.moon[2] + dy * ROWS * TS, dx * COLS * TS, dy * ROWS * TS } end
     end end
     local around = {} -- the kinds of place around, where their panes lie in this pane's art pixels, to fade into them
     for dy = -1, 1 do for dx = -1, 1 do
@@ -87,14 +92,22 @@ function Room:startPainting(s)
   end
 end
 
+function Room:take(got)
+  local q = self.byId[got.id]
+  q.depths, q.frontImg, q.covers = {}, love.graphics.newImage(got.front), {}
+  for n, data in ipairs(got.depths) do q.depths[n] = data and love.graphics.newImage(data) end
+  for id, data in pairs(got.covers) do q.covers[self.areas[id]] = love.graphics.newImage(data) end
+end
+-- takes in one painted pane a frame, so that they never come all at once
+function Room:receive()
+  local got = self.done:pop()
+  if got then self:take(got) end
+end
 -- waits until a pane's pictures are there (only the panes around the start are ever waited for)
 function Room:ready(p)
   while not p.frontImg do
     local got = self.done:demand(0.25)
-    if got then
-      local q = self.byId[got.id]
-      q.backImg, q.frontImg, q.covers = love.graphics.newImage(got.back), love.graphics.newImage(got.front), {}
-      for id, data in pairs(got.covers) do q.covers[self.areas[id]] = love.graphics.newImage(data) end
+    if got then self:take(got)
     else
       for _, t in ipairs(self.threads) do if t:getError() then error(t:getError()) end end
     end
@@ -460,7 +473,7 @@ function Room:build(p)
   p.lights, p.cages, p.lanternSpots = {}, {}, {}
   if p.place == "willows" and not self.woods then -- the far cradles painted behind the pane glow a little, unless something stands before them
     for _, f in ipairs(Terrain.farCradles((p.gx + 50) * COLS * TS, (p.gy + 50) * ROWS * TS)) do
-      if cells[math.floor((f.y + 3) / TS)][math.floor(f.x / TS)] ~= "#" then p.lights[#p.lights + 1] = { kind = "far" .. f.n, x = f.x * SCALE, y = f.y * SCALE } end
+      if cells[math.floor((f.y + 3) / TS)][math.floor(f.x / TS)] ~= "#" then p.lights[#p.lights + 1] = { kind = "far" .. f.n, x = f.x * SCALE, y = f.y * SCALE, depth = f.n + 1 } end
     end
   end
   for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
@@ -561,7 +574,19 @@ function Room:spawnIn(p)
   end
 end
 
-function Room:drawBack(p) love.graphics.draw(p.backImg, 0, 0, 0, SCALE) end
+-- how far depth n (libs/terrain.lua) of pane p is moved from where it was painted, when the eye is at ex, ey in the world
+function Room:shift(p, n, ex, ey)
+  local lag = Terrain.DEPTHS[n]
+  return math.floor(lag * (ex - p.gx * PW) + 0.5), math.floor(lag * Terrain.RISE * (ey - p.gy * PH) + 0.5)
+end
+-- the caller keeps it inside the pane: the depths reach past it
+function Room:drawDepths(p, ex, ey)
+  local m = Terrain.MARGIN * SCALE
+  for n, img in ipairs(p.depths) do if img then
+    local x, y = self:shift(p, n, ex, ey)
+    love.graphics.draw(img, x - m, y - m, 0, SCALE)
+  end end
+end
 function Room:drawFront(p) love.graphics.draw(p.frontImg, 0, 0, 0, SCALE) end
 -- the wood over what hasn't been found
 function Room:drawCovers(p)

@@ -142,6 +142,15 @@ The level has no tiles. `libs/terrain.lua` paints each pane from its ASCII: it w
 fills it as a tree, in one of three styles (`place`: canopy, boughs, trunk): bark on the outside, heartwood with its growth
 rings sinking into dusk inside, no soil. It runs on four threads while the game starts. Collision stays on the 32 px grid.
 
+**The distance is six depths deep**, in every level, and moves in parallax. `DEPTHS` in `libs/terrain.lua` says how far each lags
+behind the camera, from the sky (half) to what stands right behind the ground (not at all). Most panes fill the view and hold
+the camera still, so the depths also shift a little with the frog (`LEAN` in `main.lua`). Every painter of a distance (`BACKS`)
+is called once for each depth and paints what belongs in `job.depth`. A depth is a world of its own, smaller by its lag: place
+things in it by `job.wx` and `job.wy`, and use `job.at(y)` for a height in the real world, such as the water's.
+In front of it all, `libs/veil.lua` lets dark leaves, roots and grass pass by faster than the world (sprites from
+`tools/spriteGen/veil.js`). They keep to thick wood at the top and foot of a pane, clear away from the frog, and stay out of
+boss rooms.
+
 What grows, hangs and stands there is `libs/decor.lua`: sprites from `sprites/places`, at the mobs' pixel density. It puts
 them where the layout has them, and adds moss, shoots, leaves over the corners and lichen (in the Cradlewood willow twigs)
 hanging from the undersides where the layout has nothing. Most are drawn before the ground, which hides their roots, so they

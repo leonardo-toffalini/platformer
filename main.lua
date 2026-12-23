@@ -6,6 +6,7 @@ local Cradle = require("libs.cradle")
 local Knot = require("libs.knot")
 local Lantern = require("libs.lantern")
 local Toy = require("libs.toy")
+local Veil = require("libs.veil")
 local Decor = require("libs.decor")
 local Obstacle = require("libs.obstacle")
 local Blade = require("libs.blade")
@@ -43,7 +44,7 @@ local near = {}
 -- such. A pane behind solid wood is live but never drawn or lit, so no place shows that the frog can't see into
 local seen = {}
 local solids = {}      -- what the frog collides with: its pane's collision and the live panes' around it
-local cam = { x = 0, y = 0, snap = true } -- the view's top-left, in the coordinates of the frog's pane
+local cam = { x = 0, y = 0, leanX = 0, leanY = 0, snap = true } -- the view's top-left, in the coordinates of the frog's pane
 local PW, PH = Room.paneW, Room.paneH
 local lighting, atmosphere
 local map               -- the map of the panes seen so far
@@ -123,6 +124,7 @@ local function wakePane(p)
   p.blades = {}
   for i, o in ipairs(p.bladeSpots) do p.blades[i] = Blade.new(o) end
   p.toys = Toy.new(p.toySpots, p.gx * PW)
+  p.veil = Veil.new(p)
   p.water = room:neighbour(p, 0, 1) == nil and not p.dry -- water only where nothing lies below
   p.enemies = {}
   for _, q in ipairs(p.perches) do q.by = nil end
@@ -183,11 +185,13 @@ local function enterPane(p, seamless)
   for _, n in ipairs(seen) do
     local q, ox, oy = n.pane, n.ox, n.oy
     if q.moon then
-      lighting:addLight({ radius = 210, color = { 0.62, 0.72, 0.8 }, flicker = 0, glow = 80, glowColor = { 0.16, 0.2, 0.22 } }, q.moon[1] * scale + ox, q.moon[2] * scale + oy)
+      local l = lighting:addLight({ radius = 210, color = { 0.62, 0.72, 0.8 }, flicker = 0, glow = 80, glowColor = { 0.16, 0.2, 0.22 } }, q.moon[1] * scale + ox, q.moon[2] * scale + oy)
+      l.far = { q, 1, l.x, l.y }
     end
     local placed = {}
     for i, l in ipairs(q.lights) do
       placed[i] = lighting:addPlaced(l.kind, l.x + ox, l.y + oy)
+      if l.depth then placed[i].far = { q, l.depth, placed[i].x, placed[i].y } end
       placed[i].area = room:areaAt(q, math.floor(l.x / 32), math.floor((l.y - 1) / 32))
     end
     for _, lt in ipairs(q.lanterns or {}) do lt:carry(placed[lt.spot.light]) end
@@ -636,6 +640,7 @@ end
 -- how far the camera may look past a side of the frog's pane, 0..1 of a pane: all the way while the frog is level with
 -- an opening in that edge, easing to nothing NEAR pixels away from it, so it never shows what lies behind solid wood
 local NEAR = 240
+local LEAN = 0.25 -- how much of the way the frog is from the middle of the view the eye goes with it
 local function reach(dx, dy, along)
   local best = 0
   for _, o in ipairs(room:openings(pane, dx, dy)) do
@@ -651,8 +656,15 @@ local function updateCamera(dt)
   local y = math.max(-PH * reach(0, -1, cx), math.min(PH * reach(0, 1, cx), cy - PH / 2))
   if boss and boss.wall and boss == pane.enemies[1] then x, y = 0, 0 end -- a fight: the whole room, so that no warning is out of sight
   local k = cam.snap and 1 or math.min(1, 10 * dt)
-  cam.x, cam.y, cam.snap = cam.x + (x - cam.x) * k, cam.y + (y - cam.y) * k, false
+  cam.x, cam.y = cam.x + (x - cam.x) * k, cam.y + (y - cam.y) * k
+  -- the distance also shifts a little with the frog, as the view itself stands still in most panes
+  k = cam.snap and 1 or math.min(1, 6 * dt)
+  cam.leanX, cam.leanY = cam.leanX + ((cx - PW / 2 - cam.x) * LEAN - cam.leanX) * k, cam.leanY + ((cy - PH / 2 - cam.y) * LEAN - cam.leanY) * k
+  cam.snap = false
 end
+
+-- where the eye that sees the distance is, in the world
+local function eye() return pane.gx * PW + cam.x + cam.leanX, pane.gy * PH + cam.y + cam.leanY end
 
 -- without this LÖVE says nothing when a painter or sound thread breaks: panes or sounds would only be missing
 function love.threaderror(_, err) error(err, 0) end
@@ -827,7 +839,13 @@ function love.draw()
   sx, sy = math.floor(sx + jx + 0.5), math.floor(sy + jy + 0.5)
   -- the world's offset on screen: the camera, whole pixels, plus the shake
   local wx, wy = sx - math.floor(cam.x), sy - math.floor(cam.y)
+  room:receive()
   for _, n in ipairs(seen) do room:ready(n.pane) end
+  local ex, ey = eye()
+  for _, l in ipairs(lighting.lights) do if l.far then -- the lights in the distance go with it
+    local x, y = room:shift(l.far[1], l.far[2], ex, ey)
+    l.x, l.y = l.far[3] + x, l.far[4] + y
+  end end
 
   lighting:beginScene()
   love.graphics.push()
@@ -836,8 +854,10 @@ function love.draw()
     -- the background is pushed back: darker and cooler, so the frog and the ground stand out
     -- (less so under open sky, where the haze is the light)
     love.graphics.setColor(Looks[n.pane.look].tint)
-    room:drawBack(n.pane)
+    love.graphics.setScissor(n.ox + wx, n.oy + wy, PW, PH)
+    room:drawDepths(n.pane, ex, ey)
   end)
+  love.graphics.setScissor()
   love.graphics.setColor(1, 1, 1)
   eachPane(function(n) if n.pane.water then atmosphere:drawWater() end end)
   -- all the plants before any ground, and what lies over it after all of it: they reach into the panes beside theirs
@@ -864,6 +884,10 @@ function love.draw()
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
   eachPane(function(n) n.pane.toys:draw(true) end) -- the reeds nearest to us
+  eachPane(function(n)
+    local q = n.pane
+    q.veil:draw(ex - q.gx * PW, ey - q.gy * PH, player.x + player.w / 2 - n.ox, player.y + player.h / 2 - n.oy, n.oy - cam.y)
+  end)
   love.graphics.pop()
   love.graphics.push()
   love.graphics.translate(sx, sy)

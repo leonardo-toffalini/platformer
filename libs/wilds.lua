@@ -6,7 +6,7 @@ return function(t)
   local ffi = require("ffi")
   local noise, floor, min, max, abs, sin, cos, sqrt, exp = love.math.noise, math.floor, math.min, math.max, math.abs, math.sin, math.cos, math.sqrt, math.exp
   local ramp, hash, clamp, clump, reach, moons = t.ramp, t.hash, t.clamp, t.clump, t.reach, t.moons
-  local W, H, B, MW = t.W, t.H, t.B, t.MW
+  local W, H, B, MW, M, folds = t.W, t.H, t.B, t.MW, t.M, t.folds
   local STYLE, BACKS = {}, {}
 
   local function shade(set, l) return set[clamp(floor(l + 0.5), 1, #set)] end
@@ -218,17 +218,18 @@ return function(t)
 
   -- a gradient down the world: from its first row of panes, over so many of them
   local function sky(cv, job, set, from, rows, wild)
-    local n = #set
-    for y = 0, H - 1 do for x = 0, W - 1 do
+    local n, top = #set, job.at((50 + from) * H)
+    local tall = job.at((50 + from + rows) * H) - top
+    for y = -M, H + M - 1 do for x = -M, W + M - 1 do
       local wx, wy = job.wx + x, job.wy + y
-      local l = 1 + (wy - (50 + from) * H) / (rows * H) * (n - 1) + (noise(wx * 0.005, wy * 0.018, 2) - 0.5) * (wild or 2) + (hash(wx, wy) - 0.5) * 0.55
+      local l = 1 + (wy - top) / tall * (n - 1) + (noise(wx * 0.005, wy * 0.018, 2) - 0.5) * (wild or 2) + (hash(wx, wy) - 0.5) * 0.55
       cv:px(x, y, shade(set, l))
     end end
   end
   -- great slow clouds with the light on their heads
   local function clouds(cv, job, lit, body, cut, a)
     local function at(x, y) return noise(x * 0.0042, y * 0.0105, 5) * 0.62 + noise(x * 0.014, y * 0.028, 6) * 0.27 + noise(x * 0.05, y * 0.08, 7) * 0.11 end
-    for y = 0, H - 1 do for x = 0, W - 1 do
+    for y = -M, H + M - 1 do for x = -M, W + M - 1 do
       local wx, wy = job.wx + x, job.wy + y
       local c = at(wx, wy)
       if c > cut then
@@ -239,7 +240,7 @@ return function(t)
     end end
   end
   local function stars(cv, job, c)
-    for y = 0, H - 1 do for x = 0, W - 1 do local h = hash(job.wx + x, job.wy + y) if h > 0.9991 then cv:px(x, y, c, 0.35 + (h - 0.9991) * 600) end end end
+    for y = -M, H + M - 1 do for x = -M, W + M - 1 do local h = hash(job.wx + x, job.wy + y) if h > 0.9991 then cv:px(x, y, c, 0.35 + (h - 0.9991) * 600) end end end
   end
   -- one narrow leaf
   local function leaf(cv, x, y, a, len, c1, c2)
@@ -251,9 +252,10 @@ return function(t)
   end
   -- fn(k, x) for everything planted every gap pixels that can reach the pane
   local function planted(job, gap, margin, seed, fn)
-    for k = floor((job.wx - margin) / gap), floor((job.wx + W + margin) / gap) do fn(k, (k + 0.5 + (hash(k, seed) - 0.5) * 0.8) * gap - job.wx) end
+    for k = floor((job.wx - margin - M) / gap), floor((job.wx + W + margin + M) / gap) do fn(k, (k + 0.5 + (hash(k, seed) - 0.5) * 0.8) * gap - job.wx) end
   end
   local function scattered(job, gap, margin, seed, fn)
+    margin = margin + M
     for gy = floor((job.wy - margin) / gap), floor((job.wy + H + margin) / gap) do for gx = floor((job.wx - margin) / gap), floor((job.wx + W + margin) / gap) do
       fn(gx, gy, (gx + hash(gx, gy + seed)) * gap - job.wx, (gy + hash(gy, gx + seed * 3)) * gap - job.wy)
     end end
@@ -274,6 +276,7 @@ return function(t)
   -- the Tangle's open air: shrubs arching over one another, and stems wound round each other going up through it all
   function BACKS.tops(cv, job)
     local set = ramp("#46497a #565387 #6d6093 #8c719a #b0889c #d2a69c #efd6b2")
+    if job.depth == 1 then
     sky(cv, job, set, 0, 3.3)
     moons(cv, job, set)
     clouds(cv, job, set[7], set[5], 0.56, 0.4)
@@ -285,12 +288,13 @@ return function(t)
           cv:px(x + q, yy, set[7], q % 23 == 0 and 0.75 or 0.22)
         end end
     end)
-    local base = 53.15 * H - job.wy
+    end
+    local base = job.at(53.15 * H) - job.wy
     for n, L in ipairs({
       { gap = 92, h = 250, w = 70, r = 1.6, wood = ramp("#8a7090 #7a6386"), leaf = ramp("#8f8f9c #81838f #747684 #686a7b #5f6073 #57586b #505164") },
       { gap = 150, h = 330, w = 110, r = 2.6, wood = ramp("#6e5070 #5b4163"), leaf = ramp("#7b8a72 #6a7a69 #5b6a61 #4e5b5a #445052 #3c474b #353f46") },
       { gap = 250, h = 420, w = 160, r = 4, wood = ramp("#6a3c4c #4c2c40"), leaf = ramp("#7c8f58 #66794d #526445 #42523e #354338 #2b3733 #232d2d") },
-    }) do
+    }) do if job.depth == n + 1 then
       planted(job, L.gap, 230, n * 13, function(k, x0)
         local h = L.h * (0.6 + 0.6 * hash(k, n * 17))
         for s = 0, 8 do
@@ -308,12 +312,13 @@ return function(t)
           end
         end
       end)
-    end
+    end end
+    if job.depth < 5 then return end
     -- the great stems: five vines wound into one
     local greens = ramp("#8a9c60 #6f8252 #566847 #3c4a3a")
     local wood = ramp("#8a5a58 #6e4349 #54323f #402734 #301e2c #231723")
     planted(job, 620, 160, 71, function(k, x0)
-      for y = -3, H + 3 do
+      for y = -M, H + M - 1 do
         local wy = job.wy + y
         local mid = x0 + sin(wy * 0.0065 + k) * 16
         local strands = {}
@@ -336,12 +341,12 @@ return function(t)
   -- inside the shrubs: stem behind arching stem, and the last light coming through violet
   function BACKS.thicket(cv, job)
     local haze = ramp("#94708a #7e6079 #685069 #54415a #43354c #352b3f #292333")
-    sky(cv, job, haze, 2.6, 6, 3)
+    if job.depth == 1 then sky(cv, job, haze, 2.6, 6, 3) end
     for n, L in ipairs({
       { gap = 46, r = 1.5, len = 170, wood = ramp("#7f6a84 #705c78"), leaf = ramp("#8a8a8c #74767d") },
       { gap = 70, r = 3, len = 250, wood = ramp("#6b4f66 #573f58 #48344b"), leaf = ramp("#76805f #5b6553") },
       { gap = 122, r = 6, len = 330, wood = ramp("#6d3f48 #52303f #3c2434 #2c1b29"), leaf = ramp("#75824a #525f3e") },
-    }) do
+    }) do if job.depth == n + 1 then
       scattered(job, L.gap, L.len + 20, n * 11, function(gx, gy, x, y)
         local dir, len = hash(gx, gy + n * 23) > 0.5 and 1 or -1, L.len * (0.6 + 0.5 * hash(gx, gy + n * 29))
         local rise, bow = 0.35 + hash(gx, gy + n * 31) * 0.8, 0.5 + hash(gx, gy + n * 37) * 0.7
@@ -359,12 +364,13 @@ return function(t)
         end end
       end)
       if n == 2 then scattered(job, 250, 90, 91, function(gx, gy, x, y) if hash(gx, gy + 92) < 0.4 then web(cv, x, y, 34 + hash(gy, gx) * 34, gx * 5 + gy, ramp("#d8cfd8")[1]) end end) end
-    end
+    end end
   end
 
   -- under the ground: the far wall of a hollow, and roots coming down through it. p: haze (7 steps), roots = { gap, w, set, wander }
   local function under(p) return function(cv, job)
-    for y = 0, H - 1 do for x = 0, W - 1 do
+    if job.depth == 1 then
+    for y = -M, H + M - 1 do for x = -M, W + M - 1 do
       local wx, wy = job.wx + x, job.wy + y
       local l = 3.7 + (noise(wx * 0.006, wy * 0.014, 2) - 0.5) * 4.6 + (noise(wx * 0.012, wy * 0.07, 3) - 0.5) * 2 + (hash(wx, wy) - 0.5) * 0.7
       local cx, cy = floor(wx / 44), floor(wy / 36)
@@ -376,11 +382,12 @@ return function(t)
       end
       cv:px(x, y, shade(p.haze, l))
     end end
-    for n, L in ipairs(p.roots) do
+    end
+    for n, L in ipairs(p.roots) do if job.depth == n + 2 then
       planted(job, L.gap, 150, n * 13, function(k, x0)
         local seed = k * 3.7 + n
         local function mid(wy) return x0 + (noise(wy * 0.0042, seed) - 0.5) * L.wander + (noise(wy * 0.017, seed + 50) - 0.5) * L.w * 1.2 end
-        for y = 0, H - 1 do
+        for y = -M, H + M - 1 do
           local wy = job.wy + y
           local r = L.w * (0.45 + 1.1 * noise(wy * 0.004, seed + 20)) - 0.2 * L.w
           local x1 = mid(wy)
@@ -388,18 +395,18 @@ return function(t)
             cv:px(x, y, shade(L.set, 1.3 + round((x - x1 + r) / r / 2) * 5 + (noise((x - x1) * 0.4, wy * 0.035, seed) - 0.5) * 2 + (floor(wy * 0.12 + seed) % 7 == 0 and 0.7 or 0)))
           end end
         end
-        for b = floor((job.wy - 130) / 62), floor((job.wy + H) / 62) do -- rootlets, out and down
+        for b = floor((job.wy - 130 - M) / 62), floor((job.wy + H + M) / 62) do -- rootlets, out and down
           local by = (b + hash(b, k + n)) * 62
           local dir, len = hash(b * 3, k + n) > 0.5 and 1 or -1, (30 + 70 * hash(b, k * 5 + n)) * (0.5 + n * 0.25)
           local x1 = mid(by)
           cv:stroke(function(f) return x1 + dir * len * f ^ 0.8 * 0.7, by - job.wy + len * f ^ 1.6 + sin(f * 8 + b) * 2 end, L.w * 0.3, 0.5, L.set, floor(len))
         end
       end)
-      if p.mist then for y = 0, H - 1 do for x = 0, W - 1 do
+      if p.mist then for y = -M, H + M - 1 do for x = -M, W + M - 1 do
         local m = 0.16 + (noise((job.wx + x) * 0.008, (job.wy + y) * 0.02, n * 5) - 0.5) * 0.4
         if m > 0.03 then cv:px(x, y, p.mist, m) end
       end end end
-    end
+    end end
   end end
   BACKS.burrow = under({ haze = ramp("#6b5148 #5a4440 #4a3839 #3c2e33 #30252c #261d25 #1d161e"), roots = {
     { gap = 58, w = 2, wander = 90, set = ramp("#7a6054 #66504a #544140") }, { gap = 130, w = 5, wander = 120, set = ramp("#8a6a55 #6c5047 #503b3b #3b2c31") } } })
@@ -413,22 +420,24 @@ return function(t)
   local moonlight = {} for i = 1, 7 do moonlight[i] = ramp("#eef2d8")[1] end
   local function stand(p) return function(cv, job)
     local woods = job.woods or { from = p.from, to = p.from + p.rows - 1 }
-    local h0 = (50 + woods.from) * H
-    local foot = p.foot and 1e9 or (50 + woods.to + 1) * H - 44
+    local h0 = job.at((50 + woods.from) * H)
+    local foot = p.foot and 1e9 or job.at((50 + woods.to) * H) + H - 44
+    if job.depth == 1 then
     sky(cv, job, p.haze, woods.from + (p.shift or 0), p.over or (woods.to - woods.from + 1), 2.6)
     moons(cv, job, moonlight)
-    if p.shafts then for y = 0, H - 1 do for x = 0, W - 1 do
+    if p.shafts then for y = -M, H + M - 1 do for x = -M, W + M - 1 do
       local wx, wy = job.wx + x, job.wy + y
       local s = noise((wx + wy * 0.45) * 0.014, 5.5) - 0.62
-      if s > 0 then cv:px(x, y, p.haze[1], min(0.7, s * 4) * clamp(1.3 - (wy - 56 * H) / (1.7 * H), 0.1, 1)) end
+      if s > 0 then cv:px(x, y, p.haze[1], min(0.7, s * 4) * clamp(1.3 - (wy - job.at(56 * H)) / (1.7 * H), 0.1, 1)) end
     end end end
-    for n, L in ipairs(p.layers) do
+    end
+    for n, L in ipairs(p.layers) do if job.depth == n + 1 then
       planted(job, L.gap, 170, n * 13, function(k, x0)
         local top = h0 - 60 + hash(k, n * 17) ^ 2 * (p.short or 260)
         if p.foot then top = -1e9 end
         local tilt = (hash(k, n * 19) - 0.5) * (L.broken and 0.16 or 0.07)
         local function mid(wy) return x0 + tilt * ((wy - h0) % 1600 - 500) + (noise(wy * 0.004, k + n * 9) - 0.5) * L.w * 3 end
-        for y = max(0, floor(top - job.wy)), min(H - 1, foot - job.wy) do
+        for y = max(-M, floor(top - job.wy)), min(H + M - 1, foot - job.wy) do
           local wy = job.wy + y
           local x1, r = mid(wy), L.w * 0.5 * clamp((wy - top + 4) / 70, 0.15, 1)
           local node = (wy + hash(k, n) * 90) % (64 + n * 14)
@@ -437,7 +446,7 @@ return function(t)
           end
         end
         local step = 480 / L.leaf
-        for b = floor((job.wy - 200) / step), floor((job.wy + H + 240) / step) do
+        for b = floor((job.wy - 200 - M) / step), floor((job.wy + H + 240 + M) / step) do
           local by = (b + hash(b, k + n * 7)) * step
           if by > top + 30 and by < foot - 20 then
             local dir, len = hash(b * 5, k + n) > 0.5 and 1 or -1, (46 + 60 * hash(b, k * 3 + n)) * (0.6 + n * 0.4)
@@ -457,7 +466,7 @@ return function(t)
       end)
       if p.curtain then
         planted(job, 7 - n, 4, n * 41, function(k, x)
-          for gy = floor((job.wy - 130) / 160), floor((job.wy + H) / 160) do
+          for gy = floor((job.wy - 130 - M) / 160), floor((job.wy + H + M) / 160) do
             if noise(k * 0.045, gy * 3.1, n) > 0.52 then
               local y0, len = (gy + hash(floor(k / 9), gy)) * 160 - job.wy, 20 + 90 * hash(k, gy + n) ^ 1.6
               for q = 0, len do cv:px(x + sin(q * 0.05 + k) * 1.5, y0 + q, p.curtain[clamp(4 - n + floor(q / len * 2), 1, #p.curtain)], 0.85) end
@@ -466,12 +475,12 @@ return function(t)
         end)
       end
       local thick = p.mist or 0.5
-      for y = 0, H - 1 do for x = 0, W - 1 do -- mist between them, thicker down by the water
+      for y = -M, H + M - 1 do for x = -M, W + M - 1 do -- mist between them, thicker down by the water
         local wx, wy = job.wx + x, job.wy + y
         local m = clamp(1 - (foot - wy) / 260, 0, 1) * thick + 0.06 + (noise(wx * 0.008, wy * 0.025, n * 5) - 0.5) * 0.34
         if m > 0.03 then cv:px(x, y, p.haze[3], min(m * (1.2 - n * 0.25), 0.55)) end
       end end
-    end
+    end end
   end end
   local HEAD = ramp("#8a6a50 #6c5044 #523c3a #3c2c30")
   BACKS.stand = stand({ from = 1, rows = 5, haze = ramp("#a8c4a4 #7fa294 #5f8480 #48696b #365358 #294147 #1e3238"), layers = {
@@ -497,21 +506,23 @@ return function(t)
   -- over the heads of the reeds: the moon, and the tops of the stand going on as far as there is light
   function BACKS.heads(cv, job)
     local set = ramp("#2f4a66 #3c5f78 #51798a #6d9698 #92b4a4 #bed0b0 #eef0d0")
+    if job.depth == 1 then
     sky(cv, job, set, -0.1, 1.25)
     moons(cv, job, set)
     clouds(cv, job, set[7], set[5], 0.55, 0.45)
     if job.wy < 50.6 * H then stars(cv, job, set[7]) end
+    end
     local rows = {
       { y = 128, gap = 5, r = 1, len = 6, head = ramp("#86a098 #7a948f"), stem = ramp("#7a9890 #6f8c86"), fill = 0.5 },
       { y = 158, gap = 9, r = 1.7, len = 10, head = ramp("#74807a #66716d"), stem = ramp("#64837c #58756f"), fill = 0.55 },
       { y = 196, gap = 16, r = 2.6, len = 17, head = ramp("#7d6c5c #675850 #524745"), stem = ramp("#537263 #446054"), fill = 0.6 },
       { y = 246, gap = 34, r = 4.4, len = 28, head = ramp("#8a6448 #6c4c3e #523a36 #3c2b2e"), stem = ramp("#4e6a48 #3c5440 #2d4137"), fill = 0.35 },
     }
-    for n, L in ipairs(rows) do
+    for n, L in ipairs(rows) do if job.depth == n + 1 then
       planted(job, L.gap, 60, n * 13, function(k, x0)
         local top = 50 * H + L.y + (noise(k * 0.13, n * 5) - 0.5) * 46 + (hash(k, n * 17) - 0.5) * 24 - job.wy
         local tilt = 0.05 + (hash(k, n * 19) - 0.5) * 0.14
-        for y = max(0, floor(top)), H - 1 do
+        for y = max(-M, floor(top)), H + M - 1 do
           local r = max(0.5, L.r * 0.42)
           for x = floor(x0 - tilt * (y - top) - r), floor(x0 - tilt * (y - top) + r) do cv:px(x, y, L.stem[x > x0 - tilt * (y - top) and 2 or 1]) end
         end
@@ -525,17 +536,18 @@ return function(t)
         end
       end)
       local line = 50 * H + L.y + 26
-      for y = max(0, floor(line - job.wy)), H - 1 do for x = 0, W - 1 do
+      for y = max(-M, floor(line - job.wy)), H + M - 1 do for x = -M, W + M - 1 do
         local m = clamp((job.wy + y - line) / 90, 0, 1) * L.fill + (noise((job.wx + x) * 0.01, (job.wy + y) * 0.03, n) - 0.5) * 0.2
         if m > 0.02 then cv:px(x, y, set[4 - floor(n / 2)], m) end
       end end
-    end
+    end end
   end
 
   -- inside the nest: the sheets of its walls curving away, lit from somewhere behind them
   function BACKS.nest(cv, job)
     local wall, warm = ramp("#75706c #625e5e #504d50 #403e44 #323139 #26262e #1c1c24"), ramp("#ffd48a #e0a45c #aa7448 #74523f #4a3b3c")
-    for y = 0, H - 1 do for x = 0, W - 1 do
+    if job.depth > 1 then return folds(cv, job, wall, { { depth = 3, gap = 110, w = 11, up = 1 }, { depth = 5, gap = 330, w = 19, up = -1 } }) end
+    for y = -M, H + M - 1 do for x = -M, W + M - 1 do
       local wx, wy = job.wx + x, job.wy + y
       local sag = noise(wx * 0.004, wy * 0.004, 51) * 60
       local row = floor((wy + sag) / 58)
@@ -557,25 +569,27 @@ return function(t)
   -- the Flagmead: a sky as wide as it is, and stalks going up into it out of the grass
   function BACKS.flags(cv, job)
     local set = ramp("#3c66a6 #4b80bc #629ccd #82b9d8 #a6d3dc #cde8da #fbf8dc")
+    if job.depth == 1 then
     sky(cv, job, set, -0.2, 3)
     stars(cv, job, set[7])
     moons(cv, job, set)
     clouds(cv, job, set[7], set[6], 0.52, 0.6)
-    local ground = 52 * H
-    for n, L in ipairs({ { y = 128, a = 30, c = ramp("#86bcc6 #7ab0bd") }, { y = 146, a = 24, c = ramp("#66a199 #5b938f") } }) do -- the far trees
-      for x = 0, W - 1 do local wx = job.wx + x
-        local top = ground + L.y - noise(wx * 0.013, n * 7) * L.a - abs(sin(wx * 0.07 + noise(wx * 0.02, n) * 9)) * 9 - noise(wx * 0.2, n) * 4
-        for y = max(0, floor(top - job.wy)), H - 1 do cv:px(x, y, L.c[(hash(wx, job.wy + y) > 0.6 or job.wy + y < top + 3) and 1 or 2]) end
-      end
     end
+    local ground = job.at(52 * H)
+    for n, L in ipairs({ { y = 128, a = 30, c = ramp("#86bcc6 #7ab0bd") }, { y = 146, a = 24, c = ramp("#66a199 #5b938f") } }) do if job.depth == 2 then -- the far trees
+      for x = -M, W + M - 1 do local wx = job.wx + x
+        local top = ground + L.y - noise(wx * 0.013, n * 7) * L.a - abs(sin(wx * 0.07 + noise(wx * 0.02, n) * 9)) * 9 - noise(wx * 0.2, n) * 4
+        for y = max(-M, floor(top - job.wy)), H + M - 1 do cv:px(x, y, L.c[(hash(wx, job.wy + y) > 0.6 or job.wy + y < top + 3) and 1 or 2]) end
+      end
+    end end
     local gold = ramp("#fff0a0 #f0cc58 #c89a3c")
     for n, L in ipairs({
       { y = 158, gap = 3, len = 16, r = 0.5, set = ramp("#93b688 #84a87e #769a76"), iris = 0.05 },
       { y = 178, gap = 4, len = 30, r = 0.8, set = ramp("#7ca262 #6a915a #587f52"), iris = 0.07 },
       { y = 206, gap = 7, len = 52, r = 1.4, set = ramp("#668f48 #527842 #40623c #304c36"), iris = 0.09 },
       { y = 250, gap = 15, len = 92, r = 2.4, set = ramp("#547a3a #416434 #304e30 #233c2c"), iris = 0.12 },
-    }) do
-      for x = 0, W - 1 do for y = max(0, floor(ground + L.y - 4 + noise((job.wx + x) * 0.04, n) * 8 - job.wy)), H - 1 do
+    }) do if job.depth == max(3, n + 1) then
+      for x = -M, W + M - 1 do for y = max(-M, floor(ground + L.y - 4 + noise((job.wx + x) * 0.04, n) * 8 - job.wy)), H + M - 1 do
         cv:px(x, y, shade(L.set, 2 + (job.wy + y - ground - L.y) / 40 + hash(job.wx + x, job.wy + y))) end end
       planted(job, L.gap, 60, n * 13, function(k, x0)
         local y0, len = ground + L.y + 8 - job.wy, L.len * (0.55 + 0.7 * noise(k * 0.09, n * 3))
@@ -588,17 +602,18 @@ return function(t)
           end
         end
       end)
-    end
+    end end
+    if job.depth ~= 4 then return end
     -- the tall ones: they go up through every pane of the sky, fewer the higher
     local pale = ramp("#c4c89c #98a882 #72886c #546c5c")
     planted(job, 118, 90, 77, function(k, x0)
       local top = ground + 60 - hash(k, 78) ^ 1.3 * 2.7 * H
       local function mid(wy) return x0 + (noise(wy * 0.0028, k) - 0.5) * 70 end
-      for y = max(0, floor(top - job.wy)), H - 1 do
+      for y = max(-M, floor(top - job.wy)), H + M - 1 do
         local x, r = mid(job.wy + y), min(2.4, 0.6 + (job.wy + y - top) * 0.006)
         for q = floor(x - r), floor(x + r) do cv:px(q, y, shade(pale, 1.6 + (q - x + r) / (2 * r) * 2.2)) end
       end
-      for b = floor((job.wy - 90) / 95), floor((job.wy + H + 90) / 95) do local by = (b + hash(b, k)) * 95
+      for b = floor((job.wy - 90 - M) / 95), floor((job.wy + H + 90 + M) / 95) do local by = (b + hash(b, k)) * 95
         if by > top + 60 then local dir, len, x = hash(b, k + 9) > 0.5 and 1 or -1, 40 + hash(b, k + 8) * 50, mid(by)
           cv:stroke(function(f) return x + dir * len * 0.6 * f ^ 1.2, by - job.wy - len * f + len * 0.8 * f ^ 3 end, 1.9, 0.5, pale, floor(len)) end
       end

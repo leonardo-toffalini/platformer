@@ -205,6 +205,10 @@ PLACES = {
         out="sprites/places/toys", size=(80, 96), origin=(40, 72), wide=8, layers="back stem leaf bloom",
         tags=[("reed 1", 4, 120), ("reed 2", 4, 120), ("reed 3", 4, 120), ("seed clock", 4, 120), ("bare clock", 4, 120), ("puffball", 6, 90), ("heap", 3, 200),
             ("brown leaf", 4, 90), ("green leaf", 4, 90), ("shy fern", 6, 60), ("bells", 4, 80), ("chime", 4, 200), ("seed", 2, 200)]),
+    # libs/veil.lua counts these
+    "veil": dict(
+        out="sprites/places/veil", size=(112, 96), origin=(56, 48), wide=4, layers="back leaf",
+        tags=[("oak", 4, 200), ("willow", 4, 200), ("roots", 4, 200), ("bramble", 4, 200), ("grass", 4, 200)]),
     "hanging": dict(
         out="sprites/places/hanging", size=(64, 72), origin=(32, 10),
         layers="inside light cage top", tags=each(180, 4, "pod", "cage")),
