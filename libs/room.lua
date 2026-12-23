@@ -14,6 +14,7 @@ local Thread = require("libs.thread")
 local Thorns = require("libs.thorns")
 local Blade = require("libs.blade")
 local Decor = require("libs.decor")
+local Toy = require("libs.toy")
 local Obstacle = require("libs.obstacle")
 
 local Room = {}
@@ -417,6 +418,7 @@ function Room:build(p)
   p.obstacles, p.moverSpots = obstacles.still, obstacles.moving
   for _, o in ipairs(p.obstacles) do p.solids[#p.solids + 1] = Platform(o.x, o.y, o.w, o.h, { 255, 0, 0 }) end
 
+  p.toySpots = Toy.find(cells)
   p.bladeSpots = Blade.find(cells, Looks[p.look], self.waterY)
 
   -- objects -------------------------------------------------------------------

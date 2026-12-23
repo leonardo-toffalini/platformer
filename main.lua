@@ -5,6 +5,7 @@ local Atmosphere = require("libs.atmosphere")
 local Cradle = require("libs.cradle")
 local Knot = require("libs.knot")
 local Lantern = require("libs.lantern")
+local Toy = require("libs.toy")
 local Decor = require("libs.decor")
 local Obstacle = require("libs.obstacle")
 local Blade = require("libs.blade")
@@ -121,6 +122,7 @@ local function wakePane(p)
   end
   p.blades = {}
   for i, o in ipairs(p.bladeSpots) do p.blades[i] = Blade.new(o) end
+  p.toys = Toy.new(p.toySpots, p.gx * PW)
   p.water = room:neighbour(p, 0, 1) == nil and not p.dry -- water only where nothing lies below
   p.enemies = {}
   for _, q in ipairs(p.perches) do q.by = nil end
@@ -758,6 +760,12 @@ function love.update(dt)
     for _, sh in ipairs(n.pane.shrines) do sh:update(dt) end
   end
   Breeze.update(dt)
+  for _, n in ipairs(near) do inPane(n, function() -- what only gives way to the frog
+    local frog = not fall and not death and player or nil
+    n.pane.toys:update(dt, frog)
+    Decor.update(n.pane.decor, dt, frog)
+    for _, lt in ipairs(n.pane.lanterns or {}) do lt:touch(frog) end
+  end) end
   for _, n in ipairs(seen) do for _, lt in ipairs(n.pane.lanterns or {}) do lt:update(dt) end end
   updateCamera(dt)
   marker:update(dt, player, not fall, -math.floor(cam.x), -math.floor(cam.y))
@@ -836,6 +844,7 @@ function love.draw()
   eachPane(function(n)
     for _, th in ipairs(room.golden) do th:draw(n.pane.gx * PW, n.pane.gy * PH, PW, PH, knotOpen(th.knot)) end
     Decor.draw(n.pane.decor, "under", n.pane.solids, n.pane.areas)
+    n.pane.toys:draw()
     for _, o in ipairs(n.pane.movers) do o:draw() end
     for _, b in ipairs(n.pane.blades) do b:draw() end
   end)
@@ -854,6 +863,7 @@ function love.draw()
   atmosphere:drawMotes(0, 0) -- inside the world's transform
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
+  eachPane(function(n) n.pane.toys:draw(true) end) -- the reeds nearest to us
   love.graphics.pop()
   love.graphics.push()
   love.graphics.translate(sx, sy)
@@ -887,6 +897,9 @@ function love.draw()
     end
     for _, o in ipairs(q.movers) do local l = o:light() add(l, ox, oy, room:shown(q, l.x, l.y)) end
     for _, b in ipairs(q.blades) do local l = b:light() add(l, ox, oy, room:shown(q, l.x, l.y)) end
+    local glows = {}
+    q.toys:addLights(glows)
+    for _, l in ipairs(glows) do add(l, ox, oy, room:shown(q, l.x, l.y)) end
     for _, e in ipairs(q.enemies) do
       local k = room:shown(q, e.x + e.w / 2, e.y + e.h / 2)
       if e.addLights then

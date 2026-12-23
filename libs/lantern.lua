@@ -2,6 +2,7 @@
 -- in the breeze. Its light follows the pod.
 local Decor = require("libs.decor")
 local Breeze = require("libs.breeze")
+local Sound = require("libs.sound")
 
 local Lantern = {}
 Lantern.__index = Lantern
@@ -19,11 +20,26 @@ end
 function Lantern:update(dt)
   self.t = (self.t or self.wx * 0.013) + dt
   local lean = (Breeze.at(self.wx) - 0.35) * 0.02
-  self.angle = math.sin(self.t * 1.3) * 0.05 + math.sin(self.t * 0.47) * 0.03 + lean
+  self.v = (self.v or 0) - (self.swung or 0) * 420 / math.max(60, self.len) * dt -- what a knock leaves, on top of the breeze
+  self.v = self.v * (1 - 0.6 * dt)
+  self.swung = (self.swung or 0) + self.v * dt
+  self.angle = self.swung + math.sin(self.t * 1.3) * 0.05 + math.sin(self.t * 0.47) * 0.03 + lean
   -- where the pod is now, against where it hangs still
   self.dx = math.sin(self.angle) * self.len
   self.dy = (math.cos(self.angle) - 1) * self.len
   if self.light then self.light.x, self.light.y = self.lightX + self.dx, self.lightY + self.dy end
+end
+
+-- the frog or its tongue against the pod. It does nothing but swing, and its light with it. player: as in Decor.pressed
+function Lantern:touch(player)
+  local x, y = self.x + self.dx, self.y + self.dy
+  local by = Decor.pressed(player, x, y, 10, 30)
+  local struck = Decor.struck(self, player, x - 14, y - 32, 28, 32)
+  if not struck and (not by or self.by) then self.by = by return end
+  self.by = by
+  local speed = (struck and player.facing * 150 or by * 90) / math.max(60, self.len)
+  self.v = math.max(-2, math.min(2, (self.v or 0) + speed))
+  Sound.play("tap", struck and 0.8 or 0.7)
 end
 
 -- its light (from Lighting:addPlaced), to carry along with the pod

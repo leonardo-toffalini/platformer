@@ -166,6 +166,43 @@ function Decor.lean(wx, seed)
   return math.max(0, math.min(3, math.floor((Breeze.at(wx) * 0.8 + 0.12 + 0.14 * math.sin(Breeze.t * 3.1 + seed * 40)) * 4)))
 end
 
+-- a spring pushed toward `to` (o.push, and its speed o.v): what makes a stalk give way, and tremble after
+function Decor.spring(o, to, dt)
+  o.v = (o.v + (to - o.push) * 150 * dt) * (1 - math.min(1, 7 * dt))
+  o.push = math.max(-0.8, math.min(0.8, o.push + o.v * dt))
+end
+
+-- how the frog leans on what stands at x, y, half as wide and so tall: -1..1, or nil if it isn't there. player: nil if it can't touch anything
+function Decor.pressed(player, x, y, half, tall)
+  if not player then return end
+  local dx, feet = player.x + player.w / 2 - x, player.y + player.h
+  if math.abs(dx) > half + player.w / 2 or feet < y - tall or player.y > y then return end
+  return math.abs(player.vx) > 30 and math.max(-1, math.min(1, player.vx / 260)) or (dx > 0 and -0.35 or 0.35)
+end
+
+-- the tongue's box if it hits this one, once for each attack
+function Decor.struck(o, player, x, y, w, h)
+  if not player then return end
+  local tx, ty, tw, th = player:getTongueHitbox()
+  if not tx or o.lastSwipe == player.swipeId or tx > x + w or tx + tw < x or ty > y + h or ty + th < y then return end
+  o.lastSwipe = player.swipeId
+  return tx, ty, tw, th
+end
+
+-- the plants of a pane give way to the frog and its tongue
+function Decor.update(decor, dt, player)
+  for _, list in ipairs({ decor.under, decor.over }) do for _, it in ipairs(list) do
+    if it.sway and (it.push or player and math.abs(player.x - it.x) < 110) then
+      it.push, it.v = it.push or 0, it.v or 0
+      local foot = it.sheet:find("^trail") and it.y + 46 or it.y
+      local by = Decor.pressed(player, it.x, foot, 8, 40)
+      if Decor.struck(it, player, it.x - 9, foot - 42, 18, 42) then it.v = it.v + player.facing * 4 end
+      Decor.spring(it, by and by * 0.28 or 0, dt)
+      if not by and math.abs(it.push) + math.abs(it.v) < 0.004 then it.push = nil end
+    end
+  end end
+end
+
 -- from where it is tied to where it hangs
 -- fade: "top" or "foot", the end that thins out over nothing, where there is nothing to hold it
 Decor.CORDS = CORDS
@@ -207,10 +244,10 @@ function Decor.spoke(x0, y0, x1, y1, color)
   love.graphics.setColor(1, 1, 1)
 end
 
--- one frame of a sheet, its origin at x, y
-function Decor.sprite(sheet, frame, x, y, flip, angle)
+-- one frame of a sheet, its origin at x, y. push: how far it leans over, as a slope
+function Decor.sprite(sheet, frame, x, y, flip, angle, push)
   local s = load(sheet)
-  love.graphics.draw(s.image, s.quads[frame], math.floor(x + 0.5), math.floor(y + 0.5), angle or 0, flip and -1 or 1, 1, s.ox, s.oy)
+  love.graphics.draw(s.image, s.quads[frame], math.floor(x + 0.5), math.floor(y + 0.5), angle or 0, flip and -1 or 1, 1, s.ox, s.oy, (push or 0) * (flip and -1 or 1))
 end
 
 -- the lit pod (libs/lantern.lua) and the cage of roots (also libs/tock.lua), hanging from x, y; their lights move with time
@@ -248,7 +285,7 @@ function Decor.draw(decor, list, solids, areas)
     elseif it.mouth then Decor.mouth(it.mouth[1], it.mouth[2])
     elseif it.vine then Decor.vine(unpack(it.vine))
     elseif it.alive then Decor.cage(it.x, it.y, it.seed, it.top, it.kit)
-    else Decor.sprite(it.sheet, it.frame + (it.sway and Decor.lean(it.x + decor.wx, it.seed) or 0), it.x, it.y, it.flip) end
+    else Decor.sprite(it.sheet, it.frame + (it.sway and Decor.lean(it.x + decor.wx, it.seed) or 0), it.x, it.y, it.flip, 0, it.push and it.push * (it.sheet:find("^trail") and 1 or -1)) end
   end
   love.graphics.setColor(1, 1, 1)
 end

@@ -192,6 +192,9 @@ the wood, leaf and reed colors and `p.leaf(x, y, angle, length, halfWidth, ramp,
 them with `ink(true)`, and let them start a few pixels under the origin, since the ground is drawn over their roots. The order
 of the frames is written at the top of `decor.lua`, so a new kind goes at the end of its sheet.
 
+`toys` is what the frog can play with; `libs/toy.lua` counts its frames. The game cuts the reeds and turns the pieces itself, so a reed's
+stem has to stand on the origin.
+
 The levels past the great tree have sheets of their own, `<name>-wilds` (`WILDS` in `build.py`), with `wilds.js` for their
 colors. Most hold the same things three times, for the Tangle, the Flagmead and the Rushes, so a new kind goes at the end of
 each of the three, and the counts in `decor.lua`, `obstacle.lua` and `blade.lua` go up. `blades`, `bough` and `hanging` are one
