@@ -126,7 +126,8 @@ function pose(o) {
   }
   return L;
 }
-// the order libs/tock.lua counts in; tools/spriteGen/build.py has the same tags
+// the keys, in the order libs/tock.lua counts in; tools/spriteGen/build.py has the same tags, and how many pictures they become
+DEF = { cy: -34 }; SNAP = { run: 1, wing: 1, was: 1, claw: 0 };
 var frames = [], i, BEAT = [1.75, 2.15, 2.75, 3.4, 3.05, 2.3];
 function add(n, f) { for (i = 0; i < n; i++) frames.push(f(i / n, i / Math.max(1, n - 1), i)); } // u: through a loop, k: from first to last
 add(8, function (u) { return { droop: 3 - 2 * Math.cos(u * 2 * PI), cy: -33 - Math.round(1.2 * Math.cos(u * 2 * PI)), bow: 0.8 - 0.8 * Math.cos(u * 2 * PI), sway: u, half: u === 0.75, shut: u === 0.875 }; }); // stand

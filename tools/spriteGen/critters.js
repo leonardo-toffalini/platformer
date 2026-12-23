@@ -24,14 +24,16 @@ function curve(q) {
 // a round body along a curve. mark(t, v, step, s, nx, ny): t 0..1 and s in pixels along it, v -1..1 across it (1: its right
 // hand side). Where it crosses itself the later stretch lies on top, with a dark seam
 Part.prototype.tube = function (q, ramp, mark, dim) {
-  var me = this, c = curve(q.map(function (p) { var w = me.at(p[0], p[1]); return [w[0], w[1], p[2]]; })), T = {}, D = {}, S = {}, j, x, y, i;
+  var me = this, c = curve(q.map(function (p) { var w = me.at(p[0], p[1]); return [w[0], w[1], p[2]]; })), T = [], D = [], S = [], j, x, y, i, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (j = 0; j < c.length; j++) { var e0 = Math.ceil(c[j][2]) + 1; x0 = Math.min(x0, Math.round(c[j][0]) - e0); x1 = Math.max(x1, Math.round(c[j][0]) + e0); y0 = Math.min(y0, Math.round(c[j][1]) - e0); y1 = Math.max(y1, Math.round(c[j][1]) + e0); }
+  var tw = x1 - x0 + 1; for (i = tw * (y1 - y0 + 1); i--;) T[i] = -1;
   for (j = 0; j < c.length; j++) { var r = c[j][2], m = Math.ceil(r);
     for (y = Math.round(c[j][1]) - m; y <= Math.round(c[j][1]) + m; y++) for (x = Math.round(c[j][0]) - m; x <= Math.round(c[j][0]) + m; x++) {
       var ex = x - c[j][0], ey = y - c[j][1], d = Math.sqrt(ex * ex + ey * ey) / (r + 0.2); if (d > 1) continue;
-      i = (y + 999) * 4000 + x + 999;
-      if (T[i] === undefined) { T[i] = j; D[i] = d; } else if (j - T[i] > r * 2.6 + 4) { T[i] = j; D[i] = d; S[i] = 1; } else if (d < D[i]) { T[i] = j; D[i] = d; }
+      i = (y - y0) * tw + x - x0;
+      if (T[i] < 0) { T[i] = j; D[i] = d; } else if (j - T[i] > r * 2.6 + 4) { T[i] = j; D[i] = d; S[i] = 1; } else if (d < D[i]) { T[i] = j; D[i] = d; }
     } }
-  for (var key in T) { i = +key; j = T[i]; x = i % 4000 - 999; y = Math.floor(i / 4000) - 999;
+  for (i = 0; i < T.length; i++) { j = T[i]; if (j < 0) continue; x = i % tw + x0; y = Math.floor(i / tw) + y0;
     var p = c[Math.max(0, j - 1)], n = c[Math.min(c.length - 1, j + 1)], tx = n[0] - p[0], ty = n[1] - p[1], l = Math.sqrt(tx * tx + ty * ty) || 1, R0 = c[j][2] + 0.2, nx = (x - c[j][0]) / R0, ny = (y - c[j][1]) / R0;
     var k = c[j][2] < 1.2 ? 2 : light(nx, ny); k -= dim || 0;
     if (mark) k = mark(j / (c.length - 1), (tx * ny - ty * nx) / l, k, j / 1.15, nx, ny);

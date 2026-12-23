@@ -2,6 +2,7 @@ local Boss = require("libs.boss")
 local Platform = require("libs.platform")
 local Sound = require("libs.sound")
 local smear = require("libs.smear")
+local Figure = require("libs.figure")
 
 -- The Weaver and the Suitor: two spiders on the two ends of one golden thread, over the frog's head. The fight is designed in
 -- concept/bosses/tangle.md, on the rules all bosses share (libs/boss.lua). The soul in his present lifts him, she holds him down, and
@@ -43,34 +44,42 @@ local CHAIN = { throw = "needle", hem = "dive" }
 local HER_CHAIN, HIS_CHAIN = { needle = "needle", hem = "tear" }, { dive = "dive", present = "bounce" }
 
 Spiders.UNHURT = { sleep = true, wake = true, grief = true, let = true, untied = true, dead = true }
-Spiders.DOWN = { broken = true }
+Spiders.DOWN, Spiders.ATTACK = { broken = true }, {} -- what hurts is up to its parts
 
--- the sheets, as tools/spriteGen/build.py makes them: the cell, its origin, frames across, and each animation's first frame, how
--- many it has, and how many a second. The origin is the middle of the box a body is hit in
+Spiders.LIGHT, Spiders.DUST = { 1, 0.82, 0.42 }, { 0.72, 0.66, 0.58 }
+-- how many keys a second each animation of theirs goes through (its keys: libs/figure.lua); the origin of a sheet is the middle of the
+-- box a body is hit in. The house has its own sheet: the cell, its origin, frames across, and each thing's first frame, how many
+-- it has, and how many a second (tools/spriteGen/build.py)
+local RATES = { knit = 8, stand = 5, walk = 11, pierce = 16, stuck = 8, stitch = 22, rope = 7, tear = 20, dazed = 6, limp = 1.5, hold = 3.5, slump = 6, ["low pierce"] = 16, ["low stuck"] = 8, ["low stitch"] = 22,
+  hover = 9, show = 8, dive = 24, reel = 16, skid = 20, cling = 8, ball = 20, grief = 4 }
 local SHEETS = {
-  her = { "weaver", 420, 380, 210, 180, 10, frames = 96, knit = { 1, 8, 8 }, stand = { 9, 4, 5 }, walk = { 13, 8, 11 }, raise = { 21, 4 }, pierce = { 25, 2, 16 }, stuck = { 27, 4, 8 },
-    hem = { 31, 3 }, stitch = { 34, 4, 22 }, wide = { 38, 4 }, hug = { 42, 2 }, rope = { 44, 6, 7 }, yank = { 50, 4 }, tear = { 54, 6, 20 }, dazed = { 60, 4, 6 }, limp = { 64, 2, 1.5 }, hold = { 66, 4, 3.5 },
-    low = { raise = { 70, 4 }, pierce = { 74, 2, 16 }, stuck = { 76, 4, 8 }, hem = { 80, 3 }, stitch = { 83, 4, 22 }, wide = { 87, 4 }, hug = { 91, 2 }, dazed = { 93, 4, 6 } } }, -- with her feet on the net
-  him = { "suitor", 260, 240, 130, 135, 11, frames = 92, gift = 46, -- gift: from here on he has his present
-    hover = { 1, 8, 9 }, show = { 9, 4, 8 }, aim = { 13, 4 }, dive = { 17, 2, 24 }, offer = { 19, 4 }, reel = { 23, 4, 16 }, skid = { 27, 2, 20 }, cling = { 29, 2, 8 }, ball = { 31, 2, 20 },
-    stuck = { 33, 4, 8 }, grief = { 37, 4, 4 }, limp = { 41, 2, 1.5 }, hold = { 43, 4, 3.5 } },
-  house = { "spider-house", 160, 280, 80, 180, 9, frames = 31, needle = { 11, 3 }, slit = { 14, 3 }, stitch = { 17, 2 }, burst = { 19, 4 }, present = { 23, 4, 8 }, knot = { 27, 2, 3 }, net = { 29, 2 }, shutter = { 31, 1 } },
+  house = { "spider-house", 160, 280, 80, 180, 9, frames = 55, needle = { 11, 8 }, slit = { 19, 8 }, stitch = { 27, 2 }, burst = { 29, 10 }, present = { 39, 12, 24 }, knot = { 51, 2, 3 }, net = { 53, 2 }, shutter = { 55, 1 } },
 }
 local SHUTTER = 96 -- how long the web is that shuts a door, before it repeats
 local rag
+local function figure(name)
+  local f = Figure.load(name)
+  local s = { figure = f, low = {} }
+  for _, t in ipairs(f.tags) do s[t[1]] = { t[2], t[3], RATES[t[1]] or 8 } s.low[t[1]:match("^low (.*)") or ""] = s[t[1]] end -- low: with her feet on the net
+  s.low.dazed = s.slump
+  return s
+end
 local function load()
   if rag then return end
-  for _, s in pairs(SHEETS) do
-    s.img, s.quads = love.graphics.newImage("sprites/enemies/" .. s[1] .. ".png"), {}
-    for i = 0, s.frames - 1 do s.quads[i + 1] = love.graphics.newQuad(i % s[6] * s[2], math.floor(i / s[6]) * s[3], s[2], s[3], s.img:getDimensions()) end
-  end
-  rag = love.graphics.newQuad(0, 0, 1, 1, SHEETS.house.img:getDimensions())
+  SHEETS.her, SHEETS.him = figure("weaver"), figure("suitor")
+  local s = SHEETS.house
+  s.img, s.quads = love.graphics.newImage("sprites/enemies/" .. s[1] .. ".png"), {}
+  for i = 0, s.frames - 1 do s.quads[i + 1] = love.graphics.newQuad(i % s[6] * s[2], math.floor(i / s[6]) * s[3], s[2], s[3], s.img:getDimensions()) end
+  rag = love.graphics.newQuad(0, 0, 1, 1, s.img:getDimensions())
 end
 local function put(sheet, frame, x, y, rot, sx, sy)
   love.graphics.draw(sheet.img, sheet.quads[frame], math.floor(x + 0.5), math.floor(y + 0.5), rot or 0, sx or 1, sy or 1, sheet[4], sheet[5])
 end
-local function loop(tag, t) return tag[1] + math.floor(t * tag[3]) % tag[2] end -- round and round
-local function once(tag, k) return tag[1] + math.max(0, math.min(tag[2] - 1, math.floor(k * tag[2]))) end -- k: 0..1, from its first frame to its last
+-- the house's frames; and the same for the two of them, where there is something between two keys
+local function step(tag, t) return tag[1] + math.floor(t * tag[3]) % tag[2] end
+local function upto(tag, k) return tag[1] + math.max(0, math.min(tag[2] - 1, math.floor(k * tag[2]))) end
+local function loop(tag, t) return tag[1] + Boss.around(t, tag[3], tag[2]) end -- round and round
+local function once(tag, k) return tag[1] + Boss.through(k, 1, tag[2]) end -- k: 0..1, from its first key to its last
 
 local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 
@@ -121,8 +130,9 @@ function Spiders:reset()
   self.angle, self.mid, self.settled, self.dir = 0.6, self.middleX, false, 1
   self.alone, self.down, self.gift, self.forced, self.breaks, self.count = nil, nil, nil, false, 0, 0
   self.shut, self.wall, self.otherWall, self.opening, self.freed = 0, nil, nil, false, {}
-  for _, b in ipairs({ him, her }) do b.toBreak, b.gone = T.breakEvery, false end
+  for _, b in ipairs({ him, her }) do b.toBreak, b.gone, b.press, b.pressV, b.nudge, b.shows, b.shown = T.breakEvery, false, 0, 0, 0, {}, nil end
   him.cx, him.u, her.cx, her.u = self.middleX + 90, 360, self.middleX, 300
+  self.sag, self.shiver, self.seen = 24, 0, nil
   self:sum()
   for _, p in ipairs(self.parts) do p:place() end
   self:go("sleep")
@@ -168,6 +178,7 @@ function Spiders:struck(part, player)
   local damage = player:attackDamage()
   if part == self.her and st == "open" and self.move == "needle" and not self.alone then damage = damage * T.stuck end
   body.hp = math.max(0, body.hp - damage)
+  body.pressV, body.nudge, self.shiver = body.pressV + 3, player.x + player.w / 2 < body.cx and 6 or -6, 1
   self.thorn.hp = self.her.hp
   self:sum()
   if not self.DOWN[st] then
@@ -359,7 +370,7 @@ function Spiders:update(solids, dt, player)
     if ready then Sound.play("whip", 0.8) self:go("dive") end
   elseif st == "dive" then
     him.u = math.max(0, him.u - T.diveSpeed / pace * dt)
-    if him.u == 0 then self.quake = 0.08 Sound.play("thud", 1.2) self:finish(player) end
+    if him.u == 0 then self.x = him.cx self.quake = 0.08 Sound.play("thud", 1.2) self:finish(player) end
 
   elseif st == "presentTell" then
     local ready, g = self:tell(player, T.present.tell), self.gift
@@ -422,7 +433,7 @@ function Spiders:update(solids, dt, player)
     if self:tell(player, T.tear.tell) then self.way = self.aim > her.cx and 1 or -1 Sound.play("thud", 0.9) self:go("tear") end
   elseif st == "tear" then
     her.cx = self:cx(her, her.cx + self.way * T.tearSpeed / pace * dt)
-    if (her.cx - self.aim) * self.way > T.tearPast or t > 0.1 and her.cx == self:cx(her, her.cx + self.way) then self.quake = 0.1 self:finish(player) end
+    if (her.cx - self.aim) * self.way > T.tearPast or t > 0.1 and her.cx == self:cx(her, her.cx + self.way) then self.x = her.cx self.quake = 0.1 self:finish(player) end
 
   elseif st == "bounceTell" then
     local ready = self:tell(player, T.bounce.tell)
@@ -435,7 +446,7 @@ function Spiders:update(solids, dt, player)
     local u = (at / T.bounceEvery + 0.5) % 1
     him.cx = self:cx(him, him.cx + self.way * T.bounceSpeed / pace * dt)
     him.u = 4 * T.bounceHigh * u * (1 - u)
-    if at > T.bounceTime then him.u = 0 self.quake = 0.08 Sound.play("thud", 1.2) self:finish(player) end
+    if at > T.bounceTime then him.u = 0 self.x = him.cx self.quake = 0.08 Sound.play("thud", 1.2) self:finish(player) end
 
   elseif st == "open" then
     local m = self.move
@@ -472,10 +483,21 @@ function Spiders:update(solids, dt, player)
   if st ~= "open" and st ~= "hem" and st ~= "hemTell" then self.hemX = nil end
   for _, b in ipairs({ him, her }) do -- how fast they are carried along, for how they lean
     local vx, vu = (b.cx - (b.wasX or b.cx)) / dt, (b.u - (b.wasU or b.u)) / dt
-    if b.vu and b.vu < -300 and vu > -60 and b.u < 60 then b.squash = 1 end
+    if b.vu and b.vu < -300 and vu > -60 and b.u < 60 then b.pressV = b.pressV + 5 self.fx:puffs(b.cx, a.floor, 12, 260) end
     b.vx, b.vu, b.wasX, b.wasU = (b.vx or 0) + (vx - (b.vx or 0)) * math.min(1, dt * 8), vu, b.cx, b.u
-    b.squash = math.max(0, (b.squash or 0) - dt * 5)
+    b.pressV = b.pressV + ((self:presses(b) - b.press) * 420 - 19 * b.pressV) * dt -- each of them is a spring
+    b.press, b.nudge = clamp(b.press + b.pressV * dt, -0.2, 0.26), b.nudge * math.exp(-16 * dt)
+    b.soon = (b.soon or 0) - dt
+    if b.soon < 0 then
+      b.soon = 0.03
+      if b.shown and not b.gone and math.abs(vx) + math.abs(vu) > 380 and st ~= "turn" and st ~= "broken" then
+        local g = b.shown
+        g.t, g.hx, g.hy = 0, b.cx, b.y + b.h / 2
+        self.fx.ghosts[#self.fx.ghosts + 1], b.shown = g, nil
+      end
+    end
   end
+  self:sparks()
   for _, p in ipairs(self.parts) do p:place() end
   if self.down then self.x = self.down.cx end -- the loose light goes back into whoever lies there
 
@@ -485,6 +507,54 @@ function Spiders:update(solids, dt, player)
   end
   self:updateLight(dt, player)
   self:updateDoor(solids, dt)
+  local taut = st:find("^throw") or st == "turn"
+  self.sag = self.sag + ((st == "ropeTell" and -190 * self:far(T.rope.tell) or taut and 0 or 24) - self.sag) * math.min(1, dt * 14)
+  self.shiver = self.shiver * math.exp(-5 * dt)
+  self:live(dt)
+end
+
+-- who is doing it
+local HIS = { dive = true, present = true, bounce = true, throw = true }
+function Spiders:doer() return self.alone or self.state == "broken" and self.down or HIS[self.move] and self.him or self.her end
+function Spiders:heart() local b = self:doer() return b.cx, b.y + b.h / 2 end
+function Spiders:eye() local b = self:doer() return b.cx, b.y + b.h / 2 + (b == self.him and 6 or 26) end
+function Spiders:reach() return self:doer() == self.him and 110 or 190 end
+
+-- how flat (or, below 0, how long) one of them wants to be
+function Spiders:presses(b)
+  local st = self.state
+  if b ~= self:doer() then return 0 end
+  if st:sub(-4) == "Tell" then return 0.08 * math.min(1, self.t * 2) end
+  if st == "dive" or st == "throw" then return -0.14 end
+  return st == "embrace" and -0.08 or 0
+end
+
+-- what flies about as they go from one thing to the next, and while they do it
+function Spiders:sparks()
+  local st, fx, floor, her, him = self.state, self.fx, self.arena.floor, self.her, self.him
+  if st ~= self.seen then
+    if st == "needle" then
+      local y = floor - self.thorn.u
+      fx:ring(self.aim, y - 4, 70, 0.25) fx:burst(self.aim, y - 20, 14, 620, -math.pi / 2, 0.35)
+      self.shiver = 1
+    elseif st == "present" then
+      local y = floor - self.aimU - 40
+      fx:burst(self.aim, y, 24, 560) fx:ring(self.aim, y, 120) fx:ring(self.aim, y, 80, 1, 0.06)
+      for _ = 1, 10 do fx:ember(self.aim + fx:random(-40, 40), y + fx:random(-40, 40), 150) end
+    elseif st == "embrace" then fx:burst(her.cx, her.y + 60, 16, 500) fx:ring(her.cx, her.y + 60, 150, 1, 0.03, 0.35)
+    elseif st == "throw" then fx:burst(him.cx, him.y + 20, 10, 420) self.shiver = 1
+    elseif st == "dive" then fx:burst(him.cx, him.y + 20, 8, 380, -math.pi / 2, 0.8)
+    elseif st == "bounce" then fx:ring(him.cx, floor - self.him.u - 20, 60, 0.3)
+    elseif st == "untied" then for i = 0, 2 do fx:ring(self.middleX, self.knot.y + 35, 140 + 80 * i, 1, i * 0.1, 0.8) end fx:burst(self.middleX, self.knot.y + 35, 26, 640) end
+    self.seen = st
+  end
+  if st == "hem" and fx:random(0, 1) < 0.6 then fx:burst(self.hemX, floor - 6, 2, 320, -math.pi / 2 - self.way * 0.5, 0.5)
+  elseif st == "tear" and fx:random(0, 1) < 0.5 then fx:puffs(her.cx - self.way * 50, floor, 1, 120, -self.way) fx:chips(her.cx + self.way * 50, floor, 1, 260)
+  elseif st == "throw" and fx:random(0, 1) < 0.6 then fx:puffs(him.cx, floor, 1, 90, -self.way)
+  elseif st == "rope" and self.t / self:pace() % T.ropeEvery < T.ropeOn then
+    local x = fx:random(self.arena.x0 + 40, self.arena.x1 - 40)
+    fx:burst(x, floor - 8, 2, 260, -math.pi / 2, 0.6) fx:puffs(x, floor, 1, 60)
+  end
 end
 
 function Spiders:soulAt() return self.middleX, self.arena.floor - 60 end
@@ -497,35 +567,35 @@ local GOLD = { 1, 0.82, 0.42 }
 -- how far a tell or an attack of this length is, 0..1
 function Spiders:far(time) return math.min(1, self.t / (time * self:pace())) end
 
--- her frame, whether she is turned round (1 or -1), and how she leans
+-- her key, whether she is turned round (1 or -1; nil: as she was, there is no telling), and how she leans
 function Spiders:herPose()
   local st, t, m, S, her = self.state, self.t, self.move, SHEETS.her, self.her
   local low = her.u < 40
   local G = low and S.low or S
   local lean = clamp((her.vx or 0) * 0.0004, -0.09, 0.09)
   local toAim = (self.aim or her.cx) >= her.cx and 1 or -1
-  if st == "let" or st == "untied" or st == "dead" then return loop(S.hold, t), 1, 0 end
-  if her.gone then return loop(S.limp, t), 1, 0.04 * math.sin(t * 1.3) end
-  if st == "grief" then return loop(low and S.low.dazed or S.hold, t), 1, 0 end
+  if st == "let" or st == "untied" or st == "dead" then return loop(S.hold, t), nil, 0 end
+  if her.gone then return loop(S.limp, t), nil, 0.04 * math.sin(t * 1.3) end
+  if st == "grief" then return loop(low and S.low.dazed or S.hold, t), nil, 0 end
   if st == "broken" and (self.down == her or not self.alone) then
-    if self.down == her then return loop(G.dazed, t), 1, 0 end
+    if self.down == her then return loop(G.dazed, t), nil, 0 end
   elseif st == "needleTell" then return once(G.raise, self:far(T.needle.tell) * 1.6), toAim, 0
   elseif st == "needle" then return loop(G.pierce, t), toAim, 0
-  elseif st == "hemTell" then return once(G.hem, self:far(T.hem.tell) * 1.8), 1, 0
-  elseif st == "hem" then return loop(G.stitch, t), 1, 0
-  elseif st == "embraceTell" then return once(G.wide, self:far(T.embrace.tell) * 2), 1, 0
-  elseif st == "embrace" then return once(G.hug, t / 0.08), 1, 0
-  elseif st == "ropeTell" or st == "rope" then return loop(S.rope, t), 1, 0
-  elseif st == "throwTell" then return S.yank[1] + math.min(2, math.floor(self:far(T.throw.tell) * 3.5)), self.him.cx > her.cx and 1 or -1, 0
-  elseif st == "throw" then return S.yank[1] + 3, self.him.cx > her.cx and 1 or -1, 0
-  elseif st == "tearTell" then return S.tear[1] + math.floor(t * 9) % 2 * 3, 1, 0
-  elseif st == "tear" then return loop(S.tear, t), 1, self.way * 0.06
+  elseif st == "hemTell" then return once(G.hem, self:far(T.hem.tell) * 1.8), nil, 0
+  elseif st == "hem" then return loop(G.stitch, t), nil, 0
+  elseif st == "embraceTell" then return once(G.wide, self:far(T.embrace.tell) * 2), nil, 0
+  elseif st == "embrace" then return once(G.hug, t / 0.08), nil, 0
+  elseif st == "ropeTell" or st == "rope" then return loop(S.rope, t), nil, 0
+  elseif st == "throwTell" then return S.yank[1] + math.min(2, self:far(T.throw.tell) * 2.7), self.him.cx > her.cx and 1 or -1, 0
+  elseif st == "throw" then return S.yank[1] + 2 + math.min(1, t / 0.07), self.him.cx > her.cx and 1 or -1, 0
+  elseif st == "tearTell" then return S.tear[1] + 1.5 - 1.5 * math.cos(t * 28), nil, 0
+  elseif st == "tear" then return loop(S.tear, t), nil, self.way * 0.06
   elseif st == "open" and m == "needle" then return loop(G.stuck, t), toAim, 0
-  elseif st == "open" and m == "hem" then return loop(G.stitch, t * 0.25), 1, 0
-  elseif st == "open" and m == "embrace" then return t < 0.35 and G.hug[1] + 1 or loop(G.dazed, t), 1, 0
-  elseif st == "open" and m == "tear" then return loop(S.low.dazed, t), 1, 0 end
-  if low then return loop(math.abs(her.vx or 0) > 30 and S.walk or S.stand, t), 1, 0 end
-  return loop(S.knit, t), 1, lean
+  elseif st == "open" and m == "hem" then return loop(G.stitch, t * 0.25), nil, 0
+  elseif st == "open" and m == "embrace" then return t < 0.35 and G.hug[1] + 1 or loop(G.dazed, t), nil, 0
+  elseif st == "open" and m == "tear" then return loop(S.low.dazed, t), nil, 0 end
+  if low then return loop(math.abs(her.vx or 0) > 30 and S.walk or S.stand, t), nil, 0 end
+  return loop(S.knit, t), nil, lean
 end
 
 -- the same for him. He looks at her, or if she is gone at the frog
@@ -540,7 +610,7 @@ function Spiders:hisPose()
   if st == "wake" and not self.met and t > 0.7 and t < 1.9 or st == "turn" and self.showing then return loop(S.show, t), face, 0
   elseif st == "diveTell" then return once(S.aim, self:far(T.dive.tell) * 1.5), face, lean
   elseif st == "dive" then return loop(S.dive, t), face, 0
-  elseif st == "presentTell" then return S.offer[1] + math.min(3, math.floor(t * 9)), (self.aim or 0) >= him.cx and 1 or -1, 0
+  elseif st == "presentTell" then return once(S.offer, t * 2.6), (self.aim or 0) >= him.cx and 1 or -1, 0
   elseif st == "present" then return S.offer[1] + 3, (self.aim or 0) >= him.cx and 1 or -1, 0
   elseif st == "throwTell" then return loop(S.reel, t), face, 0
   elseif st == "throw" then return loop(S.skid, t), self.way, 0
@@ -559,35 +629,45 @@ end
 function Spiders:drawPart(part)
   local lg, floor, t = love.graphics, self.arena.floor, self.t
   if part == self.knot then
-    if self:isThere(part) then put(SHEETS.house, loop(SHEETS.house.knot, t), part.cx, part.y + 35) end
+    if self:isThere(part) then put(SHEETS.house, step(SHEETS.house.knot, t), part.cx, part.y + 35) end
     return
   elseif part == self.thorn then
-    if self.state == "needle" then put(SHEETS.house, once(SHEETS.house.needle, t / 0.09), part.cx, floor - part.u)
-    elseif self:isThere(part) then put(SHEETS.house, SHEETS.house.needle[1] + 2, part.cx + math.floor(math.sin(t * 22) + 0.5), floor - part.u) end
+    if self.state == "needle" then put(SHEETS.house, upto(SHEETS.house.needle, t / 0.09), part.cx, floor - part.u)
+    elseif self:isThere(part) then put(SHEETS.house, SHEETS.house.needle[1] + 7, part.cx + math.floor(math.sin(t * 22) + 0.5), floor - part.u) end
     return
   end
   local his = part == self.him
   local frame, flip, lean
-  if his then frame, flip, lean = self:hisPose() if self:hasPresent() then frame = frame + SHEETS.him.gift end else frame, flip, lean = self:herPose() end
+  if his then frame, flip, lean = self:hisPose() else frame, flip, lean = self:herPose() end
   local shade = part.gone and self.state ~= "let" and self.state ~= "untied" and self.state ~= "dead" and 0.6 or 1
-  local squash = 0.22 * (part.squash or 0)
-  local x, y = part.cx, part.y + part.h / 2 + (his and 20 or 60) * squash
-  local function body() lg.setColor(shade, shade, shade) put(his and SHEETS.him or SHEETS.her, frame, x, y, lean, flip * (1 + squash), 1 - squash) end
+  local fig = (his and SHEETS.him or SHEETS.her).figure
+  local s, i = part.press, fig:frame(part.shows, frame, self.clock)
+  flip = flip or part.turned or 1
+  part.turned = his and part.turned and part.turned + clamp(flip - part.turned, -0.5, 0.5) or flip -- his turns are a few pictures long. She is the same from both sides as she starts
+  local face = (part.turned < 0 and -1 or 1) * math.max(0.7, math.abs(part.turned))
+  local x, y = math.floor(part.cx + part.nudge + 0.5), math.floor(part.y + part.h / 2 + (his and 20 or 60) * s + 0.5)
+  local sx, sy, row = face * (1 + s * 0.8), 1 - s, his and (self:hasPresent() and 1 or 0) or nil
+  local function body() lg.setColor(shade, shade, shade) fig:draw(i, x, y, lean, sx, sy, nil, nil, row) end
+  if not part.outlined then part.shown = { figure = fig, i = i, x = x, y = y, r = lean, sx = sx, sy = sy, row = row } end
   if his and (self.state == "dive" or self.state == "throw") then
     local dive = self.state == "dive"
-    smear(math.floor(x), math.floor(y), dive and 0 or self.way * 40, dive and 46 or 0, math.floor(t * 20), body)
+    smear(x, y, dive and 0 or self.way * 40, dive and 46 or 0, math.floor(t * 20), body)
+  elseif not his and part.u < 40 then self:indoors(body) -- her needles don't go through the net
   else body() end
   lg.setColor(1, 1, 1)
 end
 
-local HAND = { { 48, -13 }, { 58, -66 }, { 78, -6 }, { 98, 54 } } -- in each drawing of `yank` (tools/spriteGen/weaver.js)
+local HAND = { { 33, 66 }, { 58, -66 }, { 78, -6 }, { 98, 54 } } -- at each key of `yank` (tools/spriteGen/weaver.js)
 -- where she holds the thread: her hand while she pulls or turns it, else her spool if it comes from over her
 function Spiders:herEnd()
   local st, her = self.state, self.her
   local x, y = her.cx, her.y + her.h / 2
   if st == "ropeTell" or st == "rope" then local a = (loop(SHEETS.her.rope, self.t) - SHEETS.her.rope[1]) / 6 * 2 * math.pi return x - 88 - 14 * math.cos(a), y - 4 + 20 * math.sin(a) end
   if st == "throwTell" or st == "throw" then
-    local hand = HAND[self:herPose() - SHEETS.her.yank[1] + 1]
+    local k = self:herPose() - SHEETS.her.yank[1]
+    local i = math.min(2, math.floor(k))
+    local one, two = HAND[i + 1], HAND[i + 2]
+    local hand = { one[1] + (two[1] - one[1]) * (k - i), one[2] + (two[2] - one[2]) * (k - i) }
     return x + hand[1] * (self.him.cx > x and 1 or -1), y + hand[2]
   end
   return x, y + clamp((self.him.y - her.y) * 0.5, -86, 50)
@@ -600,6 +680,7 @@ function Spiders:thread(sag, width, bright, flat)
   for i = 0, 40 do
     local u = i / 40
     points[#points + 1], points[#points + 2] = x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + sag * (1 - math.abs(2 * u - 1) ^ (flat and 8 or 2))
+      + 9 * self.shiver * math.sin(u * 3 * math.pi) * math.sin(self.clock * 55)
   end
   lg.setColor(0.42, 0.19, 0.09, bright) -- twisted: dark under it, light running along it
   lg.setLineWidth(width + 2)
@@ -609,7 +690,12 @@ function Spiders:thread(sag, width, bright, flat)
   lg.line(points)
   lg.setLineWidth(1)
   lg.setColor(1, 1, 0.85, bright)
-  for i = math.floor(self.t * 14) % 4, 40, 4 do lg.rectangle("fill", math.floor(points[i * 2 + 1]) - 1, math.floor(points[i * 2 + 2]) - 1, 2, 2) end
+  for i = 0, 9 do -- beads of light, running from her to him
+    local u = 40 - (self.clock * 14 + i * 4) % 40
+    local k = math.min(39, math.floor(u))
+    local x, y = points[k * 2 + 1] + (points[k * 2 + 3] - points[k * 2 + 1]) * (u - k), points[k * 2 + 2] + (points[k * 2 + 4] - points[k * 2 + 2]) * (u - k)
+    lg.rectangle("fill", math.floor(x) - 1, math.floor(y) - 1, 2, 2)
+  end
 end
 
 function Spiders:draw()
@@ -627,13 +713,15 @@ function Spiders:draw()
     end end
   end
 
+  lg.setColor(1, 1, 1)
+  self.fx:draw(a.x0, a.x1)
   if st == "rope" then
     local k = t / pace / T.ropeEvery % 1
     local low = (1 + math.cos(k * 2 * math.pi)) / 2 -- 1 as it comes by the net
     local _, y = self:herEnd()
     local middle = (self.him.y + 20 + y) / 2
     self:thread((a.floor - 8 - middle) * low - 190 * (1 - low), 2 + 3 * low, 0.45 + 0.55 * low, true)
-  elseif st == "ropeTell" then self:thread(-190 * self:far(T.rope.tell), 3, 0.9, true)
+  elseif st == "ropeTell" then self:thread(self.sag, 3, 0.9, true)
   elseif self.alone and st ~= "let" then -- an end that nobody holds
     local b = self.alone
     local up = b == self.him and 1 or -1
@@ -644,17 +732,16 @@ function Spiders:draw()
     lg.line(points)
     lg.setLineWidth(1)
   elseif st ~= "untied" and st ~= "dead" then
-    local taut = st:find("^throw") or st == "turn"
-    self:thread(taut and 0 or 24, 2, 0.95)
+    self:thread(self.sag, 2, 0.95)
   end
 
   lg.setColor(1, 1, 1)
   local cx, _, lo, hi = self:danger()
   if st == "needleTell" and self.aim then -- the slit
-    put(house, once(house.slit, self:far(T.needle.tell) * 1.3), self.aim, a.floor - (self.aimU < 60 and 0 or self.aimU - 40) - 2)
+    put(house, upto(house.slit, self:far(T.needle.tell) * 1.3), self.aim, a.floor - (self.aimU < 60 and 0 or self.aimU - 40) - 2)
   elseif st == "hemTell" and self.hemX then -- a ripple in the net, where the stitches will run
     local run = T.hemSpeed * T.hemTime * self:far(T.hem.tell)
-    for d = 0, run, 24 do put(house, house.slit[1], self.hemX + self.way * d, a.floor - 1 - 2 * math.abs(math.sin(t * 14 + d))) end
+    for d = 0, run, 24 do put(house, house.slit[1] + 1 + math.floor(t * 20 + d / 24) % 3, self.hemX + self.way * d, a.floor - 1 - 2 * math.abs(math.sin(t * 14 + d))) end
   elseif st == "hem" then
     for i = 5, 0, -1 do put(house, house.stitch[1] + i % 2, self.hemX - self.way * i * 28, a.floor, 0, self.way, i < 3 and 1 or 1 - (i - 2) * 0.28) end
   elseif st == "embraceTell" or st == "embrace" then -- as far as her arms reach: a web that closes with them
@@ -675,11 +762,11 @@ function Spiders:draw()
     end
     for i = 0, 11 do local ang = (i + 0.5) / 12 * 2 * math.pi local c, s = math.cos(ang) * (1 - shut), math.sin(ang) * (1 - shut) lg.line(mx + c * rx * 0.68, math.min(a.floor, my + s * ry * 0.68), mx + c * rx, math.min(a.floor, my + s * ry)) end
     lg.setLineWidth(1)
-  elseif st == "present" then put(house, once(house.burst, t / (T.burstTime * pace)), cx, a.floor - (lo + hi) / 2) end
+  elseif st == "present" then put(house, upto(house.burst, t / (T.burstTime * pace)), cx, a.floor - (lo + hi) / 2) end
   lg.setColor(1, 1, 1)
   if self.gift and st == "presentTell" then -- it swells as it is about to go
     local s = 1 + 0.35 * self:far(T.present.tell) ^ 3 + 0.05 * math.sin(t * (10 + 20 * t))
-    put(house, loop(house.present, t * (1 + t)), self.gift.x, a.floor - self.gift.u, 0.2 * math.sin(t * 6), s, s)
+    put(house, step(house.present, t * (1 + t)), self.gift.x, a.floor - self.gift.u, 0.2 * math.sin(t * 6), s, s)
   end
   lg.setColor(1, 1, 1)
 end

@@ -3,6 +3,7 @@
 // rows has the bundle, the first hasn't, for while it is on its way to you.
 // fan: 0..1 how far it is open, fanA: the way it points (radians), fanR: how long; gift: [x, y, how turned]; hands: right, left
 // [elbow, hand]; legs: for the right side [knee, foot], the left mirrored, moved by left; look: [x, y]; lid; mood: joy, dizzy, sad, ouch
+DEF = { amp: 4, handAmp: 1.5, fan: 0.15, fanA: -PI / 2, fanR: 74, look: [0.5, 0] };
 function pose(o) {
   var L = {}, i, rot = o.rot || 0, sq = o.squash || 0, by = o.y || 0, look = o.look || [0.5, 0], sway = o.sway || 0;
   function part() { return turned(rot, 0, 0, o.x || 0, by); }
@@ -64,9 +65,10 @@ var frames = [];
 function add(n, f) { for (var i = 0; i < n; i++) frames.push(f(i / n, i / Math.max(1, n - 1), i)); } // u: through a loop, k: from first to last
 add(8, function (u, k, n) { return copy(HOVER, { sway: u, y: Math.round(2.5 * wave(u)), rot: 0.07 * wave(u + 0.25), gift: [5 * wave(u + 0.1), -66 - 2 * wave(u), 0.12 * wave(u)], fan: 0.12 + 0.1 * Math.max(0, wave(u)) }); }); // hover
 add(4, function (u, k, n) { return copy(SHOW, { sway: u, y: n % 2 ? -4 : 0, rot: 0.08 * wave(u), fan: 0.94 + 0.06 * wave(u) }); }); // show
-add(4, function (u, k, n) { return copy(blend(HOVER, AIM, [0.55, 1.05, 1, 1][n]), { fan: [0.5, 1.08, 0.97, 1][n], fanA: -PI / 2, y: [-4, -7, -6, -6][n], sway: u, rot: n === 3 ? 0.03 : n === 2 ? -0.03 : 0 }); }); // aim
+add(4, function (u, k, n) { return copy(blend(HOVER, AIM, [0, 1.05, 1, 1][n]), { fan: [0.12, 1.08, 0.97, 1][n], fanA: n ? -PI / 2 : PI / 2, // it sweeps up as it opens
+    y: [0, -7, -6, -6][n], sway: u, rot: n === 3 ? 0.03 : n === 2 ? -0.03 : 0 }); }); // aim
 add(2, function (u, k) { return copy(DIVE, { sway: u, fan: 0.1 + 0.07 * k, fanR: 100 + 4 * k }); }); // dive
-add(4, function (u, k, n) { return copy(blend(HOVER, OFFER, [0.5, 0.9, 1, 1][n]), { fanA: -PI / 2, fan: [0.4, 0.8, 0.75, 0.75][n], sway: u }); }); // offer
+add(4, function (u, k, n) { return copy(blend(HOVER, OFFER, [0, 0.9, 1, 1][n]), { fanA: n ? -PI / 2 : PI / 2, fan: [0.12, 0.8, 0.75, 0.75][n], sway: u }); }); // offer
 add(4, function (u) { return copy(REEL, { sway: u, rot: 0.3 * wave(u) }); }); // reel
 add(2, function (u, k) { return copy(SKID, { sway: u, rot: -0.22 + 0.08 * k, fan: 0.3 + 0.08 * k }); }); // skid
 add(2, function (u, k) { return copy(CLING, { sway: u, y: -2 * k }); }); // cling

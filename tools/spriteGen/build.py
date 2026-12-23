@@ -3,7 +3,8 @@ Run from the repository root: python3 tools/spriteGen/build.py [name...]; with n
 
 LibreSprite can't add layers or frames without its window, so this first writes an empty .ase that has them, and the
 script fills it in. Redrawing replaces the .ase: once you edit one by hand, stop running this for it."""
-import os, shutil, struct, subprocess, sys, tempfile, zlib
+import json, os, shutil, struct, subprocess, sys, tempfile, zlib
+from concurrent.futures import ThreadPoolExecutor
 
 APP = "/Applications/libresprite.app/Contents/MacOS/libresprite"
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
@@ -12,6 +13,13 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 # tags: each animation's frames and how long one lasts (ms). The game counts frames from 1, in this order.
 # rows: how many files the script saves, one after another in the sheet: Tock with 0 to 3 plates, the frog without and
 # with its throat puffed. wide: this many frames across, instead of all of a file's
+# A boss moves: its tags have a fourth number, how many pictures to draw from their keys, over and over, or if below 0 once from the
+# first key to the last. joins: how to get from one animation to another, "from>to" (its last key if it runs once, else its first, to
+# the first of the other); base: every other tag gets one from this one, but those in apart. Its pictures are trimmed, and the .lua beside
+# it says where everything is (libs/figure.lua reads it); its .ase has only the keys. KEYS=1 draws only those, all in one plain sheet,
+# into the system's folder for temporary files, to look at while drawing
+JOIN = 3 # pictures in a join
+PARTS = 6 # LibreSprites at once
 MOBS = {
     "fly": dict(
         out="sprites/enemies/fly", size=(44, 44), origin=(22, 25),
@@ -41,28 +49,39 @@ MOBS = {
         + [(d, 4, 40) for d in ("dash", "dashUpForward", "dashUp", "dashDownForward", "dashDown")] + [("dead", 1, 500)]
         + [(kind + " " + d, n, 40) for kind, n in (("swipe", 7), ("poke", 4)) for d in ("forward", "upForward", "up", "downForward", "down")]),
     "tock": dict(
-        out="sprites/enemies/tock", size=(300, 200), origin=(146, 168), wide=13, rows=4,
+        out="sprites/enemies/tock", size=(300, 200), origin=(146, 168), rows=4, base="stand",
+        apart="sleep, back, bent, fly, unfold, swoop, dead, air, claw", joins=["stand>claw", "claw>crouch", "claw>unfold", "crouch>unfold", "unfold>land", "swoop>unfold", "land>dazed", "toss>dazed", "toll>dazed", "run>dazed", "rear>toll", "back>bent", "bent>dead"],
         layers="legsFar wingFar shellFar belly wingNear shell neck feelers head eye plate1 plate2 plate3 legsNear keys smear",
-        tags=[("stand", 8, 100), ("sleep", 2, 700), ("claw", 4, 110), ("brace", 3, 90), ("run", 8, 45), ("dazed", 4, 200), ("back", 4, 80),
-              ("bent", 2, 200), ("fly", 6, 25), ("unfold", 2, 60), ("swoop", 2, 40), ("toss", 6, 60), ("crouch", 3, 100), ("land", 2, 120),
-              ("rear", 3, 100), ("toll", 2, 60), ("sorry", 2, 250), ("air", 1, 300), ("dead", 1, 800)]),
+        tags=[("stand", 8, 100, 16), ("sleep", 2, 700, 10), ("claw", 4, 110, -10), ("brace", 3, 90, -8), ("run", 8, 45, 16), ("dazed", 4, 200, 12), ("back", 4, 80, 12),
+              ("bent", 2, 200, -5), ("fly", 6, 25, 6), ("unfold", 2, 60, -4), ("swoop", 2, 40, 4), ("windup", 3, 60, -8), ("toss", 3, 60, -7), ("crouch", 3, 100, -8), ("land", 2, 120, -6),
+              ("rear", 3, 100, -8), ("toll", 2, 60, -5), ("sorry", 2, 250, 8), ("air", 1, 300, 1), ("dead", 1, 800, 1)]),
+    "hush": dict(
+        out="sprites/enemies/hush", size=(640, 440), origin=(270, 320), **{"with": "critters"}, base="sit", apart="afloat, rise, leap, lash, swipe, bite, let",
+        layers="armFar footFar body sac jaw tongue head loll haunch eye crown arm",
+        joins=["draw in>lash", "lash>pant", "swipe>pant", "crouch>leap", "leap>land", "land>pant", "swell>pant", "suck>bite", "bite>pant", "let>rest", "let>pant", "wide>suck", "dazed>rest"],
+        tags=[("afloat", 4, 350, 20), ("rise", 3, 130, -14), ("sit", 6, 200, 28), ("swell", 4, 180, -16), ("pant", 4, 160, 18), ("draw in", 2, 150, -9), ("lash", 2, 90, -5), ("rear", 2, 150, -9), ("swipe", 3, 70, -8),
+              ("crouch", 2, 150, -9), ("leap", 3, 300, -16), ("land", 2, 150, -8), ("wide", 2, 150, -8), ("suck", 2, 90, 6), ("bite", 2, 60, -4), ("dazed", 4, 200, 18), ("let", 3, 400, -14), ("rest", 4, 400, 24)]),
     # the guardians of the Tangle: libs/spiders.lua counts these. The Suitor's first four rows are without his present
     "weaver": dict(
-        out="sprites/enemies/weaver", size=(420, 380), origin=(210, 180), wide=10, **{"with": "critters spiders"},
+        out="sprites/enemies/weaver", size=(420, 380), origin=(210, 180), **{"with": "critters spiders"},
         layers="legsFar pins abdomen legsNear ruff knit needles arms face eyes slit",
-        tags=[("knit", 8, 130), ("stand", 4, 200), ("walk", 8, 90), ("raise", 4, 100), ("pierce", 2, 60), ("stuck", 4, 130), ("hem", 3, 110), ("stitch", 4, 45),
-              ("wide", 4, 100), ("hug", 2, 60), ("rope", 6, 150), ("yank", 4, 110), ("tear", 6, 50), ("dazed", 4, 180), ("limp", 2, 700), ("hold", 4, 300),
-              ("low raise", 4, 100), ("low pierce", 2, 60), ("low stuck", 4, 130), ("low hem", 3, 110), ("low stitch", 4, 45), ("low wide", 4, 100), ("low hug", 2, 60), ("slump", 4, 180)]),
+        joins=["pierce>stuck", "stuck>knit", "hem>stitch", "stitch>knit", "hug>dazed", "dazed>knit", "knit>rope", "yank>knit", "dazed>limp", "knit>limp", "limp>hold", "knit>hold", "low pierce>low stuck", "low stuck>stand",
+               "low hem>low stitch", "low stitch>stand", "low hug>slump", "slump>stand", "stand>tear", "tear>slump", "knit>stand", "dazed>slump", "stand>walk", "slump>limp"],
+        tags=[("knit", 8, 130, 18), ("stand", 4, 200, 14), ("walk", 8, 90, 16), ("raise", 4, 100, -9), ("pierce", 2, 60, -4), ("stuck", 4, 130, 12), ("hem", 3, 110, -7), ("stitch", 4, 45, 8),
+              ("wide", 4, 100, -9), ("hug", 2, 60, -5), ("rope", 6, 150, 14), ("yank", 4, 110, -11), ("tear", 6, 50, 14), ("dazed", 4, 180, 14), ("limp", 2, 700, 8), ("hold", 4, 300, 14),
+              ("low raise", 4, 100, -9), ("low pierce", 2, 60, -4), ("low stuck", 4, 130, 12), ("low hem", 3, 110, -7), ("low stitch", 4, 45, 8), ("low wide", 4, 100, -9), ("low hug", 2, 60, -5), ("slump", 4, 180, 14)]),
     "suitor": dict(
-        out="sprites/enemies/suitor", size=(260, 240), origin=(130, 135), wide=11, rows=2, **{"with": "critters spiders"},
+        out="sprites/enemies/suitor", size=(260, 240), origin=(130, 135), rows=2, **{"with": "critters spiders"},
         layers="fan legsFar belly legsNear head eyes gift hands",
-        tags=[("hover", 8, 110), ("show", 4, 130), ("aim", 4, 90), ("dive", 2, 40), ("offer", 4, 120), ("reel", 4, 60), ("skid", 2, 50), ("cling", 2, 120),
-              ("ball", 2, 50), ("stuck", 4, 130), ("grief", 4, 260), ("limp", 2, 700), ("hold", 4, 300)]),
+        joins=["aim>dive", "dive>stuck", "stuck>hover", "hover>show", "show>stuck", "offer>stuck", "hover>reel", "reel>skid", "skid>stuck", "hover>cling", "cling>ball", "ball>stuck", "hover>grief", "stuck>grief", "grief>cling",
+               "stuck>limp", "hover>limp", "grief>limp", "limp>hold", "hover>hold"],
+        tags=[("hover", 8, 110, 20), ("show", 4, 130, 12), ("aim", 4, 90, -12), ("dive", 2, 40, 4), ("offer", 4, 120, -11), ("reel", 4, 60, 10), ("skid", 2, 50, 6), ("cling", 2, 120, 6),
+              ("ball", 2, 50, 4), ("stuck", 4, 130, 12), ("grief", 4, 260, 14), ("limp", 2, 700, 8), ("hold", 4, 300, 14)]),
     "spider-house": dict(
         out="sprites/enemies/spider-house", size=(160, 280), origin=(80, 180), wide=9, **{"with": "critters spiders"},
         layers="back light front",
-        tags=[("chair", 2, 500), ("lamp", 4, 160), ("other lamp", 4, 160), ("needle", 3, 60), ("slit", 3, 120), ("stitch", 2, 60), ("burst", 4, 50),
-              ("present", 4, 120), ("knot", 2, 300), ("net", 2, 500), ("shutter", 1, 500)]),
+        tags=[("chair", 2, 500), ("lamp", 4, 160), ("other lamp", 4, 160), ("needle", 8, 20), ("slit", 8, 60), ("stitch", 2, 60), ("burst", 10, 20),
+              ("present", 12, 40), ("knot", 2, 300), ("net", 2, 500), ("shutter", 1, 500)]),
     # the optional bosses of the Hollow: libs/latch.lua and libs/rime.lua count these. Latch is put together from his rings, with his doors.
     # Rime's rows are with 3 coats of frost to none
     "latch": dict(
@@ -317,7 +336,7 @@ for name, concept_of, layer in [("snake-husk", "snake-skin", "skin"), ("sky-well
 IN_GAME = ["mole-cricket", "water-shrew", "horsefly", "mayfly", "crested-newt", "leech", "whirligig-beetle", "grass-snake",
     "leech-frog", "newt-partner", "mayfly-day", "beetle-blows", "horsefly-thief", "skater-wave", "snake-husk", "sky-well", "moth-dream"]
 
-def blank(path, w, h, layers, ms, tags):
+def blank(path, w, h, layers, ms, tags, cels=None):
     text = lambda s: struct.pack("<H", len(s)) + s.encode()
     chunk = lambda kind, d: struct.pack("<IH", len(d) + 6, kind) + d
     pixels, body = zlib.compress(b"\0" * (w * h * 4)), b""
@@ -327,7 +346,7 @@ def blank(path, w, h, layers, ms, tags):
             c = [chunk(0x2004, struct.pack("<HHHHHHB3x", 3, 0, 0, 0, 0, 0, 255) + text(n)) for n in layers]
             c.append(chunk(0x2018, struct.pack("<H8x", len(tags)) + b"".join(
                 struct.pack("<HHB8x3sx", a, b, 0, b"\x60\x90\xc0") + text(n) for n, a, b in tags)))
-        c += [chunk(0x2005, struct.pack("<HhhBH7x", i, 0, 0, 255, 2) + struct.pack("<HH", w, h) + pixels) for i in range(len(layers))]
+        c += [chunk(0x2005, struct.pack("<HhhBH7x", i, 0, 0, 255, 2) + struct.pack("<HH", w, h) + (cels[f * len(layers) + i] if cels else pixels)) for i in range(len(layers))]
         c = (len(c), b"".join(c))
         body += struct.pack("<IHHH2xI", len(c[1]) + 16, 0xF1FA, c[0], d, 0) + c[1]
     head = struct.pack("<IHHHHHIHIIB3xHBB", 128 + len(body), 0xA5E0, len(ms), w, h, 32, 1, 100, 0, 0, 0, 0, 1, 1)
@@ -338,35 +357,127 @@ def run(cwd, *args):
     r = subprocess.run([APP, "-b", *args], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
     return r.stdout + r.stderr
 
-def build(name):
-    mob, here = MOBS[name], os.path.dirname(os.path.abspath(__file__))
-    (w, h), layers, out = mob["size"], mob["layers"].split(), os.path.join(ROOT, mob["out"])
-    ms, tags = [], []
-    for tag, n, each in mob["tags"]:
-        tags.append((tag, len(ms), len(ms) + n - 1))
-        ms += [each] * n
-    with tempfile.TemporaryDirectory() as tmp:
-        blank(os.path.join(tmp, "blank.ase"), w, h, layers, ms, tags)
-        with open(os.path.join(tmp, "draw.js"), "w") as js:
-            js.write("var W = %d, H = %d, OX = %d, OY = %d, LAYERS = %s, NAME = \"%s\";\n" % (w, h, *mob["origin"], layers, name))
-            for part in ["kit.js"] + [w + ".js" for w in mob.get("with", "").split()] + [mob.get("script", name) + ".js"]:
-                with open(os.path.join(here, part)) as f:
-                    js.write(f.read())
+def pack(tmp, name, files, out, mob, keys, joins, count):
+    for i, f in enumerate(files): # under short names, so that the list of pictures comes out in this order
+        os.rename(f, os.path.join(tmp, "%03d.ase" % i))
+    run(tmp, *("%03d.ase" % i for i in range(len(files))), "--trim", "--shape-padding", "1", "--sheet", out + ".png", "--sheet-type", "rows", "--sheet-width", "4096", "--data", "sheet.json", "--format", "json-array")
+    with open(os.path.join(tmp, "sheet.json")) as f:
+        frames = json.load(f)["frames"]
+    def place(f):
+        doc, _, n = f["filename"][:-4].partition(" ")
+        return int(doc), int(n or 0)
+    frames.sort(key=place)
+    rows = mob.get("rows", 1)
+    assert len(frames) == count * rows and not any(f["rotated"] for f in frames), name + ": the sheet lacks frames"
+    with open(out + ".lua", "w") as lua:
+        lua.write("-- written by tools/spriteGen/build.py, read by libs/figure.lua\nreturn {\n  count = %d, ox = %d, oy = %d,\n  tags = { -- name, first key, keys, first picture, pictures, once\n" % (count, *mob["origin"]))
+        for tag, (at, n, first, drawn, once) in keys.items():
+            lua.write('    { "%s", %d, %d, %d, %d, %s },\n' % (tag, at + 1, n, first, drawn, "true" if once else "false"))
+        lua.write("  },\n  joins = {" + ", ".join('["%s>%s"] = %d' % (j["a"], j["b"], j["at"]) for j in joins) + "}, joined = %d,\n  at = { -- each picture's place in the sheet, and its corner in its cell\n" % JOIN)
+        for f in frames:
+            a, b = f["frame"], f["spriteSourceSize"]
+            lua.write("    %d,%d,%d,%d,%d,%d,\n" % (a["x"], a["y"], a["w"], a["h"], b["x"], b["y"]))
+        lua.write("  },\n}\n")
+    with open(out + ".png", "rb") as png:
+        print(name, count, "frames x", rows, "from", sum(k[1] for k in keys.values()), "keys, sheet %dx%d" % struct.unpack(">II", png.read(24)[16:]))
+
+NODE = shutil.which("node")
+# LibreSprite's app, as far as kit.js uses it
+STAND_IN = """var CELS = {}, app = { activeSprite: {
+  layer: function (l) { return { cel: function (i) { return { image: { putImageData: function (d) { CELS[i + "," + l] = Buffer.from(d); } } }; } }; },
+  saveAs: function (name) {
+    var out = [], none = Buffer.alloc(W * H * 4), n = 0, i, l;
+    for (i in CELS) n = Math.max(n, parseInt(i) + 1);
+    for (i = 0; i < n; i++) for (l = 0; l < LAYERS.length; l++) { var z = require("zlib").deflateSync(CELS[i + "," + l] || none), s = Buffer.alloc(4); s.writeUInt32LE(z.length); out.push(s, z); }
+    require("fs").writeFileSync(name + ".cels", Buffer.concat(out));
+  } } };
+"""
+
+def drawn(tmp, mob, name, ms, tags, more):
+    """one run of LibreSprite over these frames, in a folder of its own"""
+    here, layers = os.path.dirname(os.path.abspath(__file__)), mob["layers"].split()
+    os.makedirs(tmp, exist_ok=True)
+    blank(os.path.join(tmp, "blank.ase"), *mob["size"], layers, ms, tags)
+    with open(os.path.join(tmp, "draw.js"), "w") as js:
+        js.write("var W = %d, H = %d, OX = %d, OY = %d, LAYERS = %s, NAME = \"%s\";\nvar %s;\n" % (*mob["size"], *mob["origin"], layers, name, more))
+        for part in ["kit.js"] + [w + ".js" for w in mob.get("with", "").split()] + [mob.get("script", name) + ".js"]:
+            with open(os.path.join(here, part)) as f:
+                js.write(f.read())
+    saved = ["less%d.ase" % i for i in range(mob.get("rows", 1) - 1, 0, -1)] + ["sprite.ase"]
+    if NODE: # the same script, many times as fast; LibreSprite's own files all the same
+        with open(os.path.join(tmp, "draw.js")) as js, open(os.path.join(tmp, "node.js"), "w") as fast:
+            fast.write(STAND_IN + js.read())
+        r = subprocess.run([NODE, "node.js"], cwd=tmp, capture_output=True, text=True, timeout=300)
+        log = r.stdout + r.stderr
+        for f in saved if r.returncode == 0 else []:
+            with open(os.path.join(tmp, f + ".cels"), "rb") as raw:
+                d, at, cels = raw.read(), 0, []
+            while at < len(d):
+                n = struct.unpack_from("<I", d, at)[0]
+                cels.append(d[at + 4:at + 4 + n])
+                at += 4 + n
+            blank(os.path.join(tmp, f), *mob["size"], layers, ms, tags, cels)
+    else:
         log = run(tmp, "blank.ase", "--script", "draw.js")
-        if os.environ.get("SHOW"):
-            print(log)
-        if "drew %d" % len(ms) not in log:
-            sys.exit(name + ": the script did not draw its %d frames:\n%s" % (len(ms), log))
-        with open(os.path.join(tmp, "sprite.ase"), "rb") as a, open(out + ".ase", "wb") as b:
-            b.write(a.read())
-        files = ["less%d.ase" % i for i in range(mob.get("rows", 1) - 1, 0, -1)] + ["sprite.ase"]
+    if os.environ.get("SHOW"):
+        print(log)
+    if "drew %d" % len(ms) not in log:
+        sys.exit(name + ": the script did not draw its %d frames:\n%s" % (len(ms), log))
+    return [os.path.join(tmp, f) for f in saved]
+
+def tagged(tags):
+    ms, at = [], []
+    for tag, n, each, *_ in tags:
+        at.append((tag, len(ms), len(ms) + n - 1))
+        ms += [each] * n
+    return ms, at
+
+def build(name):
+    mob = MOBS[name]
+    (w, h), out = mob["size"], os.path.join(ROOT, mob["out"])
+    ms, tags = tagged(mob["tags"])
+    moving = len(mob["tags"][0]) > 3
+    with tempfile.TemporaryDirectory() as tmp:
+        if moving and not os.environ.get("KEYS"):
+            files = move(tmp, name, mob, out)
+        else:
+            files = drawn(os.path.join(tmp, "keys"), mob, name, ms, tags, "TAGS = null")
+        if os.environ.get("KEYS"):
+            out = os.path.join(tempfile.gettempdir(), name + "-keys")
+            run(tmp, files[-1], "--sheet", out + ".png", "--sheet-type", "rows", "--sheet-width", str(w * 6))
+            print(out + ".png", len(ms), "keys")
+            return
+        shutil.copyfile(files[-1], out + ".ase")
+        if moving:
+            return
         run(tmp, *files, "--sheet", out + ".png", "--sheet-type", "rows", "--sheet-width", str(w * mob.get("wide", len(ms))))
         if mob.get("gif"):
-            run(tmp, "sprite.ase", "--scale", str(mob["gif"]), "--save-as", out + ".gif")
+            run(tmp, files[-1], "--scale", str(mob["gif"]), "--save-as", out + ".gif")
     if name in IN_GAME and name in CONCEPTS:
         shutil.copy(out + ".png", os.path.join(ROOT, "sprites/enemies", name + ".png"))
     with open(out + ".png", "rb") as png:
         print(name, len(ms), "frames, sheet %dx%d" % struct.unpack(">II", png.read(24)[16:]))
+
+def move(tmp, name, mob, out):
+    """all the pictures between its keys, drawn by several LibreSprites side by side; and its keys. Gives the files of the keys"""
+    keys, count, base, at = {}, 0, mob.get("base"), 0
+    for tag, n, _, d in mob["tags"]:
+        keys[tag] = (at, n, count + 1, abs(d), d < 0)
+        at, count = at + n, count + abs(d)
+    pairs = [(base, t) for t in keys if base and t != base and t not in mob.get("apart", "").split(", ")] + [tuple(j.split(">")) for j in mob.get("joins", [])]
+    joins = []
+    for a, b in pairs:
+        joins.append({"a": a, "b": b, "at": count + 1, "to": keys[b][0], "n": JOIN, "from": keys[a][0] + (keys[a][1] - 1 if keys[a][4] else 0)})
+        count += JOIN
+    more = "TAGS = %s, JOINS = %s" % (json.dumps([dict(at=k[0], keys=k[1], n=k[3], once=k[4]) for k in keys.values()]), json.dumps(joins))
+    size = max(12, -(-count // PARTS))
+    with ThreadPoolExecutor(PARTS) as pool:
+        jobs = [pool.submit(drawn, os.path.join(tmp, "%02d" % i), mob, name, [30] * (min(count, a + size) - a), [], more + ", PART = [%d, %d]" % (a, a + size)) for i, a in enumerate(range(0, count, size))]
+        whole = pool.submit(drawn, os.path.join(tmp, "keys"), mob, name, *tagged(mob["tags"]), "TAGS = null")
+        files = [f for row in zip(*(j.result() for j in jobs)) for f in row] # a row after another
+        plain = whole.result()
+    pack(tmp, name, files, out, mob, keys, joins, count)
+    return plain
 
 # where each concept's frames are, for tools/mobConceptGen
 with open(os.path.join(ROOT, "concept/mobs/sprites/cells.lua"), "w") as lua:

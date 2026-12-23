@@ -81,7 +81,11 @@ function pose(o) {
 }
 var frames = [{ chair: 1 }, { chair: -1 }];
 [1, -1].forEach(function (s) { for (var i = 0; i < 4; i++) frames.push({ lamp: s, t: i / 4 }); });
-frames = frames.concat([{ needle: 0.35 }, { needle: 0.75 }, { needle: 1 }, { slit: 0.2 }, { slit: 0.6 }, { slit: 1 }, { stitch: 0 }, { stitch: 1 }, { burst: 0 }, { burst: 0.4 }, { burst: 0.75 }, { burst: 1 }]);
-for (var i = 0; i < 4; i++) frames.push({ present: 1, t: i / 4 });
+var i;
+for (i = 1; i <= 8; i++) frames.push({ needle: 1 - Math.pow(1 - i / 8, 2) });
+for (i = 1; i <= 8; i++) frames.push({ slit: i / 8 });
+frames.push({ stitch: 0 }, { stitch: 1 });
+for (i = 0; i < 10; i++) frames.push({ burst: i / 9 });
+for (i = 0; i < 12; i++) frames.push({ present: 1, t: i / 12 });
 frames.push({ knot: 1 }, { knot: 3 }, { net: 1 }, { net: 2 }, { shutter: 1 });
 draw(frames, pose);

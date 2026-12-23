@@ -245,7 +245,7 @@ guardian with `boss` in the layout.
 - From the second break on he is faster, joins his moves in twos, sends waves along the floor when he lands (jump), and
   **swallows**: he draws the air in, and you with it (run).
 - Beaten, he opens his mouth and the lights go up. His own is left, and gives the cling.
-- His sheet, `sprites/cradlewood/hush.png`, is a copy of `concept/mobs/sprites/bullfrog.png` (`tools/spriteGen/bullfrog.js`).
+- He is drawn by `tools/spriteGen/hush.js`.
 
 ### The four off the path
 Each has its own file and its own `T` table; what they do alike is in `libs/boss.lua`. Beaten, each gives a small gift (`Player.GIFTS`).

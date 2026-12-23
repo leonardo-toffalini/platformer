@@ -1,6 +1,7 @@
 local Object = require("libs.classic")
 local Platform = require("libs.platform")
 local Sound = require("libs.sound")
+local Figure, Flourish = require("libs.figure"), require("libs.flourish")
 
 -- What all bosses share (concept/bosses/README.md): hidden health, the break, the loose light, mercy, choosing moves,
 -- chains, openings. A boss (libs/tock.lua, libs/hush.lua) extends this and has:
@@ -26,6 +27,8 @@ function Boss:resetRules()
   self.hp, self.toBreak = self.T.health, self.T.breakEvery
   self.last, self.unseen = {}, {}
   self.after, self.chained, self.mercy, self.light, self.quake = nil, false, false, nil, nil
+  self.clock, self.shows, self.fx, self.felt = 0, {}, Flourish.new(self.LIGHT, self.DUST), nil
+  self.press, self.pressV, self.nudge = 0, 0, 0
 end
 
 function Boss:go(state) self.state, self.t = state, 0 end
@@ -53,6 +56,7 @@ function Boss:stung() self.mercy, self.after = true, nil end
 function Boss:hit(player)
   if self.UNHURT[self.state] or self:beaten() then return false end
   local damage = player:attackDamage()
+  self.nudge, self.pressV = player.x + player.w / 2 < self:middle() and 6 or -6, self.pressV + 2.5
   self.hp = math.max(0, self.hp - damage)
   if not self.DOWN[self.state] then self.toBreak = self.toBreak - damage end -- a break doesn't lead to the next
   if self.toBreak > 0 and self.hp > 0 then return true end
@@ -92,7 +96,8 @@ function Boss:updateLight(dt, player)
   end
 end
 
-function Boss:drawLight(lighting, ox, oy)
+function Boss:drawLight(lighting, ox, oy) -- and all the rest that shines
+  self.fx:glow(lighting, ox, oy)
   local l = self.light
   if not l then return end
   lighting:glowAt(l.x + ox, l.y + math.sin(l.t * 5) * 4 + oy, 26, 0.75, 1, 0.4, 0.8)
@@ -193,6 +198,8 @@ function Boss:shards(x, y, n, speed, color)
 end
 
 function Boss:drawBits()
+  if self.outlined then return end
+  self.fx:draw(self.arena.x0, self.arena.x1)
   for _, b in ipairs(self.bits) do
     love.graphics.setColor(b.color[1], b.color[2], b.color[3], math.min(1, (b.life - b.t) * 4))
     love.graphics.rectangle("fill", math.floor(b.x), math.floor(b.y), b.size, b.size)
@@ -210,12 +217,13 @@ function Boss.cut(image, n, wide, w, h)
   return l
 end
 function Boss.cycle(t, rate, n) return math.floor(t * rate) % n end
+function Boss.around(t, rate, n) return math.min(t * rate % n, n - 1e-3) end -- the same for a sheet with in-betweens: anywhere between two keys
 
 -- draws it, but nothing past the walls or in the floor
 function Boss:indoors(draw)
   local lg, a = love.graphics, self.arena
   local cx, cy, cw, ch = lg.getScissor()
-  local x0, y0 = lg.transformPoint(a.x0 - 32, a.top - 400)
+  local x0, y0 = lg.transformPoint(a.x0 - 32, (a.top or 0) - 400)
   local x1, y1 = lg.transformPoint(a.x1 + 32, a.floor + 1)
   lg.intersectScissor(x0, y0, math.max(0, x1 - x0), math.max(0, y1 - y0))
   draw()
@@ -283,7 +291,108 @@ function Boss:done(solids, dt, player)
   self.turn = math.max(-1, math.min(1, self.turn + self.dir * 12 * dt))
   self:updateLight(dt, player)
   self:updateDoor(solids, dt)
+  self:live(dt)
 end
+
+---------------------------------------------------------------- how it moves, to look at
+
+Boss.LIGHT, Boss.DUST = { 1, 0.8, 0.45 }, { 0.6, 0.52, 0.44 } -- its light, and what its floor is made of
+function Boss:heart() return self:middle(), self.y + self.h * 0.45 end  -- the middle of what is drawn
+function Boss:eye() return self:middle() + self.dir * self.w * 0.4, self.y + self.h * 0.2 end
+function Boss:isGone() return self.hidden end -- there is nothing of it to see
+
+-- the last thing in its update. It sees by its state what it is doing: draws light in while it winds up, a star when it is about to
+-- go, dust where it lands, its own picture behind it when it is fast. And it gives: pressed flat by a landing, long in a leap
+function Boss:live(dt)
+  local fx, st, a = self.fx, self.state, self.arena
+  self.clock = self.clock + dt
+  local was = self.felt or { state = st, x = self:middle(), feet = self.y + self.h, vy = 0, beat = 0 }
+  local x, feet = self:middle(), self.y + self.h
+  local vx, vy = (x - was.x) / dt, (feet - was.feet) / dt
+  local hx, hy = self:heart()
+  local onFloor, tell, attack = feet > a.floor - 4, st:sub(-4) == "Tell", self.ATTACK[st] or false
+  local gone = self:isGone()
+  if math.abs(vx) + math.abs(vy) > 4000 then vx, vy = 0, 0 end -- it was put there
+  local speed = math.sqrt(vx * vx + vy * vy)
+
+  -- its body is a spring
+  local want = 0
+  local length = tell and self.move and self.T[self.move] and self.T[self.move].tell * self:pace()
+  if length then
+    local k = math.min(1, self.t / length)
+    want = 0.07 * k
+    if k < 0.85 and not gone then was.beat = was.beat + dt * (14 + 30 * k) while was.beat > 1 do was.beat = was.beat - 1 fx:inward(self.reach and self:reach() or 60 + math.max(self.w, self.h)) end end
+    if not gone and self.t >= length - 0.14 and not was.starred then was.starred = true local ex, ey = self:eye() fx:star(ex, ey, 26) end
+  elseif st == "open" or self.DOWN[st] then want = 0.03 * math.sin(self.clock * 7)
+  elseif attack then want = -0.05 end
+  self.pressV = self.pressV + ((want - self.press) * 460 - 21 * self.pressV) * dt
+  self.press = math.max(-0.22, math.min(0.26, self.press + self.pressV * dt))
+  self.nudge = self.nudge * math.exp(-16 * dt)
+
+  if st ~= was.state then
+    was.starred, was.beat = false, 0
+    if attack and not gone then -- it goes
+      self.pressV = self.pressV - 2.4
+      fx:burst(hx - self.dir * self.w * 0.3, hy, 7, 380, self.dir > 0 and math.pi or 0, 0.7)
+      if onFloor then fx:puffs(x - self.dir * self.w * 0.3, feet, 6, 190, -self.dir) end
+    end
+    if self.DOWN[st] and not self.DOWN[was.state] then -- broken
+      fx:ring(hx, hy, 130) fx:ring(hx, hy, 80, 1, 0.07)
+      fx:burst(hx, hy, 22, 620)
+      self.pressV = self.pressV + 4
+    end
+    if was.state == "wake" and not was.up then was.up = true fx:ring(hx, hy, 170, 1, 0, 0.6) if onFloor then fx:puffs(x, feet, 10, 200) end end
+    if st == "dying" or st == "let" then fx:ring(hx, hy, 220, 1, 0, 0.9) end
+    if st == "dead" and was.state ~= "dead" and self.justDied then
+      fx:ring(hx, hy, 300, 1, 0, 1.1) fx:ring(hx, hy, 190, 1, 0.15, 1)
+      for _ = 1, 30 do fx:ember(x + fx:random(-0.6, 0.6) * self.w, feet - fx:random(0, self.h), 150) end
+    end
+  end
+  if self:fast() and not was.fast and not self.DOWN[st] and not self.UNHURT[st] then -- the second half begins
+    was.fast = true
+    for i = 0, 2 do fx:ring(hx, hy, 120 + 60 * i, 1, i * 0.09, 0.55) end
+    fx:burst(hx, hy, 26, 520)
+  end
+
+  if was.vy > 260 and vy < 40 and onFloor then -- lands
+    self.pressV = self.pressV + math.min(5, was.vy * 0.005)
+    fx:puffs(x, feet, 6 + math.floor(math.min(10, was.vy / 90)), 90 + was.vy * 0.2)
+  end
+  if self.quake and not gone then
+    local n = self.quake * 60
+    fx:puffs(x, a.floor, math.floor(6 + n), 180 + self.quake * 900)
+    fx:chips(x, a.floor, math.floor(3 + n * 0.8), 200 + self.quake * 900)
+    fx:ring(x, a.floor - 2, 60 + self.quake * 500, 0.14, 0, 0.45)
+  end
+  was.soon = (was.soon or 0) - dt
+  if was.soon < 0 then
+    was.soon = 0.03
+    if attack and speed > 220 and not gone and self.shown then local g = self.shown g.t, g.hx, g.hy = 0, hx, hy fx.ghosts[#fx.ghosts + 1] = g end
+    if onFloor and speed > 300 and not gone then fx:puffs(x - self.dir * self.w * 0.3, feet, 1, 70, vx > 0 and -1 or 1) end
+    local r = fx:random(0, 1)
+    if gone then -- nothing
+    elseif st == "dying" or st == "let" then if r < 0.8 then fx:ember(x + fx:random(-0.5, 0.5) * self.w, feet - fx:random(0, self.h), 170) end
+    elseif self.DOWN[st] then if r < 0.4 then fx:ember(x + fx:random(-0.5, 0.5) * self.w, feet - fx:random(0, self.h), 90) end
+    elseif was.fast and st ~= "dead" and r < 0.2 then fx:ember(x + fx:random(-0.5, 0.5) * self.w, feet - fx:random(0.2, 1) * self.h, 80) end
+  end
+  was.state, was.x, was.feet, was.vy = st, x, feet, vy
+  self.felt = was
+  fx:update(dt, hx, hy, a.floor)
+end
+
+-- draws a picture of its sheet (self.figure) as love.graphics.draw would, and gives with the spring. feet: how far below y they are.
+-- shows: what remembers the last picture, if it isn't the boss itself
+function Boss:put(key, x, y, r, sx, sy, ox, oy, row, feet, shows)
+  local s = shows and 0 or self.press
+  sx, sy = (sx or 1) * (1 + s * 0.7), (sy or 1) * (1 - s)
+  y = y + (feet or 0) * s
+  if not shows then x = x + math.floor(self.nudge + 0.5) end
+  local i = self.figure:frame(shows or self.shows, key, self.clock)
+  if not shows and not self.outlined then self.shown = { figure = self.figure, i = i, x = x, y = y, r = r or 0, sx = sx, sy = sy, ox = ox, oy = oy, row = row } end
+  self.figure:draw(i, x, y, r, sx, sy, ox, oy, row)
+end
+-- a one-off through n keys in that many seconds: quick at first
+function Boss.through(t, time, n) return (1 - (1 - math.max(0, math.min(1, t / time))) ^ 1.7) * (n - 1) end
 
 ---------------------------------------------------------------- choosing what to do
 

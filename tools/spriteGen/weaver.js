@@ -4,6 +4,7 @@
 // legs: for the right side, from the top one: [knee, ankle, foot]; the left is its mirror image, moved by left. arms: right, left:
 // [elbow, hand, the way its needle points, how long the needle is]. lid 0..1; look: [x, y]; glow: how bright the spool is; head: [x, y];
 // knit: a piece of work under her needles; slit: [x, y] where a needle goes into the air
+DEF = { amp: 3, lid: 0.45 };
 function pose(o) {
   var L = {}, i, br = o.breath || 0, lean = o.lean || 0, hx = o.head[0], hy = o.head[1], glow = o.glow || 0;
   function part() { return turned(lean, 0, 20, 0, o.y || 0); }
@@ -103,15 +104,15 @@ add(4, function (u) { return copy(STAND, { sway: u, breath: 1.4 * wave(u), arms:
 add(8, function (u) { // walk
   function side(at) { return GROUND.map(function (g, n) { var s = gait(u + at + n * 0.38, 13, 15); return [[g[0][0] + s[0] * 0.3, g[0][1] + s[1] * 0.4], [g[1][0] + s[0] * 0.7, g[1][1] + s[1] * 0.7], [g[2][0] + s[0], g[2][1] + s[1]]]; }); }
   return copy(STAND, { legs: side(0), left: side(0.5), sway: u, y: Math.round(1.4 * wave(u * 2)), arms: [[[58, 14 + 2 * wave(u)], [66, -18 + 3 * wave(u)], -0.75, 84], [[58, 14 - 2 * wave(u)], [66, -18 - 3 * wave(u)], -0.75, 84]] }); });
-add(4, function (u, k) { return copy(blend(REST, RAISE, [0.35, 0.8, 1, 1][Math.round(k * 3)]), { knit: null, sway: k * 0.3, y: k > 0.9 ? -2 : 0 }); }); // raise
+add(4, function (u, k) { return copy(blend(REST, RAISE, [0, 0.8, 1.06, 1][Math.round(k * 3)]), { knit: null, sway: k * 0.3, y: k > 0.9 ? -2 : 0 }); }); // raise
 add(2, function (u, k) { return copy(PIERCE, { y: 5 - 3 * k }); }); // pierce
 add(4, function (u) { var w = wave(u) * 5; return copy(PIERCE, { sway: u, glow: 1 + 0.25 * wave(u), lid: 0.15, lean: 0.05 * wave(u), mouth: 0.8, arms: [[[52, 50 - w], [62, 78 - w], 1.35, 26], [[54, 36 + w], [80, 40 + w], 0.1, 84]] }); }); // stuck
-add(3, function (u, k) { return copy(blend(REST, HEMUP, [0.5, 1, 1.12][Math.round(k * 2)]), { knit: null }); }); // hem: both needles up...
+add(3, function (u, k) { return copy(blend(REST, HEMUP, [0, 1, 1.12][Math.round(k * 2)]), { knit: null }); }); // hem: both needles up...
 add(4, function (u, k, n) { var o = copy(HEM, { sway: u }); if (n > 1) o.arms = [HEM.arms[1], HEM.arms[0]]; if (n % 2) o.arms = [blend(HEM.arms[0], HEM.arms[1], 0.5), blend(HEM.arms[0], HEM.arms[1], 0.5)]; return o; }); // ...and stitching
-add(4, function (u, k) { return copy(blend(REST, WIDE, [0.4, 0.85, 1.04, 1][Math.round(k * 3)]), { knit: null, breath: 3 * k }); }); // wide
+add(4, function (u, k) { return copy(blend(REST, WIDE, [0, 0.85, 1.04, 1][Math.round(k * 3)]), { knit: null, breath: 3 * k }); }); // wide
 add(2, function (u, k) { return copy(blend(WIDE, HUG, k ? 1 : 0.75), {}); }); // hug
 add(6, function (u) { return copy(ROPE, { sway: u, lean: 0.03 * wave(u), arms: [ROPE.arms[0], [[56 + 6 * wave(u + 0.25), 14 + 8 * wave(u)], [88 + 14 * wave(u + 0.25), -4 + 20 * wave(u)], 0, 0]] }); }); // rope
-add(4, function (u, k) { return k < 0.5 ? copy(blend(REST, YANK, 0.6 + 1.2 * k), { knit: null }) : blend(YANK, FLUNG, 1.5 * k - 0.5); }); // yank
+add(4, function (u, k) { return k < 0.5 ? copy(blend(REST, YANK, k * 3), { knit: null }) : blend(YANK, FLUNG, 1.5 * k - 0.5); }); // yank
 add(6, function (u) { // tear
   function side(at) { return TEAR.legs.map(function (g, n) { var s = gait(u + at + n * 0.38, 18, 20); return [[g[0][0] + s[0] * 0.3, g[0][1] + s[1] * 0.4], [g[1][0] + s[0] * 0.7, g[1][1] + s[1] * 0.7], [g[2][0] + s[0], g[2][1] + s[1]]]; }); }
   var w = wave(u); return copy(TEAR, { legs: side(0), left: side(0.5), arms: [[[62, 30 - 6 * w], [82, 20 - 14 * w], 0.55 - 0.35 * w, 88], [[62, 30 + 6 * w], [82, 20 + 14 * w], 0.55 + 0.35 * w, 88]] }); });
@@ -124,12 +125,12 @@ var LRAISE = low(RAISE, { arms: [RAISE.arms[0], [[62, 26], [88, 14], -0.25, 84]]
 var LUP = low(HEMUP), LHEM = low(HEM, { arms: [[[58, 14], [44, 18], 1.5, 52], [[62, 4], [50, -10], 1.45, 60]] });
 var LWIDE = low(WIDE, { legs: [[[66, -62], [126, -62], [166, 58]], [[70, -30], [118, -26], [132, 58]], [[50, 4], [78, 14], [84, 58]]] }), LHUG = low(LWIDE, { legs: [[[70, -50], [104, -4], [58, 56]], [[80, -14], [92, 26], [34, 58]], [[56, 14], [62, 40], [18, 58]]], arms: [[[58, 26], [58, 34], 2.8, 74], [[58, 26], [58, 34], 2.8, 74]], head: [0, 4], lid: 0.9, mouth: 0.2 });
 var SLUMP = low(DAZED, { legs: [[[66, -22], [120, 2], [150, 58]], [[58, 2], [98, 18], [110, 58]], [[42, 20], [62, 30], [70, 58]]], arms: [[[56, 40], [76, 48], 0.1, 74], [[56, 40], [76, 48], 0.1, 74]], y: 5 });
-add(4, function (u, k) { return copy(blend(STAND, LRAISE, [0.35, 0.8, 1, 1][Math.round(k * 3)]), { sway: k * 0.3 }); }); // low raise
+add(4, function (u, k) { return copy(blend(STAND, LRAISE, [0, 0.8, 1.06, 1][Math.round(k * 3)]), { sway: k * 0.3 }); }); // low raise
 add(2, function () { return LPIERCE; }); // low pierce
 add(4, function (u) { var w = wave(u) * 4; return copy(LPIERCE, { sway: u, glow: 1 + 0.25 * wave(u), lid: 0.15, mouth: 0.8, lean: 0.03 * wave(u), arms: [[[62, 18 - w], [84, 24 - w], 0.95, 26], LPIERCE.arms[1]] }); }); // low stuck
-add(3, function (u, k) { return blend(STAND, LUP, [0.5, 1, 1.12][Math.round(k * 2)]); }); // low hem
+add(3, function (u, k) { return blend(STAND, LUP, [0, 1, 1.12][Math.round(k * 2)]); }); // low hem
 add(4, function (u, k, n) { var o = copy(LHEM, { sway: u }), a = LHEM.arms, m = blend(a[0], a[1], 0.5); o.arms = n % 2 ? [m, m] : n ? [a[1], a[0]] : a; return o; }); // low stitch
-add(4, function (u, k) { return copy(blend(STAND, LWIDE, [0.4, 0.85, 1.04, 1][Math.round(k * 3)]), { breath: 3 * k }); }); // low wide
+add(4, function (u, k) { return copy(blend(STAND, LWIDE, [0, 0.85, 1.04, 1][Math.round(k * 3)]), { breath: 3 * k }); }); // low wide
 add(2, function (u, k) { return blend(LWIDE, LHUG, k ? 1 : 0.75); }); // low hug
 add(4, function (u) { return copy(SLUMP, { sway: u, breath: 2 * wave(u), head: [4 * wave(u), 9 + 2 * wave(u * 2)], lid: 0.75 + 0.15 * wave(u) }); }); // slump
 draw(frames, pose);

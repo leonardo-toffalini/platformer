@@ -1,5 +1,6 @@
 local Boss = require("libs.boss")
 local Sound = require("libs.sound")
+local Figure = require("libs.figure")
 
 -- Hush, the Keeper: a bullfrog as big as a room, who holds the stray lights in his throat and hums with his mouth shut. The fight is
 -- designed in concept/bosses/cradlewood.md, on the rules all bosses share (libs/boss.lua). He has the frog's own moves, each ten
@@ -38,20 +39,19 @@ Hush.UNHURT = { sleep = true, wake = true, let = true, dead = true }
 Hush.DOWN = { back = true }
 
 local W, H = 230, 170                   -- his body; the feet, the nose and the lily don't count
-local CELL_W, CELL_H, OX, OY = 520, 290, 190, 262
 local CEILING = 32
-local ISLE, SIT, SWELL, TONGUE = 1, 5, 9, 15
+local figure, K                         -- his pictures, and the first key of each animation
 
-local sheet, quads
+Hush.LIGHT, Hush.DUST = { 1, 0.82, 0.4 }, { 0.5, 0.54, 0.42 }
+
 local function load()
-  if sheet then return end
-  sheet = love.graphics.newImage("sprites/cradlewood/hush.png")
-  quads = {}
-  for i = 0, 14 do quads[i + 1] = love.graphics.newQuad(i % 4 * CELL_W, math.floor(i / 4) * CELL_H, CELL_W, CELL_H, sheet:getDimensions()) end
+  figure = Figure.load("hush")
+  K = figure.keys
 end
 
 function Hush:new(home, _, door, arena)
   load()
+  self.figure = figure
   self.home, self.door, self.arena = home, door, arena
   self.w, self.h = W, H
   self:reset()
@@ -60,7 +60,7 @@ end
 function Hush:reset()
   self:resetRules()
   self.breaks, self.lights, self.waves, self.freed = 0, {}, {}, {}
-  self.dir, self.cx, self.by = -1, self.home.x, self.home.y
+  self.dir, self.turn, self.cx, self.by = -1, -1, self.home.x, self.home.y
   self.shut, self.wall, self.opening = 0, nil, false
   self:place()
   self:go("sleep")
@@ -143,7 +143,13 @@ function Hush:rain(dt, px)
     l.t = l.t + dt
     if l.t >= 0 and not l.x then l.x = px end
     if l.t > T.warn then l.y = CEILING + (self.arena.floor - 12 - CEILING) * math.min(1, (l.t - T.warn) / T.fall) end
-    if l.t > T.warn + T.fall then Sound.play("tap", 1.2) table.remove(self.lights, i) end
+    if l.t > T.warn + T.fall then
+      Sound.play("tap", 1.2)
+      self.fx:burst(l.x, self.arena.floor - 6, 12, 420, -math.pi / 2, 1.3)
+      self.fx:ring(l.x, self.arena.floor - 2, 60, 0.2)
+      self.fx:puffs(l.x, self.arena.floor, 4, 110)
+      table.remove(self.lights, i)
+    end
   end
 end
 
@@ -193,6 +199,9 @@ function Hush:update(solids, dt, player)
       for i = 1, T.lights do self.lights[i] = { t = -(i - 1) * T.every } end
       self.quake = 0.12
       Sound.play("thud", 0.5)
+      local mx, my = self:mouth()
+      for i = 0, 2 do self.fx:ring(mx, my, 130 + 70 * i, 1, i * 0.08, 0.6) end
+      self.fx:burst(mx, my, 18, 620, -math.pi / 2, 0.8)
       self:finish(player)
     end
 
@@ -200,7 +209,9 @@ function Hush:update(solids, dt, player)
     if self:tell(player, T.swallow.tell) then self:go("swallow") end
   elseif st == "swallow" then -- the air goes in, and the frog with it
     if not on then player.x = player.x - self.dir * T.pull * dt end
-    if t > T.pullTime * pace then Sound.play("crack", 0.6) self:go("bite") end
+    local far, fx = self.fx:random(120, 460), self.fx
+    if fx:random(0, 1) < 0.5 then fx:add({ kind = "puff", x = self.cx + self.dir * far, y = a.floor - fx:random(2, 14), vx = -self.dir * 520, vy = -fx:random(10, 90), life = math.min(0.6, (far - 60) / 520), size = fx:random(3, 8) }) end
+    if t > T.pullTime * pace then Sound.play("crack", 0.6) self.quake = 0.08 self:go("bite") end
   elseif st == "bite" then
     if t > T.biteTime then self:finish(player) end
 
@@ -221,6 +232,7 @@ function Hush:update(solids, dt, player)
   for i = #self.waves, 1, -1 do
     local v = self.waves[i]
     v.t, v.x = v.t + dt, v.x + v.dir * T.waveSpeed * dt
+    if self.fx:random(0, 1) < 0.35 then self.fx:puffs(v.x, a.floor - 8, 1, 60, -v.dir) end
     if v.t > T.waveLife or v.x < a.x0 or v.x > a.x1 then table.remove(self.waves, i) end
   end
   for _, l in ipairs(self.freed) do
@@ -229,6 +241,8 @@ function Hush:update(solids, dt, player)
   end
   self:updateLight(dt, player)
   self:updateDoor(solids, dt)
+  self.turn = math.max(-1, math.min(1, self.turn + self.dir * 12 * dt))
+  self:live(dt)
 end
 
 function Hush:soulAt() return math.max(self.arena.x0 + 40, math.min(self.arena.x1 - 40, self.cx + self.dir * 160)), self.arena.floor - 60 end
@@ -236,53 +250,86 @@ function Hush:release() self.opening = true end -- his own light has been swallo
 
 ---------------------------------------------------------------- drawing
 
--- the frame, how wide and high he is drawn, and how far he leans forward
+-- the key, and how far he leans forward
 function Hush:pose()
   local st, t, pace = self.state, self.t, self:pace()
-  local idle = SIT + math.floor(t * 5) % 4
-  local breath = 1 + math.sin(t * 4) * 0.012
-  local function part(time) return math.min(1, t / (time * pace)) end
-  if st == "sleep" then return ISLE, 1, 1, 0
+  local through, loop = Boss.through, Boss.around
+  if st == "sleep" then return K.afloat + loop(t, 1.3, 4), 0
   elseif st == "wake" then
-    if self.met then return SIT, 1, 1, 0 end
-    if t < 1.3 then return math.min(3, 1 + math.floor(t / 0.35)), 1, 1, 0 end
-    local u = math.min(1, (t - 1.3) / 0.35)
-    return SIT, 1.15 - 0.15 * u, 0.4 + 0.6 * u, 0
-  elseif st == "lashTell" then local u = part(0.25) return TONGUE, 1 + 0.05 * u, 1 - 0.14 * u, 0.1 * u
-  elseif st == "lash" then return TONGUE, 1.05, 0.86, 0.1
-  elseif st == "swipeTell" then local u = part(0.3) return SWELL + 1, 1 - 0.05 * u, 1 + 0.1 * u, -0.14 * u
-  elseif st == "swipe" then return TONGUE, 1.04, 0.94, 0.08
-  elseif st == "leapTell" then local u = part(0.3) return SIT, 1 + 0.1 * u, 1 - 0.26 * u, 0
-  elseif st == "leap" then return SIT, 0.95, 1.06, (part(T.leapTime) - 0.5) * 0.4
-  elseif st == "bellowTell" then return SWELL + math.min(3, math.floor(part(T.bellow.tell * 0.7) * 4)), 1, 1 + 0.03 * math.sin(t * 40) * part(T.bellow.tell), 0
-  elseif st == "swallowTell" or st == "swallow" then local u = st == "swallow" and 1 or part(0.3) return SIT + 3, 1 - 0.03 * u, 1 + 0.04 * u, 0.13 * u
-  elseif st == "bite" then return SIT + 3, 1.08, 0.94, 0.12
-  elseif st == "open" then return SIT + 3, 1.02, 0.95 * breath, 0
-  elseif st == "back" then return SIT + 3, 1.1, 0.78 * breath, 0
+    if self.met then return K.rise + through(t, 0.55, 3), 0 end
+    if t < 1.3 then return K.afloat + math.min(2, t / 0.4), 0 end
+    return K.rise + through(t - 1.3, 0.8, 3), 0
+  elseif st == "lashTell" then return K["draw in"] + through(t, T.lash.tell * pace * 0.7, 2), 0
+  elseif st == "lash" then return K.lash + through(t, (T.lashOut + T.lashBack) * pace, 2), 0
+  elseif st == "swipeTell" then return K.rear + through(t, T.swipe.tell * pace * 0.6, 2), 0
+  elseif st == "swipe" then return K.swipe + math.min(2, t / (T.swipeTime * pace) * 2.6), 0
+  elseif st == "leapTell" then return K.crouch + through(t, T.leap.tell * pace * 0.7, 2), 0
+  elseif st == "leap" then local u = math.min(1, t / (T.leapTime * pace)) return K.leap + u * 2, (u - 0.5) * 0.35
+  elseif st == "bellowTell" then return K.swell + through(t, T.bellow.tell * pace, 4), 0
+  elseif st == "swallowTell" then return K.wide + through(t, T.swallow.tell * pace * 0.8, 2), 0
+  elseif st == "swallow" then return K.suck + loop(t, 11, 2), 0
+  elseif st == "bite" then return K.bite + math.min(1, t / T.biteTime), 0
+  elseif st == "open" then
+    if self.move == "leap" and t < 0.4 then return K.land + through(t, 0.4, 2), 0 end
+    if self.move == "bellow" and t < 0.6 then return K.let + math.min(1, t / 0.12) + 0.4 * math.max(0, t - 0.2), 0 end
+    if self.move == "swipe" and t < 0.12 then return K.swipe + 2, 0 end
+    return K.pant + loop(t, 6, 4), 0
+  elseif st == "back" then return K.dazed + loop(t, 4.5, 4), 0
   elseif st == "let" then
-    if t < 1.2 then return SWELL + math.min(3, math.floor(t / 0.25)), 1, 1 + 0.03 * math.sin(t * 50), 0 end
-    return SIT + 3, 1, 1.04, -0.12
-  elseif st == "dead" then return SIT + 3, 1, 0.94 * breath, 0 end
-  return idle, 1, breath, 0
+    if t < 1.1 then return K.swell + math.min(3, t / 0.3), 0 end
+    return K.let + math.min(1, (t - 1.1) / 0.22) + math.max(0, math.min(1, (t - 2.3) / 0.6)), 0
+  elseif st == "dead" then return K.rest + loop(t, 2.2, 4), 0 end
+  return K.sit + loop(t, 4.5, 6), 0
 end
 
--- the tongue, through these points
-local function tongue(points)
-  local lg = love.graphics
-  lg.setLineJoin("bevel")
-  for _, c in ipairs({ { 16, 0.42, 0.08, 0.16 }, { 12, 0.86, 0.27, 0.38 }, { 3, 1, 0.62, 0.66 } }) do
-    lg.setColor(c[2], c[3], c[4])
-    lg.setLineWidth(c[1])
-    lg.line(points)
-    if c[1] > 3 then lg.circle("fill", points[#points - 1], points[#points], c[1] * 0.75) end
+-- where his mouth is, whatever he does with his head
+function Hush:mouth()
+  local st, x, y = self.state, 140, -95
+  if st == "lash" then x, y = 148, -48
+  elseif st == "swipe" then
+    local k = math.min(2, self.t / (T.swipeTime * self:pace()) * 2.6)
+    if k < 1 then x, y = 112 + 28 * k, -164 + 62 * k else x, y = 130 + 10 * k, -102 + 54 * (k - 1) end
+  elseif st == "swallow" or st == "swallowTell" then x, y = 145, -98
+  elseif st == "let" or st == "bellowTell" or st == "open" then x, y = 122, -128 end
+  return math.floor(self.cx + self.dir * x + 0.5), math.floor(self.by + y + 0.5)
+end
+local EYE = { swipeTell = 238, leapTell = 111, lashTell = 138, bellowTell = 196, swallowTell = 178 }
+function Hush:eye() return self.cx + self.dir * (self.state == "swipeTell" and 40 or 84), self.by - (EYE[self.state] or 165) end
+function Hush:heart() return self.cx + self.dir * 20, self.by - 90 end
+
+-- the tongue along a smooth line through these points: thin at the root and thick at the tip, with its shine. a: how solid it is
+local function tongue(q, a)
+  local lg, way = love.graphics, {}
+  local n = #q / 2
+  local function at(i, k) i = math.max(1, math.min(n, i)) return q[i * 2 - 2 + k] end
+  for i = 1, n - 1 do
+    local long = math.max(1, math.floor(math.sqrt((at(i + 1, 1) - at(i, 1)) ^ 2 + (at(i + 1, 2) - at(i, 2)) ^ 2) / 4))
+    for j = 0, long - (i == n - 1 and 0 or 1) do
+      local u, p = j / long, {}
+      for k = 1, 2 do
+        local p0, p1, p2, p3 = at(i - 1, k), at(i, k), at(i + 1, k), at(i + 2, k)
+        p[k] = 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u)
+      end
+      way[#way + 1] = p
+    end
   end
-  lg.setLineWidth(1)
+  local function r(i) local u = i / #way return 5 + 1.5 * u + 6 * math.max(0, u - 1 + 26 / #way) * #way / 26 end
+  for _, c in ipairs({ { 0.2, 0.05, 0.12, 2, 0 }, { 0.72, 0.18, 0.3, 0, 0 }, { 0.93, 0.36, 0.44, -2, -1 }, { 1, 0.7, 0.68, -4.2, -2.4 } }) do
+    lg.setColor(c[1], c[2], c[3], a or 1)
+    for i, p in ipairs(way) do
+      local w = r(i) + c[4]
+      if w > 0 and (c[4] > -4 or i % 14 > 3) then lg.circle("fill", p[1], p[2] + c[5], w, 10) end
+    end
+    if a then return end -- only what it leaves behind
+  end
 end
 
 -- on its own for the flash of a hit
 function Hush:drawBody()
-  local frame, sx, sy, lean = self:pose()
-  love.graphics.draw(sheet, quads[frame], math.floor(self.cx + 0.5), math.floor(self.by + 0.5), lean * self.dir, sx * self.dir, sy, OX, OY)
+  local key, lean = self:pose()
+  local face = (self.turn < 0 and -1 or 1) * math.max(0.5, math.abs(self.turn))
+  local shake = self.state == "bellowTell" and math.sin(self.t * 90) * math.min(2, self.t * 2.5) or 0
+  self:put(key, math.floor(self.cx + shake + 0.5), math.floor(self.by + 0.5), lean * self.dir, face, 1)
 end
 
 function Hush:draw()
@@ -294,46 +341,66 @@ function Hush:draw()
       lg.line(x, self.door.y, x, self.door.y + self.door.h * self.shut)
     end
   end
+  lg.setColor(0, 0, 0, 0.32) -- his shadow, smaller the higher he is
+  lg.ellipse("fill", self.cx, a.floor, 130 * (1 - math.min(0.6, (a.floor - self.by) / 500)), 6)
   lg.setColor(1, 1, 1)
+  self.fx:draw(a.x0, a.x1)
   self:drawBody()
-  local x, y = math.floor(self.cx + 0.5), math.floor(self.by + 0.5)
-
-  local mx, my = x + d * 148, y - 88
+  local mx, my = self:mouth()
+  local x = self.cx
   if st == "lash" then -- out of the mouth, down, and along the floor
-    local tip = x + d * math.max(150, W / 2 + self:tongueOut())
-    local down = x + d * math.min(210, W / 2 + self:tongueOut())
-    tongue({ mx, my, (mx + down) / 2, my + 18, down, a.floor - 14, tip, a.floor - 13 })
-  elseif st == "swipe" then -- over his head, and down in front of him
-    local u = math.min(1, self.t / (T.swipeTime * self:pace() * 0.6))
-    local points = {}
-    for i = 0, 8 do
-      local angle = -math.pi * 0.75 + (math.pi * 0.95 * u) * i / 8
-      points[#points + 1] = mx - d * 40 + d * math.cos(angle) * (30 + i * 9)
-      points[#points + 1] = my + math.sin(angle) * (40 + i * 8)
+    local out = W / 2 + self:tongueOut()
+    local tip = x + d * math.max(150, out)
+    local down = x + d * math.min(215, out)
+    local ripple = math.sin(self.t * 60) * 3
+    tongue({ mx, my, (mx + down) / 2, my + 16, down, a.floor - 15, (down + tip) / 2, a.floor - 14 + ripple, tip, a.floor - 13 })
+  elseif st == "swipe" then -- over his head, and down in front of him; the tip comes last
+    local u = math.min(1, self.t / (T.swipeTime * self:pace() * 0.8))
+    for back = 4, 0, -1 do
+      local v, points = math.max(0, u - back * 0.07), {}
+      for i = 0, 6 do
+        local angle = -math.pi * 0.66 + math.pi * 0.89 * math.max(0, v - (i / 6) * 0.3 * (1 - v))
+        points[#points + 1] = mx + d * math.cos(angle) * i * 18
+        points[#points + 1] = math.min(a.floor - 10, my + math.sin(angle) * i * 18)
+      end
+      tongue(points, back > 0 and 0.2 - back * 0.035 or nil)
     end
-    tongue(points)
-  elseif st == "swallow" or st == "swallowTell" then -- the air on its way in
-    lg.setColor(0.85, 0.95, 0.9, st == "swallow" and 0.5 or 0.25)
-    for i = 0, 11 do
-      local far = 1 - (self.t * 1.6 + i * 0.29) % 1
-      local lx, ly = mx + d * far * 420, my + (i % 6 - 2) * 26 * far + 10
-      lg.line(lx, ly, lx + d * 34 * far, ly + (i % 6 - 2) * 2 * far)
+  elseif st == "swallow" or st == "swallowTell" then -- the air on its way in, turning
+    local strong = st == "swallow" and 0.5 or 0.25
+    for i = 0, 17 do
+      local far = 1 - (self.t * 1.5 + i * 0.137) % 1
+      local side = (i % 7 - 3) * 24
+      local function at(f) return mx + d * (f * 400 - 14), my + side * f ^ 0.7 + math.sin(f * 5 + i) * 14 * f end
+      local x1, y1 = at(far)
+      local x2, y2 = at(math.min(1, far + 0.1))
+      lg.setColor(0.85, 0.95, 0.9, strong * math.min(1, (1 - far) * 4))
+      lg.setLineWidth(1 + 2 * far)
+      if y1 < a.floor and y2 < a.floor then lg.line(x1, y1, x2, y2) end
     end
+    lg.setLineWidth(1)
   end
 
-  for _, v in ipairs(self.waves) do
-    local k = math.min(1, (T.waveLife - v.t) / 0.2)
-    lg.setColor(0.5, 0.5, 0.44)
-    lg.polygon("fill", v.x - 20, a.floor, v.x + v.dir * 8, a.floor - (T.waveHigh + 4) * k, v.x + 20, a.floor)
+  for _, v in ipairs(self.waves) do -- the floor rears up, and curls over
+    local k = math.min(1, (T.waveLife - v.t) / 0.2, v.t / 0.08)
+    local high = (T.waveHigh + 6) * k
+    lg.setColor(0.32, 0.34, 0.28)
+    lg.polygon("fill", v.x - v.dir * 34, a.floor, v.x + v.dir * 4, a.floor - high, v.x + v.dir * 18, a.floor)
+    lg.setColor(0.56, 0.58, 0.46)
+    lg.polygon("fill", v.x - v.dir * 26, a.floor, v.x + v.dir * 4, a.floor - high, v.x + v.dir * 4, a.floor)
+    lg.setColor(0.86, 0.9, 0.7)
+    lg.polygon("fill", v.x - v.dir * 8, a.floor - high * 0.62, v.x + v.dir * 16, a.floor - high * 0.72, v.x + v.dir * 3, a.floor - high)
   end
   for _, l in ipairs(self.lights) do
     if l.x then
-      lg.setColor(1, 0.85, 0.35, 0.9)
-      if l.y then lg.circle("fill", l.x, l.y, T.lightWide / 2 - 3)
+      if l.y then lg.setColor(1, 0.9, 0.5) lg.circle("fill", l.x, l.y, T.lightWide / 2 - 3)
       else -- where it is about to come down
-        lg.circle("fill", l.x, CEILING + 6, 3 + 9 * l.t / T.warn)
-        lg.setColor(1, 0.85, 0.35, 0.25 + 0.4 * l.t / T.warn)
+        local k = l.t / T.warn
+        lg.setColor(1, 0.85, 0.35, 0.9)
+        lg.circle("fill", l.x, CEILING + 6, 3 + 9 * k)
+        lg.setColor(1, 0.85, 0.35, 0.25 + 0.4 * k)
         lg.ellipse("fill", l.x, a.floor - 2, 22, 4)
+        lg.setColor(1, 0.85, 0.35, 0.7 * k)
+        lg.ellipse("line", l.x, a.floor - 2, 22 + 26 * (1 - k), 4 + 5 * (1 - k))
       end
     end
   end
@@ -342,6 +409,13 @@ end
 
 function Hush:drawGlow(lighting, ox, oy)
   self:drawLight(lighting, ox, oy)
+  local st = self.state
+  local full = st == "bellowTell" and math.min(1, self.t / (T.bellow.tell * self:pace())) or st == "let" and self.t < 1.15 and math.min(1, self.t) or 0
+  if full > 0 then lighting:glowAt(self.cx + self.dir * 112 + ox, self.by - 74 + oy, 110 * full + 8 * math.sin(self.t * 24) * full, 1, 0.72, 0.3, 0.55 * full) end
+  if st == "swallow" or st == "swallowTell" then local mx, my = self:mouth() lighting:glowAt(mx - self.dir * 50 + ox, my + 4 + oy, 60, 1, 0.6, 0.25, 0.45) end
+  for _, l in ipairs(self.lights) do if l.x and l.y then -- its tail
+    for i = 1, 7 do if l.y - i * 26 > CEILING then lighting:glowAt(l.x + math.sin(l.y * 0.05 + i) * 2 + ox, l.y - i * 26 + oy, 34 - i * 3.6, 1, 0.75, 0.3, 0.5 - i * 0.06) end end
+  end end
   for _, l in ipairs(self.lights) do if l.x then lighting:glowAt(l.x + ox, (l.y or CEILING + 6) + oy, l.y and 44 or 26, 1, 0.8, 0.35, 0.8) end end
   for _, l in ipairs(self.freed) do if l.t > l.wait and l.y > -60 then lighting:glowAt(l.x + ox, l.y + oy, 22, 1, 0.9, 0.45, 0.8) lighting:glowAt(l.x + ox, l.y + oy, 7, 1, 1, 0.8, 1) end end
 end

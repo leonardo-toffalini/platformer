@@ -2,6 +2,7 @@ local Boss = require("libs.boss")
 local Sound = require("libs.sound")
 local smear = require("libs.smear")
 local Decor = require("libs.decor")
+local Figure = require("libs.figure")
 
 -- Tock, the Doorkeeper. A click beetle: turned on his back, he snaps himself into the air with a click. The fight is
 -- designed in concept/bosses/hollow.md, on the rules all bosses share (concept/bosses/README.md).
@@ -52,28 +53,19 @@ Tock.T = T
 Tock.CHAIN = { charge = "hop", hop = "dive", dive = "dive", toll = "hop" } -- what follows what without plates
 
 local W, H = 104, 46                       -- his body; a little smaller than he looks
-local CELL_W, CELL_H, FOOT_X, FOOT_Y, WIDE = 300, 200, 146, 168, 13
+local FOOT_X, FOOT_Y = 146, 168
 local BODY = 34                            -- the middle of his body above his feet, which he spins around
 local S = 2
 
--- columns of the sheet (tools/spriteGen)
+-- the keys of the sheet (tools/spriteGen)
 local STAND, SLEEP, CLAW, BRACE, RUN, DAZED, BACK, BENT, FLY, UNFOLD, SWOOP, TOSS, CROUCH, LAND, REAR, TOLL, SORRY, AIR, DEAD =
   1, 9, 11, 15, 18, 26, 30, 34, 36, 42, 44, 46, 52, 55, 57, 60, 62, 64, 65
 
 local EYE_HIGH, EYE = 36, { chargeTell = 9, tossTell = 4, tollTell = 62 } -- his eye above his feet, and where a tell takes it
-local sheet, quads, barkImg
+local barkImg
 
 local function load()
-  if sheet then return end
-  sheet = love.graphics.newImage("sprites/enemies/tock.png")
-  quads = {}
-  for p = 0, T.plates do
-    quads[p] = {}
-    for c = 1, DEAD do
-      local i = p * DEAD + c - 1
-      quads[p][c] = love.graphics.newQuad(i % WIDE * CELL_W, math.floor(i / WIDE) * CELL_H, CELL_W, CELL_H, sheet:getDimensions())
-    end
-  end
+  if barkImg then return end
   -- a loose bark plate: a curved shard
   local d = love.image.newImageData(22, 10)
   for y = 0, 9 do for x = 0, 21 do
@@ -90,6 +82,7 @@ end
 -- boss: { x, y } where he stands (feet); cages: { { x, y, top } } hanging; door: the opening he shuts, { x, y, w, h }
 function Tock:new(boss, cages, door, arena)
   load()
+  self.figure = Figure.load("tock")
   self.home, self.cageSpots, self.door, self.arena = boss, cages, door, arena
   self.w, self.h = W, H
   self:reset()
@@ -459,6 +452,7 @@ function Tock:update(solids, dt, player)
     f.y = f.y - (14 + 95 * pull) * dt
     if f.y < -20 then table.remove(self.freed, i) end
   end
+  self:live(dt)
 end
 
 -- his keys: each hangs where he let go of it, settles where to go, and goes there. And the marks along the floor
@@ -537,10 +531,8 @@ end
 
 ---------------------------------------------------------------- drawing
 
-local function wave(t, speed, n) return math.floor(t * speed) % (n or 2) end -- 0 to n - 1, over and over
-
--- from the first of n frames to the last over that many seconds, and stays there
-local function through(t, time, n) return math.min(n - 1, math.floor(t / time * n)) end
+local function wave(t, speed, n) return Boss.around(t, speed, n or 2) end -- through n keys, over and over
+local through = Boss.through
 
 function Tock:pose()
   local st, t, pace = self.state, self.t, self:pace()
@@ -548,7 +540,7 @@ function Tock:pose()
   elseif st == "wake" then
     if t < 0.5 then return STAND + wave(t, 10, 8) end
     if t < 0.8 then return CLAW + through(t - 0.5, 0.3, 3) end
-    if t < 1.55 then return CLAW + 2 + wave(t, 7) end
+    if t < 1.55 then return CLAW + 2.5 - 0.5 * math.cos((t - 0.8) * 20) end
     if t < 1.8 then return CLAW + 2 - through(t - 1.55, 0.25, 3) end
     return CROUCH + through(t - 1.8, 0.3, 3)
   elseif st == "gap" then
@@ -586,6 +578,8 @@ end
 
 local ON_BACK = { [BACK] = true, [BACK + 1] = true, [BACK + 2] = true, [BACK + 3] = true, [BENT] = true, [BENT + 1] = true, [DEAD] = true }
 
+function Tock:eye() return self:middle() + self.dir * (self.state == "chargeTell" and 55 or 65), self.y + H - (EYE[self.state] or EYE_HIGH) end
+
 function Tock:drawDoor()
   if self.shut > 0 then Decor.roots(self.door, self.shut) end
 end
@@ -607,6 +601,7 @@ function Tock:draw()
     lg.setColor(0, 0, 0, 0.6 - 0.35 * high)
     lg.ellipse("fill", self:middle(), a.floor - 1, 62 - 22 * high, 5)
   end
+  if not self.outlined then self.fx:draw(a.x0, a.x1) end
   for _, b in ipairs(self.bits) do
     local fade = math.min(1, (b.life - b.t) / 0.4)
     if b.spark then -- see drawGlow
@@ -635,15 +630,15 @@ function Tock:drawBody()
   local x, y = math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5)
   local face, rot = self.turn, self.dir * self.tilt
   face = (face < 0 and -1 or 1) * math.max(0.3, math.abs(face))
-  if ON_BACK[pose] then face = -face end -- turned over, his head lies the other way in the sheet
+  if ON_BACK[math.floor(pose)] then face = -face end -- turned over, his head lies the other way in the sheet
   if st == "flip" then rot = -self.dir * math.pi * self.spin
-  elseif st == "bent" or st == "coil" then x = x + (wave(self.t, 30) * 2 - 1) * math.floor(self.t / T.coilTime * 2.5)
+  elseif st == "bent" or st == "coil" then x = x + math.sin(self.t * 95) * math.floor(self.t / T.coilTime * 2.5)
   elseif st == "chargeTell" then x = x - self.dir * math.floor(math.min(1, self.t * 2.5) ^ 0.5 * 12)
   end
   local sx, sy = 1 - self.squash * 0.6, 1 + self.squash
   if self.FLYING[st] then sx, sy = 1 + math.abs(self.squash) * 0.5 + (st == "dive" and 0.12 or 0), 1 - math.abs(self.squash) * 0.3 - (st == "dive" and 0.08 or 0) end -- long, the way he goes
   local middle = self.y + H < self.arena.floor - 1 and BODY or BODY * sy -- on the ground his feet stay there
-  love.graphics.draw(sheet, quads[self.plates][pose], x, y - middle, rot, face * sx, sy, FOOT_X, FOOT_Y - BODY)
+  self:put(pose, x, y - middle, rot, face * sx, sy, FOOT_X, FOOT_Y - BODY, self.plates, BODY)
 end
 
 -- a seal of his: a ring with the days he waited scratched around it, four strokes and one across. flat: how round it is
