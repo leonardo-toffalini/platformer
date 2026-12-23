@@ -26,7 +26,7 @@ local function answers(f, h)
   end
   if st == "sleep" then h.x = 1
   elseif st == "hall" then h.jump = p.grounded and math.abs(px - mid) < 150 and (px - mid) * k.dir > 0 or p.vy < 0
-  elseif st == "hatchTell" or st == "hatch" then if k.shown and (st == "hatch" or k.t > k.T.hatch.tell * k:pace() * 0.6) then off(k.shown.x) end
+  elseif st == "hatchTell" or st == "hatch" then if k.gate and (st == "hatch" or k.t > k.T.hatch.tell * k:pace() * 0.6) then off(k.gate.x) end
   elseif st == "traps" then -- keeps walking one way, and turns before the walls
     if k.t < 0.03 or not f.walk then f.walk = px < 480 and 1 or -1 end
     if px < a.x0 + 60 then f.walk = 1 elseif px > a.x1 - 60 then f.walk = -1 end

@@ -22,5 +22,6 @@ function pose(o) {
   hand(L.handNear = part(), h[0], h[1], 0); L.handNear.ink();
   return L;
 }
+DEF = { eyes: [21, -25], hand: [[30, 14], [27, 24]] }; SNAP = { shut: 1, lit: 1, dim: 1 };
 draw([{ shut: 1 }, { shut: 1, eyes: [21, -24] }, {}, { eyes: [21, -26], hand: [[30, 13], [27, 22]] }, { lit: 1, rot: 0.12, eyes: [24, -27], hand: [[34, 2], [42, 14]] }, { lit: 1, rot: 0.12, eyes: [25, -26], hand: [[34, 0], [43, 11]] },
-  { lit: 1, eyes: [20, -15], hand: [[24, 18], [14, 25]] }, { dim: 1, rot: 0.2, eyes: [25, -15], hand: [[27, 16], [36, 19]] }, { dim: 1, rot: 0.24, eyes: [26, -13], hand: [[27, 16], [37, 19]] }, { shut: 1, rot: 2.8, eyes: [24, -18], hand: [[28, 4], [36, -6]] }, { dim: 1, rot: 2.86, eyes: [24, -19], hand: [[28, 2], [35, -9]] }], pose);
+  { lit: 1, rot: -0.1, eyes: [20, -29], hand: [[26, 6], [20, 0]] }, { lit: 1, eyes: [20, -15], hand: [[24, 18], [14, 25]] }, { dim: 1, rot: 0.2, eyes: [25, -15], hand: [[27, 16], [36, 19]] }, { dim: 1, rot: 0.24, eyes: [26, -13], hand: [[27, 16], [37, 19]] }, { shut: 1, rot: 2.8, eyes: [24, -18], hand: [[28, 4], [36, -6]] }, { dim: 1, rot: 2.86, eyes: [24, -19], hand: [[28, 2], [35, -9]] }], pose);

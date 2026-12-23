@@ -120,13 +120,15 @@ function gait(t, far, high) { t = ((t % 1) + 1) % 1; return t < 0.5 ? [far - 4 *
 // In-betweens, for whoever's tags in build.py say how many pictures they want: a script's frames are then only the keys.
 // Numbers glide from key to key along a curve; DEF: what one is where a key leaves it out (else 0). PHASE: those that go
 // round, 0..1. SNAP: those that must not be mixed. Everything else changes halfway
-var DEF = {}, PHASE = { run: 1, kick: 1, sway: 1, t: 1 }, SNAP = {};
+// TURN: angles, with how much is once round: a join takes the short way
+var DEF = {}, PHASE = { run: 1, kick: 1, sway: 1, t: 1 }, SNAP = {}, TURN = {}, JOINING = false;
 function mixed(k, v, w, near) {
   var some = v.filter(function (x) { return x !== undefined; })[0], i;
   if (some === undefined || SNAP[k]) return v[near];
   if (typeof some === "number" && v.every(function (x) { return x === undefined || typeof x === "number"; })) {
     v = v.map(function (x) { return x === undefined ? DEF[k] || 0 : x; });
-    if (PHASE[k]) v = v.map(function (x) { return x - Math.round(x - v[1]); });
+    var round = PHASE[k] || JOINING && TURN[k];
+    if (round) v = v.map(function (x) { return x - round * Math.round((x - v[1]) / round); });
     return v[0] * w[0] + v[1] * w[1] + v[2] * w[2] + v[3] * w[3];
   }
   if (typeof some !== "object") return v[near];
@@ -147,22 +149,32 @@ function moving(keys) {
     function key(i) { return keys[g.at + (g.once ? clamp(i, 0, g.keys - 1) : (i + g.keys) % g.keys)]; }
     for (i = 0; i < g.n; i++) { var x = g.once ? (g.n > 1 ? i / (g.n - 1) * (g.keys - 1) : 0) : i / g.n * g.keys, k = Math.floor(x); out.push(between(key(k - 1), key(k), key(k + 1), key(k + 2), x - k)); }
   });
+  JOINING = true;
   JOINS.forEach(function (j) { var a = keys[j.from], b = keys[j.to]; for (i = 1; i <= j.n; i++) out.push(between(a, a, b, b, i / (j.n + 1))); });
   return out;
 }
 
-// pose(frame) gives the parts by layer. less: names of layers to empty one after another, saving a copy each time
-function draw(frames, pose, less) {
+// a script may note points of the picture it is drawing, from the origin: an eye, a hand. They end up beside the sheet, as `marks`
+var MARKS = [], HERE = 0;
+function mark(p) { (MARKS[HERE] = MARKS[HERE] || []).push(Math.round(p[0]), Math.round(p[1])); }
+// pose(frame) gives the parts by layer. less: names of layers to empty one after another, saving a copy each time.
+// kinds: instead of that, so many rows of the same frames, for a pose that looks at KIND (0 first)
+var KIND = 0;
+function draw(frames, pose, less, kinds) {
   var spr = app.activeSprite, i, l;
   if (TAGS) frames = moving(frames).slice(PART[0], PART[1]); // several of these run side by side
-  for (i = 0; i < frames.length; i++) {
-    var parts = pose(frames[i]);
-    for (l = 0; l < LAYERS.length; l++) if (parts[LAYERS[l]]) spr.layer(l).cel(i).image.putImageData(parts[LAYERS[l]].data());
+  for (KIND = 0; KIND < (kinds || 1); KIND++) {
+    for (i = 0; i < frames.length; i++) {
+      HERE = i; var parts = pose(frames[i]);
+      for (l = 0; l < LAYERS.length; l++) if (parts[LAYERS[l]] || KIND) spr.layer(l).cel(i).image.putImageData(parts[LAYERS[l]] ? parts[LAYERS[l]].data() : new Uint8Array(W * H * 4));
+    }
+    if (KIND < kinds - 1) spr.saveAs("less" + (kinds - 1 - KIND) + ".ase", true);
   }
   spr.saveAs("sprite.ase", true);
   for (var n = 0; less && n < less.length; n++) {
     for (i = 0; i < frames.length; i++) spr.layer(LAYERS.indexOf(less[n])).cel(i).image.putImageData(new Uint8Array(W * H * 4));
     spr.saveAs("less" + (n + 1) + ".ase", true);
   }
+  if (MARKS.length) console.log("marks " + JSON.stringify(MARKS));
   console.log("drew " + frames.length);
 }

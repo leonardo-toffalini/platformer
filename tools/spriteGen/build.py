@@ -85,38 +85,39 @@ MOBS = {
     # the optional bosses of the Hollow: libs/latch.lua and libs/rime.lua count these. Latch is put together from his rings, with his doors.
     # Rime's rows are with 3 coats of frost to none
     "latch": dict(
-        out="sprites/enemies/latch", size=(152, 144), origin=(76, 72), wide=8, **{"with": "critters"},
-        layers="far body near plate",
-        tags=[("calm", 2, 250), ("jaws", 2, 120), ("bite", 1, 140), ("dazed", 2, 200), ("limp", 1, 500), ("ring", 8, 50), ("ring limp", 1, 500), ("tail", 2, 300), ("door", 4, 60), ("back door", 3, 500)]),
+        out="sprites/enemies/latch", size=(152, 144), origin=(76, 72), **{"with": "critters"},
+        layers="far body near plate", joins=["calm>jaws", "bite>calm", "bite>dazed", "calm>dazed", "jaws>dazed", "dazed>limp"],
+        tags=[("calm", 2, 250, 16), ("jaws", 3, 120, -10), ("bite", 3, 60, -7), ("dazed", 2, 200, 14), ("limp", 1, 500, 1), ("ring", 8, 50, 24), ("ring limp", 1, 500, 1), ("tail", 2, 300, 14), ("door", 4, 60, -10), ("back door", 3, 500, -13)]),
     "rime": dict(
-        out="sprites/enemies/rime", size=(280, 210), origin=(140, 150), wide=10, rows=4, **{"with": "critters"},
-        layers="wingFar legs body wingNear head eyes frost1 frost2 frost3",
-        tags=[("hang", 2, 700), ("stir", 4, 160), ("flap", 6, 70), ("rear", 2, 90), ("dive", 2, 70), ("glide", 2, 120), ("call", 3, 80), ("bell", 2, 90), ("stuck", 2, 160),
-              ("spread", 3, 100), ("wrap", 2, 60), ("pant", 4, 180), ("limp", 2, 500)]),
+        out="sprites/enemies/rime", size=(280, 210), origin=(140, 150), rows=4, **{"with": "critters"}, base="flap", apart="hang, stir, dive, wrap, call, limp, bell, stuck",
+        layers="wingFar legs body wingNear head eyes frost1 frost2 frost3", joins=["rear>dive", "breath>call", "call>flap", "spread>wrap", "wrap>pant", "dive>pant", "glide>pant", "limp>pant"],
+        tags=[("hang", 2, 700, 12), ("stir", 4, 160, -16), ("flap", 6, 70, 18), ("rear", 3, 90, -10), ("dive", 2, 70, 5), ("glide", 2, 120, 7), ("breath", 2, 200, -9), ("call", 2, 80, 6), ("bell", 2, 90, -8), ("stuck", 2, 160, 10),
+              ("spread", 3, 100, -12), ("wrap", 2, 60, -6), ("pant", 4, 180, 16), ("limp", 2, 500, 10)]),
     "rime-ice": dict(
-        out="sprites/enemies/rime-ice", size=(64, 80), origin=(32, 4), wide=7, **{"with": "critters"},
-        layers="ice", tags=[("icicle", 3, 200), ("frost", 4, 70)]),
+        out="sprites/enemies/rime-ice", size=(64, 80), origin=(32, 4), **{"with": "critters"},
+        layers="ice", tags=[("icicle", 3, 200, -14), ("frost", 4, 70, 12)]),
     # the optional bosses of the Cradlewood: libs/briar.lua, vesper.lua, molt.lua and stilt.lua count these
     "briar": dict(
-        out="sprites/enemies/briar", size=(256, 200), origin=(128, 124), wide=8, **{"with": "critters"},
-        layers="tail wingFar legs body head wingNear",
-        tags=[("perch", 2, 500), ("flap", 6, 60), ("poise", 2, 90), ("stoop", 2, 70), ("skim", 2, 70), ("cast", 3, 200), ("knock", 3, 140), ("spread", 2, 120), ("buffet", 2, 60), ("pant", 4, 180), ("limp", 2, 500)]),
+        out="sprites/enemies/briar", size=(256, 200), origin=(128, 124), **{"with": "critters"}, base="flap", apart="perch, stoop, buffet, knock, throw, bow",
+        layers="tail wingFar legs body head wingNear", joins=["poise>stoop", "stoop>pant", "skim>pant", "buffet>pant", "knock>pant", "perch>spread", "limp>pant", "perch>bow", "throw>flap"],
+        tags=[("perch", 2, 500, 14), ("flap", 6, 60, 18), ("poise", 3, 90, -10), ("stoop", 2, 70, 6), ("skim", 2, 70, 6), ("wind", 2, 200, -8), ("throw", 3, 60, -8), ("call", 2, 120, 8), ("bow", 2, 140, -8), ("knock", 4, 140, -20),
+              ("spread", 2, 120, -8), ("buffet", 2, 60, -6), ("pant", 4, 180, 16), ("limp", 2, 500, 10)]),
     "briar-thorns": dict(
-        out="sprites/enemies/briar-thorns", size=(56, 64), origin=(28, 44), wide=7, **{"with": "critters"},
-        layers="thorn", tags=[("thorn", 1, 200), ("shoot", 3, 120), ("hung", 3, 500)]),
+        out="sprites/enemies/briar-thorns", size=(56, 64), origin=(28, 44), **{"with": "critters"},
+        layers="thorn", tags=[("thorn", 1, 200, 1), ("shoot", 4, 120, -13), ("hung", 3, 500, 3)]),
     "vesper": dict(
-        out="sprites/enemies/vesper", size=(280, 240), origin=(140, 176), wide=8, **{"with": "critters"},
-        layers="tail wingFar legs wingBack body head wingNear",
-        tags=[("asleep", 2, 700), ("stand", 2, 500), ("low", 2, 160), ("high", 2, 160), ("sky", 2, 160), ("crouch", 1, 200), ("pounce", 2, 100), ("land", 2, 90), ("spread", 2, 120), ("cuff", 2, 60),
-              ("pant", 4, 180), ("limp", 2, 500)]),
+        out="sprites/enemies/vesper", size=(280, 240), origin=(140, 176), **{"with": "critters"}, base="stand", apart="asleep, pounce, land, cuff, pant, limp",
+        layers="tail wingFar legs wingBack body head wingNear", joins=["asleep>stand", "crouch>pounce", "pounce>land", "land>pant", "spread>cuff", "cuff>pant", "low>pant", "high>pant", "sky>pant", "pant>spread", "limp>pant", "low>high", "stand>pant"],
+        tags=[("asleep", 2, 700, 14), ("stand", 2, 500, 14), ("low", 2, 160, 10), ("high", 2, 160, 10), ("sky", 2, 160, 10), ("crouch", 2, 200, -9), ("pounce", 3, 100, -14), ("land", 2, 90, -6), ("spread", 2, 120, -9), ("cuff", 2, 60, -6),
+              ("pant", 4, 180, 18), ("limp", 2, 500, 12)]),
     "molt": dict(
-        out="sprites/enemies/molt", size=(216, 168), origin=(108, 116), wide=9, **{"with": "critters"},
-        layers="wingFar legsFar armFar body legsNear wingNear armNear",
-        tags=[(n + str(s), c, d) for s in range(5) for n, c, d in [("walk", 4, 90), ("low", 2, 120), ("run", 3, 50), ("sit", 1, 200), ("leap", 1, 200), ("hook", 2, 120), ("hover", 2, 40), ("pant", 2, 260), ("limp", 2, 300)]]),
+        out="sprites/enemies/molt", size=(216, 168), origin=(108, 116), rows=5, **{"with": "critters"}, base="walk", apart="leap, hook, limp, run",
+        layers="wingFar legsFar armFar body legsNear wingNear armNear", joins=["low>run", "sit>leap", "raise>hook", "run>pant", "leap>pant", "hook>pant", "hover>pant", "limp>pant", "hover>low", "low>hover"],
+        tags=[("walk", 4, 90, 14), ("low", 3, 120, -9), ("run", 3, 50, 9), ("sit", 2, 200, -8), ("leap", 3, 200, -12), ("raise", 2, 120, -8), ("hook", 3, 120, -7), ("hover", 2, 40, 6), ("pant", 2, 260, 14), ("limp", 2, 300, 10)]),
     "stilt": dict(
-        out="sprites/enemies/stilt", size=(120, 104), origin=(56, 52), wide=11, **{"with": "critters"},
-        layers="handFar body mast handNear",
-        tags=[("asleep", 2, 700), ("calm", 2, 400), ("strain", 2, 80), ("drop", 1, 200), ("pant", 2, 240), ("limp", 2, 400)]),
+        out="sprites/enemies/stilt", size=(120, 104), origin=(56, 52), **{"with": "critters"}, base="calm", apart="limp",
+        layers="handFar body mast handNear", joins=["drop>pant", "strain>pant", "limp>pant", "strain>drop"],
+        tags=[("asleep", 2, 700, 12), ("calm", 2, 400, 14), ("strain", 2, 80, 4), ("drop", 2, 200, -7), ("pant", 2, 240, 14), ("limp", 2, 400, 12)]),
     "stilt-legs": dict(
         out="sprites/enemies/stilt-legs", size=(256, 28), origin=(12, 14), wide=1, **{"with": "critters"},
         layers="leg", tags=[("thigh", 1, 200), ("shin", 1, 200), ("lit", 1, 200)]),
@@ -357,7 +358,7 @@ def run(cwd, *args):
     r = subprocess.run([APP, "-b", *args], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
     return r.stdout + r.stderr
 
-def pack(tmp, name, files, out, mob, keys, joins, count):
+def pack(tmp, name, files, out, mob, keys, joins, count, marks):
     for i, f in enumerate(files): # under short names, so that the list of pictures comes out in this order
         os.rename(f, os.path.join(tmp, "%03d.ase" % i))
     run(tmp, *("%03d.ase" % i for i in range(len(files))), "--trim", "--shape-padding", "1", "--sheet", out + ".png", "--sheet-type", "rows", "--sheet-width", "4096", "--data", "sheet.json", "--format", "json-array")
@@ -377,7 +378,11 @@ def pack(tmp, name, files, out, mob, keys, joins, count):
         for f in frames:
             a, b = f["frame"], f["spriteSourceSize"]
             lua.write("    %d,%d,%d,%d,%d,%d,\n" % (a["x"], a["y"], a["w"], a["h"], b["x"], b["y"]))
-        lua.write("  },\n}\n")
+        lua.write("  },\n")
+        if marks:
+            assert len(marks) == count, name + ": some pictures have no marks"
+            lua.write("  marks = { " + ", ".join("{ " + ", ".join(map(str, m)) + " }" for m in marks) + " },\n")
+        lua.write("}\n")
     with open(out + ".png", "rb") as png:
         print(name, count, "frames x", rows, "from", sum(k[1] for k in keys.values()), "keys, sheet %dx%d" % struct.unpack(">II", png.read(24)[16:]))
 
@@ -423,6 +428,10 @@ def drawn(tmp, mob, name, ms, tags, more):
         print(log)
     if "drew %d" % len(ms) not in log:
         sys.exit(name + ": the script did not draw its %d frames:\n%s" % (len(ms), log))
+    for line in log.splitlines():
+        if line.startswith("marks "):
+            with open(os.path.join(tmp, "marks"), "w") as f:
+                f.write(line[6:])
     return [os.path.join(tmp, f) for f in saved]
 
 def tagged(tags):
@@ -476,7 +485,13 @@ def move(tmp, name, mob, out):
         whole = pool.submit(drawn, os.path.join(tmp, "keys"), mob, name, *tagged(mob["tags"]), "TAGS = null")
         files = [f for row in zip(*(j.result() for j in jobs)) for f in row] # a row after another
         plain = whole.result()
-    pack(tmp, name, files, out, mob, keys, joins, count)
+    marks = []
+    for i in range(0, count, size):
+        f = os.path.join(tmp, "%02d" % (i // size), "marks")
+        if os.path.exists(f):
+            with open(f) as noted:
+                marks += json.load(noted)
+    pack(tmp, name, files, out, mob, keys, joins, count, marks)
     return plain
 
 # where each concept's frames are, for tools/mobConceptGen

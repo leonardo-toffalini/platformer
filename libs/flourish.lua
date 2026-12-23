@@ -44,6 +44,8 @@ end
 
 function Flourish:ring(x, y, r, flat, wait, life) self:add({ kind = "ring", x = x, y = y, r = r, flat = flat or 1, t = -(wait or 0), life = life or 0.4 }) end
 function Flourish:star(x, y, size) self:add({ kind = "star", x = x, y = y, size = size, life = 0.2 }) end
+-- a stroke through the air, from one angle to another around x, y: r far out and so wide in the middle
+function Flourish:arc(x, y, r, from, to, wide, life) self:add({ kind = "arc", x = x, y = y, r = r, from = from, to = to, wide = wide or 26, life = life or 0.24 }) end
 -- light on its way up
 function Flourish:ember(x, y, speed) self:add({ kind = "ember", x = x, y = y, vx = self:random(-14, 14), vy = -self:random(0.5, 1) * speed, sway = self:random(0, 6), life = self:random(0.6, 1.3) }) end
 -- light on its way in, to wherever the boss is by then
@@ -124,6 +126,21 @@ function Flourish:glow(lighting, ox, oy)
       lg.setColor(c[1], c[2], c[3], 0.7 * (1 - u))
       lg.setLineWidth(1 + 3 * (1 - u))
       lg.ellipse("line", p.x + ox, p.y + oy, 6 + p.r * out, (6 + p.r * out) * p.flat)
+    elseif kind == "arc" then
+      local head, a = min(1, u * 2.6), p.to - p.from
+      for i = 0, 19 do -- thin where it began, and gone from there first
+        local v, w = i / 20, (i + 1) / 20
+        if w <= head then
+          local k = max(0, v / head - max(0, u - 0.35) * 1.3)
+          local x1, y1, x2, y2 = cos(p.from + a * v), sin(p.from + a * v), cos(p.from + a * w), sin(p.from + a * w)
+          local r1, r2 = p.r - p.wide * sin(pi * v / head) ^ 0.7, p.r - p.wide * sin(pi * min(1, w / head)) ^ 0.7
+          lg.setColor(c[1], c[2], c[3], 0.6 * k * (1 - u))
+          lg.polygon("fill", p.x + x1 * p.r + ox, p.y + y1 * p.r + oy, p.x + x2 * p.r + ox, p.y + y2 * p.r + oy, p.x + x2 * r2 + ox, p.y + y2 * r2 + oy, p.x + x1 * r1 + ox, p.y + y1 * r1 + oy)
+          lg.setColor(1, 0.97, 0.88, k * (1 - u))
+          lg.setLineWidth(2)
+          lg.line(p.x + x1 * p.r + ox, p.y + y1 * p.r + oy, p.x + x2 * p.r + ox, p.y + y2 * p.r + oy)
+        end
+      end
     elseif kind == "star" then
       local s = p.size * sin(pi * min(1, u * 0.85 + 0.15))
       lighting:glowAt(p.x + ox, p.y + oy, s, c[1], c[2], c[3], 0.8)

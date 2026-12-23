@@ -108,10 +108,11 @@ var frames = [];
 frames.push({ cloak: true, hang: true, eye: 0, ears: 0.5 }, { cloak: true, hang: true, eye: 0, ears: 0.55, open: 0.12 }); // hang
 frames.push({ cloak: true, hang: true, eye: 0.4, ears: 0.3, open: 0.2 }, { cloak: true, hang: true, eye: 0.6, ears: 0.1, open: 0.35, shake: 1 }, { cloak: true, hang: true, eye: 1.1, ears: 0, open: 0.7, jaw: 0.3 }, { cloak: true, hang: true, eye: 1.3, ears: 0, open: 1, jaw: 1 }); // stir
 [-58, -40, -8, 22, 30, -22].forEach(function (a, i) { frames.push(mk(both(a, [60, 78, 88, 74, 62, 70][i], [-14, -22, -18, -8, -26, -40][i], [0.95, 1, 1, 0.95, 0.85, 0.72][i]), { y: [3, 1, -3, -5, -2, 2][i] })); }); // flap
+frames.push(mk(both(-14, 70, -34, 0.8), { rot: 0.14, y: 7, eye: 1.1, ears: 0.3, head: [18, -52], tuck: 0.4 }));
 seq(2, function (t, i) { frames.push(mk(both(-68 - 4 * i, 52, -18, 1), { rot: -0.18, y: -2 * i, jaw: 0.6, eye: 1.4, tuck: 1 })); }); // rear
 seq(2, function (t, i) { frames.push({ right: { a: -112 - 5 * i, fan: -42, bend: -10, k: 0.95 }, left: { a: 196 + 4 * i, fan: 34, bend: 14, k: 1 }, dimRight: 1, rot: 0.3, y: -7, head: [25, -50], jaw: 1, eye: 1.5, ears: 0.8, tuck: 1 }); }); // dive
 seq(2, function (t, i) { frames.push(mk(both(-7 - 5 * i, 58, -9, 1), { rot: 0.1, head: [26, -46], jaw: 0.3, eye: 1.4, ears: 0.55, tuck: 1 })); }); // glide
-frames.push(mk(both(-42, 66, -30, 0.85), { head: [14, -59], tilt: -0.3, eye: 1.2, jaw: 0.1 })); // call: a breath in
+frames.push(mk(both(-10, 74, -30, 0.9), { head: [18, -55], tilt: 0.1, eye: 1 }), mk(both(-50, 62, -34, 0.85), { head: [12, -60], tilt: -0.42, eye: 1.3, jaw: 0.1, y: -4, ears: 0.2 })); // call: a breath in
 seq(2, function (t, i) { frames.push(mk(both(-24 - 4 * i, 84, -16, 1), { head: [22, -56], tilt: -0.12 + 0.05 * i, eye: 1.5, jaw: 1.35 })); }); 
 frames.push({ cloak: true, eye: 1.3, ears: 0.3, open: 0.2 }, { cloak: true, eye: 1.5, ears: 1, open: 0, jaw: 0.6 }); // bell
 seq(2, function (t, i) { frames.push({ cloak: true, eye: 0.45, ears: 0.8, open: 0.45 + 0.15 * i, tilt: 0.2 - 0.3 * i, jaw: 0.4 }); }); // stuck
@@ -120,4 +121,5 @@ frames.push({ right: { a: -14, fan: 44, bend: -26, k: 0.95 }, left: { a: -42, fa
   { right: { a: 12, fan: 40, bend: -34, k: 0.85 }, left: { a: -8, fan: 40, bend: 16, k: 0.95 }, dimRight: 1, rot: 0.28, head: [25, -49], jaw: 0.6, eye: 1.5, stand: true, ears: 0.6 }); // wrap
 seq(4, function (t, i) { var w = wave(t); frames.push(mk({ right: { a: 24 + w * 2, fan: 58, bend: -62, k: 0.42, arm: 27 }, left: { a: 156 - w * 2, fan: -58, bend: 62, k: 0.42, arm: 27 } }, { y: 5 + 1.5 * w, rot: 0.16, head: [26, -42 + w * 1.5], tilt: 0.25, jaw: 0.7 + 0.3 * w, eye: 0.5, ears: 0.75, stand: true, low: true })); }); // pant
 seq(2, function (t, i) { frames.push(mk({ right: { a: -4, fan: 15, bend: 8, k: 0.8, arm: 24 }, left: { a: 171 + i * 3, fan: -9, bend: 12, k: 0.9, arm: 28 } }, { y: 26, rot: 0.12, head: [31, -38], tilt: 0.75, jaw: 0.5, eye: i ? 0 : 0.3, ears: 1, low: true })); }); // limp
+TURN = { a: 360 }; SNAP = { stand: 1, low: 1, dimRight: 1 };
 draw(frames, pose, ["frost3", "frost2", "frost1"]);

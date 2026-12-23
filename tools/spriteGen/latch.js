@@ -72,13 +72,13 @@ function backDoor(o, L) { // 104 high, on the ground at 52
   for (var y = -54; y <= 52; y++) for (var x = -40; x <= 40; x++) {
     if (arch(x, y, 33, -52) && !arch(x, y, 26, -44)) b.dot(x, y, "wood", (x * 0.5 + 60 + 2 * wave(y / 40)) % 5 < 1.2 ? 0 : x < 0 ? 3 : 2);
     else if (arch(x, y, 26, -44)) { // what is behind it: light, and then bark
-      if (o.open) { var u = (x + 26) / 52; b.dot(x, y, "glow", clamp(Math.round((o.open > 1 ? 2.6 : 3.4) - Math.abs(y - 10) / 38 - (u > 0.75 ? 1 : 0)), 0, 4)); }
-      var edge = o.open === 0 ? 26 : o.open === 1 ? 15 : -10; // the leaf turns on its left side
+      if (o.open) { var u = (x + 26) / 52; b.dot(x, y, "glow", clamp(Math.round((2.2 + 1.2 * Math.min(1, o.open) - 0.8 * Math.max(0, o.open - 1)) - Math.abs(y - 10) / 38 - (u > 0.75 ? 1 : 0)), 0, 4)); }
+      var edge = o.open <= 1 ? 26 - 11 * o.open : 15 - 25 * (o.open - 1); // the leaf turns on its left side
       if (x <= edge) { var X = (x + 26) / (edge + 26) * 52, dark = o.open; d.dot(x, y, "wood", clamp((X % 13 < 1.6 ? 0 : hash(Math.floor(X / 13), Math.floor(y / 9)) > 0.6 ? 2 : 3) - (dark > 1 ? 1 : 0), 0, 5)); }
     }
   }
   b.ink(); d.ink();
-  var e = o.open === 0 ? 26 : o.open === 1 ? 15 : -10, w = (e + 26) / 52;
+  var e = o.open <= 1 ? 26 - 11 * o.open : 15 - 25 * (o.open - 1), w = (e + 26) / 52;
   [-22, 28].forEach(function (y) { p.limb([[-25, y, 2.4], [-26 + 40 * w, y, 1.4]], "brass", 1); });
   p.body(-26 + 43 * w, 6, 4.5 * Math.max(0.5, w), 7, 0, "brass", 0); p.ink(); p.keep = true;
   p.body(-26 + 43 * w, 4, 1.5, 1.8, 0, o.open ? "glow" : "ink", 0, function () { return o.open ? 3 : 0; }); p.limb([[-26 + 43 * w, 5, 0.8], [-26 + 43 * w, 9, 1]], o.open ? "glow" : "ink", 0);
@@ -86,12 +86,13 @@ function backDoor(o, L) { // 104 high, on the ground at 52
 function pose(o) { var L = {}; ({ head: head, ring: ring, hatch: hatch, back: backDoor })[o.kind](o, L); if (L.plate) L.plate.out = L.plate.out.filter(function (d) { return !L.plate.r[d[0]]; }); return L; }
 var frames = [];
 seq(2, function (t) { frames.push({ kind: "head", t: t + 0.2, eye: 1 }); }); // calm
-frames.push({ kind: "head", t: 0.1, jaw: 0.5, eye: 1.2 }, { kind: "head", t: 0.4, jaw: 1, eye: 1.5 }); // jaws
-frames.push({ kind: "head", t: 0.4, jaw: -0.25, eye: 1.5 }); // bite
+frames.push({ kind: "head", t: 0, jaw: -0.1, eye: 0.9, droop: 0.2 }, { kind: "head", t: 0.1, jaw: 0.6, eye: 1.3 }, { kind: "head", t: 0.3, jaw: 1.05, eye: 1.5, droop: -0.15 }); // jaws
+frames.push({ kind: "head", t: 0.3, jaw: 1.05, eye: 1.5, droop: -0.15 }, { kind: "head", t: 0.4, jaw: -0.3, eye: 1.5, droop: 0.3 }, { kind: "head", t: 0.5, jaw: 0.05, eye: 1.3, droop: 0.1 }); // bite
 seq(2, function (t) { frames.push({ kind: "head", t: t, jaw: 0.6, eye: 0.5 + 0.3 * t, droop: 0.8 }); }); // dazed
 frames.push({ kind: "head", t: 0, jaw: 0.2, eye: 0, droop: 1.05, limp: true }); // limp
 seq(8, function (t) { frames.push({ kind: "ring", t: t }); }); frames.push({ kind: "ring", t: 0, limp: true });
 seq(2, function (t) { frames.push({ kind: "ring", tail: true, t: t + 0.25 }); });
 [0, 0.35, 0.7, 1].forEach(function (k) { frames.push({ kind: "hatch", open: k }); });
 [0, 1, 2].forEach(function (k) { frames.push({ kind: "back", open: k }); });
+SNAP = { limp: 1, tail: 1 };
 draw(frames, pose);

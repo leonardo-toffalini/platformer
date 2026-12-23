@@ -1,6 +1,7 @@
 local Boss = require("libs.boss")
 local Sound = require("libs.sound")
 local Decor = require("libs.decor")
+local Figure = require("libs.figure")
 local smear = require("libs.smear")
 
 -- Rime: a bat who hung herself up to sleep through one winter, and is still waiting to be told it is over. Four winters
@@ -32,24 +33,15 @@ Rime.T = T
 Rime.CHAIN = { swoop = "glide", glide = "drop", hail = "swoop", drop = "drop" }
 
 local W, H = 84, 58
-local CELL_W, CELL_H, FOOT_X, FOOT_Y, WIDE = 280, 210, 140, 150, 10
+local FOOT_X, FOOT_Y = 140, 150
 local BODY = 32                            -- her middle above her feet
--- the sheet (tools/spriteGen/rime.js): so many frames for each coat she has lost
-local HANG, STIR, FLAP, REAR, DIVE, GLIDE, CALL, BELL, STUCK, SPREAD, WRAP, PANT, LIMP, FRAMES = 1, 3, 7, 13, 15, 17, 19, 22, 24, 26, 29, 31, 35, 36
-local ICE_W, ICE_H, ICICLE, WAVE = 64, 80, 1, 4
-local sheet, quads, ice, iceQuads
+local K, ice -- the keys of her sheet (tools/spriteGen/rime.js), a set of rows for each coat; and her ice (rime-ice.js)
+Rime.LIGHT, Rime.DUST = { 0.62, 0.86, 1 }, { 0.66, 0.76, 0.86 }
 
 local function load()
-  if sheet then return end
-  sheet, ice, quads, iceQuads = love.graphics.newImage("sprites/enemies/rime.png"), love.graphics.newImage("sprites/enemies/rime-ice.png"), {}, {}
-  for coat = 0, T.coats do
-    quads[coat] = {}
-    for f = 1, FRAMES do
-      local i = coat * FRAMES + f - 1
-      quads[coat][f] = love.graphics.newQuad(i % WIDE * CELL_W, math.floor(i / WIDE) * CELL_H, CELL_W, CELL_H, sheet:getDimensions())
-    end
-  end
-  for i = 0, 6 do iceQuads[i + 1] = love.graphics.newQuad(i * ICE_W, 0, ICE_W, ICE_H, ice:getDimensions()) end
+  if ice then return end
+  Rime.figure, ice = Figure.load("rime"), Figure.load("rime-ice")
+  K = Rime.figure.keys
 end
 
 function Rime:new(home, _, door, arena)
@@ -263,48 +255,77 @@ function Rime:update(solids, dt, player)
   self.tilt = self.tilt + (lean - self.tilt) * (1 - math.exp(-12 * dt))
   self:updateLight(dt, player)
   self:updateDoor(solids, dt)
+  self:flourish(dt)
+  self:live(dt)
+end
+
+function Rime:heart() return self:middle(), self.y + H - BODY end
+function Rime:eye() return self:middle() + self.dir * 24, self.y + (self.state == "dropTell" and 34 or 12) end
+
+function Rime:flourish(dt)
+  local fx, st, a, d = self.fx, self.state, self.arena, self.dir
+  local x, y = self:middle(), self.y + H - BODY
+  if st ~= self.lastState then
+    if st == "wrap" then
+      fx:arc(x, self.y + H - 44, T.wrapReach + 34, d > 0 and -1.8 or math.pi + 1.8, d > 0 and 0.7 or math.pi - 0.7, 36)
+      fx:puffs(x + d * 50, self.y + H, 8, 260, d)
+    elseif st == "flip" then
+      for i = 1, 12 do fx:ember(x + fx:random(-50, 50), y + fx:random(-40, 30), 60) end
+    elseif st == "hail" then fx:burst(x + d * 26, self.y + 14, 18, 520, d > 0 and 0 or math.pi, 0.6) end
+    self.lastState = st
+  end
+  if (st == "swoop" or st == "glide" or st == "drop") and fx:random(0, 1) < dt * 40 then -- snow off her wings
+    fx:add({ kind = "puff", x = x + fx:random(-60, 60), y = y + fx:random(-20, 24), vx = -self.goX * 0.1, vy = fx:random(-20, 40), drag = 1.5, life = fx:random(0.4, 0.9), size = fx:random(3, 8) })
+  end
+  for _, c in ipairs(self.ice) do
+    if c.vy and fx:random(0, 1) < dt * 30 then fx:burst(c.x, c.y, 1, 70) end
+    if c.vy and c.y + T.iceHigh + c.vy * dt * 1.2 > a.floor then fx:burst(c.x, a.floor - 6, 5, 320, -math.pi / 2, 1) fx:puffs(c.x, a.floor, 3, 130) end
+  end
+  for _, w in ipairs(self.waves) do
+    if fx:random(0, 1) < dt * 40 then fx:burst(w.x, a.floor - 14, 1, 240, -math.pi / 2, 0.8) end
+    if fx:random(0, 1) < dt * 26 then fx:puffs(w.x - w.dir * 20, a.floor, 1, 50, -w.dir) end
+  end
 end
 
 ---------------------------------------------------------------- drawing
 
-local function through(t, time, n) return math.min(n - 1, math.floor(t / time * n)) end
-local function cycle(t, speed, n) return math.floor(t * speed) % n end
-
 function Rime:pose()
-  local st, t = self.state, self.t
-  if st == "sleep" then return HANG + cycle(t, 0.7, 2)
+  local st, t, pace, through, around = self.state, self.t, self:pace(), Boss.through, Boss.around
+  local function flap(rate) return K.flap + around(t, rate, 6) end
+  if st == "sleep" then return K.hang + around(t, 0.7, 2)
   elseif st == "wake" then
-    if self.met or t > 1.5 then return FLAP + cycle(t, 14, 6) end
-    return t < 0.6 and STIR + cycle(t, 3, 2) or STIR + 2 + (t > 1.2 and 1 or cycle(t, 12, 2) * 0)
-  elseif st == "swoopTell" then return t < 0.2 and FLAP + cycle(t, 16, 6) or REAR + cycle(t, 14, 2)
-  elseif st == "swoop" then return DIVE + cycle(t, 14, 2)
-  elseif st == "glideTell" then return t < 0.25 and FLAP + cycle(t, 16, 6) or GLIDE + cycle(t, 12, 2)
-  elseif st == "glide" then return GLIDE + cycle(t, 8, 2)
-  elseif st == "hailTell" then return t < 0.35 and FLAP + cycle(t, 16, 6) or CALL
-  elseif st == "hail" then return CALL + 1 + cycle(t, 16, 2)
-  elseif st == "dropTell" then return t < 0.4 and FLAP + cycle(t, 18, 6) or BELL
-  elseif st == "drop" then return BELL + 1
-  elseif st == "wrapTell" then return t < 0.12 and FLAP + cycle(t, 16, 6) or SPREAD + through(t - 0.12, 0.3, 3)
-  elseif st == "wrap" then return WRAP + through(t, 0.1, 2)
+    if self.met or t > 1.5 then return flap(14) end
+    return K.stir + (t < 0.6 and t / 0.6 or 1 + through(t - 0.6, 0.8, 3))
+  elseif st == "swoopTell" then return t < 0.16 and flap(16) or K.rear + through(t - 0.16, 0.35, 3)
+  elseif st == "swoop" then return K.dive + around(t, 14, 2)
+  elseif st == "glideTell" then return t < 0.22 and flap(16) or K.glide + around(t, 8, 2)
+  elseif st == "glide" then return K.glide + around(t, 8, 2)
+  elseif st == "hailTell" then return t < 0.3 and flap(16) or K.breath + through(t - 0.3, T.hail.tell * pace - 0.4, 2)
+  elseif st == "hail" then return K.call + around(t, 14, 2)
+  elseif st == "dropTell" then return t < 0.36 and flap(18) or K.bell + through(t - 0.36, 0.3, 2)
+  elseif st == "drop" then return K.bell + 1
+  elseif st == "wrapTell" then return t < 0.1 and flap(16) or K.spread + through(t - 0.1, 0.38, 3)
+  elseif st == "wrap" then return K.wrap + math.min(1, t / 0.1)
   elseif st == "open" then
-    if self.move == "drop" then return STUCK + cycle(t, 6, 2) end
-    if self.y + H < self.arena.floor - 2 then return FLAP + cycle(t, 10, 6) end
-    return PANT + cycle(t, 5, 4)
-  elseif st == "flip" then return LIMP
-  elseif st == "down" then return t < 1.8 and LIMP + cycle(t, 3, 2) or PANT + cycle(t, 8, 4)
-  elseif st == "dying" then return t < 1.4 and PANT + cycle(t, 4, 4) or LIMP + 1
-  elseif st == "dead" then return LIMP + 1 end
-  return FLAP + cycle(t, 13, 6)
+    if self.move == "drop" then return K.stuck + around(t, 6, 2) end
+    if self.y + H < self.arena.floor - 2 then return flap(10) end
+    return K.pant + around(t, 5, 4)
+  elseif st == "flip" then return K.limp
+  elseif st == "down" then return t < 1.8 and K.limp + around(t, 2, 2) or K.pant + around(t, 8, 4)
+  elseif st == "dying" then return t < 1.4 and K.pant + around(t, 4, 4) or K.limp + 1
+  elseif st == "dead" then return K.limp + 1 end
+  return flap(13)
 end
 
 function Rime:drawBody()
-  local lg, st = love.graphics, self.state
-  local x, y, face = math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5), self.turn
-  face = (face < 0 and -1 or 1) * math.max(0.3, math.abs(face))
-  if st == "sleep" or st == "wake" and self.t < 1.5 and not self.met then x = x + (self.t > 0.3 and st == "wake" and cycle(self.t, 20, 2) * 2 - 1 or 0) end
-  if st == "dropTell" and self.t > 0.4 then x = x + cycle(self.t, 30, 2) * 2 - 1 end
-  local spin = st == "flip" and self.dir * -self.t * 7 or self.tilt
-  lg.draw(sheet, quads[self.coats][self:pose()], x, y - BODY, spin, face, 1, FOOT_X, FOOT_Y - BODY)
+  local st, t = self.state, self.t
+  local x, y = math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5)
+  local face = (self.turn < 0 and -1 or 1) * math.max(0.55, math.abs(self.turn))
+  if st == "wake" and t > 0.3 and t < 1.5 and not self.met then x = x + math.sin(t * 75) * 1.6 end
+  if st == "dropTell" and t > 0.4 then x = x + math.sin(t * 95) * 1.6 end
+  local spin = st == "flip" and self.dir * -t * 7 or self.tilt
+  local hangs = st == "sleep" or st == "wake" and t < 1.5 and not self.met -- from the ceiling, 98 over her feet
+  self:put(self:pose(), x, y - (hangs and 98 or BODY), spin, face, 1, FOOT_X, FOOT_Y - (hangs and 98 or BODY), T.coats - self.coats, hangs and 0 or BODY)
 end
 
 function Rime:draw()
@@ -314,20 +335,23 @@ function Rime:draw()
     lg.setColor(0, 0, 0, 0.45)
     lg.ellipse("fill", self:middle(), a.floor - 1, 40, 4)
   end
+  self.fx:draw(a.x0, a.x1)
   lg.setColor(1, 1, 1)
-  local growing = self.state == "hailTell" and math.min(2, math.floor(self.t / (T.hail.tell * self:pace()) * 3)) or 2
+  local growing = self.state == "hailTell" and math.min(1, self.t / (T.hail.tell * self:pace()) * 1.1) or 1
   for _, c in ipairs(self.ice) do
-    local shake = c.wait and not c.vy and cycle(self.t, 30, 2) * 2 - 1 or 0
-    lg.draw(ice, iceQuads[ICICLE + growing], math.floor(c.x + shake), math.floor(c.y), 0, 1, 1, ICE_W / 2, 4)
+    local shake = c.wait and not c.vy and math.sin(self.t * 90 + c.n) * 1.4 or 0
+    for j = c.vy and 3 or 0, 1, -1 do lg.setColor(0.8, 0.95, 1, 0.34 - 0.08 * j) ice:draw(ice.tags[1][5], math.floor(c.x), math.floor(c.y - c.vy * 0.016 * j)) end
+    lg.setColor(1, 1, 1)
+    ice:draw(1 + math.floor(growing * (ice.tags[1][5] - 1) + 0.5), math.floor(c.x + shake), math.floor(c.y))
   end
   for _, w in ipairs(self.waves) do
     lg.setColor(1, 1, 1, math.min(1, (T.waveLife - w.t) * 6))
-    lg.draw(ice, iceQuads[WAVE + cycle(w.t, 14, 4)], math.floor(w.x), a.floor, 0, w.dir, 1, ICE_W / 2, ICE_H - 8)
+    ice:draw(ice.tags[2][4] + math.floor(w.t * 30) % ice.tags[2][5], math.floor(w.x), a.floor, 0, w.dir, math.min(1, w.t * 8, (T.waveLife - w.t) * 6), 32, 72)
   end
   lg.setColor(1, 1, 1)
   local speed = math.sqrt(self.goX ^ 2 + self.goY ^ 2)
   local long = self.ATTACK[self.state] and self.state ~= "wrap" and math.min(44, (speed - 220) * 0.06) or 0
-  if long > 3 then smear(math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - BODY, self.goX / speed * long, self.goY / speed * long, cycle(self.t, 20, 99), function() self:drawBody() end)
+  if long > 3 then smear(math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - BODY, self.goX / speed * long, self.goY / speed * long, math.floor(self.t * 20), function() self:drawBody() end, self.LIGHT)
   else -- her wings don't reach into the floor
     self:indoors(function() self:drawBody() end)
   end

@@ -1,6 +1,7 @@
 local Boss = require("libs.boss")
 local Sound = require("libs.sound")
 local Decor = require("libs.decor")
+local Figure = require("libs.figure")
 
 -- Stilt: a harvestman as tall as the room he stands in. When something has hold of him he lets go of the leg, and the leg goes on without
 -- him: each break leaves him two fewer, and two more that walk by themselves. What he asks is the walls, which the frog has just learned to
@@ -29,17 +30,18 @@ Stilt.T = T
 Stilt.CHAIN = { cage = "drop", scythe = "cage", rake = "pin", drop = "scythe" }
 local MOVES = { "cage", "scythe", "rake", "drop", "pin" }
 local W, H = 62, 46
-local cycle = Boss.cycle
 -- his body (tools/spriteGen/stilt.js), and his legs a thigh and a shin at a time (stilt-legs.js): how long those are
-local ASLEEP, CALM, STRAIN, DROP, PANT, LIMP = 1, 3, 5, 7, 8, 10
+local K
 local THIGH, SHIN, LIT = 1, 2, 3
+Stilt.LIGHT, Stilt.DUST = { 1, 0.72, 0.34 }, { 0.5, 0.46, 0.4 }
 local LONG = { 150, 230 }
-local sheet, quads, legs, legQuads
+local legs, legQuads
 
 local function load()
-  if sheet then return end
-  sheet, legs = love.graphics.newImage("sprites/enemies/stilt.png"), love.graphics.newImage("sprites/enemies/stilt-legs.png")
-  quads, legQuads = Boss.cut(sheet, 11, 11, 120, 104), Boss.cut(legs, 3, 1, 256, 28)
+  if legs then return end
+  Stilt.figure = Figure.load("stilt")
+  K, legs = Stilt.figure.keys, love.graphics.newImage("sprites/enemies/stilt-legs.png")
+  legQuads = Boss.cut(legs, 3, 1, 256, 28)
 end
 function Stilt:new(home, _, door, arena)
   load()
@@ -49,7 +51,7 @@ end
 
 function Stilt:reset()
   self:fresh((self.arena.x0 + self.arena.x1) / 2 - W / 2, self.arena.top + 30, -1)
-  self.blades = nil
+  self.blades, self.stamps, self.lean, self.lastState, self.wasX = nil, {}, 0, nil, nil
   self:stand()
 end
 
@@ -159,6 +161,7 @@ function Stilt:update(solids, dt, player)
     if t > self:openFor() then self:go("gap") end
   end
   self:step(dt, player)
+  self:flourish(dt)
   self:done(solids, dt, player)
 end
 
@@ -229,7 +232,7 @@ function Stilt:step(dt, player)
       elseif l.t then -- a stride, over the floor
         l.t = math.min(1, l.t + dt / 0.17)
         l.x, l.y = l.fx + (hx - l.fx) * l.t, l.fy + (hy - l.fy) * l.t - math.sin(l.t * math.pi) * 34
-        if l.t == 1 then l.t = nil end
+        if l.t == 1 then l.t = nil self.fx:puffs(l.x, l.y, 2, 60) end
       elseif math.abs(hx - l.x) + math.abs(hy - l.y) > 52 and not moving[l.side * (l.i % 2 == 0 and -1 or 1)] then l.t, l.fx, l.fy = 0, l.x, l.y end
     end
   end
@@ -244,17 +247,55 @@ function Stilt:step(dt, player)
 end
 
 function Stilt:pose()
-  local st, t = self.state, self.t
-  if st == "sleep" then return ASLEEP + cycle(t, 0.7, 2)
-  elseif st == "wake" then return t < 0.9 and not self.met and ASLEEP or CALM + cycle(t, 4, 2)
-  elseif st == "drop" or st == "dropTell" and t > 0.4 then return DROP
-  elseif st == "open" then return PANT + cycle(t, 4, 2)
-  elseif st == "flip" then return LIMP
-  elseif st == "down" then return t < 1.8 and LIMP + cycle(t, 3, 2) or PANT + cycle(t, 8, 2)
-  elseif st == "dying" then return t < 1.2 and PANT + cycle(t, 4, 2) or LIMP
-  elseif st == "dead" then return LIMP
-  elseif st ~= "gap" then return STRAIN + cycle(t, 12, 2) end
-  return CALM + cycle(t, 2, 2)
+  local st, t, through, around = self.state, self.t, Boss.through, Boss.around
+  if st == "sleep" then return K.asleep + around(t, 0.7, 2)
+  elseif st == "wake" then return t < 0.9 and not self.met and K.asleep or K.calm + around(t, 4, 2)
+  elseif st == "drop" or st == "dropTell" and t > 0.35 then return K.drop + (st == "drop" and 1 or through(t - 0.35, 0.3, 2))
+  elseif st == "open" then return K.pant + around(t, 4, 2)
+  elseif st == "flip" then return K.limp
+  elseif st == "down" then return t < 1.8 and K.limp + around(t, 3, 2) or K.pant + around(t, 8, 2)
+  elseif st == "dying" then return t < 1.2 and K.pant + around(t, 4, 2) or K.limp
+  elseif st == "dead" then return K.limp
+  elseif st ~= "gap" then return K.strain + around(t, 10, 2) end
+  return K.calm + around(t, 2, 2)
+end
+function Stilt:eye() return self:middle() + self.dir * 24, self.y - 2 end
+function Stilt:heart() return self:middle(), self.y + H / 2 end
+
+-- what his feet throw up
+function Stilt:flourish(dt)
+  local fx, st, t, a, pace = self.fx, self.state, self.t, self.arena, self:pace()
+  local began = st ~= self.lastState
+  local function stamp(x)
+    fx:ring(x, a.floor - 2, 74, 0.16, 0, 0.35)
+    fx:puffs(x, a.floor, 7, 220)
+    fx:chips(x, a.floor, 4, 260)
+    fx:burst(x, a.floor - 6, 8, 420, -math.pi / 2, 0.9)
+    self.stamps[#self.stamps + 1] = { x = x, t = 0 }
+  end
+  if began and st == "cage" then stamp(self.aim - T.cageApart) stamp(self.aim + T.cageApart) end
+  if st == "cage" and t >= T.cageThen * pace and t - dt < T.cageThen * pace then stamp(self.aim) end
+  if st == "scythe" then
+    for _, b in ipairs(self.blades) do
+      if b.t >= 0 and b.x > a.x0 and b.x < a.x1 and fx:random(0, 1) < dt * 45 then
+        fx:burst(b.x, a.floor - 5, 2, 420, b.dir > 0 and -2.5 or -0.64, 0.4)
+        fx:puffs(b.x, a.floor, 1, 80, -b.dir)
+      end
+    end
+  elseif st == "rake" and t < T.rakeTime then
+    for _, l in ipairs(self.legs) do if l.y > a.floor - 8 and fx:random(0, 1) < dt * 30 then fx:burst(l.x, a.floor - 5, 2, 340, -math.pi / 2, 1.1) fx:puffs(l.x, a.floor, 1, 90) end end
+  elseif began and st == "pin" then
+    for _, l in ipairs(self.legs) do
+      local left = l.x < (a.x0 + a.x1) / 2
+      fx:burst(left and a.x0 + 4 or a.x1 - 4, l.y, 6, 360, left and 0 or math.pi, 1)
+      fx:ring(left and a.x0 + 3 or a.x1 - 3, l.y, 30, 1, 0, 0.3)
+    end
+  end
+  for i = #self.stamps, 1, -1 do local s = self.stamps[i] s.t = s.t + dt if s.t > 0.22 then table.remove(self.stamps, i) end end
+  local drift = math.max(-0.22, math.min(0.22, ((self.x - (self.wasX or self.x)) / dt) * 0.0009))
+  self.wasX = self.x
+  self.lean = self.lean + (drift - self.lean) * (1 - math.exp(-9 * dt))
+  self.lastState = st
 end
 
 -- one stretch of a leg, from a joint to the next
@@ -283,17 +324,21 @@ function Stilt:drawLeg(l)
   bone(SHIN, kx, ky, l.x, l.y)
 end
 
+function Stilt:drawBody()
+  local shake = self.state:sub(-4) == "Tell" and self.t > 0.3 and math.sin(self.t * 95) * math.min(1.6, self.t * 2) or 0
+  local face = (self.turn < 0 and -1 or 1) * math.max(0.55, math.abs(self.turn))
+  self:put(self:pose(), math.floor(self:middle() + shake + 0.5), math.floor(self.y + H / 2 + 0.5), self.state == "flip" and 0 or self.lean, face, 1)
+end
+
 function Stilt:draw()
   local lg, a = love.graphics, self.arena
   self:drawDoors(Decor.roots)
   lg.setColor(1, 1, 1)
-  local shake = self.state:sub(-4) == "Tell" and self.t > 0.3 and cycle(self.t, 30, 2) * 2 - 1 or 0
   self:indoors(function()
     lg.setColor(0.62, 0.6, 0.66)
     for _, l in ipairs(self.legs) do if l.i % 2 == 0 then self:drawLeg(l) end end
     lg.setColor(1, 1, 1)
-    local face = (self.turn < 0 and -1 or 1) * math.max(0.3, math.abs(self.turn))
-    lg.draw(sheet, quads[self:pose()], math.floor(self:middle() + shake + 0.5), math.floor(self.y + H / 2 + 0.5), 0, face, 1, 56, 52)
+    self:drawBody()
     for _, l in ipairs(self.legs) do if l.i % 2 == 1 then self:drawLeg(l) end end
     for i, l in ipairs(self.loose) do -- a shin on its own, with the knee lit, and what is left of the thigh nodding over it
       local x, y = l.x + math.sin(self.t * 1.7 + i) * 7, a.floor - 168 - l.hop
@@ -330,9 +375,15 @@ function Stilt:drawGlow(lighting, ox, oy)
       Boss.band(x + ox, a.floor - T.pinTo + oy, T.pinWide, T.pinTo - T.pinFrom, 1, 0.55, 0.22, tell and 0.06 + 0.26 * k or 0.45)
     end
   elseif tell and move == "drop" then spot(self.aim, 70 - 34 * k) end
-  local pose = self:pose()
-  if pose >= CALM and pose < LIMP then lighting:glowAt(self:middle() + self.dir * 24 + ox, self.y - 2 + oy, tell and 26 or 18, 1, 0.75, 0.35, tell and 0.8 or 0.45) end
+  if st ~= "sleep" and not self.DOWN[st] and st ~= "dying" and st ~= "dead" then lighting:glowAt(self:middle() + self.dir * 24 + ox, self.y - 2 + oy, tell and 26 or 18, 1, 0.75, 0.35, tell and 0.8 or 0.45) end
   for i, l in ipairs(self.loose) do lighting:glowAt(l.x + math.sin(self.t * 1.7 + i) * 7 + ox, a.floor - 168 - l.hop + oy, 20, 1, 0.75, 0.35, 0.5) end
+  for _, s in ipairs(self.stamps) do -- the way a foot came down
+    local u = 1 - s.t / 0.22
+    lg.setColor(1, 0.8, 0.45, 0.5 * u * u)
+    lg.rectangle("fill", s.x - 9 * u + ox, a.top + (a.floor - a.top) * (1 - u) * 0.5 + oy, 18 * u, (a.floor - a.top) * (1 - (1 - u) * 0.5))
+    lg.setColor(1, 0.97, 0.85, 0.7 * u)
+    lg.rectangle("fill", s.x - 2 + ox, a.floor - 190 * u + oy, 4, 190 * u)
+  end
   self:drawFreed(lighting, ox, oy, 1, 0.8, 0.5)
   self:drawLight(lighting, ox, oy)
 end

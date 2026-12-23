@@ -6,14 +6,14 @@ R.ember = ["#3a0c08", "#8a2410", "#d85020", "#ff9040", "#ffd080", "#fffbe0"];
 R.light = ["#6a4418", "#b07a28", "#e8b040", "#ffd870", "#fff0b0", "#fffef0"];
 function pose(o) {
   var L = {}; LAYERS.forEach(function (n) { L[n] = new Part(); });
-  var husk = o.skin === 4, rot = o.rot || 0, y = o.y || 0, i, q, W1 = "glass" + o.skin, S = "shell" + o.skin;
+  o.skin = KIND; var husk = o.skin === 4, rot = o.rot || 0, y = o.y || 0, i, q, W1 = "glass" + o.skin, S = "shell" + o.skin;
   function part() { return turned(rot, 0, -24, 0, y); }
   // wings: folded like a roof, or open
   if (o.open) { q = L.wingFar = part(); q.wing(2, -36, o.open + 0.45, 74, 15, W1, 1); q.wing(-4, -34, o.open + 0.95, 50, 13, W1, 1); if (!husk) q.ink(true); }
   // legs: [hip x, far?]
   function leg(p, hip, foot, dim) { var h = part().at(hip[0], hip[1]), k = [(h[0] + foot[0]) / 2 + (foot[0] < h[0] ? -5 : 5), Math.min(h[1], foot[1]) - 9 + (o.y || 0) * 0.3]; p.limb([[h[0], h[1], 3.2], [k[0], k[1], 2.6], [foot[0], foot[1] - 1, 1.5]], S, dim, true); p.limb([[foot[0], foot[1] - 1, 1.3], [foot[0] + 5, foot[1], 0.8]], S, dim, true); }
-  var st = o.stride || 0, air = o.air ? -14 : 0;
-  q = L.legsFar = new Part(); leg(q, [-6, -16], [-20 - st + (o.air ? 6 : 0), air], 1); leg(q, [6, -16], [14 + st, air], 1); if (!husk) q.ink();
+  var st = o.stride || 0, up = o.air || 0, air = -14 * up;
+  q = L.legsFar = new Part(); leg(q, [-6, -16], [-20 - st + 6 * up, air], 1); leg(q, [6, -16], [14 + st, air], 1); if (!husk) q.ink();
   function arm(p, a, dim) { // the digging arms she hooks with. a: [elbow, claw]
     p.limb([[22, -20, 4], [a[0][0], a[0][1], 5.4], [a[1][0], a[1][1], 2.2]], S, dim); p.limb([[a[1][0], a[1][1], 2.4], [a[1][0] + a[2][0], a[1][1] + a[2][1], 0.7]], S, dim);
     for (var j = 1; j < 4; j++) { var t = j / 4, x = a[0][0] + (a[1][0] - a[0][0]) * t, yy = a[0][1] + (a[1][1] - a[0][1]) * t; p.limb([[x, yy, 1.5], [x + a[2][0] * 0.6, yy + a[2][1] * 0.6, 0.6]], S, dim - 1); } }
@@ -36,7 +36,7 @@ function pose(o) {
   [[hx - 1, hy - 12, 6.5, 1], [hx + 11, hy - 9, 5, 0]].forEach(function (e) { if (husk) { g.body(e[0], e[1], e[2], e[2] * 0.85, 0, S, 0, function (u, v) { return u * u + v * v > 0.55 ? 4 : 0; }); return; }
     g.body(e[0], e[1], e[2], e[2] * 0.85, 0, "ember", 0, function (u, v, k) { return o.dim ? clamp(k - 2, 0, 2) : clamp(k + (o.lit ? 1 : 0), 1, 5); }); });
   if (!husk) { g.ink(); g.set(hx + 1, hy + 0, "light", 5); } q.stamp(g);
-  q = L.legsNear = new Part(); leg(q, [-10, -14], [-28 + st, air * 0.8], 0); leg(q, [2, -14], [4 - st + (o.air ? -6 : 0), air * 0.8], 0); if (!husk) q.ink();
+  q = L.legsNear = new Part(); leg(q, [-10, -14], [-28 + st, air * 0.8], 0); leg(q, [2, -14], [4 - st - 6 * up, air * 0.8], 0); if (!husk) q.ink();
   q = L.wingNear = part();
   if (o.open) { q.wing(-4, -34, o.open + 0.75, 54, 15, W1, 0); q.wing(0, -38, o.open + 0.15, 84, 17, W1, 0); } else q.wing(6, -40, PI + 0.24 + (o.sag || 0), 78, 15, W1, 0, true);
   if (!husk) q.ink(true);
@@ -44,16 +44,17 @@ function pose(o) {
   if (o.low) for (var n in L) { L[n].cut(2); L[n].out = L[n].out.filter(function (d) { return d[0] < (OY + 2) * W; }); }
   return L;
 }
-var F = [], up = [[36, -34], [44, -50], [9, 4]], under = [[26, -10], [36, -4], [6, 3]], P = [];
+var up = [[36, -34], [44, -50], [9, 4]], under = [[26, -10], [36, -4], [6, 3]], P = [];
 SHELL.forEach(function (s, i) { R["shell" + i] = s; R["glass" + i] = GLASS[i]; });
 seq(4, function (t, i) { P.push({ stride: [0, 6, 0, -6][i], y: [0, -1, 0, -1][i] }); }); // walk
-seq(2, function (t, i) { P.push({ rot: 0.14, y: 5, hy: 4, arm: under, lit: 1, stride: 8, sag: 0.1 + i * 0.06 }); }); // down low: she will run
+P.push({ rot: -0.12, y: -2, hy: -2, stride: 3, arm: [[34, -20], [40, -12], [6, 3]], sag: -0.05 }, { rot: 0.1, y: 4, hy: 3, arm: under, lit: 1, stride: 7, sag: 0.08 }, { rot: 0.17, y: 6, hy: 5, hx: -2, arm: under, lit: 1, stride: 10, sag: 0.18 }); // down low: she will run
 seq(3, function (t, i) { P.push({ rot: 0.1, y: 3 + i % 2, hx: 3, stride: [12, -2, -13][i], arm: [[38, -16], [50, -8], [8, 4]], lit: 1, sag: -0.12 }); }); // runs
-P.push({ rot: -0.32, y: 5, lit: 1, stride: 9, arm: under, sag: -0.3 }); // sits back: she will leap
-P.push({ rot: -0.12, air: 1, open: PI - 1.0, lit: 1, arm: up, curl: 0.2 }); // leaps
-P.push({ rot: -0.2, y: 1, lit: 1, arm: up, stride: 5 }, { rot: 0.12, y: 2, lit: 1, hx: 3, stride: 10, arm: [[48, -26], [72, -22], [14, 12]] }); // hook, from over her head and out
+P.push({ rot: 0.08, y: 3, stride: 4, arm: under, sag: 0.05 }, { rot: -0.36, y: 6, lit: 1, stride: 10, arm: under, sag: -0.34 }); // sits back: she will leap
+P.push({ rot: -0.38, air: 0.6, open: PI - 0.5, lit: 1, arm: up, curl: 0.05, hy: -2 }, { rot: -0.1, air: 1, open: PI - 1.1, lit: 1, arm: up, curl: 0.24 }, { rot: 0.22, air: 1.1, open: PI - 0.7, lit: 1, arm: [[38, -20], [50, -18], [10, 8]], curl: 0.3 }); // leaps
+P.push({ rot: 0.06, y: 2, arm: under, stride: 2 }, { rot: -0.24, y: 1, lit: 1, arm: [[32, -36], [36, -54], [10, 0]], stride: 5, hx: -2 }); // an arm over her head
+P.push({ rot: -0.2, y: 1, lit: 1, arm: up, stride: 5 }, { rot: 0.04, y: 1, lit: 1, hx: 2, stride: 8, arm: [[50, -38], [70, -42], [14, 4]] }, { rot: 0.14, y: 2, lit: 1, hx: 3, stride: 10, arm: [[48, -26], [72, -20], [13, 14]] }); // and out
 seq(2, function (t, i) { P.push({ air: 1, open: PI - 0.75 - i * 0.8, lit: 1, arm: [[30, -10], [38, -14], [6, 6]], curl: 0.15 }); }); // hovers
 seq(2, function (t, i) { P.push({ rot: 0.08, y: 4 + i, hy: 4 + i, breath: i * 1.6, arm: under, dim: 1, sag: 0.12, stride: 4 }); }); // out of breath
 seq(2, function (t, i) { P.push({ rot: PI + 0.08, y: -8, dim: 1, arm: [[34, -8 + i * 2], [30, 2], [-5, 3]], air: 0, hy: 2, sag: 0.1, low: 1, stride: i * 3 }); }); // on her back
-for (var s = 0; s < 5; s++) P.forEach(function (p) { var o = { skin: s }; for (var k in p) o[k] = p[k]; F.push(o); });
-draw(F, pose);
+DEF = { open: PI + 0.2, breath: 0 }; SNAP = { low: 1, lit: 1, dim: 1 };
+draw(P, pose, null, 5);

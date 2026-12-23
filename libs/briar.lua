@@ -1,6 +1,7 @@
 local Boss = require("libs.boss")
 local Sound = require("libs.sound")
 local Decor = require("libs.decor")
+local Figure = require("libs.figure")
 local smear = require("libs.smear")
 
 -- Briar: a shrike with a black mask, who hangs up everything she catches so that it can't be lost. Whatever she throws takes root:
@@ -29,17 +30,15 @@ Briar.T = T
 Briar.CHAIN = { stoop = "skim", skim = "cast", bloom = "stoop", wing = "skim" }
 local MOVES = { "stoop", "skim", "cast", "bloom", "wing" }
 local W, H, BODY = 60, 44, 24
-local cycle = Boss.cycle
--- the sheet (tools/spriteGen/briar.js), and what she throws, grows and keeps (briar-thorns.js)
-local PERCH, FLAP, POISE, STOOP, SKIM, CAST, KNOCK, SPREAD, BUFFET, PANT, LIMP = 1, 3, 9, 11, 13, 15, 18, 21, 23, 25, 29
-local THORN, SHOOT, HUNG = 1, 2, 5
-local KEPT = { { 0.2, 92, 5 }, { 0.31, 148, 7 }, { 0.44, 80, 6 }, { 0.56, 130, 5 }, { 0.68, 88, 7 }, { 0.8, 140, 6 }, { 0.92, 96, 5 } } -- her larder: { how far along, below the roof, which }
-local sheet, quads, thorns, thornQuads
+-- the sheets (tools/spriteGen/briar.js), and what she throws, grows and keeps (briar-thorns.js)
+local KEPT = { { 0.2, 92, 0 }, { 0.31, 148, 2 }, { 0.44, 80, 1 }, { 0.56, 130, 0 }, { 0.68, 88, 2 }, { 0.8, 140, 1 }, { 0.92, 96, 0 } } -- her larder: { how far along, below the roof, which }
+local thorns, K
+Briar.LIGHT, Briar.DUST = { 1, 0.45, 0.28 }, { 0.5, 0.4, 0.36 }
 
 local function load()
-  if sheet then return end
-  sheet, thorns = love.graphics.newImage("sprites/enemies/briar.png"), love.graphics.newImage("sprites/enemies/briar-thorns.png")
-  quads, thornQuads = Boss.cut(sheet, 30, 8, 256, 200), Boss.cut(thorns, 7, 7, 56, 64)
+  if thorns then return end
+  Briar.figure, thorns = Figure.load("briar"), Figure.load("briar-thorns")
+  K = Briar.figure.keys
 end
 function Briar:new(home, _, door, arena)
   load()
@@ -195,51 +194,86 @@ function Briar:update(solids, dt, player)
   if st == "gap" or st == "wing" then self.vy = 0 end
   local lean = st == "stoop" and self.dir * 0.75 or st == "gap" and math.max(-0.3, math.min(0.3, (self.x - wasX) / dt * 0.001)) or 0
   self.tilt = self.tilt + (lean - self.tilt) * (1 - math.exp(-16 * dt))
+  self:flourish(dt)
   self:done(solids, dt, player)
 end
 
 function Briar:pose()
-  local st, t = self.state, self.t
-  local flying = FLAP + cycle(t, 14, 6)
-  if st == "sleep" then return PERCH + (t % 3 < 0.2 and 1 or 0)
-  elseif st == "wake" then return t < 0.8 and not self.met and PERCH or SPREAD + cycle(t, 8, 2)
-  elseif st == "stoopTell" then return t < 0.3 and flying or POISE + cycle(t, 10, 2)
-  elseif st == "stoop" then return STOOP + cycle(t, 14, 2)
-  elseif st == "skimTell" then return t < 0.3 and flying or SKIM + cycle(t, 14, 2)
-  elseif st == "skim" then return SKIM + cycle(t, 14, 2)
-  elseif st == "castTell" then return t < 0.25 and flying or CAST
-  elseif st == "cast" then return self.thorns and self.thorns.mode == "out" and CAST + 1 or self.thorns and self.thorns.mode == "back" and CAST + 2 or flying
-  elseif st == "bloomTell" then return self.y + H < self.arena.floor - 6 and flying or KNOCK
-  elseif st == "bloom" then return t % (T.bloomAgain * self:pace()) < 0.3 and KNOCK + 1 or t > 0.5 and t < T.bloomAgain * self:pace() and KNOCK or KNOCK + 2
-  elseif st == "wingTell" then return SPREAD + cycle(t, 8, 2)
-  elseif st == "wing" then return BUFFET + math.min(1, math.floor(t / 0.07))
-  elseif st == "open" then return self.y + H < self.arena.floor - 6 and flying or PANT + cycle(t, 5, 4)
-  elseif st == "flip" then return LIMP
-  elseif st == "down" then return t < 1.8 and LIMP + (cycle(t, 3, 4) == 0 and 1 or 0) or PANT + cycle(t, 8, 4)
-  elseif st == "dying" then return t < 1.2 and PANT + cycle(t, 4, 4) or LIMP + 1
-  elseif st == "dead" then return LIMP + 1 end
+  local st, t, pace, through, around = self.state, self.t, self:pace(), Boss.through, Boss.around
+  local flying = K.flap + around(t, st == "gap" and 14 or 17, 6)
+  local high = self.y + H < self.arena.floor - 6
+  local function tell(share) return t / (T[self.move].tell * pace) / share end
+  if st == "sleep" then return K.perch + around(t, 0.8, 2)
+  elseif st == "wake" then return t < 0.8 and not self.met and K.perch or K.spread + through(t - (self.met and 0 or 0.8), 0.5, 2)
+  elseif st == "stoopTell" then return t < 0.26 and flying or K.poise + through(t - 0.26, 0.3, 3)
+  elseif st == "stoop" then return K.stoop + around(t, 14, 2)
+  elseif st == "skimTell" then return t < 0.26 and flying or K.skim + around(t, 14, 2)
+  elseif st == "skim" then return K.skim + around(t, 14, 2)
+  elseif st == "castTell" then return t < 0.2 and flying or K.wind + through(t - 0.2, 0.35, 2)
+  elseif st == "cast" then
+    if t < 0.24 then return K.throw + t / 0.12 end
+    return self.thorns and self.thorns.mode == "back" and K.call + around(t, 8, 2) or flying
+  elseif st == "bloomTell" then return high and flying or K.bow + math.min(1, tell(0.7))
+  elseif st == "bloom" then -- her beak hits the floor as each of the two begins
+    local u, again = t, T.bloomAgain * pace
+    if u >= again then u = u - again
+    elseif u > again - 0.3 then return K.knock + 1 + math.min(1, (u - again + 0.3) / 0.2) + math.max(0, (u - again + 0.06) / 0.06) end
+    return K.knock + math.min(1, u / 0.3)
+  elseif st == "wingTell" then return K.spread + through(t, T.wing.tell * pace * 0.7, 2)
+  elseif st == "wing" then return K.buffet + math.min(1, t / T.wingTime)
+  elseif st == "open" then return high and flying or K.pant + around(t, 5, 4)
+  elseif st == "flip" then return K.limp
+  elseif st == "down" then return t < 1.8 and K.limp + around(t, 1.4, 2) or K.pant + around(t, 8, 4)
+  elseif st == "dying" then return t < 1.2 and K.pant + around(t, 4, 4) or K.limp + 1
+  elseif st == "dead" then return K.limp + 1 end
   return flying
 end
+function Briar:eye() return self:middle() + self.dir * 28, self.y + 4 end
+function Briar:heart() return self:middle(), self.y + H - BODY end
 
 function Briar:drawBody()
-  local face = (self.turn < 0 and -1 or 1) * math.max(0.3, math.abs(self.turn))
+  local face = (self.turn < 0 and -1 or 1) * math.max(0.55, math.abs(self.turn))
   local spin = self.state == "flip" and self.dir * -self.t * 7 or self.tilt
-  love.graphics.draw(sheet, quads[self:pose()], math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - BODY, spin, face, 1, 128, 124 - BODY)
+  self:put(self:pose(), math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - BODY, spin, face, 1, 128, 124 - BODY, nil, BODY)
 end
 
--- how high the thorns in the floor stand now: 0, or 1 (tips) to 3 (in flower)
-function Briar:shoots()
-  if self.state == "bloomTell" then return self.t > 0.3 * self:pace() and 1 or 0 end
-  if self.state ~= "bloom" then return 0 end
-  local out = self:inBloom()
-  return out > 0.6 and 3 or out > 0 and 2 or self.t < T.bloomAgain * self:pace() and 1 or 0
+-- how high the thorns stand in the floor at x, 0..1. They come up outward from her, and all of them are out before they can hurt
+function Briar:shoots(x)
+  local st, t, again = self.state, self.t, T.bloomAgain * self:pace()
+  local far = math.abs(x - self:middle()) / 900
+  if st == "bloomTell" then return math.max(0, math.min(0.22, (t - 0.25 - far * 0.3) * 1.6)) end
+  if st ~= "bloom" then return 0 end
+  local u = t % again
+  if u < T.bloomTime then return math.min(1, 0.45 + math.max(0, u - far * 0.03) * 12) end
+  local down = 1 - (u - T.bloomTime) * 5
+  return math.max(0, down, t < again and math.min(0.22, (u - 0.35) * 0.9) or 0)
+end
+
+-- what flies up as she moves
+function Briar:flourish(dt)
+  local fx, st, t, a = self.fx, self.state, self.t, self.arena
+  local function now(at) return t >= at and t - dt < at end
+  local c = self.thorns
+  if c and c.mode ~= "wait" then
+    for i = 1, 3 do local x, y = self:thornAt(i) if fx:random(0, 1) < dt * 26 then fx:burst(x, y, 1, 90) end end
+  elseif c and c.t < dt * 1.5 then local x, y = self:thornAt(1) fx:ring(x, y + 12, 46, 1, 0, 0.3) end
+  if st == "cast" and now(0) then fx:burst(self:middle() + self.dir * 40, self.y + 8, 10, 460, self.dir > 0 and 0 or math.pi, 0.35) end
+  if st == "bloom" and (now(0) or now(T.bloomAgain * self:pace())) then
+    fx:ring(self:middle() + self.dir * 30, a.floor - 2, 260, 0.1, 0, 0.5)
+    for x = a.x0 + 20, a.x1, 46 do fx:burst(x, a.floor - 24, 2, 260, -math.pi / 2, 0.7) if fx:random(0, 1) < 0.5 then fx:ember(x, a.floor - 26, 70) end end
+  end
+  if st == "wing" and now(0) then
+    local d = self.dir
+    fx:arc(self:middle() + d * 12, self.y + H - 34, T.wingReach + 26, d > 0 and -1.7 or math.pi + 1.7, d > 0 and 0.7 or math.pi - 0.7, 34)
+    fx:puffs(self:middle() + d * 50, self.y + H, 8, 320, d)
+  end
 end
 
 function Briar:draw()
   local lg, a = love.graphics, self.arena
   self:drawDoors(Decor.roots)
   lg.setColor(1, 1, 1)
-  for i, k in ipairs(KEPT) do lg.draw(thorns, thornQuads[k[3]], math.floor(a.x0 + (a.x1 - a.x0) * k[1]), a.top + k[2], math.sin(love.timer.getTime() * 0.8 + i) * 0.05, i % 2 == 0 and -1 or 1, 1, 28, 24) end
+  for i, k in ipairs(KEPT) do thorns:draw(thorns.tags[3][4] + k[3], math.floor(a.x0 + (a.x1 - a.x0) * k[1]), a.top + k[2], math.sin(love.timer.getTime() * 0.8 + i) * 0.05, i % 2 == 0 and -1 or 1, 1, 28, 24) end
   if self:isSolidToPlayer() and self.y + H < a.floor - 4 then -- how high she is
     lg.setColor(0, 0, 0, 0.45)
     lg.ellipse("fill", self:middle(), a.floor - 1, 34, 4)
@@ -249,16 +283,22 @@ function Briar:draw()
   if long > 0 then
     local dx, dy = self.goalX - self.fromX, self.goalY - self.fromY
     local d = math.max(1, math.sqrt(dx * dx + dy * dy))
-    smear(math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - BODY, dx / d * long, dy / d * long, cycle(self.t, 20, 99), function() self:drawBody() end)
+    smear(math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - BODY, dx / d * long, dy / d * long, math.floor(self.t * 20), function() self:drawBody() end)
   else self:indoors(function() self:drawBody() end) end
-  local n = self:shoots()
-  if n > 0 then for i = 0, math.floor((a.x1 - a.x0) / 34) do lg.draw(thorns, thornQuads[SHOOT + n - 1], a.x0 + 14 + i * 34, a.floor, 0, i % 2 == 0 and -1 or 1, 1, 28, 44) end end
+  if self.state == "bloom" or self.state == "bloomTell" then
+    local tag = thorns.tags[2]
+    for i = 0, math.floor((a.x1 - a.x0) / 34) do
+      local x = a.x0 + 14 + i * 34
+      local n = self:shoots(x)
+      if n > 0.02 then thorns:draw(tag[4] + math.floor(n * (tag[5] - 1) + 0.5), x, a.floor, math.sin(self.clock * 9 + i) * 0.05, i % 2 == 0 and -1 or 1, 1) end
+    end
+  end
   local c = self.thorns
   for i = 1, c and 3 or 0 do
     local x, y = self:thornAt(i)
     local way = c.mode == "back" and -c.dir or c.dir
     local spin = c.mode == "wait" and c.t * 22 + i or 0
-    lg.draw(thorns, thornQuads[THORN], math.floor(x), math.floor(y), spin * way, way, 1, 28, 44)
+    thorns:draw(1, math.floor(x), math.floor(y), spin * way, way, 1)
   end
   self:drawBits()
 end
@@ -272,13 +312,22 @@ function Briar:drawGlow(lighting, ox, oy)
     lg.line(self:middle() + ox, self.y + H / 2 + oy, self.aim + ox, self.base - 6 + oy)
     lg.ellipse("line", self.aim + ox, self.base - 2 + oy, 60 - 26 * k, 7)
     lg.setLineWidth(1)
-  elseif st == "bloomTell" or st == "bloom" and self:shoots() == 1 then
+  elseif st == "bloomTell" or st == "bloom" and self:inBloom() == 0 and self.t < T.bloomAgain * self:pace() then
     for x = a.x0 + 30, a.x1, 68 do lighting:glowAt(x + ox, a.floor - 3 + oy, 30, 1, 0.3, 0.22, 0.2 + 0.35 * (st == "bloom" and 1 or k)) end
   elseif st == "skimTell" then lighting:glowAt(self:middle() + self.dir * 50 + ox, self.base - 10 + oy, 40, 1, 0.4, 0.22, 0.5 * k) end
   if st:sub(-4) == "Tell" then lighting:glowAt(self:middle() + self.dir * 28 + ox, self.y + 4 + oy, 18, 1, 0.45, 0.2, 0.8 * math.min(1, self.t * 3)) end
   for i = 1, self.thorns and 3 or 0 do
     local x, y = self:thornAt(i)
     lighting:glowAt(x + ox, y + oy, self.thorns.mode == "wait" and 30 or 22, 1, 0.4, 0.25, 0.6)
+    if self.thorns.mode ~= "wait" then -- the way it came
+      local way = self.thorns.mode == "back" and 1 or -1
+      for j = 0, 5 do
+        lg.setColor(1, 0.45, 0.28, 0.4 * (1 - j / 6))
+        lg.setLineWidth(4 - j * 0.6)
+        lg.line(x + way * self.thorns.dir * (14 + j * 13) + ox, y + oy, x + way * self.thorns.dir * (27 + j * 13) + ox, y + oy)
+      end
+      lg.setLineWidth(1)
+    end
   end
   self:drawFreed(lighting, ox, oy, 1, 0.7, 0.6)
   self:drawLight(lighting, ox, oy)

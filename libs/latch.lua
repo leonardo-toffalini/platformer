@@ -1,6 +1,7 @@
 local Boss = require("libs.boss")
 local Sound = require("libs.sound")
 local Decor = require("libs.decor")
+local Figure = require("libs.figure")
 
 -- Latch, the other doorkeeper: a house centipede in a room full of doors. His own leads nowhere, so he opens others: in
 -- the walls, the ceiling and the floor. He goes in at one and pours out of another, and his body follows, so that he can
@@ -36,14 +37,13 @@ local W, H = 90, 46
 local UP = 24                              -- his middle over the floor
 local GAP, SEGMENTS = 24, 11               -- his body: rings this far apart, and a tail
 local SPIKES = 3                           -- so many of the rings hurt while he attacks
-local CELL_W, CELL_H, WIDE = 152, 144, 8                  -- the sheet (tools/spriteGen/latch.js)
-local CALM, JAWS, BITE, DAZED, LIMP, RING, RING_LIMP, TAIL, DOOR, BACK_DOOR = 1, 3, 5, 6, 8, 9, 17, 18, 20, 24
-local sheet, quads
+local K -- the keys of his sheet (tools/spriteGen/latch.js)
+Latch.LIGHT, Latch.DUST = { 1, 0.75, 0.36 }, { 0.5, 0.4, 0.32 }
 
 local function load()
-  if sheet then return end
-  sheet, quads = love.graphics.newImage("sprites/enemies/latch.png"), {}
-  for i = 0, BACK_DOOR + 2 do quads[i + 1] = love.graphics.newQuad(i % WIDE * CELL_W, math.floor(i / WIDE) * CELL_H, CELL_W, CELL_H, sheet:getDimensions()) end
+  if K then return end
+  Latch.figure = Figure.load("latch")
+  K = Latch.figure.keys
 end
 
 function Latch:new(home, _, door, arena)
@@ -57,8 +57,9 @@ function Latch:reset()
   self.x, self.y = self.home.x - W / 2, self.arena.floor - UP - H / 2
   self.dir, self.vx, self.vy, self.breaks = -1, 0, 0, 0
   self.shut, self.wall, self.opening = 0, nil, false
-  self.doors, self.bits, self.freed = {}, {}, {}
+  self.doors, self.bits, self.freed, self.ajar = {}, {}, {}, {}
   self.hidden, self.lift, self.loop, self.faced, self.close = false, 0, nil, -1, nil
+  self.rearing, self.lunging, self.lastState = 0, 0, nil -- how far his front is raised, and thrown forward
   self.trail, self.length = {}, 0          -- where his head has been: { x, y, s, hidden, side }, the last one last
   for i = 0, 30 do self:push(self.home.x + (30 - i) * 9, self.arena.floor - UP) end
   self:go("sleep")
@@ -181,7 +182,7 @@ function Latch:fits(move, player)
   return land > a.x0 + W / 2 and land < a.x1 - W / 2
 end
 
-function Latch:begin(move) self.count, self.shown = 0, nil self:go(move .. "Tell") end
+function Latch:begin(move) self.count, self.gate = 0, nil self:go(move .. "Tell") end
 
 local MOVES = { "hall", "lintel", "hatch", "traps", "snap" }
 function Latch:update(solids, dt, player)
@@ -214,14 +215,14 @@ function Latch:update(solids, dt, player)
   elseif st == "hallTell" or st == "lintelTell" then
     local high = st == "lintelTell" and T.lintelHigh or UP
     self:leave(dt)
-    if not self.shown and t > 0.2 * pace then
+    if not self.gate and t > 0.2 * pace then
       self.way = self:far(px)
-      self.shown = self:openDoor(self.way > 0 and "left" or "right", self.way > 0 and a.x0 or a.x1, a.floor - high, (T[self.move].tell - 0.2) * pace)
+      self.gate = self:openDoor(self.way > 0 and "left" or "right", self.way > 0 and a.x0 or a.x1, a.floor - high, (T[self.move].tell - 0.2) * pace)
     end
     if t >= T[self.move].tell * pace then
       self.dir = self.way
-      self:comeOut(self.shown.x, a.floor - high)
-      self.fromX = self.shown.x
+      self:comeOut(self.gate.x, a.floor - high)
+      self.fromX = self.gate.x
       self.goal = within(px + self.way * (st == "hallTell" and T.past or T.lintelPast))
       Sound.play("whip", 0.6)
       self:go(self.move)
@@ -236,11 +237,11 @@ function Latch:update(solids, dt, player)
 
   elseif st == "hatchTell" then
     self:leave(dt)
-    if not self.shown and t > 0.2 * pace then self.shown = self:openDoor("ceiling", within(px), a.top, (T.hatch.tell - 0.2) * pace) end
-    if self.shown and t < T.hatch.tell * pace * Boss.R.aimed then self.shown.x = within(px) end
+    if not self.gate and t > 0.2 * pace then self.gate = self:openDoor("ceiling", within(px), a.top, (T.hatch.tell - 0.2) * pace) end
+    if self.gate and t < T.hatch.tell * pace * Boss.R.aimed then self.gate.x = within(px) end
     if t >= T.hatch.tell * pace then
-      self.dir = px >= self.shown.x and 1 or -1
-      self:comeOut(self.shown.x, a.top)
+      self.dir = px >= self.gate.x and 1 or -1
+      self:comeOut(self.gate.x, a.top)
       Sound.play("whip", 0.6)
       self:go("hatch")
     end
@@ -314,6 +315,48 @@ function Latch:update(solids, dt, player)
     if b.t > b.life then table.remove(self.bits, i) end
   end
   for _, f in ipairs(self.freed) do f.t = f.t + dt end
+  self:flourish(dt)
+  self:live(dt)
+end
+
+function Latch:isGone() return self.hidden end
+function Latch:heart() return self:ringAt(0) end
+function Latch:eye()
+  local x, y = self:ringAt(0)
+  return x + self.dir * (16 - 26 * self.rearing), y - 5 - 54 * self.rearing
+end
+
+local OUT = { left = { 1, 0 }, right = { -1, 0 }, ceiling = { 0, 1 }, floor = { 0, -1 } } -- which way each door opens
+function Latch:flourish(dt)
+  local fx, st, a = self.fx, self.state, self.arena
+  local want = (st == "snapTell" or st == "wake" and self.t < (self.met and T.metTime or T.wakeTime) - 0.3) and 1 or 0
+  self.rearing = self.rearing + (want - self.rearing) * (1 - math.exp((want == 1 and -11 or -20) * dt))
+  self.lunging = self.lunging + ((st == "snap" and 1 or 0) - self.lunging) * (1 - math.exp((st == "snap" and -45 or -9) * dt))
+  for _, d in ipairs(self.doors) do
+    local out = OUT[d.side]
+    if d.t < d.wait then
+      if fx:random(0, 1) < dt * 30 then -- light leaks out of the crack
+        local along = fx:random(-40, 40) * math.min(1, d.t / d.wait + 0.3)
+        fx:burst(d.x + along * math.abs(out[2]), d.y + along * math.abs(out[1]), 1, 200, math.atan2(out[2], out[1]), 0.3)
+      end
+    elseif not d.burst then
+      d.burst = true
+      fx:burst(d.x, d.y, 16, 560, math.atan2(out[2], out[1]), 0.7)
+      fx:ring(d.x + out[1] * 8, d.y + out[2] * 8, 62, 1, 0, 0.35)
+      if d.side == "floor" then fx:puffs(d.x, a.floor, 6, 200) elseif d.side ~= "ceiling" then fx:puffs(d.x + out[1] * 12, d.y + 26, 5, 220, out[1]) end
+    end
+  end
+  if st ~= self.lastState then
+    if st == "snap" then
+      local x, d = self:middle(), self.dir
+      fx:arc(x + d * 10, a.floor - 40, T.snapReach + 28, d > 0 and -1.5 or math.pi + 1.5, d > 0 and 0.55 or math.pi - 0.55, 26)
+    end
+    self.lastState = st
+  end
+  if self.ATTACK[st] and not self.hidden and fx:random(0, 1) < dt * 26 then -- his feet, and what falls from his locks
+    local x, y = self:ringAt(1 + math.floor(fx:random(0, 4.9)))
+    fx:burst(x, y + 14, 1, 160)
+  end
 end
 
 function Latch:land(quake)
@@ -342,7 +385,12 @@ end
 
 ---------------------------------------------------------------- drawing
 
-local function sprite(n, x, y, angle, flip) love.graphics.draw(sheet, quads[n], math.floor(x + 0.5), math.floor(y + 0.5), angle or 0, 1, flip or 1, CELL_W / 2, CELL_H / 2) end
+-- key: which picture; row of rings and doors have no memory of the last one, his head does
+function Latch:sprite(key, x, y, angle, flip, who, wide, high)
+  local i = self.figure:frame(who or {}, key, self.clock)
+  self.figure:draw(i, math.floor(x + 0.5), math.floor(y + 0.5), angle or 0, wide or 1, (flip or 1) * (high or 1))
+  return i
+end
 local SIDES = { floor = 0, right = -math.pi / 2, ceiling = math.pi, left = math.pi / 2 }
 
 function Latch:drawBack()
@@ -351,20 +399,27 @@ function Latch:drawBack()
   for i = 1, n do -- the doors that lead nowhere: they come ajar one after another when he wakes, and swing wide when he is angry
     local x = a.x0 + (a.x1 - a.x0 - 130) * (i - 0.5) / n -- up to the tied one
     local ajar = awake and (self.state ~= "wake" or self.met or self.t > i * 0.3) and self.state ~= "dead"
-    sprite(BACK_DOOR + (ajar and (self:fast() and 2 or 1) or 0), x, a.floor - 52)
+    local d = self.ajar[i] or 0
+    local to = ajar and (self:fast() and 2 or 1) or 0
+    if not self.outlined then d = d + (to - d) * 0.09 self.ajar[i] = d end
+    self:sprite(K["back door"] + math.min(2, d + (d > 0.5 and 0.06 * math.sin(self.clock * 2.4 + i * 2) or 0)), x, a.floor - 52)
   end
 end
 
 function Latch:draw()
+  local a = self.arena
   if self.shut > 0 then Decor.roots(self.door, self.shut) end
   love.graphics.setColor(0.62, 0.62, 0.7)
   self:drawBack()
   love.graphics.setColor(1, 1, 1)
   for _, d in ipairs(self.doors) do
-    local open = d.t < d.wait and 0 or math.min(3, 1 + math.floor((d.t - d.wait) / 0.05))
-    if d.life - d.t < 0.12 then open = 1 end
-    sprite(DOOR + open, d.x, d.y, SIDES[d.side])
+    local u = (d.t - d.wait) / 0.16
+    local open = u < 0 and 0 or 3 * math.min(1, 1 - (1 - math.min(1, u)) ^ 2) + 0.35 * math.sin(math.min(1, u / 2) * math.pi * 2) * math.max(0, 1 - u / 2)
+    open = math.max(0, math.min(3, open, (d.life - d.t) / 0.16 * 3))
+    local rattle = u < 0 and math.sin(d.t * 80) * 1.4 * math.min(1, d.t / d.wait) or 0
+    self:sprite(K.door + open, d.x + rattle, d.y, SIDES[d.side])
   end
+  self.fx:draw(a.x0, a.x1)
   self:drawBody()
   for _, b in ipairs(self.bits) do
     if not b.lit then
@@ -377,21 +432,22 @@ end
 
 function Latch:headPose()
   local st, t = self.state, self.t
-  if st == "dead" or st == "sleep" or st == "dying" and t > 1.6 then return LIMP end
-  if st == "down" or st == "flip" or st == "open" or st == "dying" then return DAZED + math.floor(t * 5) % 2 end
-  if st == "snapTell" then return JAWS + (t > 0.2 and 1 or 0) end
-  if st == "snap" then return BITE end
-  if self.ATTACK[st] then return JAWS + 1 end
-  return CALM + math.floor(t * 4) % 2
+  if st == "dead" or st == "sleep" or st == "dying" and t > 1.6 then return K.limp end
+  if st == "down" or st == "flip" or st == "open" and (self.last[1] ~= "snap" or t > 0.15) or st == "dying" then return K.dazed + Boss.around(t, 5, 2) end
+  if st == "snapTell" then return K.jaws + Boss.through(t, T.snap.tell * self:pace() * 0.7, 3) end
+  if st == "snap" then return K.bite + math.min(2, t / T.snapTime * 2) end
+  if st == "open" then return K.bite + 2 end
+  if self.ATTACK[st] then return K.jaws + 2 end
+  return K.calm + Boss.around(t, 4, 2)
 end
 
 function Latch:drawBody()
   local st, t = self.state, self.t
   local limp = st == "dead" or st == "sleep" or st == "dying" and t > 1.6
   local over = self.DOWN[st] or st == "dying" or st == "dead" and self:beaten()
-  -- how far his front is raised, and thrown forward
-  local rear = st == "snapTell" and math.min(1, t / 0.25) or st == "wake" and math.min(1, t * 2, math.max(0, (self.met and T.metTime or T.wakeTime) - t) * 3) or 0
-  local lunge = st == "snap" and 1 or 0
+  local rear, lunge = self.rearing, self.lunging
+  if rear < 0.01 then rear = 0 end
+  if lunge < 0.01 then lunge = 0 end
   -- nothing of him shows past the walls: that part is still behind a door
   local lg, a = love.graphics, self.arena
   local cx, cy, cw, ch = lg.getScissor()
@@ -404,12 +460,15 @@ function Latch:drawBody()
       local k = math.max(0, 1 - i / 5)
       if rear > 0 then x, y, angle = x - self.dir * 26 * rear * k, y - 54 * rear * k * k ^ 0.3, angle - self.dir * 0.5 * rear * (k > 0 and 1 - k or 0) end
       if lunge > 0 then x, y = x + self.dir * 62 * k, y - 30 * k * (1 - k) * 2 end
-      if i == 0 and (rear > 0 or lunge > 0 or self:height() >= self.arena.floor - UP - 1 and not self.loop) then angle = self.dir > 0 and 0 or math.pi side = self.dir end
+      if i == 0 and (rear > 0.3 or lunge > 0.3 or self:height() >= self.arena.floor - UP - 1 and not self.loop) then angle = self.dir > 0 and 0 or math.pi side = self.dir end
       local flip = (side < 0 and -1 or 1) * (over and -1 or 1)
-      if i == 0 then sprite(self:headPose(), x, y, angle, flip)
+      if i == 0 then
+        local n = self:sprite(self:headPose(), x, y, angle, flip, self.shows, 1 - self.press * 0.6, 1 + self.press * 0.6)
+        if not self.outlined then self.shown = { figure = self.figure, i = n, x = x, y = y, r = angle, sx = 1, sy = flip } end
       else
-        local pose = i == SEGMENTS and TAIL + math.floor(t * 3) % 2 or limp and RING_LIMP or RING + math.floor((over and t * 60 or self.length) / 7 + i * 2.6) % 8
-        sprite(pose, x, y, angle, flip)
+        local pose = i == SEGMENTS and K.tail + Boss.around(t, 3, 2) or limp and K["ring limp"] or K.ring + Boss.around((over and t * 60 or self.length) / 7 + i * 2.6, 1, 8)
+        local breath = 1 + 0.05 * math.sin(self.clock * 6 - i * 0.7) -- a ripple down his back
+        self:sprite(pose, x, y, angle, flip, nil, 1, breath)
       end
     end
   end
@@ -439,6 +498,25 @@ function Latch:drawGlow(lighting, ox, oy)
   for _, b in ipairs(self.bits) do if b.lit then lighting:glowAt(b.x + ox, b.y + oy, 9, 1, 0.7, 0.3, 0.7 * (1 - b.t / b.life)) end end
   for _, f in ipairs(self.freed) do -- what was behind the doors goes up
     if f.t > 0 and f.t < 5 then lighting:glowAt(f.x + math.sin(f.t * 2 + f.seed) * 26 + ox, a.floor - 30 - f.t * 80 + oy, 13, 0.75, 1, 0.4, 0.8 * math.min(1, 5 - f.t)) end
+  end
+  if self.ATTACK[self.state] or self.state:sub(-4) == "Tell" then -- the light in his keyholes
+    local a0 = self.arena
+    for i = 1, SEGMENTS - 1 do
+      local x, y, hidden = self:ringAt(i)
+      if not hidden and x > a0.x0 and x < a0.x1 and y < a0.floor and y > a0.top then lighting:glowAt(x + ox, y - 6 + oy, 13, 1, 0.75, 0.35, 0.35 + 0.3 * math.sin(self.clock * 12 - i)) end
+    end
+  end
+  for _, d in ipairs(self.doors) do -- what falls out of an open one
+    local u = d.t - d.wait
+    if u > 0 and u < 0.45 then
+      local k, out = (1 - u / 0.45) ^ 1.5, OUT[d.side]
+      local x, y, nx, ny, long = d.x + ox, d.y + oy, out[1], out[2], 230
+      for i = 1, 3 do
+        lg.setColor(1, 0.8, 0.45, 0.16 * k)
+        local w, f = 44 * i / 3, long * (0.6 + 0.2 * i)
+        lg.polygon("fill", x + ny * w, y + nx * w, x - ny * w, y - nx * w, x + nx * f - ny * w * 1.8, y + ny * f - nx * w * 1.8, x + nx * f + ny * w * 1.8, y + ny * f + nx * w * 1.8)
+      end
+    end
   end
   self:drawLight(lighting, ox, oy)
 end

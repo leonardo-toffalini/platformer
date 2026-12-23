@@ -1,6 +1,7 @@
 local Boss = require("libs.boss")
 local Sound = require("libs.sound")
 local Decor = require("libs.decor")
+local Figure = require("libs.figure")
 local smear = require("libs.smear")
 
 -- Molt: a cicada who has kept every skin she ever grew out of. She climbs out of the one she has on, and it stays behind and does what
@@ -30,16 +31,15 @@ Molt.T = T
 Molt.CHAIN = { rush = "leap", leap = "wings", wings = "rush" }
 local MOVES = { "rush", "leap", "wings", "pincer", "hook" }
 local W, H = 78, 48
-local cycle = Boss.cycle
--- the sheet (tools/spriteGen/molt.js): so many pictures for each skin she has lost, and then those of a skin with nobody in it
-local WALK, LOW, RUN, SIT, LEAP, HOOK, HOVER, PANT, LIMP, FRAMES, EMPTY = 1, 5, 7, 10, 11, 12, 14, 16, 18, 19, 4
-local OLD = { { 0, 90, 1 }, { 0, 190, 5 }, { 1, 70, 12 }, { 1, 170, 1 }, { 1, 250, 5 } } -- the skins on the walls: { left or right, below the roof, picture }
-local sheet, quads
+local EMPTY = 4 -- the row of a skin with nobody in it (tools/spriteGen/molt.js); the others: how many skins she has lost
+local K, OLD
+Molt.LIGHT, Molt.DUST = { 1, 0.68, 0.32 }, { 0.55, 0.44, 0.34 }
 
 local function load()
-  if sheet then return end
-  sheet = love.graphics.newImage("sprites/enemies/molt.png")
-  quads = Boss.cut(sheet, FRAMES * 5, 9, 216, 168)
+  if K then return end
+  Molt.figure = Figure.load("molt")
+  K = Molt.figure.keys
+  OLD = { { 0, 90, K.walk }, { 0, 190, K.low + 2 }, { 1, 70, K.raise + 1 }, { 1, 170, K.walk + 1 }, { 1, 250, K.low + 2 } } -- the skins on the walls: { left or right, below the roof, key }
 end
 function Molt:new(home, _, door, arena)
   load()
@@ -181,6 +181,7 @@ function Molt:update(solids, dt, player)
     if t > self:openFor() then self:crowded(player, "hook") end
   end
 
+  self:flourish(dt)
   for i = #self.husks, 1, -1 do
     local o = self.husks[i]
     o.t = o.t + dt
@@ -196,51 +197,101 @@ function Molt:update(solids, dt, player)
   self:done(solids, dt, player)
 end
 
--- what somebody looks like who does this move, or is about to
-local function doing(move, acting, t)
-  if move == "leap" then return acting and LEAP or SIT
-  elseif move == "hook" then return acting and HOOK + 1 or HOOK
-  elseif move == "wings" then return HOVER + cycle(t, 22, 2) end
-  return acting and RUN + cycle(t, 16, 3) or LOW + cycle(t, 8, 2)
+-- what somebody looks like who does this move, or is about to. u: how far along it is, 0..1; t: seconds
+local through, around = Boss.through, Boss.around
+local function doing(move, acting, u, t)
+  if move == "leap" then return acting and K.leap + math.min(1, u) * 2 or K.sit + through(u, 0.7, 2)
+  elseif move == "hook" then return acting and K.hook + math.min(1, u * 1.3) * 2 or K.raise + through(u, 0.7, 2)
+  elseif move == "wings" then return K.hover + around(t, 22, 2) end
+  return acting and K.run + around(t, 16, 3) or K.low + through(u, 0.7, 3)
 end
 
 function Molt:pose()
   local st, t = self.state, self.t
-  if st == "sleep" then return LOW
-  elseif st == "wake" then return t < 1 and not self.met and LOW + cycle(t, 6, 2) or HOVER + cycle(t, 18, 2)
-  elseif st:sub(-4) == "Tell" then return doing(self.move, false, t)
-  elseif self.ATTACK[st] then return doing(st, true, t)
-  elseif st == "open" then return PANT + cycle(t, 4, 2)
-  elseif st == "flip" then return LIMP
-  elseif st == "down" then return t < 1.8 and LIMP + cycle(t, 6, 2) or PANT + cycle(t, 8, 2)
-  elseif st == "dying" then return t < 1.2 and PANT + cycle(t, 4, 2) or LIMP + 1
-  elseif st == "dead" then return LIMP + 1 end
-  return WALK + cycle(t, 11, 4)
+  if st == "sleep" then return K.low + 2
+  elseif st == "wake" then return t < 1 and not self.met and K.low + 2 - through(t, 1, 2) or K.hover + around(t, 18, 2)
+  elseif st:sub(-4) == "Tell" then return doing(self.move, false, t / (T[self.move].tell * self:pace()), t)
+  elseif self.ATTACK[st] then return doing(st, true, t / self.lasts, t)
+  elseif st == "open" then return st == "open" and self.last[1] == "hook" and t < 0.1 and K.hook + 2 or K.pant + around(t, 4, 2)
+  elseif st == "flip" then return K.limp
+  elseif st == "down" then return t < 1.8 and K.limp + around(t, 5, 2) or K.pant + around(t, 8, 2)
+  elseif st == "dying" then return t < 1.2 and K.pant + around(t, 4, 2) or K.limp + 1
+  elseif st == "dead" then return K.limp + 1 end
+  return K.walk + around(t, 11, 4)
 end
+function Molt:eye() return self:middle() + self.dir * 32, self.y + 10 end
 
 function Molt:drawBody()
   local spin = self.state == "flip" and self.dir * -self.t * 7 or 0
-  local face = (self.turn < 0 and -1 or 1) * math.max(0.3, math.abs(self.turn))
-  love.graphics.draw(sheet, quads[math.min(T.skins, self.breaks) * FRAMES + self:pose()], math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - 24, spin, face, 1, 108, 92)
+  local face = (self.turn < 0 and -1 or 1) * math.max(0.55, math.abs(self.turn))
+  self:put(self:pose(), math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - 24, spin, face, 1, 108, 92, math.min(T.skins, self.breaks), 24)
+end
+
+-- the skin o, dt seconds ago
+function Molt:drawHusk(o, dt)
+  local t = o.t - dt
+  local x, y = o.x, o.y
+  if dt > 0 then x, y = self:path(o, math.max(0, t / o.lasts)) end
+  local soon = t > -0.3 and t < 0 and math.sin(o.t * 95) * 2 or 0
+  local waits = o.move == "pincer" and self.t or math.max(0, t + T.echo)
+  local key = doing(o.move, t >= 0, t >= 0 and t / o.lasts or waits / 0.5, math.abs(t))
+  o.shows = o.shows or {}
+  local i = self.figure:frame(dt > 0 and {} or o.shows, key, self.clock)
+  local s = o.t < 0 and math.max(0, 1 + o.t / 0.3) * 0.08 or -0.05 -- it gathers itself too
+  self.figure:draw(i, math.floor(x + W / 2 + soon + 0.5), math.floor(y + H + 0.5), 0, o.dir * (1 + s), 1 - s, 108, 116, EMPTY)
 end
 
 function Molt:draw()
   local lg, a = love.graphics, self.arena
   self:drawDoors(Decor.roots)
   lg.setColor(1, 1, 1, 0.55)
-  for _, o in ipairs(OLD) do lg.draw(sheet, quads[EMPTY * FRAMES + o[3]], o[1] == 0 and a.x0 or a.x1, a.top + o[2], o[1] == 0 and math.pi / 2 or -math.pi / 2, o[1] == 0 and -0.8 or 0.8, 0.8, 108, 116) end
+  for _, o in ipairs(OLD) do self.figure:draw(self.figure:frame({}, o[3], 0), o[1] == 0 and a.x0 or a.x1, a.top + o[2], o[1] == 0 and math.pi / 2 or -math.pi / 2, o[1] == 0 and -0.8 or 0.8, 0.8, 108, 116, EMPTY) end
   self:indoors(function()
     for _, o in ipairs(self.husks) do
-      local soon = o.t > -0.3 and o.t < 0 and cycle(o.t, 30, 2) * 2 - 1 or 0
+      if o.t > 0 and o.move ~= "hook" then for j = 3, 1, -1 do lg.setColor(1, 0.85, 0.6, 0.34 - 0.08 * j) self:drawHusk(o, j * 0.035) end end
       lg.setColor(1, 1, 1, o.t < -0.3 and o.move ~= "pincer" and 0.75 or 1)
-      lg.draw(sheet, quads[EMPTY * FRAMES + doing(o.move, o.t >= 0, math.abs(o.t))], math.floor(o.x + W / 2 + soon), math.floor(o.y + H + 0.5), 0, o.dir, 1, 108, 116)
+      self:drawHusk(o, 0)
     end
     lg.setColor(1, 1, 1)
   end)
   local fast = self.ATTACK[self.state] and self.state ~= "hook" and self.goalX ~= self.x
-  if fast then smear(math.floor(self:middle() + 0.5), math.floor(self.y + H / 2), self.dir * 24, 0, cycle(self.t, 20, 99), function() self:drawBody() end)
+  if fast then smear(math.floor(self:middle() + 0.5), math.floor(self.y + H / 2), self.dir * 24, 0, math.floor(self.t * 20), function() self:drawBody() end)
   else self:indoors(function() self:drawBody() end) end
   self:drawBits()
+end
+
+-- the hook, hers or a skin's
+local function swing(fx, x, y, dir) fx:arc(x + dir * 14, y + H - 26, T.hookReach + 20, dir > 0 and -1.9 or math.pi + 1.9, dir > 0 and 0.6 or math.pi - 0.6, 26) end
+
+function Molt:flourish(dt)
+  local fx, a = self.fx, self.arena
+  if self.state ~= self.lastState then
+    if self.state == "hook" then swing(fx, self:middle(), self.y, self.dir) end
+    if self.ATTACK[self.state] then -- out of her skin
+      local x, y = self:middle(), self.y + H / 2
+      fx:ring(x, y, 80, 1, 0, 0.35)
+      for i = 1, 10 do fx:ember(x + fx:random(-34, 34), y + fx:random(-20, 20), 90) end
+    end
+    self.lastState = self.state
+  end
+  for _, o in ipairs(self.husks) do
+    local x, y = o.x + W / 2, o.y + H / 2
+    if o.t < 0 then
+      if fx:random(0, 1) < dt * (o.t > -0.4 and 26 or 7) then fx:ember(x + fx:random(-30, 30), y + fx:random(-10, 20), 60) end
+    else
+      if o.t - dt < 0 then
+        fx:burst(x, y, 9, 380, o.dir > 0 and math.pi or 0, 0.7)
+        fx:puffs(x, a.floor, 5, 170, -o.dir)
+        if o.move == "hook" then swing(fx, x, o.y, o.dir) end
+      end
+      if fx:random(0, 1) < dt * 30 then fx:burst(x - o.dir * 20, y + fx:random(-14, 14), 1, 60) end
+      if o.t + dt > o.lasts then -- it falls to pieces
+        fx:ring(x, y, 70, 1, 0, 0.35)
+        fx:burst(x, y, 14, 420)
+        if o.move == "leap" then fx:puffs(x, a.floor, 10, 220) end
+      end
+    end
+  end
 end
 
 -- a warning where this one is going: x is its middle

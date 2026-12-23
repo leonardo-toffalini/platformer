@@ -1,6 +1,7 @@
 local Boss = require("libs.boss")
 local Sound = require("libs.sound")
 local Decor = require("libs.decor")
+local Figure = require("libs.figure")
 
 -- Vesper: an owl who watches over what is left up here, with two moons where her eyes were. She makes no sound. She shuts her eyes and
 -- isn't there, and opens them somewhere else; and what she looks at burns. Whether she looks along the floor or over it is the fight:
@@ -27,16 +28,13 @@ Vesper.T = T
 Vesper.CHAIN = { low = "high", high = "low", moon = "pounce", pounce = "low" }
 local MOVES = { "low", "high", "moon", "pounce", "cuff" }
 local W, H = 66, 84
-local cycle = Boss.cycle
--- the sheet (tools/spriteGen/vesper.js), and in each picture where the wells of her eyes are, from her feet: near x, y, far x, y
-local ASLEEP, STAND, LOW, HIGH, SKY, CROUCH, POUNCE, LAND, SPREAD, CUFF, PANT, LIMP = 1, 3, 5, 7, 9, 11, 12, 14, 16, 18, 20, 24
-local EYES = { { -1, -78, 17, -76 }, { -1, -79, 17, -77 }, { 0, -81, 18, -81 }, { 0, -82, 18, -82 }, { 20, -60, 36, -52 }, { 20, -59, 35, -51 }, { 3, -87, 21, -88 }, { 3, -88, 21, -89 }, { -7, -78, 5, -92 }, { -7, -79, 5, -93 }, { 14, -55, 32, -51 }, { 2, -74, 19, -79 }, { -1, -73, 16, -80 }, { 13, -52, 31, -49 }, { 12, -49, 30, -46 }, { 2, -81, 20, -81 }, { -2, -84, 16, -86 }, { 16, -68, 34, -65 }, { 16, -68, 34, -65 }, { 15, -62, 31, -54 }, { 15, -59, 31, -51 }, { 15, -62, 31, -54 }, { 15, -65, 32, -57 }, { 31, -34, 48, -26 }, { 32, -34, 47, -24 } }
-local sheet, quads
+local K -- the keys of her sheet (tools/spriteGen/vesper.js), which also notes where the wells of her eyes are: near x, y, far x, y
+Vesper.LIGHT, Vesper.DUST = { 1, 0.9, 0.62 }, { 0.42, 0.4, 0.44 }
 
 local function load()
-  if sheet then return end
-  sheet = love.graphics.newImage("sprites/enemies/vesper.png")
-  quads = Boss.cut(sheet, 25, 8, 280, 240)
+  if K then return end
+  Vesper.figure = Figure.load("vesper")
+  K = Vesper.figure.keys
 end
 function Vesper:new(home, _, door, arena)
   load()
@@ -157,32 +155,75 @@ function Vesper:update(solids, dt, player)
     self.seen = 1
     if t > self:openFor() then self:crowded(player, "cuff") end
   end
+  self:flourish(dt)
   self:done(solids, dt, player)
 end
 
 function Vesper:pose()
-  local st, t = self.state, self.t
-  if st == "sleep" then return ASLEEP + cycle(t, 0.7, 2)
-  elseif st == "wake" then return t < 1 and not self.met and STAND or SPREAD + cycle(t, 6, 2)
-  elseif st == "lowTell" or st == "low" then return LOW + cycle(t, 4, 2)
-  elseif st == "highTell" or st == "high" then return HIGH + cycle(t, 4, 2)
-  elseif st == "moonTell" or st == "moon" then return SKY + cycle(t, 4, 2)
-  elseif st == "pounceTell" then return CROUCH
-  elseif st == "pounce" then return t < T.pounceTime * self:pace() / 2 and POUNCE or POUNCE + 1
-  elseif st == "cuffTell" then return SPREAD + (t > 0.35 and 1 or 0)
-  elseif st == "cuff" then return CUFF + math.min(1, math.floor(t / 0.07))
-  elseif st == "open" then return self.gust and t < 0.25 and LAND + math.min(1, math.floor(t / 0.12)) or PANT + cycle(t, 5, 4)
-  elseif st == "flip" then return LIMP
-  elseif st == "down" then return t < 1.8 and LIMP + cycle(t, 2, 2) or PANT + cycle(t, 8, 4)
-  elseif st == "dying" then return t < 1.2 and PANT + cycle(t, 4, 4) or LIMP + 1
-  elseif st == "dead" then return LIMP + 1 end
-  return STAND + cycle(t, 1.5, 2)
+  local st, t, pace, through, around = self.state, self.t, self:pace(), Boss.through, Boss.around
+  if st:sub(-4) == "Tell" and not self.placed then return self.wasKey or K.stand end -- shuts her eyes as she was
+  if st == "sleep" then return K.asleep + around(t, 0.7, 2)
+  elseif st == "wake" then return t < 1 and not self.met and K.stand or K.spread + through(t - (self.met and 0 or 1), 0.6, 2)
+  elseif st == "lowTell" or st == "low" then return K.low + around(t, 3, 2)
+  elseif st == "highTell" or st == "high" then return K.high + around(t, 3, 2)
+  elseif st == "moonTell" or st == "moon" then return K.sky + around(t, 3, 2)
+  elseif st == "pounceTell" then return K.crouch + through(t, T.pounce.tell * pace * 0.85, 2)
+  elseif st == "pounce" then return K.pounce + math.min(2, t / (T.pounceTime * pace) * 2.2)
+  elseif st == "cuffTell" then return K.spread + through(t - 0.12, T.cuff.tell * pace * 0.6, 2)
+  elseif st == "cuff" then return K.cuff + math.min(1, t / T.cuffTime * 1.4)
+  elseif st == "open" then
+    if self.gust and t < 0.25 then return K.land + through(t, 0.25, 2) end
+    if t < 0.25 and self.last[1] ~= "cuff" and self.last[1] ~= "pounce" then return self.wasKey or K.pant end -- what she looked at goes out first
+    return K.pant + around(t, 5, 4)
+  elseif st == "flip" then return K.limp
+  elseif st == "down" then return t < 1.8 and K.limp + around(t, 1.6, 2) or K.pant + around(t, 8, 4)
+  elseif st == "dying" then return t < 1.2 and K.pant + around(t, 4, 4) or K.limp + 1
+  elseif st == "dead" then return K.limp + 1 end
+  return K.stand + around(t, 1.5, 2)
 end
 
 -- where her eyes are now: near x, y, far x, y
 function Vesper:eyes()
-  local e, m, ground = EYES[self:pose()], math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5)
-  return m + e[1] * self.dir, ground + e[2], m + e[3] * self.dir, ground + e[4]
+  local m, ground, s = math.floor(self:middle() + 0.5) + math.floor(self.nudge + 0.5), math.floor(self.y + H + 0.5), self.press
+  local e = self.figure.marks[self.shown and self.shown.i or 1]
+  local wide = self.dir * (1 + s * 0.7)
+  return m + e[1] * wide, ground + e[2] * (1 - s), m + e[3] * wide, ground + e[4] * (1 - s)
+end
+function Vesper:eye() local x1, y1, x2, y2 = self:eyes() return (x1 + x2) / 2, (y1 + y2) / 2 end
+function Vesper:isGone() return self.seen < 0.4 end
+
+-- what stirs as she comes and goes, and where she looks
+function Vesper:flourish(dt)
+  local fx, st, t, a, hx, hy = self.fx, self.state, self.t, self.arena, self:middle(), self.y + 34
+  if self.state ~= self.lastState then
+    if st == "low" or st == "high" then
+      local d = self.dir
+      local x, y, w, h = self:beam()
+      for i = 0, 11 do fx:burst(x + w * (i + 0.5) / 12, y + h * (st == "low" and 0.9 or fx:random(0.1, 0.9)), 1, 300, d > 0 and -0.4 or math.pi + 0.4, 0.5) end
+      local ex, ey = self:eye()
+      fx:ring(ex, ey, 70, 1, 0, 0.3)
+      fx:burst(d > 0 and x + w - 4 or x + 4, y + h / 2, 14, 420, d > 0 and math.pi or 0, 1.2)
+    elseif st == "moon" then
+      fx:ring(self.aim, a.floor - 2, 130, 0.14, 0, 0.5) fx:ring(self.aim, a.floor - 2, 80, 0.14, 0.08, 0.45)
+      fx:burst(self.aim, a.floor - 8, 18, 520, -math.pi / 2, 1.3)
+      fx:puffs(self.aim, a.floor, 10, 260)
+      for _ = 1, 14 do fx:ember(self.aim + fx:random(-40, 40), a.floor - fx:random(0, 200), 120) end
+    elseif st == "cuff" then
+      local d = self.dir
+      fx:arc(hx + d * 6, self.y + H - 52, T.cuffReach + 30, d > 0 and -1.9 or math.pi + 1.9, d > 0 and 0.8 or math.pi - 0.8, 38)
+      fx:puffs(hx + d * 50, a.floor, 8, 320, d)
+    end
+    self.lastState = st
+  end
+  local gone = self:isGone()
+  if gone ~= self.wasGone and st ~= "sleep" and st ~= "dead" then -- the dark closes over her, or lets her go
+    for i = 1, 16 do
+      local w = i / 16 * 2 * math.pi
+      fx:add({ kind = "puff", x = hx + math.cos(w) * 26, y = hy + math.sin(w) * 40, vx = math.cos(w) * (gone and -60 or 150), vy = math.sin(w) * (gone and -80 or 120), drag = 3, life = fx:random(0.25, 0.5), size = fx:random(6, 13) })
+    end
+  end
+  self.wasGone = gone
+  if st:sub(-4) ~= "Tell" then self.wasKey = self:pose() end
 end
 
 -- a moon of radius r, waned this much (0 full, 1 dark), open this far (0..1), in whole pixels
@@ -217,7 +258,7 @@ function Vesper:draw()
   self:drawDoors(Decor.roots)
   lg.setColor(1, 1, 1, math.max(0, self.seen * 2 - 1))
   local face = self.state == "flip" and -self.dir * self.t * 7 or 0
-  self:indoors(function() lg.draw(sheet, quads[self:pose()], math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - 40, face, self.dir, 1, 140, 136) end)
+  self:indoors(function() self:put(self:pose(), math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - 40, face, self.dir, 1, 140, 136, nil, 40) end)
   lg.setColor(1, 1, 1)
   if self.state ~= "flip" then
     local x1, y1, x2, y2 = self:eyes()
@@ -248,6 +289,8 @@ function Vesper:drawGlow(lighting, ox, oy)
         local far = self.dir > 0 and x + w or x
         lg.setColor(1, 0.9, 0.6, 0.16 * fade)
         lg.polygon("fill", ex + ox, ey + oy, far + ox, y + oy, far + ox, y + h + oy, self:middle() + ox, y + h + oy)
+        lg.setColor(1, 0.97, 0.85, 0.5 * fade) -- the heart of it, thinning out
+        lg.polygon("fill", ex + ox, ey - 3 + oy, far + ox, y + h * (0.5 - 0.3 * fade) + oy, far + ox, y + h * (0.5 + 0.3 * fade) + oy, ex + ox, ey + 3 + oy)
       end
     else
       Boss.band(x + ox, y + oy, w, h, 1, 0.88, 0.58, 0.05 + 0.15 * k)

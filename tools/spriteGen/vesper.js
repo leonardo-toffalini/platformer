@@ -35,6 +35,7 @@ function pose(o) {
   q = hp(); [[-6, 15.5, 16], [12, 12.5, 15]].forEach(function (e) { q.body(e[0], 1, e[1], e[2], 0, "dish", 0, function (u, v, k) { var d = Math.sqrt(u * u + v * v), a = Math.atan2(v, u); return d > 0.9 ? ["dusk", 1] : Math.abs(Math.sin(a * 8)) < 0.28 && d > 0.6 ? 2 : clamp(k + 1, 2, 5); }); }); q.ink(true); h.stamp(q);
   q = hp(); q.keep = true; q.body(-6, -1, 8, 8, 0, "ink", 0, function () { return 0; }); q.body(12, -1, 6, 7.6, 0, "ink", 0, function () { return 0; }); h.stamp(q);
   q = hp(); q.line([[-15, -10], [-7, -11], [1, -5]], "dusk", 1); q.line([[-15, -9], [-7, -10], [1, -4]], "dusk", 0); q.line([[19, -10], [12, -11], [5, -5]], "dusk", 0); q.tube([[4, -1, 2.6], [6, 6, 2.6], [5, 13, 0.7]], "claw", function (t, v, k) { return k + 1; }); q.ink(); h.stamp(q);
+  mark(hp().at(-6, -1)); mark(hp().at(12, -1));
   if (o.jaw) { q = hp(); q.keep = true; q.limb([[4, 12, 1.4], [4, 14 + 4 * o.jaw, 0.7]], "claw", 1); h.stamp(q); }
   if (o.near && !o.behind) { L.wingNear = part(); plumes(L.wingNear, [-9, -58], o.near, 0); }
   if (o.low) for (var n in L) { L[n].cut(2); L[n].out = L[n].out.filter(function (d) { return d[0] < (OY + 2) * W; }); }
@@ -46,11 +47,12 @@ seq(2, function (t, i) { F.push({ near: shut, head: [6, -80 - i], thin: i * 0.3 
 seq(2, function (t, i) { F.push({ near: { a: 128, fan: 26, bend: 20, k: 0.8 }, head: [22, -60 + i], tilt: 0.35, rot: 0.14, ears: 0.6, wide: 0.6 }); }); // looks low
 seq(2, function (t, i) { F.push({ near: { a: 112, fan: 18, bend: 20, k: 0.8 }, head: [9, -86 - i], tilt: -0.08, thin: 1, ears: 0.3 }); }); // looks high
 seq(2, function (t, i) { F.push({ near: { a: 146, fan: 40, bend: 24, k: 0.85 }, far: { a: 34, fan: -40, bend: -24, k: 0.8 }, head: [-2, -82 - i], tilt: -0.9, ears: 0.3 }); }); // to the sky
-F.push({ near: { a: 206, fan: -30, bend: 24, k: 0.9 }, far: { a: -30, fan: 30, bend: -24, k: 0.85 }, head: [16, -62], rot: 0.2, y: 6, wide: 1, ears: 0.8 }); // crouched
-F.push({ near: { a: 236, fan: -58, bend: 18, k: 1 }, far: { a: -58, fan: 56, bend: -18, k: 0.95 }, behind: 1, head: [16, -72], rot: -0.25, reach: 0.4, ears: 0.8, jaw: 1 }, { near: { a: 216, fan: -66, bend: 14, k: 1 }, far: { a: -36, fan: 62, bend: -14, k: 0.95 }, behind: 1, head: [18, -70], rot: -0.4, reach: 1, ears: 1, jaw: 1 }); // pounce
+F.push({ near: { a: 168, fan: -14, bend: 20, k: 0.8 }, far: { a: 0, fan: 20, bend: -20, k: 0.7 }, head: [10, -74], rot: 0.05, y: 2, wide: 0.6, ears: 0.4 }, { near: { a: 206, fan: -30, bend: 24, k: 0.9 }, far: { a: -30, fan: 30, bend: -24, k: 0.85 }, head: [16, -62], rot: 0.2, y: 6, wide: 1, ears: 0.8 }); // crouched
+F.push({ near: { a: 236, fan: -58, bend: 18, k: 1 }, far: { a: -58, fan: 56, bend: -18, k: 0.95 }, behind: 1, head: [16, -72], rot: -0.25, reach: 0.4, ears: 0.8, jaw: 1 }, { near: { a: 216, fan: -66, bend: 14, k: 1 }, far: { a: -36, fan: 62, bend: -14, k: 0.95 }, behind: 1, head: [18, -70], rot: -0.4, reach: 1, ears: 1, jaw: 1 }, { near: { a: 190, fan: -62, bend: 4, k: 1 }, far: { a: -8, fan: 58, bend: -4, k: 0.95 }, behind: 1, head: [18, -64], rot: -0.12, reach: 1, ears: 0.9, jaw: 1 }); // pounce
 seq(2, function (t, i) { F.push({ near: { a: 164 - i * 14, fan: -34 + i * 40, bend: -14, k: 1 }, far: { a: 16 + i * 14, fan: 34 - i * 40, bend: 14, k: 0.95 }, behind: 1, head: [16, -58 + i * 3], rot: 0.16, y: 5, wide: 1.4, ears: 0.6 }); }); // lands
 F.push({ near: { a: 212, fan: -52, bend: 18, k: 1 }, far: { a: -34, fan: 50, bend: -18, k: 0.95 }, behind: 1, head: [8, -80], wide: 1, jaw: 0.6 }, { near: { a: 236, fan: -60, bend: 18, k: 1.05 }, far: { a: -60, fan: 58, bend: -18, k: 1 }, behind: 1, head: [9, -83], rot: -0.12, wide: 1, jaw: 1, ears: 0.7 }); // spread
-seq(2, function (t, i) { F.push({ near: { a: 6 + i * 22, fan: 36, bend: -22, k: 1.02 }, far: { a: -20 + i * 22, fan: 36, bend: -20, k: 1 }, head: [16, -70], rot: 0.2, wide: 1.2, jaw: 1, ears: 1 }); }); // cuff
+seq(2, function (t, i) { F.push({ near: { a: 366 + i * 22, fan: 36, bend: -22, k: 1.02 }, far: { a: -20 + i * 22, fan: 36, bend: -20, k: 1 }, head: [16, -70], rot: 0.2, wide: 1.2, jaw: 1, ears: 1 }); }); // cuff
 seq(4, function (t, i) { var w = wave(t); F.push({ near: { a: 118 + w * 4, fan: 24, bend: 8, k: 0.84 }, far: { a: 70 - w * 3, fan: -14, bend: -8, k: 0.7 }, head: [17, -64 + w * 2], tilt: 0.3, rot: 0.14, y: 3 + w, jaw: 0.8, ears: -0.4, low: 1, wide: 0.5 }); }); // out of breath
 seq(2, function (t, i) { F.push({ near: { a: 112 + i * 2, fan: 22, bend: 6, k: 0.9 }, far: { a: 20, fan: -20, bend: 0, k: 0.8 }, rot: 1.22, y: 21, head: [2, -78], tilt: -0.75 + i * 0.12, limp: 1, low: 1, ears: -0.5 }); }); // limp
+TURN = { a: 360 }; SNAP = { behind: 1, low: 1, limp: 1 };
 draw(F, pose);
