@@ -29,7 +29,7 @@ local function answers(f, h)
   if st == "swoop" or f.up and f.up < 0.62 and st ~= "open" then -- both jumps, one after the other
     if p.grounded and not f.up and (px - mid) * k.dir > 0 and math.abs(px - mid) < 190 then f.up = 0 end
     if f.up then h.jump = f.up < 0.3 or f.up > 0.32 and f.up < 0.6 f.up = f.up + F.DT end
-  elseif st == "dropTell" or st == "drop" then if st == "drop" or settled then off(k.aim or mid, 85) end
+  elseif st == "dropTell" or st == "drop" then if st == "drop" or settled then off(k.over or mid, 85) end
   elseif (st == "hailTell" and settled) or st == "hail" then -- between two of them
     local near
     for _, c in ipairs(k.ice) do if not near or math.abs(c.x - px) < math.abs(near - px) then near = c.x end end
@@ -89,6 +89,23 @@ for _ = 1, 8 do f.boss:hit(f.frog) end
 assert(f.boss.coats == 2 and f.boss.state == "flip" and #f.boss.ice == 0 and #f.boss.waves == 0, "the eighth poke takes a coat, and her ice")
 while f.boss.state == "flip" do step(f) end
 assert(f.boss.light and f.boss:isHarmless(), "she lies there, and a light is loose")
+
+-- walking on under her drop isn't enough, as she hangs over where the frog is going. Turning back when she has settled is
+for _, coats in ipairs({ 3, 0 }) do
+  for _, turns in ipairs({ false, true }) do
+    f = room()
+    f.boss.met, f.frog.y, f.frog.invuln = true, 484, 99
+    while f.boss.state ~= "gap" do step(f) end
+    f.boss.coats, f.frog.x, f.frog.vx, f.frog.invuln, f.frog.hp = coats, 200, 0, 0, 3
+    f.boss:start("drop") f.boss.after = nil
+    local way = 1
+    while f.boss.state ~= "open" and f.frog.hp == 3 do
+      if turns and f.boss.t > f.boss.T.drop.tell * f.boss:pace() * 0.6 then way = -1 end
+      step(f, function(_, h) h.x = way end)
+    end
+    assert((f.frog.hp == 3) == turns, ("drop with %d coats, %s: %d lights left"):format(coats, turns and "turning" or "walking on", f.frog.hp))
+  end
+end
 
 -- whole fights
 local show, wins, lost, time, seen = os.getenv("RIME"), 0, 0, 0, {}

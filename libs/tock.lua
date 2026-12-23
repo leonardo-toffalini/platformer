@@ -111,11 +111,7 @@ function Tock:reset()
 end
 
 function Tock:fast() return self.plates == 0 end
-function Tock:pace() return 1 - T.quicker * (T.plates - self.plates) end
-function Tock:start(move, chained)
-  Boss.start(self, move, chained)
-  if self.plates < T.plates and not chained then self.after = self.CHAIN[move] end
-end
+function Tock:worn() return T.plates - self.plates end
 
 -- the interface the game uses for every enemy
 Tock.SOFT = { sleep = true, wake = true, open = true, dazed = true, flip = true, back = true, bent = true, climb = true, keys = true, dying = true, dead = true }

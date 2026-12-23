@@ -46,14 +46,14 @@ another, and the rest of him follows, so he can be in two places at once. Every 
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Hall** | any | 0.85 | 0.95 | 0.80 | 2 | A door low in the far wall. He runs along the floor at 520 px/s, past you | Jump over him |
-| **Lintel** | any | 0.85 | 1.00 | 0.85 | 2 | A door high in the far wall. He goes over your head and lands behind you | **Don't jump.** Let him pass |
-| **Hatch** | any | 0.85 | 0.40 | 0.95 | 2 | A door in the ceiling follows you, and stops. He drops out of it, and hangs there | Move when it stops |
-| **Traps** | any | 0.70 | 1.99 | 1.00 | 2 | Three doors in the floor, one after another, each where you are when it begins to shine | Keep walking one way. The third time he falls over |
-| **Snap** | near | 0.60 | 0.14 | 0.75 | 1 | He rears up and strikes with both poison claws | Step back |
+| **Hall** | any | 0.65 | 0.80 | 0.80 | 2 | A door low in the far wall. He runs along the floor at 620 px/s, past you | Jump over him |
+| **Lintel** | any | 0.65 | 0.80 | 0.85 | 2 | A door high in the far wall. He goes over your head and lands behind you | **Don't jump.** Let him pass |
+| **Hatch** | any | 0.70 | 0.40 | 0.95 | 2 | A door in the ceiling runs **ahead of you**, and stops. He drops out of it, and hangs there | Keep moving, and turn back when it stops |
+| **Traps** | any | 0.55 | 1.74 | 1.00 | 2 | Three doors in the floor, one after another, each where you are when it begins to shine, but **the last where you are going** | Keep walking one way, and turn back at the third. He falls over after it |
+| **Snap** | near | 0.55 | 0.14 | 0.75 | 1 | He rears up and strikes with both poison claws | Step back |
 
 - **Leaving:** for all but the snap he first goes down through the floor where he stands. While he is gone there is nothing to hit: look for the light.
-- **Second phase, at the second break:** faster, all the doors open, and joined up: hall → lintel, lintel → hatch, hatch → hall, snap → hall.
+- **Each break makes him 5% faster,** down to 0.85 at the third, and from the first one on he joins moves: hall → lintel, lintel → hatch, hatch → hall, snap → hall. All the doors open at the second.
 - **After a break** he gets away through the floor, and comes back by a hall, a hatch or the traps.
 - **Greed:** hitting the end of him that still hangs out of a door. Only his front can be hurt.
 - **The end:** he curls up in front of all those doors, and they fall shut. What was behind them goes up. His own stays tied.
@@ -71,16 +71,16 @@ the ice down. Where she falls, frost runs along the floor.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Swoop** | mid | 0.65 | 0.80 | 0.85 | 2 | Rears up, then comes down and along the floor with her wings high | Double jump over |
-| **Glide** | mid | 0.65 | 0.85 | 0.85 | 2 | Comes down level with a jump, wings flat, and passes a frog's height over the floor | **Don't jump.** Let her pass |
-| **Hail** | any | 0.75 | 0.90 | 0.90 | 2 | Icicles grow over you and to both sides. She calls, and they fall one after another, from the middle outward | One small step, to stand between two |
-| **Drop** | any | 0.75 | 1.27 | 1.00 | 2 | Wraps herself up over you and falls like a bell. Frost runs out both ways, knee high | Out from under her, then jump the frost |
+| **Swoop** | mid | 0.50 | 0.68 | 0.85 | 2 | Rears up, then comes down and along the floor with her wings high | Double jump over |
+| **Glide** | mid | 0.50 | 0.70 | 0.90 | 2 | Comes down level with a jump, wings flat, and passes a frog's height over the floor | **Don't jump.** Let her pass |
+| **Hail** | any | 0.60 | 0.86 | 0.90 | 2 | Icicles grow over you and to both sides. She calls, and they fall one after another, from the middle outward | One small step, to stand between two |
+| **Drop** | any | 0.60 | 1.25 | 1.00 | 2 | Wraps herself up over **where you are going**, stops, and falls like a bell. Frost runs out both ways, knee high | Keep moving, turn back when she stops, then jump the frost |
 | **Wrap** | near | 0.65 | 0.16 | 0.80 | 1 | Lands beside you, wings wide, and closes them | Step back |
 
 - **From the air:** between moves she hovers just over a single jump. A double jump reaches her there, and a hit gives the double jump back.
 - **The openings are on the ground:** after every move she sinks to the floor, out of breath, or stands stuck in it.
 - **Breaks:** each takes a winter off her: the crown, the icicles, the mantle.
-- **Second phase, without any:** faster, and joined up: swoop → glide, glide → drop, hail → swoop, drop → drop.
+- **Each winter gone makes her 5% faster,** down to 0.85 without any, and from the first one on she joins moves: swoop → glide, glide → drop, hail → swoop, drop → drop.
 - **Greed:** jumping up at her as she winds up. Winding up she is harmless, but the glide is meant for whoever is in the air.
 - **The end:** she lies down with her wings out, and the winters go up as snow. The roots over the shaft let go.
 - **Her light:** you stay safe for longer after a hurt (1.6 s and not 1.1).

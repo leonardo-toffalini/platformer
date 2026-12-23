@@ -27,6 +27,7 @@ local function answers(f, h)
   if st == "sleep" then h.x = 1
   elseif st == "hall" then h.jump = p.grounded and math.abs(px - mid) < 150 and (px - mid) * k.dir > 0 or p.vy < 0
   elseif st == "hatchTell" or st == "hatch" then if k.gate and (st == "hatch" or k.t > k.T.hatch.tell * k:pace() * 0.6) then off(k.gate.x) end
+  elseif st == "traps" and k.count == 3 then off(k.spots[3]) -- the last one shines ahead
   elseif st == "traps" then -- keeps walking one way, and turns before the walls
     if k.t < 0.03 or not f.walk then f.walk = px < 480 and 1 or -1 end
     if px < a.x0 + 60 then f.walk = 1 elseif px > a.x1 - 60 then f.walk = -1 end
@@ -86,6 +87,24 @@ for n = 1, 2 do
 end
 while f.boss.state == "flip" do step(f) end
 assert(f.boss:fast() and f.boss.light and f.boss:isHarmless(), "over, harmless, and a light loose")
+
+-- walking on under the hatch or past the last trap isn't enough: both open where the frog is going. Turning back when they have settled is
+for _, c in ipairs({ { "hatch", 0 }, { "hatch", 3 }, { "traps", 0 }, { "traps", 3 } }) do
+  for _, turns in ipairs({ false, true }) do
+    f = room()
+    f.boss.met = true
+    while f.boss.state ~= "gap" do step(f, answers) end
+    f.boss.breaks, f.boss.x, f.frog.x, f.frog.vx, f.frog.hp = c[2], 700, 130, 0, 3
+    f.boss:start(c[1]) f.boss.after = nil
+    local way = 1
+    while f.boss.state ~= "open" and f.frog.hp == 3 do
+      local b = f.boss
+      if turns and (b.state == "hatchTell" and b.t > b.T.hatch.tell * b:pace() * 0.6 or b.state == "traps" and b.count == 3) then way = -1 end
+      step(f, function(_, h) h.x = way end)
+    end
+    assert((f.frog.hp == 3) == turns, ("%s after %d breaks, %s: %d lights left"):format(c[1], c[2], turns and "turning" or "walking on", f.frog.hp))
+  end
+end
 
 -- whole fights
 local show, wins, lost, time, seen = os.getenv("LATCH"), 0, 0, 0, {}

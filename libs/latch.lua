@@ -14,18 +14,21 @@ Latch.gives, Latch.learn = "quick", "Your tongue is quicker now"
 local T = {
   wakeTime = 2.4, metTime = 0.7,
   health = 60, breakEvery = 8,
-  halfway = 2,                             -- this many breaks, and he is faster and joins his moves in twos
-  faster = 0.85,
-  hall = { tell = 0.85, open = 0.8, from = -200, to = 1000 },
-  lintel = { tell = 0.85, open = 0.85, from = -200, to = 1000 },
-  hatch = { tell = 0.85, open = 0.95, from = -200, to = 1000 },
-  traps = { tell = 0.7, open = 1.0, from = -200, to = 1000 },
+  halfway = 2,                             -- this many breaks, and all his doors open
+  quicker = 0.05, most = 3,                -- each break takes this share off the time of tells and attacks, up to so many. From the first on he joins his moves in twos
+  gap = 0.2,                               -- between moves: shorter than the others' (Boss.R.gap)
+  hall = { tell = 0.65, open = 0.8, from = -200, to = 1000 },
+  lintel = { tell = 0.65, open = 0.85, from = -200, to = 1000 },
+  hatch = { tell = 0.7, open = 0.95, from = -200, to = 1000 },
+  traps = { tell = 0.55, open = 1.0, from = -200, to = 1000 },
   snap = { tell = 0.6, open = 0.75, from = -200, to = 110 },
   walk = 150, near = 90, nearest = 40,
-  hallSpeed = 520, past = 170,
-  lintelHigh = 210, lintelSpeed = 620, lintelPast = 190,
+  hallSpeed = 620, past = 170,
+  lintelHigh = 210, lintelSpeed = 740, lintelPast = 190,
   fall = 950,
-  trapEvery = 0.6, trapWarn = 0.55, trapOut = 0.24, trapHigh = 150, -- each under where the frog was when it began to shine
+  lead = 0.55, leadEase = 12,              -- the hatch runs this far ahead of the frog, and how quickly it follows when the frog turns
+  trapEvery = 0.5, trapWarn = 0.5, trapOut = 0.24, trapHigh = 150, -- each under where the frog was when it began to shine...
+  trapLead = 0.6,                          -- ...but the last where it will be this much later
   snapTime = 0.14, snapReach = 75, snapHigh = 90,
   inTime = 0.12, through = 900,            -- how long his head takes into a door, and how fast the rest follows
   gravity = 2300,
@@ -67,6 +70,7 @@ end
 
 function Latch:fast() return self.breaks >= T.halfway end
 
+function Latch:worn() return math.min(T.most, self.breaks) end
 Latch.SOFT = { sleep = true, wake = true, open = true, flip = true, down = true, flop = true, dying = true, dead = true }
 Latch.ATTACK = { hall = true, lintel = true, hatch = true, traps = true, snap = true }
 Latch.UNHURT = { sleep = true, wake = true, dying = true, dead = true }
@@ -205,7 +209,7 @@ function Latch:update(solids, dt, player)
     local apart = self:gapTo(player)
     local way = apart > T.near and 1 or apart < T.nearest and -1 or 0
     if not self.mercy then self.x = within(self:middle() + self.dir * way * T.walk * dt) - W / 2 end
-    if t > Boss.R.gap + (self.mercy and Boss.R.mercy or 0) then self.mercy = false self:start(self:choose(player, MOVES)) end
+    if t > T.gap + (self.mercy and Boss.R.mercy or 0) then self.mercy = false self:start(self:choose(player, MOVES)) end
   elseif st == "snapTell" then
     if self:gapTo(player) > 45 and t < T.snap.tell * pace * Boss.R.aimed then self.x = within(self:middle() + self.dir * 190 * dt) - W / 2 end
     if self:tell(player, T.snap.tell) then Sound.play("whip", 0.8) self:go("snap") end
@@ -238,7 +242,9 @@ function Latch:update(solids, dt, player)
   elseif st == "hatchTell" then
     self:leave(dt)
     if not self.gate and t > 0.2 * pace then self.gate = self:openDoor("ceiling", within(px), a.top, (T.hatch.tell - 0.2) * pace) end
-    if self.gate and t < T.hatch.tell * pace * Boss.R.aimed then self.gate.x = within(px) end
+    if self.gate and t < T.hatch.tell * pace * Boss.R.aimed then
+      self.gate.x = self.gate.x + (within(px + player.vx * T.lead) - self.gate.x) * (1 - math.exp(-T.leadEase * dt))
+    end
     if t >= T.hatch.tell * pace then
       self.dir = px >= self.gate.x and 1 or -1
       self:comeOut(self.gate.x, a.top)
@@ -252,10 +258,10 @@ function Latch:update(solids, dt, player)
   elseif st == "trapsTell" then
     self:leave(dt)
     if t >= T.traps.tell * pace then self.spots = {} self:go("traps") end
-  elseif st == "traps" then -- three in the floor, each where the frog was when it began to shine
+  elseif st == "traps" then -- three in the floor, each where the frog was when it began to shine, and the last where it is going
     if self.count < 3 and t >= self.count * T.trapEvery * pace then
       self.count = self.count + 1
-      local x = within(px)
+      local x = within(px + (self.count == 3 and player.vx * T.trapLead * pace or 0))
       self.spots[self.count] = x
       self:openDoor("floor", x, a.floor, T.trapWarn * pace)
     end
@@ -269,11 +275,11 @@ function Latch:update(solids, dt, player)
       if since >= 0 and since < T.trapOut * pace then
         local u = since / (T.trapOut * pace)
         self.y = a.floor + 20 - (T.trapHigh - 20) * math.sin(math.pi * u * (i == 3 and 0.5 or 1)) - H / 2
-      elseif since >= T.trapOut * pace and i == #self.spots then
+      elseif since >= T.trapOut * pace and since < T.trapEvery * pace then -- back in, until the next opens
         if i == 3 then self.vy = 0 self:go("flop") else self.hidden = true end
       end
     end
-    if self.hidden and self.trail[#self.trail].hidden then local last = self.trail[#self.trail] self:push(last.x, last.y + T.through * dt) end
+    if self.hidden then local last = self.trail[#self.trail] self:push(last.x, last.y + T.through * dt) end
   elseif st == "flop" then -- the third time he is too far out, and falls over in front of the frog
     self.vy = self.vy + T.gravity * dt
     self.x, self.y = within(self:middle() + self.dir * 190 * dt) - W / 2, math.min(ground, self.y + self.vy * dt)

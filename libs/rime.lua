@@ -14,18 +14,20 @@ Rime.gives, Rime.learn = "warm", "After a hurt, you are safe for longer now"
 
 local T = {
   wakeTime = 2.6, metTime = 0.8,
-  health = 70, breakEvery = 8, coats = 3,  -- a coat of frost comes off with each break. Without any she is faster
-  faster = 0.85,
-  swoop = { tell = 0.65, open = 0.85, from = 100, to = 420 },
-  glide = { tell = 0.65, open = 0.85, from = 100, to = 420 },
-  hail = { tell = 0.75, open = 0.9, from = -200, to = 1000 },
-  drop = { tell = 0.75, open = 1.0, from = -200, to = 1000 },
+  health = 70, breakEvery = 8, coats = 3,  -- a coat of frost comes off with each break
+  quicker = 0.05,                          -- each coat gone takes this share off the time of tells and attacks. From the first on she joins her moves in twos
+  gap = 0.25,                              -- between moves: shorter than the others' (Boss.R.gap)
+  swoop = { tell = 0.5, open = 0.85, from = 100, to = 420 },
+  glide = { tell = 0.5, open = 0.9, from = 100, to = 420 },
+  hail = { tell = 0.6, open = 0.9, from = -200, to = 1000 },
+  drop = { tell = 0.6, open = 1.0, from = -200, to = 1000 },
   wrap = { tell = 0.65, open = 0.8, from = -200, to = 150 },
-  hoverHigh = 105, hoverFar = 185, hoverSpeed = 300, -- between moves: her feet over the frog's, and how far beside it
-  swoopTime = 0.8, swoopPast = 210, wings = 26,      -- wings: they stand this far over her back
-  glideHigh = 50, glideTime = 0.85, glidePast = 230,
-  iceApart = 112, iceEach = 0.07, iceFall = 2600, iceWide = 22, iceHigh = 44, hailTime = 0.9,
-  dropFrom = 270, dropSpeed = 1000, waveSpeed = 330, waveLife = 1, waveHigh = 34, waveWide = 44,
+  hoverHigh = 105, hoverFar = 185, hoverSpeed = 480, -- between moves: her feet over the frog's, and how far beside it
+  swoopTime = 0.68, swoopPast = 210, wings = 26,      -- wings: they stand this far over her back
+  glideHigh = 50, glideTime = 0.7, glidePast = 230,
+  iceApart = 112, iceEach = 0.07, iceFall = 2600, iceWide = 22, iceHigh = 44, hailTime = 0.86,
+  lead = 0.35,                             -- she hangs over where the frog will be this much later, and drops there
+  dropFrom = 270, dropSpeed = 1100, waveSpeed = 330, waveLife = 1, waveHigh = 34, waveWide = 44,
   wrapTime = 0.16, wrapReach = 78, wrapHigh = 100, wrapFrom = 42,
   gravity = 1700,
 }
@@ -62,6 +64,7 @@ end
 
 function Rime:fast() return self.coats == 0 end
 
+function Rime:worn() return T.coats - self.coats end
 Rime.SOFT = { sleep = true, wake = true, gap = true, open = true, flip = true, down = true, hail = true, dying = true, dead = true }
 Rime.ATTACK = { swoop = true, glide = true, drop = true, wrap = true }
 Rime.UNHURT = { sleep = true, wake = true, dying = true, dead = true }
@@ -142,7 +145,7 @@ function Rime:update(solids, dt, player)
     local side = self:middle() < px and -1 or 1
     if px + side * T.hoverFar < a.x0 + W / 2 or px + side * T.hoverFar > a.x1 - W / 2 then side = -side end
     self:fly(px + side * T.hoverFar, base - T.hoverHigh + math.sin(t * 6) * 8, T.hoverSpeed, dt)
-    if t > Boss.R.gap + (self.mercy and Boss.R.mercy or 0) then self.mercy = false self:start(self:choose(player, MOVES)) end
+    if t > T.gap + (self.mercy and Boss.R.mercy or 0) then self.mercy = false self:start(self:choose(player, MOVES)) end
 
   elseif st == "swoopTell" or st == "glideTell" then
     local low = st == "glideTell"
@@ -183,7 +186,8 @@ function Rime:update(solids, dt, player)
     if t > T.hailTime * pace then self.vy = 0 self:finish(player) end
 
   elseif st == "dropTell" then
-    self:fly(settled and self.aim or px, math.min(base - T.dropFrom, a.floor - T.dropFrom), 1100, dt)
+    if not settled then self.over = within(px + player.vx * T.lead - W / 2) + W / 2 end
+    self:fly(self.over, math.min(base - T.dropFrom, a.floor - T.dropFrom), 1100, dt)
     if self:tell(player, T.drop.tell) then self:go("drop") end
   elseif st == "drop" then
     self.y = math.min(ground, self.y + T.dropSpeed / pace * dt)

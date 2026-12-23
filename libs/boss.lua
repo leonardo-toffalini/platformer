@@ -33,7 +33,8 @@ end
 
 function Boss:go(state) self.state, self.t = state, 0 end
 function Boss:fast() return false end -- in its second phase
-function Boss:pace() return self:fast() and self.T.faster or 1 end
+function Boss:worn() return 0 end -- how many breaks count so far, for one with T.quicker: each makes it that much faster, and after the first it joins its moves
+function Boss:pace() return self.T.quicker and 1 - self.T.quicker * self:worn() or self:fast() and self.T.faster or 1 end
 function Boss:beaten() return self.hp <= 0 end
 function Boss:isDead() return self.state == "dead" end
 -- its music (libs/score.lua), until it falls: what comes then is heard in silence
@@ -407,12 +408,12 @@ function Boss:choose(player, moves)
   return best or fit[1] and fit[love.math.random(#fit)] or moves[#moves]
 end
 
--- chain: what follows what in the second phase
+-- chain: what follows what in the second phase, or once it is worn
 function Boss:start(move, chained)
   for m, n in pairs(self.unseen) do self.unseen[m] = m == move and 0 or n + 1 end
   self.last = { move, self.last[1] }
   self.move, self.chained = move, chained
-  self.after = self:fast() and not chained and self.CHAIN[move] or nil
+  self.after = (self:fast() or self:worn() > 0) and not chained and self.CHAIN[move] or nil
   self.aim = nil
   self:begin(move)
 end

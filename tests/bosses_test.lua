@@ -20,7 +20,7 @@ Input.axisY = function() return 0 end
 local DT, FLOOR = 1 / 120, 1000
 local REACH, POKE = 72, 0.32 -- how far from its middle a poke hits, and how often it can (Player's poke and pokeCooldown)
 local BREAK = 2.2 + 0.8      -- a break, and getting up from it
-local BREAK_HITS, PAUSE, TOCK_PAUSE = 4, 0.35, 0.2
+local BREAK_HITS, PAUSE, PAUSES = 4, 0.35, { Tock = 0.2, Latch = 0.2, Rime = 0.25 }
 local ABILITIES = { ["single jump"] = {}, ["double jump"] = { "doubleJump" }, ["+ cling"] = { "doubleJump", "wall" },
   ["+ dash"] = { "doubleJump", "wall", "dash" } }
 
@@ -111,28 +111,29 @@ local MOVES = {
     Toll = { wave(130, 420, 34), "jump" },
   },
   ["Latch"] = { -- the whole fight is in tests/latch_test.lua
-    Hall = { run(340, 520, 130, 46), "jump" },
+    Hall = { run(340, 620, 130, 46), "jump" },
     Lintel = { function(t) -- out of the wall 400 away and 210 up, and down 190 behind the frog
-        local u = t * 620 / 590
+        local u = t * 740 / 590
         if u > 1 then return {} end
         local x, y = 400 - 590 * u, 186 * (1 - u ^ 2.6)
         return { { x - 45, x + 45, y, y + 46 } }
       end, "stay", wrong = "jump" },
-    Hatch = { drop(90, 340, 950), "toward" },
-    Traps = { function(t, _, x, st) -- three doors in the floor, each where the frog was when it began to shine
-        local l = {}
+    Hatch = { drop(90, 340, 950), "hatched", lead = 0.47 },
+    Traps = { function(t, _, x, st) -- three doors in the floor, each where the frog was when it began to shine, the last where it is going
+        local l, v = {}, st.t and (x - st.x) / (t - st.t) or 0
+        st.x, st.t = x, t
         for i = 1, 3 do
-          local since = t - (i - 1) * 0.6
-          if since >= 0 then st[i] = st[i] or x end
-          if since > 0.55 and since < 0.79 then l[#l + 1] = { st[i] - 45, st[i] + 45, 0, 150 } end
+          local since = t - (i - 1) * 0.5
+          if since >= 0 then st[i] = st[i] or x + (i == 3 and v * 0.6 or 0) end
+          if since > 0.5 and since < 0.74 then l[#l + 1] = { st[i] - 45, st[i] + 45, 0, 150 } end
         end
         return l
-      end, "flee", -500 }, -- he falls over toward the frog
+      end, "trapped", -430 }, -- he falls over toward the frog
     Snap = { strike(-13, 75, 0, 90, 0.14), "step", 50 },
   },
   ["Rime"] = { -- the whole fight is in tests/rime_test.lua
-    Swoop = { run(130, 475, 84, 84), "double" },
-    Glide = { run(140, 480, 84, 58, 50), "stay", wrong = "jump" },
+    Swoop = { run(130, 560, 84, 84), "double" },
+    Glide = { run(140, 585, 84, 58, 50), "stay", wrong = "jump" },
     Hail = { function(t, aim) -- over the frog and 112 to both sides, falling from the middle outward
         local l = {}
         for n = -3, 3 do
@@ -142,7 +143,7 @@ local MOVES = {
         end
         return l
       end, "aside" },
-    Drop = { both(drop(84, 270, 1000), wave(0, 330, 34, 0.27)), "beside", 0 },
+    Drop = { both(drop(84, 270, 1100), wave(0, 330, 34, 0.25)), "beside", 0, lead = 0.35 },
     Wrap = { strike(-13, 78, 0, 100, 0.16), "step", 55 },
   },
   ["Hush"] = {
@@ -333,6 +334,8 @@ A.pipes = function(t, h, t0, T, p) local x = p.x + 13 local want = t + t0 < T + 
 A.along = function(t, h, t0, T, p) local want = 165 * math.max(0, (t + t0 - T) / T - 0.3) if want - p.x - 13 > 5 then h.x = 1 end end -- so is this one's
 A.sing = function(t, h, t0, T) local u = (t + t0 - T) / T * 0.85 h.jump = u > 0.28 and u < 0.42 or u > 1.9 and u < 2.04 end -- its tell is 0.85
 A.hops = function(t, h, t0, T) local u = (t + t0 - T) / T * 1.1 h.jump = u > 1.02 and u < 1.3 or u > 1.82 and u < 2.1 end -- its tell is 1.1
+A.hatched = function(t, h, t0, T) h.x = t + t0 < T * 0.6 + 0.1 and 1 or -1 end -- turns back 0.1 after the hatch stops
+A.trapped = function(t, h, t0, T) h.x = t + t0 < T + 1.0 * T / 0.55 + 0.1 and -1 or 1 end -- and after the last trap shines. Its tell is 0.55
 A.turnBack = function(t, h, t0, T) h.x = t + t0 < T + 2.1 * T and -1 or 1 end -- once the last key has settled. Its tell is 0.5
 A.sealed = function(t, h, t0, T) h.x = t + t0 < T * 0.95 / 0.35 and 1 or -1 end -- turns back 0.1 after the seal stops. Its tell is 0.35
 A.near = function(_, h, _, _, p) if p.x + 13 < 165 then h.x = 1 end end
@@ -432,7 +435,7 @@ for _, name in ipairs(order) do
   for _, m in ipairs(boss.moves) do
     local how = MOVES[name][m.name]
     check(how, "%s: no shape for %s", name, m.name)
-    time, hits, attacks = time + m.tell + m.lasts + m.open + (name == "Tock" and TOCK_PAUSE or PAUSE), hits + m.hits, attacks + 1
+    time, hits, attacks = time + m.tell + m.lasts + m.open + (PAUSES[name] or PAUSE), hits + m.hits, attacks + 1
     if how then
       local edge, far = how.free and how[1] or how[3]
       if not edge then

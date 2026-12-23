@@ -51,12 +51,12 @@ so no single mistake ever costs two.
 
 **Choosing the next move.** *Range* in the tables is the distance between the two bodies when a move may start: near is under 120 px, mid up to 320, far beyond.
 The boss picks at random among those that fit, never the same three times running, and any move that has not been seen for five turns
-goes first. Between moves it waits 0.35 s (Tock 0.2), walking to the distance it likes.
+goes first. Between moves it waits 0.35 s (Tock and Latch 0.2, Rime 0.25), walking to the distance it likes.
 
 **Chains.** Moves joined with → have no opening between them: the next tell starts as the last attack ends. The opening of the last move counts, and is
 0.3 s longer.
 
-**Second phase.** It starts at a break. (Tock's comes on by degrees, a little at each plate: [his page](hollow.md#tock).) From then on tells and attacks last only the share of their time under *Faster*. Openings stay as long as they were.
+**Second phase.** It starts at a break. (For the Hollow's three it comes on by degrees, a little at each break: [their page](hollow.md).) From then on tells and attacks last only the share of their time under *Faster*. Openings stay as long as they were.
 
 **The trip.** Only the stoat has it. Her light flies ahead of her, and a poke that meets it in the air trips her: a long opening, once in 8 s ([her page](later.md#the-stoat)). It is never
 needed, and it is what someone learns who comes back to a fight they love.
@@ -74,8 +74,8 @@ mistake, in seconds. A first win takes two to three times that.
 | Boss | Where | You have | Health | Break | Faster | React | Clean | What it asks |
 |---|---|---|---|---|---|---|---|---|
 | [Tock](hollow.md#tock) | N | single jump | 56 | 8 | 0.85 | 0.35 | 65 | Over, under, and when to hit |
-| [Latch](hollow.md#latch) | W17, optional | single jump | 60 | 8 | 0.85 | 0.30 | 79 | Where he comes from, and which way he goes |
-| [Rime](hollow.md#rime) | Y3, optional | double jump | 70 | 8 | 0.85 | 0.30 | 87 | The double jump, and when not to use it |
+| [Latch](hollow.md#latch) | W17, optional | single jump | 60 | 8 | 0.85 | 0.30 | 70 | Where he comes from, and which way he goes |
+| [Rime](hollow.md#rime) | Y3, optional | double jump | 70 | 8 | 0.85 | 0.30 | 80 | The double jump, and when not to use it |
 | [Hush](cradlewood.md#hush) | N | double jump | 60 | 10 | 0.85 | 0.35 | 96 | Where to stand next to something that size |
 | [Briar](cradlewood.md#briar) | 2Q, optional | double jump | 64 | 8 | 0.85 | 0.30 | 84 | Off the line, and what comes back along it |
 | [Vesper](cradlewood.md#vesper) | 4Q, optional | double jump | 72 | 8 | 0.85 | 0.30 | 81 | Where she is looking |
@@ -91,7 +91,7 @@ mistake, in seconds. A first win takes two to three times that.
 | [The Swallower](later.md#the-swallower) | wet meadow, B | + dash | 60 | 10 | 0.85 | 0.30 | 72 | Where the rest of her is |
 | [The stoat](later.md#the-stoat) | wet meadow, optional | + dash | 64 | 13 | 0.85 | 0.30 | 85 | Everything, at speed, and watching her light |
 
-The clean times are for someone who never misses, and leave out the soft spots. (A bot that plays the built Tock takes about 51 s, Latch 54, Rime 62, Hush about 53, Briar 68, Vesper 58, Molt 72, Stilt 59, Withy 68, Snarl 60, Eddy 65, Dirge 70, Cleave 74, the heron 65 and the Swallower 76: it gets more hits in than the table promises, and Hush can be hit all through his bellow.) The first lamplighter is not here: nothing about that fight is decided, and there is no art. Neither are the
+The clean times are for someone who never misses, and leave out the soft spots. (A bot that plays the built Tock takes about 51 s, Latch 51, Rime 59, Hush about 53, Briar 68, Vesper 58, Molt 72, Stilt 59, Withy 68, Snarl 60, Eddy 65, Dirge 70, Cleave 74, the heron 65 and the Swallower 76: it gets more hits in than the table promises, and Hush can be hit all through his bellow.) The first lamplighter is not here: nothing about that fight is decided, and there is no art. Neither are the
 guardians of the dense reeds, the water plants and the lake.
 
 **How the order teaches.** Tock: over, under, when. Hush: where to stand. The pair: the air, and two of them. The Swallower: ground that is part of her. The heron: ground that breaks. The optional ones each take one of those further.
