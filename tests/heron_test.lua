@@ -25,7 +25,6 @@ local function answers(f, h)
   elseif st == "other" then f.way = f.way or room if px < A.x0 + 30 then f.way = 1 elseif px > A.x1 - 30 then f.way = -1 end h.x = f.way
   elseif st == "fly" then if k.fin and math.abs(k.fin - px) < 105 and (k.fin - px) * k.way > 0 then jump() end
   elseif st == "dive" and t > T.hangs then off(k.aim, 90)
-  elseif st == "down" and k.light and t < 1.7 then h.x = k.light.x > px and 1 or -1
   elseif st == "open" or st == "down" then
     f.way = nil
     local x = k:browAt()

@@ -35,7 +35,6 @@ local function answers(f, h)
   elseif (st == "tollTell" and settled) or st == "toll" then
     if k.rolls then for _, r in ipairs(k.rolls) do if (px - r.x) * r.dir > 0 and math.abs(px - r.x) < 85 then jump() end end else off(k.aim, 130) end
   elseif st == "swatTell" or st == "swat" then if t > 0.18 and d < 155 then h.x = -toward end
-  elseif st == "down" and k.light and t < 1.7 then h.x = k.light.x > px and 1 or -1
   elseif st == "open" or st == "down" then poke(f, h, 41) end
   if st == "gap" then f.way = nil end
 end

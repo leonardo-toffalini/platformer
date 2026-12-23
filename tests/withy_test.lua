@@ -29,7 +29,6 @@ local function answers(f, h)
   elseif (st == "dropTell" and settled) or st == "drop" then off(k.aim, 125)
   elseif st == "lashTell" or st == "lash" then if t > 0.22 and d < 150 then h.x = -toward end
   elseif k.grew and (st == "sprout" or st == "open" and k:openFor() - t < 0.45) then off(k.grew, 122)
-  elseif st == "down" and k.light and t < 1.7 then h.x = k.light.x > px and 1 or -1
   elseif st == "open" or st == "down" then f.way = nil poke(f, h, k.w / 2) end
   if st == "gap" then f.way = nil end
 end

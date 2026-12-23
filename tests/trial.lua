@@ -40,7 +40,8 @@ return function(b)
   for _ = 1, f.boss.T.breakEvery do f.boss:hit(f.frog) end
   assert(f.boss.breaks == 1 and f.boss.state == "flip", "a break")
   while f.boss.state == "flip" do step(f) end
-  assert(f.boss.light and f.boss:isHarmless(), "it lies there, and a light is loose")
+  for _ = 1, 60 do step(f) end
+  assert(f.boss:isHarmless() and f.frog.hp == 2, "it lies there, and gives no health back")
 
   local wins, lost, time, seen, by, start, N = 0, 0, 0, {}, {}, b.kind.start, 40
   b.kind.start = function(self, m, chained) local k = m .. (chained and "+" or "") seen[k] = (seen[k] or 0) + 1 return start(self, m, chained) end

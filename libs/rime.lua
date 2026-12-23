@@ -216,7 +216,7 @@ function Rime:update(solids, dt, player)
     if t > 0.3 and self.y >= ground then
       Sound.play("thud", 1.2)
       self.quake = 0.08
-      if self:beaten() then self:go("dying") else self:go("down") self:loosenLight(player) end
+      if self:beaten() then self:go("dying") else self:go("down") end
     end
   elseif st == "down" then
     if t > Boss.R.broken then self:start("drop") self.after = nil end
@@ -258,7 +258,6 @@ function Rime:update(solids, dt, player)
   self.turn = math.max(-1, math.min(1, self.turn + self.dir * 12 * dt))
   local lean = (self.state == "gap" or self.state:sub(-4) == "Tell") and math.max(-0.25, math.min(0.25, self.goX * 0.0009)) or self.state == "swoop" and self.dir * math.max(0, math.min(0.6, self.goY / 700)) or 0
   self.tilt = self.tilt + (lean - self.tilt) * (1 - math.exp(-12 * dt))
-  self:updateLight(dt, player)
   self:updateDoor(solids, dt)
   self:flourish(dt)
   self:live(dt)

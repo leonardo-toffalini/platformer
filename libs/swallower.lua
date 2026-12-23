@@ -293,8 +293,7 @@ function Swallower:update(solids, dt, player)
     if k >= 1 then
       Sound.play("thud", 0.8)
       self.quake = 0.14
-      if self:beaten() then self:go("dying") else self:go("down") self:settle() self:loosenLight(player) end
-      if self.light then self.light.homeX = self:bankMiddle(self.fell) + (self.light.homeX > self.hx and 1 or -1) * 78 self.light.x = self.light.homeX end
+      if self:beaten() then self:go("dying") else self:go("down") self:settle() end
     end
   elseif st == "dying" then if t > 2.6 then self:go("giving") Sound.play("swell", 0.8) end
   elseif st == "giving" then

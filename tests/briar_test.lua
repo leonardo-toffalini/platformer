@@ -25,7 +25,6 @@ local function answers(f, h)
   elseif st == "bloomTell" then if k.t > k.T.bloom.tell * k:pace() - 0.17 then leap() end
   elseif st == "bloom" then local at = k.T.bloomAgain * k:pace() if k.t > at - 0.17 and k.t < at then leap() end
   elseif st == "wingTell" or st == "wing" then if k.t > 0.25 and d < 140 then h.x = -toward end
-  elseif st == "down" and k.light and k.t < 1.7 then h.x = k.light.x > px and 1 or -1
   elseif (st == "open" or st == "down") and k.y > A.floor - 120 then poke(f, h, 30) end
   if st ~= "stoop" and st ~= "stoopTell" then f.way = nil end
 end

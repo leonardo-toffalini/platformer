@@ -37,7 +37,6 @@ local function answers(f, h)
     if math.abs(px - k.aim) < 175 then h.x = f.way end
     if k:fast() and k.t > (T.leapTime - 0.05) * pace then h.jump = true end
   elseif st == "swallowTell" or st == "swallow" then h.x = k.dir
-  elseif st == "back" and k.light and k.t < 1.7 then to(k.light.x)
   elseif st == "open" or st == "back" then poke()
   elseif st == "gap" and gap < 20 then h.x = -toward end
   if wave or k.waves[1] and not p.grounded and p.vy < 0 then h.jump = true end
@@ -111,7 +110,7 @@ for n = 1, 2 do
   for i = 1, 9 do assert(k:hit(p) == true, "nine pokes only wound him, at " .. i) end
   p.hp = 2
   assert(k:hit(p) == "heavy" and k:fast() == (n == 2) and k.state == "back", "the tenth throws him over")
-  assert(k.light and k:isHarmless(), "a light comes loose")
+  assert(k:isHarmless(), "harmless in a break")
   local hp = k.hp
   k:hit(p)
   assert(k.hp == hp - 1 and k.toBreak == 10, "a hit in a break hurts, and doesn't count toward the next")

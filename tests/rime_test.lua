@@ -39,7 +39,6 @@ local function answers(f, h)
       if math.abs(to - px) > 8 then h.x = px < to and 1 or -1 end
     end
   elseif st == "wrapTell" or st == "wrap" then if k.t > 0.25 and gap < 115 then h.x = -toward end
-  elseif st == "down" and k.light and k.t < 1.7 then h.x = k.light.x > px and 1 or -1
   elseif (st == "open" or st == "down") and k.y + 58 > 440 then
     if gap < 45 then if p.grounded and p.facing ~= toward then h.x = toward end h.attack = f.t % 0.1 < 0.05 else h.x = toward end
   end
@@ -80,7 +79,7 @@ f.boss:start("glide") f.boss.after = nil
 while f.boss.state ~= "glide" do step(f) end
 assert(f.boss.base == 352, "she comes to where the frog stands: " .. f.boss.base)
 
--- a break takes a coat and all her ice, and a light comes loose when the frog is hurt
+-- a break takes a coat and all her ice
 f = room()
 f.boss.met, f.frog.attackKind, f.frog.hp, f.boss.move = true, "poke", 2, "hail"
 f.boss.ice, f.boss.waves = { { x = 1, y = 1, n = 0 } }, { { x = 1, dir = 1, t = 0 } }
@@ -88,7 +87,7 @@ f.boss:go("open")
 for _ = 1, 8 do f.boss:hit(f.frog) end
 assert(f.boss.coats == 2 and f.boss.state == "flip" and #f.boss.ice == 0 and #f.boss.waves == 0, "the eighth poke takes a coat, and her ice")
 while f.boss.state == "flip" do step(f) end
-assert(f.boss.light and f.boss:isHarmless(), "she lies there, and a light is loose")
+assert(f.boss:isHarmless(), "she lies there")
 
 -- walking on under her drop isn't enough, as she hangs over where the frog is going. Turning back when she has settled is
 for _, coats in ipairs({ 3, 0 }) do

@@ -5,7 +5,8 @@ local Figure = require("libs.figure")
 -- Latch, the other doorkeeper: a house centipede in a room full of doors. His own leads nowhere, so he opens the others: two in
 -- each side wall, two in the ceiling and two in the floor. He goes in at one and pours out of another, and his body follows, so that he can be
 -- in two places at once. The one low on the left is the way in: it falls shut behind the frog. A door
--- shines before he comes out of it: the fight asks where that is, and which way he will go from there. What is seen of him is what can be hit,
+-- shines before he comes out of it, and the next one while he is still on his way to the last: he goes through several before he rests, so
+-- the fight asks for one answer after another, and to see the next one coming. What is seen of him is what can be hit,
 -- and what hurts while he attacks (Latch:pieces). Every ring has a lock of its own: break one in the middle, and there are two of him.
 -- The fight is designed in concept/bosses/hollow.md, on the rules all bosses share (libs/boss.lua).
 -- An optional boss: his light makes the frog's pokes come back faster (quickCooldown in libs/player.lua).
@@ -16,29 +17,35 @@ Latch.MAGIC = "latch-magic"
 
 local T = {
   wakeTime = 2.4, metTime = 0.7,
-  health = 76, breakEvery = 10,
+  health = 56, breakEvery = 10,
   halfway = 2,
   ring = 6, least = 3, worth = 12,         -- what a ring's lock takes; how many pieces each half has to have; and he doesn't split with less health than that
-  quicker = 0.05, most = 3,                -- each break takes this share off the time of tells and attacks, up to so many. From the first on he joins his moves in twos
+  quicker = 0.05, most = 3,                -- each break takes this share off the time of all he does, up to so many
   gap = 0.2,                               -- between moves: shorter than the others' (Boss.R.gap)
-  hall = { tell = 0.65, open = 0.8, from = -200, to = 1000 },
-  lintel = { tell = 0.65, open = 0.85, from = -200, to = 1000 },
-  hatch = { tell = 0.7, open = 0.95, from = -200, to = 1000 },
-  traps = { tell = 0.55, open = 1.0, from = -200, to = 1000 },
-  snap = { tell = 0.6, open = 0.75, from = -200, to = 100 },
+  weave = { tell = 0.3, from = -1000, to = 1000 },     -- through one door after another, without a rest until the last (Latch:thread)
+  snap = { tell = 0.6, open = 1.1, from = -200, to = 110 },
+  passes = { 2, 3, 4 },                    -- so many before the last, by breaks
+  every = 3, all = 6, long = 1.8,          -- from the second break on, each so many-th time he goes through all his doors, and lies there longer after it
+  warn = 0.55, first = 0.7,                -- how long a door shines before he comes out, and the first of them
+  hold = 0.22,                             -- and now and then he waits behind it
+  canon = 0.85,                            -- two of him: the second sets out this long after the first
+  open = 1.15,
+  speed = { run = 1000, vault = 800, leap = 900, plunge = 1000, column = 900, cross = 900, arch = 1250, drop = 950, skid = 1000 },
+  after = 1000,                            -- an arch, once it is down
+  past = 170, over = 190, before = 270,    -- how far beyond the frog a skid ends and a leap lands, and how far in front of it a plunge does
+  rise = 210, high = 95, archHigh = 190,
+  lead = 0.7, leadEase = 12,               -- a drop comes down this far ahead of the frog, and how quickly the ring follows when it turns
+  trap = 140,                              -- he only bothers with a trapdoor that the frog is this near to
+  settled = 0.65,                          -- of the warning: then the ring stays where it is
+  again = 0.36, lunge = 230,               -- the second bite, and how fast he comes after the frog for it
+  burst = 0.55,                            -- and how long he crouches before he runs
   walk = 150, near = 90, nearest = 40,
-  hallSpeed = 620, past = 170,
-  lintelSpeed = 740, lintelPast = 190,
-  fall = 950,                              -- the hatch
-  lead = 0.7, leadEase = 12,              -- the hatch is this far ahead of the frog, and how quickly it follows when the frog turns
-  trapEvery = 0.65, trapWarn = 0.45, trapOut = 0.35, trapBack = 0.25, trapHigh = 190, -- each comes down where the frog was when it began to shine...
-  trapLead = 0.75,                         -- ...but the last where it will be this much later
   snapTime = 0.14, snapReach = 58, snapHigh = 90,
   walkIn = 800, through = 900,             -- how fast he makes for a door, and the rest of him after his head
-  gravity = 2300,
+  gravity = 2300, fall = 950,
 }
 Latch.T = T
-Latch.CHAIN = { hall = "lintel", lintel = "hatch", hatch = "hall", snap = "hall" }
+Latch.CHAIN = {}
 
 local W, H = 60, 46
 local UP = 24                              -- his middle over the floor
@@ -47,7 +54,7 @@ local LOW, HIGH = 48, 262                  -- the middle of the doors in the wal
 local INSET, DEEP = 192, 30                -- the trapdoors: how far from the walls. And how far behind a door his head is when he is gone
 local OUT = { left = { 1, 0 }, right = { -1, 0 }, ceiling = { 0, 1 }, floor = { 0, -1 } } -- which way each door opens
 local TURN = { left = math.pi / 2, right = -math.pi / 2, ceiling = math.pi, floor = 0 }
-local HALF = { "x", "y", "dir", "vx", "vy", "trail", "length", "n", "hidden", "lift", "loop", "faced", "rearing", "lunging", "links", "life", "wait", "looks", "into" } -- what each half of him has of its own
+local HALF = { "hot", "pass", "x", "y", "dir", "vx", "vy", "trail", "length", "n", "hidden", "lift", "loop", "faced", "rearing", "lunging", "links", "life", "wait", "looks", "into" } -- what each half of him has of its own
 local K -- the keys of his sheet (tools/spriteGen/latch.js)
 Latch.LIGHT, Latch.DUST = { 1, 0.75, 0.36 }, { 0.5, 0.4, 0.32 }
 
@@ -70,6 +77,7 @@ function Latch:reset()
   self.shut, self.wall, self.opening = 0, nil, false
   self.doors, self.bits, self.freed = {}, {}, {}
   self.hidden, self.lift, self.loop, self.faced, self.close = false, 0, nil, -1, nil
+  self.passes, self.times, self.openTime, self.before, self.whole, self.hot, self.pass = {}, 0, T.open, nil, false, false, nil
   self.n, self.links, self.life, self.looks, self.wait = SEGMENTS, {}, T.health, {}, 0
   for i = 1, SEGMENTS do self.links[i] = T.ring end
   self.other, self.husks, self.found, self.spot = nil, {}, nil, nil
@@ -89,13 +97,13 @@ end
 function Latch:fast() return self.breaks >= T.halfway end
 function Latch:worn() return math.min(T.most, self.breaks) end
 
-Latch.SOFT = { gap = true, hallTell = true, lintelTell = true, hatchTell = true, trapsTell = true, snapTell = true, sleep = true, wake = true, open = true, flip = true, down = true, flop = true, dying = true, dead = true }
-Latch.ATTACK = { hall = true, lintel = true, hatch = true, traps = true, snap = true }
+Latch.SOFT = { gap = true, weaveTell = true, snapTell = true, sleep = true, wake = true, open = true, flip = true, down = true, dying = true, dead = true }
+Latch.ATTACK = { snap = true }
+function Latch:burning(of) return of.hot or of == self and self.ATTACK[self.state] end -- this half of him hurts now
 Latch.UNHURT = { sleep = true, wake = true, dying = true, dead = true }
 Latch.DOWN = { flip = true, down = true }
 function Latch:isSolidToPlayer() return self.state ~= "dead" and self.state ~= "sleep" end
 local touching = Boss.touching
-function Latch:isHarmless() return Boss.isHarmless(self) or self.back end -- back: being drawn in again
 
 -- the pieces of him that can be seen, from the tail to the head, each where it is drawn: { i, x, y, flip, angle, port }, and a box round it.
 -- of: this half of him or the other
@@ -147,13 +155,18 @@ function Latch:snapBox()
   return self.dir > 0 and self:middle() or self:middle() - long, self.arena.floor - T.snapHigh, long, T.snapHigh
 end
 
--- which of his pieces hurt when he does: all, but in a snap only his front
-function Latch:burns(i) return self.state ~= "snap" and self.state ~= "snapTell" or i < 5 end
--- the frog against any piece of the half that attacks
+-- the frog against any piece of whichever of him is on his way through the room; in a snap, against his front
 function Latch:hurts(p)
   self.touchX = nil
-  if self.state == "snap" and touching(p, self:snapBox()) then return true end
-  for _, r in ipairs(self:pieces(self)) do if self:burns(r.i) and touching(p, r.bx, r.by, r.w, r.h) then self.touchX = r.x return true end end
+  local st = self.state
+  if st == "snap" and touching(p, self:snapBox()) then return true end
+  for _, b in ipairs({ self, self.other }) do
+    if b.hot or b == self and st ~= "weave" then
+      for _, r in ipairs(self:pieces(b)) do
+        if (st ~= "snap" and st ~= "snapTell" or r.i < 5) and touching(p, r.bx, r.by, r.w, r.h) then self.touchX = r.x return true end
+      end
+    end
+  end
 end
 -- the tongue against any piece of either (main.lua): the one it hits squarest
 function Latch:hitAt(x, y, w, h)
@@ -217,7 +230,7 @@ function Latch:hit(player)
   if self.DOWN[self.state] then if self.hp > 0 then return broken and "heavy" or true end end -- a break doesn't lead to the next
   if self.toBreak > 0 and self.hp > 0 and not broken then return true end
   self.toBreak = T.breakEvery
-  self.after, self.light = nil, nil
+  self.after = nil
   if b ~= self then self:swap() end
   self.into = nil
   if self.other then self.other.wait, self.other.into = 2.4, nil end
@@ -231,11 +244,12 @@ function Latch:shed(b)
   for _, r in ipairs(list) do self:shards(r.x, r.y, 3, 260) end
   Sound.play("creak", 0.6)
   self.breaks, self.toBreak = self.breaks + 1, T.breakEvery
-  if b == self then
-    self:swap()
-    self.other, self.after, self.doors, self.light = nil, nil, {}, nil
-    if self.hidden then self:start("hall") self.after = nil else self:go("gap") end
-  else self.other = nil end
+  if b == self then self:swap() end
+  self.other = nil
+  if b == self or self.state == "weave" then
+    self:still()
+    if self.hidden then self:start("weave") else self.openTime = 0.4 self:go("open") end
+  end
 end
 
 ---------------------------------------------------------------- his body
@@ -247,7 +261,7 @@ function Latch:push(x, y, jump)
   if last and not jump and step < 0.5 and last.hidden == self.hidden then return end
   self.length = self.length + step
   list[#list + 1] = { x = x, y = y, s = self.length, hidden = self.hidden, side = self.dir, jump = jump, port = jump or last and last.hidden ~= self.hidden }
-  while #list > 2 and self.state ~= "traps" and list[2].s < self.length - (self.n + 2) * GAP do table.remove(list, 1) end
+  while #list > 2 and list[2].s < self.length - (self.n + 2) * GAP do table.remove(list, 1) end
 end
 
 -- where a ring of his is, whether a door hides it, which way it goes, which side its legs are on, and how far from the nearest door it is
@@ -268,11 +282,11 @@ end
 function Latch:place(cx, cy) self.x, self.y = cx - W / 2, cy - H / 2 end
 function Latch:height() return self.y + H / 2 end
 
--- one of his doors: it shines, and swings open
-function Latch:openDoor(gate, wait)
-  local d = { gate = gate, x = gate.x, y = gate.y, t = 0, wait = wait, life = wait + 0.6 }
+-- one of his doors: it shines, and swings open. exit: he will go in there, and it shines less
+function Latch:openDoor(gate, wait, exit)
+  local d = { gate = gate, x = gate.x, y = gate.y, t = 0, wait = wait, life = wait + 0.6, exit = exit }
   self.doors[#self.doors + 1] = d
-  Sound.play("scrape", 1.5)
+  if not exit then Sound.play("scrape", 1.5) end
   return d
 end
 -- of these doors ("low": all he can leave by) the one nearest to x, or farthest from it
@@ -282,20 +296,6 @@ function Latch:gateAt(x, which, far)
     if (g.side == which or which == "low" and g.low) and (not best or (math.abs(g.x - x) < math.abs(best.x - x)) ~= (far or false)) then best = g end
   end
   return best
-end
--- the door in the wall that is farther from x, low or high
-function Latch:sideGate(x, high) return self.gates[x < (self.arena.x0 + self.arena.x1) / 2 and (high and 5 or 6) or (high and 2 or 1)] end
-
--- all of him is behind a door
-function Latch:inside(gate)
-  self.hidden, self.trail, self.length = true, {}, 0
-  self:push(gate.ix, gate.iy)
-end
--- back the way he came, until only so much of it is left
-function Latch:drawIn(left)
-  local list = self.trail
-  while #list > 2 and list[#list].s > left do table.remove(list) end
-  self.length = list[#list].s
 end
 
 -- a half of him goes in at the nearest door. boss: whose doors they are
@@ -337,7 +337,7 @@ end
 function Latch:turnOver(player)
   if self.hidden then self:comeOut(self:gateAt(self:middle(), "low")) end -- his head was behind a door already: out of it again
   self.breaks = self.breaks + 1
-  self.doors = {}
+  self:still()
   Sound.play("crack", 0.8)
   self:shards(self:middle(), self:height(), 14, 340)
   self.vx, self.vy, self.quake = self:thrown(player) * 150, -360, 0.12
@@ -352,29 +352,203 @@ end
 
 ---------------------------------------------------------------- what he does
 
+-- One way through the room: out of a door, along these points and in at another, or, for the last, to where he stops and lies open.
+-- Both doors shine, so it can be told from where he is going what he will do. px, vx: the frog; ring: where he touches the ground
+--   run     low to low, along the floor      jump
+--   vault   low to high, over the frog       don't
+--   leap    high to low, down behind it      don't
+--   plunge  high to low, down before it      jump
+--   column, cross   between the ceiling and the floor      off the trapdoor
+--   arch    out of the floor onto the ring, and on along the floor      back under him, or jump
+--   drop, skid      the last: onto the ring, or past the frog
+function Latch:route(r, px, vx)
+  local a, G, side = self.arena, self.arena.floor - UP, r.side
+  local gates, kind = self.gates, r.kind
+  local pts, len = {}, 0
+  local function to(x, y)
+    local q = pts[#pts]
+    len = len + (q and math.sqrt((x - q.x) ^ 2 + (y - q.y) ^ 2) or 0)
+    pts[#pts + 1] = { x = x, y = y, s = len }
+  end
+  local function smooth(u) u = math.max(0, math.min(1, u)) return u * u * (3 - 2 * u) end
+  local function within(x) return math.max(a.x0 + 45, math.min(a.x1 - 45, x)) end
+  r.fast = nil
+  local from, top = r.from or r.out.ix, HIGH - UP
+  if kind == "column" or kind == "cross" then
+    for u = 0, 1.001, 0.05 do to(r.out.ix + (r.into.ix - r.out.ix) * u, r.out.iy + (r.into.iy - r.out.iy) * u) end
+  elseif kind == "arch" or kind == "drop" then
+    local g = r.out
+    if kind == "arch" then
+      for u = 0, 1.001, 0.04 do to(g.ix + (r.ring - g.ix) * (1 - math.cos(math.pi * u)) / 2, g.iy + (G - g.iy) * u - T.archHigh * math.sin(math.pi * u)) end
+      r.fast = len
+      to(r.into.ix, G)
+    else for u = 0, 1.001, 0.04 do to(g.ix + (r.ring - g.ix) * math.min(1, 2 * u), g.iy + (G - g.iy) * u) end end
+  else
+    local ends = kind == "skid" and within(px + side * T.past) or r.into.ix
+    local wide = (ends - from) * side
+    if kind == "leap" then r.ring = px + side * T.over elseif kind == "plunge" then r.ring = px - side * T.before end
+    for i = 0, math.ceil(wide / 12) do
+      local x = from + side * math.min(wide, i * 12)
+      local high = 0
+      if kind == "vault" then
+        local up = (x - px) * side + T.rise
+        high = T.high * smooth(up / 150) + (top - T.high) * smooth((up - 150) / math.max(60, (ends - px) * side + T.rise - 150))
+      elseif r.ring then high = top * (1 - math.min(1, (x - from) / (r.ring - from)) ^ (kind == "leap" and 2.2 or 1.5)) end
+      to(x, G - high)
+    end
+  end
+  r.pts, r.len, r.speed = pts, len, T.speed[kind]
+end
+-- how far along it his head is after so long, and where that is
+function Latch.along(r, t)
+  if r.fast and t * r.speed > r.fast then return r.fast + (t - r.fast / r.speed) * T.after end
+  return t * r.speed
+end
+function Latch.point(r, s)
+  local pts = r.pts
+  for i = 2, #pts do
+    if pts[i].s >= s or i == #pts then
+      local p, q = pts[i - 1], pts[i]
+      local u = math.min(1, (s - p.s) / math.max(0.01, q.s - p.s))
+      return p.x + (q.x - p.x) * u, p.y + (q.y - p.y) * u, q.x - p.x
+    end
+  end
+end
+
+-- which way next. Never the same twice, and none that the room is too small for from here
+function Latch:pick(px, vx, last)
+  local a, g = self.arena, self.gates
+  local side = px < (a.x0 + a.x1) / 2 and -1 or 1 -- which way he goes, out of the farther wall
+  local low, high, lowOn, highOn = g[side < 0 and 6 or 1], g[side < 0 and 5 or 2], g[side < 0 and 1 or 6], g[side < 0 and 2 or 5]
+  local r = { side = side }
+  if last then
+    r.kind = love.math.random() < 0.6 and "drop" or "skid"
+    if r.kind == "skid" then r.out = low end
+    return r
+  end
+  local kinds = { "run", "vault", "plunge", "arch" }
+  if (px + side * T.over - (side < 0 and a.x0 or a.x1)) * side < -20 then kinds[#kinds + 1] = "leap" end
+  if math.abs(math.abs(px + vx * 0.4 - (a.x0 + a.x1) / 2) - (a.x1 - a.x0) / 2 + INSET) < T.trap then -- the frog is near a trapdoor
+    kinds[#kinds + 1] = "column"
+    if self.breaks > 0 then kinds[#kinds + 1] = "cross" end
+  end
+  repeat r.kind = kinds[love.math.random(#kinds)] until r.kind ~= self.before
+  self.before = r.kind
+  if r.kind == "run" then r.out, r.into = low, lowOn
+  elseif r.kind == "vault" then r.out, r.into = low, highOn
+  elseif r.kind == "leap" or r.kind == "plunge" then r.out, r.into = high, lowOn
+  elseif r.kind == "column" or r.kind == "cross" then
+    local left = px + vx * 0.4 < (a.x0 + a.x1) / 2
+    local up, down = g[left and 3 or 4], g[left and 8 or 7]
+    if r.kind == "cross" then up = g[left and 4 or 3] end
+    if love.math.random() < 0.5 then r.out, r.into = up, down else r.out, r.into = down, up end
+  else r.out = self:gateAt(px + vx * T.warn, "floor", true) end
+  return r
+end
+
+-- his way through the doors: the next one shines while he is still on this one. passes: those that shine or are under way
+function Latch:thread(dt, player, pace)
+  local px, vx, a = player.x + player.w / 2, player.vx, self.arena
+  local function within(x) return math.max(a.x0 + 45, math.min(a.x1 - 45, x)) end
+  self.now = self.now + dt / pace
+  for _, b in ipairs({ self, self.other }) do if b.hidden and not b.pass then b:leave(dt, self) end end -- the rest of him goes in
+  local now = self.now
+  if self.next and now >= self.next then
+    local r = self:pick(px, vx, self.left == 0)
+    local warn = (self.passes[1] and T.warn or T.first) + (self.breaks > 0 and not self.whole and love.math.random() < 0.3 and T.hold or 0)
+    r.began, r.launch = now, now + warn
+    r.body = self.other and self.turn == self and self.other or self
+    self.turn = r.body
+    self.passes[#self.passes + 1] = r
+    self.next, self.left = nil, self.left - 1
+  end
+  for i = #self.passes, 1, -1 do
+    local r = self.passes[i]
+    local b = r.body
+    if now < r.launch then -- it shines, and what has a ring keeps it under the frog, or ahead of it
+      local since = (now - r.began) / (r.launch - r.began)
+      if r.kind == "arch" or r.kind == "drop" then
+        if since < T.settled or not r.ring then
+          local want = within(px + vx * (r.kind == "drop" and T.lead or 0.25))
+          r.ring = r.ring and r.ring + (want - r.ring) * (1 - math.exp(-T.leadEase * dt)) or within(px)
+        end
+        if r.kind == "arch" then r.side = r.ring > r.out.ix and 1 or -1 r.into = self.gates[r.side > 0 and 6 or 1]
+        else
+          local g = self:gateAt(r.ring, "ceiling")
+          if r.out ~= g then if r.shine then r.shine.life = r.shine.t end r.out, r.shine = g, nil end
+        end
+      end
+      if r.crouch and since < T.settled then self:face(player) r.side, r.into = self.dir, self.gates[self.dir > 0 and 6 or 1] end
+      if since < T.settled or not r.pts then self:route(r, px, vx) end
+      if r.out and not r.shine then r.shine = self:openDoor(r.out, (r.launch - now) * pace) end
+      if r.into and r.end_ ~= r.into then
+        if r.leads then r.leads.life = r.leads.t end
+        r.end_, r.leads = r.into, self:openDoor(r.into, (r.launch - now + r.len / r.speed) * pace, true)
+      end
+    else
+      if not r.away then -- out he comes
+        r.away = true
+        if r.crouch then b.hidden = false else b.dir = r.side b:comeOut(r.out) end
+        b.hot, b.pass, b.faced = true, r, b.dir
+        Sound.play("whip", 0.6 + 0.1 * #self.passes)
+        local lasts = r.len / r.speed
+        if r.fast then lasts = r.fast / r.speed + (r.len - r.fast) / T.after end
+        if self.left >= 0 then self.next = math.max(now, r.launch + (self.other and math.min(lasts, T.canon) or lasts) - T.warn) end
+      end
+      local s = Latch.along(r, now - r.launch)
+      if s < r.len then
+        local x, y, dx = Latch.point(r, s)
+        if math.abs(dx) > 1 then b.dir = dx > 0 and 1 or -1 b.faced = b.dir end
+        b:place(x, y) b:push(x, y)
+        if r.kind == "skid" and (x - px) * r.side > 60 then b.hot = false end -- past the frog he only brakes
+        if r.ring and not r.landed and s > 60 and y > a.floor - UP - 2 then r.landed = true self:land(0.12, x) end
+      elseif not r.into then -- the last: here he lies
+        local x, y = Latch.point(r, r.len)
+        b:place(x, y) b:push(x, y)
+        if b ~= self then self:swap() end
+        self:still(true)
+        if r.kind == "drop" then self:land(0.2) end
+        self.openTime = self.whole and T.long or T.open
+        self:go("open")
+        return
+      else -- behind the other door, and the rest of him after his head
+        if not b.hidden and b.pass == r then b.hidden, b.lift, b.loop = true, 0, nil b:push(r.into.ix, r.into.iy) end
+        if b.pass == r then local l = b.trail[#b.trail] b:push(l.x, l.y + (r.fast and T.after or r.speed) / pace * dt) end
+        if s > r.len + (b.n + 2) * GAP then if b.pass == r then b.pass, b.hot = nil, false end table.remove(self.passes, i) end
+      end
+    end
+  end
+end
+-- nothing of his is on its way any more. keep: the doors stay open for what still hangs out of them
+function Latch:still(keep)
+  self.passes, self.next = {}, nil
+  if not keep then self.doors = {} else for _, d in ipairs(self.doors) do if d.t < d.wait then d.life = d.t end end end
+  for _, b in ipairs({ self, self.other }) do b.hot, b.pass, b.into = false, nil, nil end
+end
+
 function Latch:fits(move, player)
   if not Boss.fits(self, move, player) then return false end
   local px, a = player.x + player.w / 2, self.arena
-  if move == "snap" then return not self.hidden and (px >= self:middle() and px < a.x1 - 120 or px < self:middle() and px > a.x0 + 120) end -- room to step back
-  if move ~= "lintel" then return true end -- and to land behind the frog
-  local land = px + (px < (a.x0 + a.x1) / 2 and -1 or 1) * T.lintelPast
-  return land > a.x0 + 45 and land < a.x1 - 45
+  return move ~= "snap" or not self.hidden and (px >= self:middle() and px < a.x1 - 230 or px < self:middle() and px > a.x0 + 230) -- room to step back twice
+end
+function Latch:openFor() return self.openTime end
+function Latch:begin(move)
+  self.bites, self.passes, self.next, self.now = 0, {}, nil, 0
+  if move == "weave" then
+    self.times = self.times + 1
+    self.whole = self:fast() and self.times % T.every == 0
+    self.left = self.whole and T.all or T.passes[math.min(#T.passes, self.breaks + 1)]
+  end
+  self:go(move .. "Tell")
 end
 
--- two of him take turns, and whoever has just been at it lies there
-function Latch:start(move, chained)
-  if self.other and move ~= "snap" then self:swap(chained and T[self.move].open or 0.35) end
-  Boss.start(self, move, chained)
-end
-function Latch:begin(move) self.count, self.gate, self.spot = 0, nil, nil self:go(move .. "Tell") end
-
-local MOVES = { "hall", "lintel", "hatch", "traps", "snap" }
+local MOVES = { "snap", "weave" } -- the last is what is left when nothing else fits (Boss:choose)
 function Latch:update(solids, dt, player)
-  self.t, self.back = self.t + dt, false
+  self.t = self.t + dt
   local st, t, pace, a = self.state, self.t, self:pace(), self.arena
   local px, ground = player.x + player.w / 2, a.floor - UP - H / 2
   local function within(cx) return math.max(a.x0 + 45, math.min(a.x1 - 45, cx)) end
-  self.close = (self.SOFT[st] or self.close) and self:hurts(player)
+  self.close = (self.SOFT[st] or self.close) and st ~= "weave" and self:hurts(player)
 
   if st == "sleep" then
     if px > a.wake then
@@ -390,93 +564,29 @@ function Latch:update(solids, dt, player)
     local way = apart > T.near and 1 or apart < T.nearest and -1 or 0
     if not self.mercy then self.x = within(self:middle() + self.dir * way * T.walk * dt) - W / 2 end
     if t > T.gap + (self.mercy and Boss.R.mercy or 0) then self.mercy = false self:start(self:choose(player, MOVES)) end
-  elseif st == "snapTell" then
-    if self:gapTo(player) > 45 and t < T.snap.tell * pace * Boss.R.aimed then self.x = within(self:middle() + self.dir * 190 * dt) - W / 2 end
-    if self:tell(player, T.snap.tell) then Sound.play("whip", 0.8) self:go("snap") end
+  elseif st == "snapTell" then -- twice, coming after the frog, and then he runs
+    local tell = self.bites == 0 and T.snap.tell or T.again
+    if self:gapTo(player) > 45 and t < tell * pace * Boss.R.aimed then self.x = within(self:middle() + self.dir * T.lunge * dt) - W / 2 end
+    if self:tell(player, tell) then Sound.play("whip", 0.8) self.bites = self.bites + 1 self:go("snap") end
   elseif st == "snap" then
-    if t > T.snapTime then self:finish(player) end
+    if t > T.snapTime then
+      self.aim = nil
+      if self.bites < 2 then self:go("snapTell")
+      else
+        self:face(player)
+        self.left, self.whole, self.turn = 0, false, self
+        self.passes[1] = { kind = "run", crouch = true, from = self:middle(), side = self.dir, into = self.gates[self.dir > 0 and 6 or 1], body = self, began = 0, launch = T.burst }
+        self:route(self.passes[1], px, 0)
+        self:go("weave")
+      end
+    end
 
-  elseif st == "hallTell" or st == "lintelTell" then
-    local up = st == "lintelTell"
+  elseif st == "weaveTell" then -- away through the nearest door, both of him
     self:leave(dt, self)
-    if not self.gate and t > 0.2 * pace then self.gate = self:openDoor(self:sideGate(px, up), (T[self.move].tell - 0.2) * pace) end
-    if t >= T[self.move].tell * pace then
-      self.dir = px > self.gate.x and 1 or -1
-      self:comeOut(self.gate.gate)
-      self.fromX = self:middle()
-      self.goal = within(px + self.dir * (up and T.lintelPast or T.past))
-      Sound.play("whip", 0.6)
-      self:go(self.move)
-    end
-  elseif st == "hall" then
-    self.x, self.y = self.x + self.dir * T.hallSpeed / pace * dt, math.min(ground, self.y + 420 * dt)
-    if (self:middle() - self.goal) * self.dir >= 0 then self.x, self.y = self.goal - W / 2, ground self:finish(player) end
-  elseif st == "lintel" then -- out over the frog, and down behind it
-    local u = math.min(1, t / (math.abs(self.goal - self.fromX) / T.lintelSpeed * pace))
-    self:place(self.fromX + (self.goal - self.fromX) * u, a.floor - UP - (HIGH - UP) * (1 - u ^ 1.7))
-    if u >= 1 then self:land(0.12) self:finish(player) end
-
-  elseif st == "hatchTell" then
-    self:leave(dt, self)
-    if t > 0.2 * pace and (not self.spot or t < T.hatch.tell * pace * Boss.R.aimed) then -- it runs ahead of the frog, and from one trapdoor to the other, until it is settled
-      local want = within(px + player.vx * T.lead)
-      self.spot = self.spot and self.spot + (want - self.spot) * (1 - math.exp(-T.leadEase * dt)) or within(px)
-      local g = self:gateAt(self.spot, "ceiling")
-      if not self.gate or self.gate.gate ~= g then
-        if self.gate then self.gate.life = self.gate.t end
-        self.gate = self:openDoor(g, T.hatch.tell * pace - t)
-      end
-    end
-    if t >= T.hatch.tell * pace then
-      self.dir = px >= self.spot and 1 or -1
-      self:comeOut(self.gate.gate)
-      Sound.play("whip", 0.6)
-      self:go("hatch")
-    end
-  elseif st == "hatch" then
-    self.y = math.min(ground, self.y + T.fall / pace * dt)
-    local u = math.min(1, 2 * (1 - (ground - self.y) / (a.floor - UP - self.gate.gate.iy)))
-    self.x = self.gate.x + (self.spot - self.gate.x) * u - W / 2
-    if self.y >= ground then self:land(0.2) self:finish(player) end
-
-  elseif st == "trapsTell" then
-    self:leave(dt, self)
-    if t >= T.traps.tell * pace then self.spots = {} self:go("traps") end
-  elseif st == "traps" then -- three times out of a trapdoor in a high arch, down where the frog was when it began to shine, and the last where it is going
-    if self.count < 3 and t >= self.count * T.trapEvery * pace then
-      self.count = self.count + 1
-      local last = self.count == 3
-      local g = self:gateAt(px + player.vx * T.trapWarn * pace, "floor", true) -- not the one it runs over meanwhile
-      if last and math.abs(player.vx) > 60 then -- and the last, if it can, ahead of it: so that turning back is right
-        for _, o in ipairs(self.gates) do if o.side == "floor" and (o.x - px) * player.vx > 0 and (g.x - px) * player.vx < 0 then g = o end end
-      end
-      self.spots[self.count] = { x = within(px + (last and player.vx * T.trapLead * pace or 0)), gate = g }
-      self:openDoor(g, T.trapWarn * pace)
-    end
-    for i, s in ipairs(self.spots) do
-      local since, out = t - ((i - 1) * T.trapEvery + T.trapWarn) * pace, T.trapOut * pace
-      if since >= 0 and since - dt < 0 then
-        self.dir = s.x >= s.gate.x and 1 or -1
-        self:inside(s.gate)
-        self:comeOut(s.gate)
-        Sound.play("whip", 0.9 + 0.1 * i)
-      end
-      if since >= 0 and since < out then
-        local u = since / out
-        self:place(s.gate.ix + (s.x - s.gate.ix) * (1 - math.cos(math.pi * u)) / 2, s.gate.iy + (a.floor - UP - s.gate.iy) * u - T.trapHigh * math.sin(math.pi * u))
-        self.far = self.length
-      elseif since >= out and i == 3 then self.vy = -200 self:go("flop") break
-      elseif since >= out and not self.hidden and i == self.count - (t < ((self.count - 1) * T.trapEvery + T.trapWarn) * pace and 1 or 0) then -- back in the way he came
-        self.back = true
-        local u = (since - out) / (T.trapBack * pace)
-        if u < 1 then self:drawIn(self.far * (1 - u)) else self:inside(s.gate) end
-      end
-    end
-    if self.hidden and self.count == 0 then self:leave(dt, self) end
-  elseif st == "flop" then -- the third time he is too far out, and falls over in front of the frog
-    self.vy = self.vy + T.gravity * dt
-    self.x, self.y = within(self:middle() + self.dir * 190 * dt) - W / 2, math.min(ground, self.y + self.vy * dt)
-    if self.y >= ground then self:land(0.1) self:finish(player) end
+    if self.other then self.other.wait = 0 end
+    if self.whole and math.floor(t / 0.08) ~= math.floor((t - dt) / 0.08) then Sound.play("tap", 0.8 + t * 0.3) end
+    if t > (self.whole and 0.8 or 0.3) * pace and self.hidden and (not self.other or self.other.hidden) then self.next, self.turn = 0, nil self:go("weave") end
+  elseif st == "weave" then self:thread(dt, player, pace)
 
   elseif st == "open" then
     self.y = math.min(ground, self.y + T.fall * dt)
@@ -486,28 +596,27 @@ function Latch:update(solids, dt, player)
     self.x, self.y = within(self:middle() + self.vx * dt) - W / 2, math.min(ground, self.y + self.vy * dt)
     if t > 0.3 and self.y >= ground then
       self:land(0.08)
-      if self:beaten() then self:go("dying") else self:go("down") self:loosenLight(player) end
+      if self:beaten() then self:go("dying") else self:go("down") end
     end
   elseif st == "down" then
-    if t > Boss.R.broken then self:start(self:choose(player, { "hall", "hatch", "traps" })) self.after = nil end -- away through the floor
+    if t > Boss.R.broken then self:start("weave") end -- away through a door
   elseif st == "dying" then
     if t > 3 then self:go("dead") self.justDied = true end
   end
 
-  if not self.hidden and not self.back then self:follow(dt) end
+  if not self.hidden and not self.pass and self.state ~= "weave" then self:follow(dt) end
   local o = self.other
-  if o then
+  if o and self.state ~= "weave" then
     if not o.hidden and o.y < ground and not o.into then o.y = math.min(ground, o.y + T.fall * dt) end
     if not self.DOWN[self.state] and self.state ~= "dying" then o.wait = o.wait - dt end
     if o.wait <= 0 or o.hidden then o:leave(dt, self) end
     if not o.hidden then o:follow(dt) end
   end
-  if self.DOWN[self.state] or self.state == "dying" then -- what hangs out of a ceiling comes down, and lies along the floor
+  if self.DOWN[self.state] or self.state == "dying" or self.state == "gap" or self.state == "snapTell" or self.state == "snap" then -- what hangs out of a ceiling comes down, and lies along the floor
     for _, of in ipairs({ self, o }) do for _, p in ipairs(of.trail) do
-      if not p.hidden and p.y < a.floor - UP - 1 then p.y = math.min(a.floor - UP, p.y + 800 * dt) p.x = math.max(a.x0 + 10, math.min(a.x1 - 10, p.x - of.dir * 420 * dt)) end
+      if not p.hidden and not of.hidden and p.y < a.floor - UP - 1 then p.y = math.min(a.floor - UP, p.y + 800 * dt) p.x = math.max(a.x0 + 10, math.min(a.x1 - 10, p.x - of.dir * 420 * dt)) end
     end end
   end
-  self:updateLight(dt, player)
   self:updateDoor(solids, dt)
   for i = #self.doors, 1, -1 do
     local d = self.doors[i]
@@ -542,7 +651,7 @@ function Latch:flourish(dt)
     local out = OUT[d.gate.side]
     local way = math.atan2(out[2], out[1])
     if d.t < d.wait then
-      if fx:random(0, 1) < dt * 30 then -- light leaks out of the crack
+      if not d.exit and fx:random(0, 1) < dt * 30 then -- light leaks out of the crack
         local along = fx:random(-40, 40) * math.min(1, d.t / d.wait + 0.3)
         fx:burst(d.x + along * math.abs(out[2]), d.y + along * math.abs(out[1]), 1, 200, way, 0.3)
       end
@@ -559,16 +668,16 @@ function Latch:flourish(dt)
     end
     self.lastState = st
   end
-  if self.ATTACK[st] and not self:isHarmless() and fx:random(0, 1) < dt * 26 then -- his feet, and what falls from his locks
-    local x, y = self:ringAt(1 + math.floor(fx:random(0, 4.9)))
+  for _, b in ipairs({ self, self.other }) do if self:burning(b) and fx:random(0, 1) < dt * 26 then -- his feet, and what falls from his locks
+    local x, y = b:ringAt(1 + math.floor(fx:random(0, 4.9)))
     fx:burst(x, y + 14, 1, 160)
-  end
+  end end
 end
 
-function Latch:land(quake)
+function Latch:land(quake, x)
   self.quake = quake
   Sound.play("thud", 1.3)
-  self:shards(self:middle(), self.arena.floor - 4, 6, 200)
+  self:shards(x or self:middle(), self.arena.floor - 4, 6, 200)
 end
 
 -- his head goes where he is; it turns round in a loop, and walks back over his own body
@@ -643,7 +752,6 @@ function Latch:headPose()
   if st == "snapTell" then return K.jaws + Boss.through(t, T.snap.tell * self:pace() * 0.7, 3) end
   if st == "snap" then return K.bite + math.min(2, t / T.snapTime * 2) end
   if st == "open" then return K.bite + 2 end
-  if self.ATTACK[st] then return K.jaws + 2 end
   return K.calm + Boss.around(t, 4, 2)
 end
 
@@ -655,7 +763,7 @@ end
 function Latch:drawHalf(of)
   local st, t = self.state, self.t
   self:drawPieces(self:pieces(of), of.n, { limp = st == "dead" or st == "sleep" or st == "dying" and t > 1.6, over = self.DOWN[st] or st == "dying" or st == "dead" and self:beaten(),
-    acts = of == self, looks = of == self and self.shows or of.looks, length = of.length })
+    acts = of == self, hot = of.hot, looks = of == self and self.shows or of.looks, length = of.length })
 end
 
 -- how: limp, over (on his back), acts (the half that does something), looks (what remembers the last picture of the head)
@@ -674,8 +782,8 @@ function Latch:drawPieces(pieces, last, how)
     p.y = p.y + math.sin(self.clock * 6 - p.i * 0.7) * ((over or limp) and 0 or 0.8) -- a ripple down his back
     p.x, p.y, p.way = math.floor(p.x + 0.5), math.floor(p.y + 0.5), Latch.way(p.angle, p.flip)
     if p.i == 0 then
-      local key = how.acts and self:headPose() or limp and K.limp or over and K.dazed + Boss.around(t, 5, 2) or K.calm + Boss.around(self.clock, 4, 2)
-      if p.way > 0 then key = (key >= K.dazed and key < K.limp + 1 and K.falling or how.acts and self.ATTACK[st] and K.lunging or K.turning) + p.way end
+      local key = how.hot and K.jaws + 2 or how.acts and self:headPose() or limp and K.limp or over and K.dazed + Boss.around(t, 5, 2) or K.calm + Boss.around(self.clock, 4, 2)
+      if p.way > 0 then key = (key >= K.dazed and key < K.limp + 1 and K.falling or (how.hot or how.acts and self.ATTACK[st]) and K.lunging or K.turning) + p.way end
       p.n = self.figure:frame(how.looks, key, self.clock)
       if how.acts and not self.outlined then self.shown = { figure = self.figure, i = p.n, x = p.x, y = p.y, r = 0, sx = p.flip, sy = 1, row = 2 } end
     else
@@ -699,7 +807,9 @@ end
 function Latch:drawGlow(lighting, ox, oy)
   local lg, a = love.graphics, self.arena
   for _, d in ipairs(self.doors) do
-    if d.wait > 0 then
+    if d.exit then
+      if d.t < d.wait then lighting:glowAt(d.x + ox, d.y + oy, 26, 0.6, 0.75, 1, 0.45) end -- where he will go in: a cold light, and small
+    elseif d.wait > 0 then
       local k = d.t < d.wait and d.t / d.wait or math.max(0, 1 - (d.t - d.wait) / 0.6)
       local x, y, out, u = d.x + ox, d.y + oy, OUT[d.gate.side], d.t - d.wait
       for i = 0, 5 do lighting:glowAt(x + out[1] * i * 16, y + out[2] * i * 16, 40 + 5 * i, 1, 0.75, 0.35, (u < 0 and 0.2 + 0.6 * k or 0.3 * k) * (1 - i / 6)) end
@@ -711,11 +821,7 @@ function Latch:drawGlow(lighting, ox, oy)
   local function mark(x, u) -- where he will come down
     lg.setLineWidth(2) lg.setColor(1, 0.8, 0.42, 0.2 + 0.7 * u) lg.ellipse("line", x + ox, a.floor + oy, 44 * (1.6 - 0.6 * u), 6) lg.setLineWidth(1) lg.setColor(1, 1, 1)
   end
-  if self.state == "hatchTell" and self.spot then mark(self.spot, math.min(1, self.t / (T.hatch.tell * self:pace()))) end
-  if self.state == "traps" and self.count > 0 then
-    local u = (self.t - (self.count - 1) * T.trapEvery * self:pace()) / (T.trapWarn * self:pace())
-    if u <= 1 then mark(self.spots[self.count].x, u) end
-  end
+  for _, r in ipairs(self.passes) do if r.ring and not r.landed then mark(r.ring, math.min(1, (self.now - r.began) / (r.launch - r.began))) end end
   if self.state ~= "sleep" and self.state ~= "dead" and not self.hidden then
     local tell = self.state == "snapTell"
     local x, y = self:ringAt(0)
@@ -729,7 +835,7 @@ function Latch:drawGlow(lighting, ox, oy)
   for _, of in ipairs({ self, self.other }) do
     for _, r in ipairs(self:pieces(of)) do
       if r.i > 0 and r.i < of.n then
-        if of == self and self.ATTACK[self.state] and not self:isHarmless() and self:burns(r.i) then lighting:glowAt(r.x + ox, r.y - 4 + oy, 13, 1, 0.75, 0.35, 0.45 + 0.3 * math.sin(self.clock * 12 - r.i)) end -- his keyholes burn: now he hurts
+        if self:burning(of) then lighting:glowAt(r.x + ox, r.y - 4 + oy, 13, 1, 0.75, 0.35, 0.45 + 0.3 * math.sin(self.clock * 12 - r.i)) end -- his keyholes burn: now he hurts
         local worn = 1 - math.max(0, of.links[r.i]) / T.ring -- a lock that is giving way
         if worn > 0 and self.state ~= "dead" then lighting:glowAt(r.x + ox, r.y + oy, 8 + 10 * worn, 1, 0.45, 0.2, 0.75 * worn * (0.8 + 0.2 * math.sin(self.clock * 20))) end
       end

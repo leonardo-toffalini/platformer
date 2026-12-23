@@ -40,28 +40,40 @@ keys and his tally.
 
 A house centipede in old lock plates, with light in the keyholes. Tock was given a door and shut it. Latch was given one too, and it leads nowhere. He has
 opened every other door there is, looking for the one that goes out. He goes in at one and pours out of another, and the rest of him follows, so he can be in
-two places at once. Every door shines before he comes: the fight asks **where that is, and which way he goes from there**.
+two places at once. The fight asks **what comes after this**: he doesn't stop for you between one door and the next.
 
 **The room:** 24 cells wide, 11 high, flat. Eight double doors, set into the wood: two in each side wall, one low and one high, two trapdoors in the ceiling and two in the floor. The one low on the left is the way in, and falls shut behind the frog. They rattle one after another when he wakes. **He only ever comes and goes by these**, and there is none that he doesn't use.
 
-**His body:** what is seen of him is what counts. The tongue can hit any piece of him, and any piece hurts, but **only while he attacks**: then his keyholes burn. Between attacks he can be touched.
+**His body:** what is seen of him is what counts. The tongue can hit any piece of him, and any piece hurts, but **only while he attacks**: then his keyholes burn. Between attacks, and while he makes for a door, he can be touched.
+
+**The weave** is nearly all he does. He leaves by the nearest door, and then goes through the room again and again, out of one door and in at another, and only
+after the last does he lie there. **Two ways through before the last, three after one break, four after two.** Never the same way twice in a row.
+The next door shines while he is still on his way to the one before, 0.55 s before he comes out of it (0.7 for the first), and the door he is going to shows a small cold light. After the first break he sometimes
+waits 0.22 s behind the door: it goes on shining until he comes, so it is the light to go by, and no rhythm.
+
+**All his doors:** from the second break on, each third time he goes through six before the last, and they rattle before it. He lies there for 1.8 s after it.
 
 **Two of him:** every ring is a lock with 6 health of its own, and glows as it gives way. Break one in the middle (from the third to the eighth of eleven) and he falls in two. The hind part grows a face.
-That counts as a break. The health that is left is shared out by length, and each half dies on its own. They take turns: one attacks while the other lies there and can be hit, then crawls to a door.
+That counts as a break. The health that is left is shared out by length, and each half dies on its own. **They weave together:** the second sets out 0.85 s after the first, so that both are in the room at once, but only one of them lies there at the end.
 There are never more than two. Going for the head alone works as well, and he stays whole.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Hall** | any | 0.65 | 0.80 | 0.80 | 2 | The low door in the farther wall. He runs along the floor at 620 px/s, past you | Jump over him |
-| **Lintel** | any | 0.65 | 0.80 | 0.85 | 2 | The high door in the farther wall. He goes over your head and lands behind you | **Don't jump.** Let him pass |
-| **Hatch** | any | 0.70 | 0.40 | 0.95 | 2 | A ring runs along the floor **ahead of you**, and stops, and the trapdoor in the ceiling nearest to it shines. He drops from it onto the ring, and hangs there | Keep moving, and turn back when it stops |
-| **Traps** | any | 0.55 | 2.25 | 1.00 | 2 | Three times out of a trapdoor in the floor, in a high arch and down on the ring: where you were when it began to shine, but **the last where you are going**. You can walk under him | Keep walking one way, and turn back at the third. He falls over after it |
-| **Snap** | near | 0.60 | 0.14 | 0.75 | 1 | He rears up and strikes with both poison claws | Step back |
+| **Run** | any | 0.55 | 1.15 | 0 | 0 | Low door to low door, along the floor at 1000 px/s, all of him | Jump, best of all toward him: standing still there is 0.16 s to get it right in |
+| **Vault** | any | 0.55 | 1.35 | 0 | 0 | Out of a low door, and over the frog to the high one opposite | **Don't jump.** It starts like a run, but the cold light is high |
+| **Leap** | room behind the frog | 0.55 | 1.20 | 0 | 0 | Out of a high door, over the frog, down on a ring behind it | **Don't jump** |
+| **Plunge** | any | 0.55 | 1.15 | 0 | 0 | Out of a high door, down on a ring 270 px **before** the frog, and on along the floor | Jump, toward him. The ring tells it from a leap |
+| **Column** | near a trapdoor | 0.55 | 0.75 | 0 | 0 | From a trapdoor to the one right over or under it | Off the trapdoor, to either side |
+| **Cross** | near a trapdoor | 0.55 | 0.90 | 0 | 0 | After the first break: from a trapdoor to the one over or under the **other** | Off it, on the side he doesn't lean to |
+| **Arch** | any | 0.55 | 1.20 | 0 | 0 | Out of the trapdoor that is farther away, down on the frog, and on to the wall | Back under him, toward where he came from |
+| **Drop** | any | 0.55 | 0.40 | 1.15 | 2 | The last: a ring runs along the floor **ahead of you**, and stops. He drops onto it and lies there | Turn back when it stops |
+| **Skid** | any | 0.55 | 0.60 | 1.15 | 2 | The last: along the floor, and he stops 170 px past you | Jump over his head. Once it is past you he only brakes |
+| **Snap** | near | 0.60 | 0.14 | 0 | 0 | He rears up and strikes with both poison claws. Then **again, 0.36 s later, coming after you**, then he crouches for 0.55 s and runs, and then a drop or a skid | Step back, and keep going back, and jump |
 
-- **Leaving:** for all but the snap he first goes in at the nearest door in the floor or low in a wall, and all of him after his head. What still hangs out can be hit.
-- **Each break makes him 5% faster,** down to 0.85 at the third, and from the first one on he joins moves: hall → lintel, lintel → hatch, hatch → hall, snap → hall.
-- **After a break** he gets away through a door, and comes back by a hall, a hatch or the traps.
-- **Greed:** hitting the half that lies there while the other one's door already shines.
+- **Each break makes him 5% faster,** down to 0.85 at the third.
+- **After a break** he is away through a door, and weaves.
+- **It is not enough to keep off what shines:** a bot that does just that, and never jumps, lost all of its fights. So did those that only stand, jump, back off or chase.
+- **Greed:** hitting him until he gets up. He snaps.
 - **The end:** he curls up in front of all those doors, and they fall shut. What was behind them goes up. If there are two of him, the first half beaten goes dark, and the other fights on.
 - **His light:** pokes come back faster (0.12 s and not 0.2).
 

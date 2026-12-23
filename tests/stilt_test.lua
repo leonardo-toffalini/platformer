@@ -25,7 +25,6 @@ local function answers(f, h)
   elseif (st == "dropTell" and settled) or st == "drop" then
     f.way = f.way or (k.aim < (A.x0 + A.x1) / 2 and 1 or -1)
     if math.abs(px - k.aim) < 85 then h.x = f.way end
-  elseif st == "down" and k.light and k.t < 1.7 then h.x = k.light.x > px and 1 or -1
   elseif (st == "open" or st == "down") and k.y > A.floor - 150 then poke(f, h, 31) end
   if not st:find("cage") and not st:find("drop") then f.way = nil end
 end

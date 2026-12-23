@@ -38,7 +38,6 @@ local function answers(f, h)
     if t > 2 * beat - 0.1 and ahead or not p.grounded then if p.grounded and t < 2 * beat then jump() end if not p.grounded then h.x = toward end else h.x = ahead and k.dir or 0 end
   elseif st == "pounceTell" then if t > T.pounce.tell * pace * 0.62 then h.x = toward end
   elseif st == "pounce" then if math.abs(px - k.aim) < 110 or (px - k.aim) * k.dir > 0 then h.x = -k.dir end
-  elseif st == "down" and k.light and t < 1.7 then to(k.light.x)
   elseif st == "open" or st == "down" then poke()
   elseif st == "gap" and gap < 60 then h.x = -toward end
 end

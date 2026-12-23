@@ -26,7 +26,6 @@ local function answers(f, h)
   elseif st == "rainTell" then if settled and math.abs(px - k.aim) > 8 then h.x = px < k.aim and 1 or -1 end
   elseif (st == "spoutTell" and settled) or st == "spout" then off(k.aim, 85)
   elseif st == "slapTell" or st == "slap" then if t > 0.22 and d < 155 then h.x = -toward end
-  elseif st == "down" and k.light and t < 1.7 then h.x = k.light.x > px and 1 or -1
   elseif st == "open" or st == "down" then poke(f, h, 40) end
   if st == "gap" then f.way = nil end
 end

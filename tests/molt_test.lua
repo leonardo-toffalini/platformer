@@ -39,8 +39,7 @@ local function answers(f, h)
     end
   end
   if busy or f.up and not low then return end
-  if st == "down" and k.light and k.t < 1.7 then h.x = k.light.x > px and 1 or -1
-  elseif st == "open" or st == "down" then poke(f, h, 39) end
+  if st == "open" or st == "down" then poke(f, h, 39) end
 end
 
 require("tests.trial")({ name = "molt", kind = require("libs.molt"), arena = A, home = { x = 624, y = 480 }, door = A.door, frog = { 235, 452 }, abilities = { "doubleJump" },

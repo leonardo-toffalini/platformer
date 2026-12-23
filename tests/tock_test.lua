@@ -40,7 +40,6 @@ local function answers(f, h)
     if k.keys[1] and k.keys[1].toX then f.way = px < k.keys[1].toX and -1 or 1 end
     if px < 150 then f.way = 1 elseif px > 778 then f.way = -1 end
     h.x = f.way
-  elseif st == "back" and k.light and k.t < 1.7 then h.x = k.light.x > px and 1 or -1
   elseif k:isHarmless() and st ~= "wake" and st ~= "flip" then poke()
   elseif st == "gap" and gap < 25 then h.x = -toward end
   for _, w in ipairs(k.waves) do -- over the marks on the floor
@@ -67,15 +66,10 @@ for i = 1, 7 do assert(f.boss:hit(f.frog) == true and f.boss.plates == 3, "seven
 f.frog.hp = 2
 assert(f.boss:hit(f.frog) == "heavy" and f.boss.plates == 2 and f.boss.state == "flip", "the eighth turns him over")
 while f.boss.state == "flip" do step(f) end
-assert(f.boss.state == "back" and f.boss:isHarmless() and f.boss.light, "he lies there, and a light comes loose when the frog is hurt")
-f.frog.x = f.boss.light.x - 13
-f.frog.y = 452
-step(f)
-assert(f.frog.hp == 3 and not f.boss.light, "swallowing the light heals one")
+assert(f.boss.state == "back" and f.boss:isHarmless() and f.frog.hp == 2, "he lies there, and gives no health back")
 f.boss.move = "hop"
 f.boss:turnOver(f.frog)
 while f.boss.state == "flip" do step(f) end
-assert(not f.boss.light, "no light for a frog that isn't hurt")
 while f.boss.state == "back" do step(f) end
 assert(f.boss.state == "bent" and f.boss.move == "dive", "he gets up with a dive")
 

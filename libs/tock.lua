@@ -7,7 +7,7 @@ local Figure = require("libs.figure")
 -- Tock, the Doorkeeper. A click beetle: turned on his back, he snaps himself into the air with a click. The fight is
 -- designed in concept/bosses/hollow.md, on the rules all bosses share (concept/bosses/README.md).
 -- He can be hurt at any time. Every 8 hits he is turned over (the break): a bark plate comes off, he lies there for a
--- while, and shakes a light loose if the frog is hurt. Then he clicks, takes wing and dives at where the frog stands.
+-- while. Then he clicks, takes wing and dives at where the frog stands.
 -- His magic is what he has kept: the three keys on his ring, which he throws as light, and the tally of the days he waited,
 -- which runs along the floor. He gets faster with every plate he loses, and from the first one on joins his moves in twos. With none left he
 -- clicks a second time in the air and shakes the cages loose. His dive and his last key come down where the frog is going, not where it is.
@@ -324,7 +324,7 @@ function Tock:update(solids, dt, player)
       self.spin = 0
       Sound.play("thud", 1.3)
       self:touchDown(0.08)
-      if self:beaten() then self:go("dying") else self:go("back") self:loosenLight(player) end
+      if self:beaten() then self:go("dying") else self:go("back") end
     end
   elseif st == "back" then
     if t > Boss.R.broken then self:start("dive") self.after = nil self:go("bent") end
@@ -424,7 +424,6 @@ function Tock:update(solids, dt, player)
 
   self:updateMagic(dt, player, pace)
   self:animate(dt)
-  self:updateLight(dt, player)
   for _, c in ipairs(self.cages) do
     c.t = c.t + dt
     if c.state == "shake" and c.t > T.cageWarn then c.state, c.vy = "fall", 0

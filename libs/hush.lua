@@ -120,7 +120,6 @@ function Hush:turnOver(player)
   Sound.play("thud", 0.7)
   if self:beaten() then self:go("let") return end
   self:go("back")
-  self:loosenLight(player)
 end
 
 ---------------------------------------------------------------- the fight
@@ -239,7 +238,6 @@ function Hush:update(solids, dt, player)
     l.t = l.t + dt
     if l.t > l.wait then l.x, l.y = l.x + (l.vx + math.sin(l.t * 3 + l.seed) * 40) * dt, l.y - 130 * dt end
   end
-  self:updateLight(dt, player)
   self:updateDoor(solids, dt)
   self.turn = math.max(-1, math.min(1, self.turn + self.dir * 12 * dt))
   self:live(dt)

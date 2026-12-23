@@ -23,7 +23,6 @@ local function answers(f, h)
     if math.abs(px - k.aim) < 90 then h.x = f.way end
   elseif (st == "pounceTell" and settled) or st == "pounce" then f.way = f.way or toward h.x = f.way
   elseif st == "cuffTell" or st == "cuff" then if k.t > 0.25 and d < 145 then h.x = -toward end
-  elseif st == "down" and k.light and k.t < 1.7 then h.x = k.light.x > px and 1 or -1
   elseif st == "open" or st == "down" then poke(f, h, 33) end
   if not st:find("moon") and not st:find("pounce") then f.way = nil end
 end

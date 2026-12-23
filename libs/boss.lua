@@ -3,7 +3,7 @@ local Platform = require("libs.platform")
 local Sound = require("libs.sound")
 local Figure, Flourish = require("libs.figure"), require("libs.flourish")
 
--- What all bosses share (concept/bosses/README.md): hidden health, the break, the loose light, mercy, choosing moves,
+-- What all bosses share (concept/bosses/README.md): hidden health, the break, mercy, choosing moves,
 -- chains, openings. A boss (libs/tock.lua, libs/hush.lua) extends this and has:
 --   T        its numbers: health, breakEvery, faster, and for each move { tell, open, from, to }: how long its tell and its
 --            opening are, and the distances between the two bodies it starts from
@@ -21,14 +21,13 @@ local R = {
   gap = 0.35,                       -- between moves
   mercy = 0.6,                      -- after hurting the frog it waits this much longer
   broken = 2.2,
-  lightAway = 150, lightBack = 0.3, -- the loose light: how far from the boss, and how long it takes to go back in
 }
 Boss.R = R
 
 function Boss:resetRules()
   self.hp, self.toBreak = self.T.health, self.T.breakEvery
   self.last, self.unseen = {}, {}
-  self.after, self.chained, self.mercy, self.light, self.quake = nil, false, false, nil, nil
+  self.after, self.chained, self.mercy, self.quake = nil, false, false, nil
   self.clock, self.shows, self.fx, self.felt = 0, {}, Flourish.new(self.LIGHT, self.DUST), nil
   self.press, self.pressV, self.nudge = 0, 0, 0
   self.fx.sheet = self.MAGIC and Figure.load(self.MAGIC)
@@ -67,7 +66,7 @@ function Boss:hit(player)
   if not self.DOWN[self.state] then self.toBreak = self.toBreak - damage end -- a break doesn't lead to the next
   if self.toBreak > 0 and self.hp > 0 then return true end
   self.toBreak = self.T.breakEvery
-  self.after, self.light = nil, nil
+  self.after = nil
   self:turnOver(player)
   return "heavy"
 end
@@ -78,37 +77,7 @@ function Boss:thrown(player)
   return self:middle() >= player.x + player.w / 2 and 1 or -1
 end
 
--- broken: a light comes out of it if the frog is hurt, on its far side unless the wall is there
-function Boss:loosenLight(player)
-  if player.hp >= player.maxHp then return end
-  local a, side = self.arena, self:middle() >= player.x + player.w / 2 and 1 or -1
-  local x = self:middle() + side * R.lightAway
-  if x < a.x0 + 20 or x > a.x1 - 20 then x = self:middle() - side * R.lightAway end
-  self.light = { x = x, y = a.floor - 34, homeX = x, t = 0 }
-end
-
-function Boss:updateLight(dt, player)
-  local l = self.light
-  if not l then return end
-  l.t = l.t + dt
-  local back = (l.t - R.broken + R.lightBack) / R.lightBack
-  if back >= 1 or not self.DOWN[self.state] then self.light = nil return end
-  l.x = l.homeX + (self:middle() - l.homeX) * math.max(0, back)
-  local x, y, w, h = player:getTongueHitbox()
-  if touching(player, l.x - 15, l.y - 15, 30, 30) or x and touching({ x = x, y = y, w = w, h = h }, l.x - 15, l.y - 15, 30, 30) then
-    self.light = nil
-    player.hp = math.min(player.maxHp, player.hp + 1)
-    player:gulp()
-  end
-end
-
-function Boss:drawLight(lighting, ox, oy) -- and all the rest that shines
-  self.fx:glow(lighting, ox, oy)
-  local l = self.light
-  if not l then return end
-  lighting:glowAt(l.x + ox, l.y + math.sin(l.t * 5) * 4 + oy, 26, 0.75, 1, 0.4, 0.8)
-  lighting:glowAt(l.x + ox, l.y + math.sin(l.t * 5) * 4 + oy, 9, 1, 1, 0.8, 1)
-end
+function Boss:drawLight(lighting, ox, oy) self.fx:glow(lighting, ox, oy) end -- all of it that shines
 
 -- the way in, shut while the fight lasts (door, shut: how far, 0..1) and opened again once self.opening is set
 function Boss:shutDoor(solids)
@@ -262,7 +231,7 @@ function Boss:shared(solids, dt, player)
     if self:fall(dt) and t > 0.3 then
       Sound.play("thud", 1.2)
       self.quake = 0.08
-      if self:beaten() then self:go("dying") else self:go("down") self:loosenLight(player) end
+      if self:beaten() then self:go("dying") else self:go("down") end
     end
   elseif st == "down" then
     if t > R.broken then self:again(player) end
@@ -285,7 +254,6 @@ function Boss:done(solids, dt, player)
     if b.t > b.life then table.remove(self.bits, i) end
   end
   self.turn = math.max(-1, math.min(1, self.turn + self.dir * 12 * dt))
-  self:updateLight(dt, player)
   self:updateDoor(solids, dt)
   self:live(dt)
 end

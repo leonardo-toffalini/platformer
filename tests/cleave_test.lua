@@ -34,7 +34,6 @@ local function answers(f, h)
   elseif (st == "crossTell" and settled) or st == "cross" then off(k.aim, 200)
   elseif st == "answer" then jump(true)
   elseif st == "reapTell" or st == "reap" then if t > 0.15 and d < 165 then h.x = -toward end
-  elseif st == "down" and k.light and t < 1.7 then h.x = k.light.x > px and 1 or -1
   elseif st == "open" or st == "down" then f.way = nil poke(f, h, 25) end
   if st == "gap" then f.way = nil end
 end

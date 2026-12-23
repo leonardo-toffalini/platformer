@@ -70,7 +70,6 @@ local function answers(f, h)
   elseif (st == "gulpTell" or st == "gulp") and k.aim then if math.abs(px - k.aim) < 100 then f.leap = f.leap or nil go(px < 480 and 200 or 760) end return
   elseif st == "nooseTell" and t > T.noose.tell * k:pace() - 0.12 or st == "noose" and t < 0.1 then jump(true) return
   elseif st == "lump" or st == "lumpTell" and settled then if bank and st == "lumpTell" then go(side < 0 and 225 or 735) end
-  elseif st == "down" and k.light and t < 1.7 then go(k.light.x)
   elseif st == "open" or st == "down" then
     local n = false
     for _, l in ipairs(k.lumps) do if (px - l.x) * l.way > 0 then n = true end end

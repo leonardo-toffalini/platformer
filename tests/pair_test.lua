@@ -105,7 +105,6 @@ local function answers(f, h)
     local far = (px - her.cx) * k.way
     if far > -90 and far < 215 then h.jump = p.grounded and not f.held or p.vy < -100 or p.vy > 0 and ph < 105 and far > -80 and not f.held if ph > 20 then h.x = -k.way end end
   elseif st == "bounceTell" or st == "bounce" then if st == "bounce" and k.t > 0.24 and (him.cx - px) * k.way < 40 then h.x = -(k.way or 1) end
-  elseif k.light and k.t < 1.6 then to(k.light.x)
   elseif st == "open" and m == "needle" then poke(k.alone and her or k.thorn)
   elseif st == "open" and (m == "hem" or m == "embrace" or m == "tear") then poke(her)
   elseif st == "open" and m == "rope" then poke(f.first == "him" and not him.gone and him or her)

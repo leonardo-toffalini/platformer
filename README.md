@@ -230,7 +230,7 @@ The boss of the Hollow (`libs/tock.lua`; every number is in its `T` table). `jus
 Roots shut the door when the frog walks in, and he starts over if it dies.
 He greets you only the first time.
 - He can be hurt at any time, and his health is never shown. Every 8 hits turn him over: a bark plate comes off and he lies there, harmless,
-  for 2.2 s. If the frog is hurt, a light comes loose beside him; swallow it to heal one. Then he clicks, takes wing and dives.
+  for 2.2 s. Nothing in a fight gives a light back. Then he clicks, takes wing and dives.
 - Six moves, each with one answer: he **charges** (jump over him; with a wall close behind you he crashes and is dazed), **tosses** his head
   (step back), **hops** over you (don't jump) and **dives** in one curve at the seal on the floor, which runs ahead of you (turn back when it stops).
   Two are magic: the **toll**, his tally marks running out along the floor (jump), and his three **keys**, let go of as he flies over you, each
@@ -277,7 +277,7 @@ there with the double jump, `just cradlewood 3B` in a pane. What isn't built yet
 
 ### Hush
 The boss of the Cradlewood, a giant bullfrog (`libs/hush.lua`; every number is in its `T` table). `just hush` starts at him, skipping the level.
-What he shares with Tock (hidden health, breaks, the loose light, chains, the door) is in `libs/boss.lua`; a pane names its
+What he shares with Tock (hidden health, breaks, chains, the door) is in `libs/boss.lua`; a pane names its
 guardian with `boss` in the layout.
 - An empty room, and he fills a quarter of it. Every 10 hits throw him over for 2.2 s.
 - He **lashes** along the floor (jump), **swipes** over his head and down (step back), **leaps** onto you (go toward him, under

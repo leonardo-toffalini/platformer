@@ -29,7 +29,6 @@ local function answers(f, h)
   elseif st == "tugTell" then if d < 110 then h.x = -toward end
   elseif st == "tug" then for _, m in ipairs(k.mates) do if d > 80 and (px - m.x) * m.dir > 0 and math.abs(px - m.x) < 130 then jump() end end
   elseif st == "biteTell" or st == "bite" then if t > 0.22 and d < 150 then h.x = -toward end
-  elseif st == "down" and k.light and t < 1.7 then h.x = k.light.x > px and 1 or -1
   elseif st == "open" or st == "down" then poke(f, h, 34) end
   if st == "gap" then f.way = nil end
 end

@@ -25,7 +25,7 @@ local SAY = {
   dream = { gather = "dreamGather", fade = "dreamFade" },
   cradle = { sinks = "creak" },
   hush = { wake = "hushWake", lashTell = "hushTell", swipeTell = "hushTell", leapTell = { "hushTell", 0.85 }, bellowTell = "swell", swallow = "inhale", let = "letGo" },
-  latch = { wake = { "shellTick", 0.7 }, snapTell = { "snakeDraw", 0.8 }, snap = "bite", flop = { "snakeFlop", 0.9 }, dying = { "creak", 0.6 } },
+  latch = { wake = { "shellTick", 0.7 }, snapTell = { "snakeDraw", 0.8 }, snap = "bite", open = { "snakeFlop", 0.9 }, dying = { "creak", 0.6 } },
   rime = { wake = "shiver", swoopTell = { "snakeDraw", 1.2 }, glideTell = { "snakeDraw", 1.4 }, hailTell = "inhale", dropTell = { "shiver", 0.8 }, wrapTell = "leafFold", dying = { "letGo", 1.3 } },
   briar = { stoopTell = { "snakeDraw", 1.3 }, skimTell = { "leafFold", 1.2 }, castTell = "thornDraw", bloomTell = { "creak", 1.2 }, wingTell = "leafFold", dying = { "letGo", 1.2 } },
   vesper = { wake = "lampUp", lowTell = { "inhale", 0.9 }, highTell = { "inhale", 1.2 }, moonTell = { "dreamGather", 0.9 }, pounceTell = "snakeDraw", cuffTell = "leafFold", dying = { "letGo", 0.9 } },

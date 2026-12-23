@@ -189,12 +189,11 @@ function Spiders:struck(part, player)
   if body.hp <= 0 then self:lose(body) return "heavy" end
   if body.toBreak <= 0 then
     body.toBreak = T.breakEvery
-    self.breaks, self.down, self.after, self.gift, self.light, self.quake = self.breaks + 1, body, nil, nil, nil, 0.12
+    self.breaks, self.down, self.after, self.gift, self.quake = self.breaks + 1, body, nil, nil, 0.12
     self.forced = false
     Sound.play("thud", 0.8)
     self:go("broken")
     self.x, self.dir = body.cx, 1
-    self:loosenLight(player)
     return "heavy"
   end
   if self.count >= 3 and not self.alone then self.count = 0 Sound.play("whip", 1.2) self:toTurn() end -- she reels him in
@@ -203,7 +202,7 @@ end
 
 -- one of them is beaten
 function Spiders:lose(body)
-  body.gone, self.gift, self.after, self.light, self.forced, self.quake = true, nil, nil, nil, false, 0.2
+  body.gone, self.gift, self.after, self.forced, self.quake = true, nil, nil, false, 0.2
   Sound.play("thud", 0.5)
   if self.alone then
     self:setHouse(nil)
@@ -505,7 +504,6 @@ function Spiders:update(solids, dt, player)
     l.t = l.t + dt
     if l.t > l.wait then l.x, l.y = l.x + (l.vx + math.sin(l.t * 3 + l.seed) * 40) * dt, l.y - 130 * dt end
   end
-  self:updateLight(dt, player)
   self:updateDoor(solids, dt)
   local taut = st:find("^throw") or st == "turn"
   self.sag = self.sag + ((st == "ropeTell" and -190 * self:far(T.rope.tell) or taut and 0 or 24) - self.sag) * math.min(1, dt * 14)

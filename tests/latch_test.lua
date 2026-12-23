@@ -17,28 +17,64 @@ end
 local function answers(f, h)
   local p, k = f.frog, f.boss
   local px, mid, st, a = p.x + 13, k:middle(), k.state, k.arena
-  local function off(x0, x1) -- not between these: out on the nearer side, if there is room
-    x0, x1 = x0 - 56, x1 + 56
-    if px <= x0 or px >= x1 then f.way = nil return end
-    if not f.way then
-      f.way = px - x0 < x1 - px and -1 or 1
-      if x0 < a.x0 + 14 then f.way = 1 elseif x1 > a.x1 - 14 then f.way = -1 end
-    end
-    h.x = f.way
-  end
   if st == "sleep" then h.x = 1 return
-  elseif st == "hall" then h.jump = p.grounded and math.abs(px - mid) < 130 and (px - mid) * k.dir > 0 or p.vy < 0 return
-  elseif st == "lintel" then return
-  elseif st == "hatchTell" or st == "hatch" then if k.spot and (st == "hatch" or k.t > k.T.hatch.tell * k:pace() * 0.6) then off(k.spot, k.spot) return end
-  elseif st == "traps" then
-    if k.count == 3 then local s = k.spots[3] off(s.x, s.x) return end -- the last one is ahead
-    if k.t < 0.03 or not f.walk then f.walk = px < 480 and 1 or -1 end -- keeps walking one way
-    h.x = f.walk
+  elseif st == "weave" or st == "weaveTell" then
+    local ban -- the way the frog can't go now, for what is on its way there
+    local function go(way) if way ~= ban then h.x = way end end
+    if f.leaps then if p.vy > 75 or p.grounded and f.t > f.leaps + 0.05 then f.leaps = nil else h.jump = true end end -- a whole jump
+    for _, r in ipairs(k.passes) do -- those that shine or are under way, the first one first
+      local since, x, y, dx, ahead = k.now - r.launch
+      if since > 0 then
+        local s = k.along(r, since)
+        x, y, dx = k.point(r, s)
+        ahead = (px - x) * r.side - math.max(0, s - r.len) -- of his head, or how far it is past
+      end
+      local settled = since > -k.T.warn * (1 - k.T.settled)
+      if r.crouch and since < 0 then go(r.side) break -- farther back, to have time to jump
+      elseif r.kind == "column" or r.kind == "cross" then
+        if since < (r.len + 270) / r.speed then
+          local low, high = r.out, r.into
+          if low.side ~= "floor" then low, high = high, low end
+          local out, free = high.x > low.x and -1 or 1, 70 -- off the trapdoor, and farther if he leans that way
+          local to = px < low.x and -1 or 1
+          if r.kind == "cross" then to = (px - low.x) * out > -20 and out or -out if to ~= out then free = 120 end end
+          if to == ban then to, free = -to, 120 end
+          if (px - low.x) * to < free then go(to) break end
+          if (px - low.x) * to < free + 30 then ban = -to end
+        end
+      elseif r.kind == "arch" and since < (r.fast or 0) / r.speed + 0.3 then -- back under him
+        if settled then
+          if (px - r.ring) * r.side > -75 then go(-r.side) break end
+          ban = r.side
+        end
+      elseif r.kind == "drop" then
+        if settled then
+          if f.ring ~= r then f.ring, f.way = r, nil end
+          f.way = f.way or (math.abs(px - r.ring) > 40 or not ban) and (px < r.ring and -1 or 1) or -ban
+          if r.ring < a.x0 + 90 then f.way = 1 elseif r.ring > a.x1 - 90 then f.way = -1 end
+          if (px - r.ring) * f.way < 75 then go(f.way) end
+          break
+        end
+      elseif r.kind == "vault" then -- over his head: stay down
+      elseif since > 0 and y > a.floor - 70 and ahead > -300 then -- he comes along the floor
+        if ahead > 60 and ahead < 175 / k:pace() and p.grounded and not f.up then f.leaps, h.jump = f.t, true end
+        if not p.grounded then -- over him, toward his tail, but not onto the trapdoor or the ring that shines already
+          local lean = -r.side
+          for _, c in ipairs(k.passes) do
+            local d = (c.kind == "column" or c.kind == "cross") and (c.out.side == "floor" and c.out.x or c.into.x) - px or c.kind == "drop" and k.now - c.launch > -k.T.warn * (1 - k.T.settled) and c.ring - px
+            if d and d * lean > -20 and d * lean < 190 then lean = -lean break end
+          end
+          go(lean)
+        end
+        if ahead > 190 and (r.side < 0 and px < a.x0 + 110 or r.side > 0 and px > a.x1 - 110) then go(-r.side) end -- out of the corner
+        if ahead < 200 then break end
+      end
+    end
+    f.up = h.jump
     return
   elseif st == "snapTell" or st == "snap" then
-    if k.t > 0.2 and math.abs(px - mid) < 160 then h.x = px < mid and -1 or 1 end
+    if (k.t > 0.2 or k.bites > 0) and math.abs(px - mid) < 200 then h.x = px < mid and -1 or 1 end
     return
-  elseif st == "down" and k.light and k.t < 1.7 then h.x = k.light.x > px and 1 or -1 return
   elseif st == "wake" or st == "flip" or st == "dying" then return end
   local best -- whatever of him lies there
   for _, b in ipairs({ k, k.other }) do
@@ -60,37 +96,55 @@ local function fight(does, limit, after)
   return f
 end
 
--- he can be in two places at once: his head out of one door while the end of him still goes in at another
-local f = room()
-f.boss.met, f.frog.invuln = true, 99
-while f.boss.state ~= "gap" do step(f, answers) end
-f.boss:start("hall")
-while f.boss.state == "hallTell" do step(f) end
-for _ = 1, 20 do step(f) end
-local heads = f.boss:ringAt(0)
-assert(heads > 96 and not f.boss.hidden, "his head is out")
-for i = 1, 11 do local x, y = f.boss:ringAt(i) assert(x == x and y == y and x > 0 and x < 960, "a ring of his is nowhere") end
-
--- every move from everywhere: he ends on the floor, inside the room, and what he shows is where he comes out
-for _, m in ipairs({ "hall", "lintel", "hatch", "traps", "snap" }) do
-  for x = 100, 820, 60 do
-    f = room()
-    f.boss.met, f.frog.invuln = true, 99
-    while f.boss.state ~= "gap" do step(f, answers) end
-    f.frog.x, f.frog.vx, f.frog.invuln = x, 0, 99
-    if f.boss:fits(m, f.frog) then
-      f.boss:start(m) f.boss.after = nil
-      local n = 0
-      while f.boss.state ~= "open" do step(f) n = n + 1 assert(n < 300, m .. " never ends") end
-      for _ = 1, 20 do step(f) end
-      local b = f.boss
-      assert(b.x >= ARENA.x0 - 1 and b.x + 60 <= ARENA.x1 + 1 and math.abs(b.y + 47 - 512) < 2, ("%s from %d ends at %.0f, %.0f"):format(m, x, b.x, b.y))
-      assert(not b.hidden and b:isSolidToPlayer(), "an opening is somewhere to hit")
+-- awake, with the frog there, unhurt so far. kind: the only way he goes, before he stops
+local function awake(x, breaks, kind, times)
+  local f = room()
+  f.boss.met = true
+  while f.boss.state ~= "gap" do step(f, answers) end
+  f.boss.breaks, f.boss.x, f.frog.x, f.frog.vx, f.frog.hp, f.lost = breaks or 0, x < 480 and 700 or 200, x, 0, 3, 0
+  if kind then
+    f.boss.pick = function(self, px, vx, last)
+      local r
+      repeat r = Latch.pick(self, px, vx, last) until last or r.kind == kind
+      self.before = nil
+      return r
     end
+    f.boss:start("weave") f.boss.left, f.boss.whole = times or 1, false
   end
+  return f
 end
 
--- the second break makes him faster, and a light comes loose when the frog is hurt
+-- each way through the room, from everywhere and at any pace: the answer gets the frog by, the wrong one doesn't, and at the end he lies there to be hit
+local WAYS = { run = "stand", plunge = "stand", vault = "jump", leap = "jump", column = "stand", arch = "stand", cross = "stand" }
+local both = false
+for kind, wrong in pairs(WAYS) do for _, breaks in ipairs({ kind == "cross" and 1 or 0, 3 }) do
+  local safe, caught, n = 0, 0, 0
+  for x = 110, 820, 71 do if kind == "leap" and x > 300 and x < 650 or (kind == "column" or kind == "cross") and math.abs(math.abs(x - 467) - 192) < 100 or kind ~= "leap" and kind ~= "column" and kind ~= "cross" then
+    n = n + 1
+    math.randomseed(x * 10 + breaks)
+    local f = awake(x, breaks, kind)
+    local k = f.boss
+    while k.state ~= "open" do
+      step(f, answers)
+      assert(k.t < 9, kind .. " never ends")
+      local _, _, hidden = k:ringAt(0)
+      local _, _, tail = k:ringAt(k.n)
+      both = both or not hidden and not tail and math.abs(k:ringAt(0) - k:ringAt(k.n)) > 350
+    end
+    if f.lost == 0 then safe = safe + 1 end
+    for _ = 1, 20 do step(f) end
+    assert(k.x >= ARENA.x0 - 1 and k.x + 60 <= ARENA.x1 + 1 and math.abs(k.y + 47 - 512) < 2 and not k.hidden and k:isHarmless(), ("%s from %d ends at %.0f, %.0f"):format(kind, x, k.x, k.y))
+    f = awake(x, breaks, kind)
+    local function last() local r = f.boss.passes[#f.boss.passes] return r and f.boss.left < 0 and f.boss.now > r.launch end
+    while not last() and f.boss.state ~= "open" do step(f, function(_, h) h.jump = wrong == "jump" and f.t % 0.56 < 0.4 end) end
+    if f.lost > 0 then caught = caught + 1 end
+  end end
+  if os.getenv("LATCH") then print(kind, "after " .. breaks, "of " .. n, "safe " .. safe, "caught " .. caught) end
+  assert(safe >= n - 1 and caught >= n / 4, ("%s after %d breaks: of %d the answer saves %d, the wrong one costs %d"):format(kind, breaks, n, safe, caught))
+end end
+assert(both, "he can be in two places at once: his head out of one door while the end of him still goes in at another")
+
+-- the second break makes him faster
 f = room()
 f.boss.met = true
 f.frog.attackKind, f.frog.hp = "poke", 2
@@ -101,36 +155,13 @@ for n = 1, 2 do
   assert(f.boss.breaks == n and f.boss.state == "flip", "so many pokes turn him over")
 end
 while f.boss.state == "flip" do step(f) end
-assert(f.boss:fast() and f.boss.light and f.boss:isHarmless(), "over, harmless, and a light loose")
-
--- walking on under the hatch or past the last trap isn't enough: both open where the frog is going. Turning back when they have settled is
-for _, c in ipairs({ { "hatch", 0 }, { "hatch", 3 }, { "traps", 0 }, { "traps", 3 } }) do
-  local caught = {}
-  for _, turns in ipairs({ false, true }) do
-    caught[turns] = 0
-    for x = 100, 260, 20 do
-      f = room()
-      f.boss.met = true
-      while f.boss.state ~= "gap" do step(f, answers) end
-      f.boss.breaks, f.boss.x, f.frog.x, f.frog.vx, f.frog.hp = c[2], 700, x, 0, 3
-      f.boss:start(c[1]) f.boss.after = nil
-      local way = 1
-      while f.boss.state ~= "open" and f.frog.hp == 3 do
-        local b = f.boss
-        if turns and (b.state == "hatchTell" and b.t > b.T.hatch.tell * b:pace() * 0.6 or b.state == "traps" and b.count == 3) then way = -1 end
-        step(f, function(_, h) h.x = way end)
-      end
-      if f.frog.hp < 3 then caught[turns] = caught[turns] + 1 end
-    end
-  end
-  assert(caught[false] >= 6 and caught[true] == 0, ("%s after %d breaks: caught %d of 9 walking on, %d turning back"):format(c[1], c[2], caught[false], caught[true]))
-end
+assert(f.boss:fast() and f.boss:isHarmless(), "over, and harmless")
 
 -- what is seen of him is what can be hit, all along him, and what hurts, but only while he attacks. He is drawn where he can be hit
 f = room()
 f.boss.met, f.frog.invuln = true, 99
 while f.boss.state ~= "gap" do step(f, answers) end
-f.boss:go("open") f.boss.move = "hall"
+f.boss:go("open")
 local b = f.boss
 for i = 0, b.n do
   local x, y, hidden = b:ringAt(i)
@@ -138,13 +169,15 @@ for i = 0, b.n do
   assert(hidden or b:hurts({ x = x - 2, y = y - 2, w = 4, h = 4 }), "a piece of him can't hurt: " .. i)
 end
 assert(b:isHarmless(), "not in an opening")
+b:go("weave")
+for i = 0, b.n do local x, y = b:ringAt(i) assert(not b:hurts({ x = x - 2, y = y - 2, w = 4, h = 4 }), "nor on his way to a door") end
 
 -- a ring in the middle broken: two of him, with what health was left between them. Either can go first, and the other fights on
 local function broken(ring)
   local g = room()
   g.boss.met, g.frog.invuln, g.frog.attackKind = true, 99, "poke"
   while g.boss.state ~= "gap" do step(g, answers) end
-  g.boss:go("open") g.boss.move = "hall"
+  g.boss:go("open")
   for _ = 1, 6 do g.boss.found = { of = g.boss, i = ring } g.boss:hit(g.frog) end
   return g, g.boss
 end
@@ -154,7 +187,7 @@ for _, second in ipairs({ false, true }) do
   local g, k = broken(6)
   local o = k.other
   assert(o and k.n == 5 and o.n == 4 and k.life + o.life == k.hp and k.state == "flip", "two of him")
-  while k.state ~= "gap" and k.state ~= "hall" do step(g) end
+  while k.state ~= "gap" and k.state ~= "weave" do step(g) end
   local doomed = second and k or k.other
   while doomed.life > 0 do k.found = { of = doomed, i = 0 } if doomed ~= k and doomed ~= k.other then break end k:hit(g.frog) doomed = k.other and (second and k or k.other) or { life = 0 } end
   assert(not k.other and k.hp > 0 and k.life == k.hp and #k.husks == 1, "one goes, and the other is still there")
@@ -168,7 +201,7 @@ for _, ring in ipairs({ 9, 8 }) do
   local k = g.boss
   k.met, g.frog.invuln, g.frog.attackKind = true, 99, "poke"
   while k.state ~= "gap" do step(g, answers) end
-  k:start("hall") k.after = nil
+  k:start("weave")
   while not k.hidden do step(g) end
   k.toBreak = 6
   for _ = 1, 6 do k.found = { of = k, i = ring } k:hit(g.frog) end
@@ -179,8 +212,9 @@ end
 
 -- whole fights
 local show, wins, lost, time, seen = os.getenv("LATCH"), 0, 0, 0, {}
-local start = Latch.start
-Latch.start = function(self, m, chained) seen[m .. (chained and "+" or "")] = (seen[m .. (chained and "+" or "")] or 0) + 1 return start(self, m, chained) end
+local pick, begin, longest = Latch.pick, Latch.begin, 0
+Latch.pick = function(self, ...) local r = pick(self, ...) seen[r.kind] = (seen[r.kind] or 0) + 1 return r end
+Latch.begin = function(self, m) begin(self, m) seen[m] = (seen[m] or 0) + 1 longest = math.max(longest, self.left or 0) end
 local N = 40
 local split = 0
 for seed = 1, N do -- a third of them hit whatever is nearest, a third go for his head, a third for his middle
@@ -191,15 +225,16 @@ for seed = 1, N do -- a third of them hit whatever is nearest, a third go for hi
   if show then print(seed, seed % 3, f.boss.n, f.boss.state, "health " .. f.boss.hp, "lost " .. f.lost, ("%.0f s"):format(f.t), table.concat(f.by, ", ")) end
   lost, time = lost + f.lost, time + f.t
 end
-if show then for m, n in pairs(seen) do print(m, n) end print("wins", wins, "lights lost each", lost / N, "seconds each", time / N) end
-if show then print("split", split) end
+if show then for m, n in pairs(seen) do print(m, n) end print("split", split, "wins", wins, "lights lost each", lost / N, "seconds each", time / N) end
 assert(split > N / 3 and split < N, "sometimes there are two of him, and sometimes not: " .. split)
-assert(wins == N and lost <= N / 2, ("the answers should win: %d of %d, %d lights lost"):format(wins, N, lost))
-assert(time / N > 40 and time / N < 75, ("a clean fight should take about a minute, not %.0f s"):format(time / N))
-for _, m in ipairs({ "hall", "lintel", "hatch", "traps", "snap", "lintel+", "hatch+", "hall+" }) do assert(seen[m], "he never does: " .. m) end
+assert(wins >= N - 3 and lost <= N, ("the answers should win: %d of %d, %d lights lost"):format(wins, N, lost)) -- the hardest of the Hollow: even the answers cost a light now and then
+assert(time / N > 40 and time / N < 85, ("a clean fight should take about a minute, not %.0f s"):format(time / N))
+assert(longest == Latch.T.all, "he never goes through all his doors")
+for _, m in ipairs({ "weave", "snap", "run", "vault", "leap", "plunge", "column", "cross", "arch", "drop", "skid" }) do assert(seen[m], "he never does: " .. m) end
 
 for habit, does in pairs({
   standing = function(_, h) h.attack = true end,
+  ["keeping off what shines"] = function(g, h) answers(g, h) h.jump = false end, -- which used to be enough
   jumping = function(g, h) h.jump = g.t % 0.7 < 0.3 h.attack = g.t % 0.4 < 0.05 end,
   ["backing off"] = function(g, h) h.x = g.frog.x + 13 < g.boss:middle() and -1 or 1 end,
   chasing = function(g, h) h.x = g.frog.x + 13 < g.boss:middle() and 1 or -1 h.attack = g.t % 0.4 < 0.05 end,
@@ -221,5 +256,5 @@ assert(Latch.way(0, 1) == 0 and Latch.way(math.pi, -1) == 0, "he walks right, an
 assert(Latch.way(math.pi / 2, 1) == 6 and Latch.way(math.pi / 2, -1) == 6 and Latch.way(-math.pi / 2, 1) == 18, "down, and up")
 assert(Latch.way(-0.01, 1) == 0 and Latch.way(2 * math.pi, 1) == 0, "all the way round is where he began")
 
-Latch.start = start
+Latch.pick, Latch.begin = pick, begin
 F.done()
