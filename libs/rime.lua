@@ -4,11 +4,11 @@ local Decor = require("libs.decor")
 local Figure = require("libs.figure")
 local smear = require("libs.smear")
 
--- Rime: a bat who hung herself up to sleep through one winter, and is still waiting to be told it is over. Four winters
--- have settled on her since, and she wears them. Her call can be seen, and brings the ice down; where she falls, frost
--- runs along the floor. She fights in the air, and only an opening brings her to the ground: whoever has the double jump
--- needn't wait for one. She doesn't rest between one attack and the next, and the winters that are knocked off her don't lie down: they are
--- made of snow, look like her, and fly in between (Rime:winter). The fight is designed in concept/bosses/hollow.md, on the rules all bosses share (libs/boss.lua).
+-- Rime: a moth who hung herself up to sleep through one winter, and is still waiting to be told it is over. Four summers have gone by
+-- above her since, and each ran down on her as resin: she wears it. Her call can be seen, and brings the amber down; where she falls, dust
+-- off her wings runs along the floor. She fights in the air, and only an opening brings her to the ground: whoever has the double jump
+-- needn't wait for one. She doesn't rest between one attack and the next, and the summers that are knocked off her don't lie down: they are
+-- made of dust, look like her, and fly in between (Rime:summer). The fight is designed in concept/bosses/hollow.md, on the rules all bosses share (libs/boss.lua).
 -- An optional boss: her light keeps the frog safe a little longer after it is hurt (warmTime in libs/player.lua).
 local Rime = Boss:extend()
 Rime.gives, Rime.learn = "warm", "After a hurt, you are safe for longer now"
@@ -17,7 +17,7 @@ Rime.MAGIC = "rime-magic"
 
 local T = {
   wakeTime = 2.6, metTime = 0.8,
-  health = 44, breakEvery = 8, coats = 3,  -- a coat of frost comes off with each break, and flies on its own from then on
+  health = 44, breakEvery = 8, coats = 3,  -- a coat of amber comes off with each break, and flies on its own from then on
   quicker = 0.05,                          -- each coat gone takes this share off the time of all she does
   gap = 0.25,                              -- between moves: shorter than the others' (Boss.R.gap)
   swoop = { tell = 0.5, from = 20, to = 480 },
@@ -27,14 +27,14 @@ local T = {
   wrap = { tell = 0.55, from = -200, to = 150 },
   links = { 4, 5, 6, 6 },                  -- so many attacks before she rests, by breaks
   beat = { swoop = 1.08, glide = 0.6, hail = 0.85, drop = 1, wrap = 0.55 }, -- after each of them the next begins this much later, if anybody is free to do it
-  open = 1.2, long = 1.8,                  -- she is out of breath; and longer after all four winters
-  every = 3, falls = 0.8,                  -- from the second break on, each so many-th time all four winters drop on the frog, this far apart
-  winterFar = 300, winterFade = 0.3,       -- one of them gathers this far beside the frog
-  stands = 7, riseSpeed = 1500, riseHigh = 300, riseFirst = 0.5, -- ice that fell stays in the floor so long, and at her next call shoots up again, that much before the new falls
+  open = 1.2, long = 1.8,                  -- she is out of breath; and longer after all four summers
+  every = 3, falls = 0.8,                  -- from the second break on, each so many-th time all four summers drop on the frog, this far apart
+  summerFar = 300, summerFade = 0.3,       -- one of them gathers this far beside the frog
+  stands = 7, riseSpeed = 1500, riseHigh = 300, riseFirst = 0.5, -- amber that fell stays in the floor so long, and at her next call shoots up again, that much before the new falls
   hoverHigh = 105, hoverFar = 230, hoverSpeed = 620, -- between moves: her feet over the frog's, and how far beside it
   swoopTime = 0.74, swoopPast = 270, wings = 26,      -- wings: they stand this far over her back
   glideHigh = 50, glideTime = 0.76, glidePast = 290,
-  iceApart = 112, iceEach = 0.07, iceFall = 2600, iceWide = 22, iceHigh = 44, hailTime = 0.86,
+  amberApart = 112, amberEach = 0.07, amberFall = 2600, amberWide = 22, amberHigh = 44, hailTime = 0.86,
   lead = 0.35,                             -- she hangs over where the frog will be this much later, and drops there
   dropFrom = 270, dropSpeed = 1100, waveSpeed = 330, waveLife = 1, waveHigh = 34, waveWide = 44,
   wrapTime = 0.16, wrapReach = 78, wrapHigh = 100, wrapFrom = 42,
@@ -45,16 +45,16 @@ Rime.T = T
 Rime.CHAIN = {}
 -- what may come after what. Not a swoop after a swoop: nobody is down again from the double jump by then
 local NEXT = { swoop = { "glide", "hail", "drop" }, glide = { "swoop", "drop", "hail", "wrap" }, hail = { "swoop", "glide", "drop" }, drop = { "drop", "glide", "swoop", "wrap" }, wrap = { "swoop", "drop", "glide" } }
-local ALONE = { swoop = true, glide = true, drop = true } -- what a winter can do
+local ALONE = { swoop = true, glide = true, drop = true } -- what a summer can do
 
 local W, H = 84, 58
 local BODY = 32                            -- her middle above her feet
-local K, ice -- the keys of her sheet (tools/spriteGen/rime.js), a set of rows for each coat; and her ice (rime-ice.js)
-Rime.LIGHT, Rime.DUST = { 0.62, 0.86, 1 }, { 0.66, 0.76, 0.86 }
+local K, amber -- the keys of her sheet (tools/spriteGen/rime.js), a set of rows for each coat; and her amber (rime-amber.js)
+Rime.LIGHT, Rime.DUST = { 0.5, 1, 0.82 }, { 0.9, 0.72, 0.4 }
 
 local function load()
-  if ice then return end
-  Rime.figure, ice = Figure.load("rime"), Figure.load("rime-ice")
+  if amber then return end
+  Rime.figure, amber = Figure.load("rime"), Figure.load("rime-amber")
   K = Rime.figure.keys
 end
 
@@ -69,9 +69,9 @@ function Rime:reset()
   self.x, self.y, self.dir, self.vx, self.vy = self.home.x - W / 2, self.arena.top + 40, -1, 0, 0
   self.coats, self.base, self.turn, self.tilt = T.coats, self.arena.floor, -1, 0
   self.shut, self.wall, self.opening, self.close = 0, nil, false, nil
-  self.ice, self.waves, self.rings, self.bits, self.freed = {}, {}, {}, {}, {}
+  self.amber, self.waves, self.rings, self.bits, self.freed = {}, {}, {}, {}, {}
   self.wasX, self.wasY, self.goX, self.goY = self.x, self.y, 0, 0
-  self.winters, self.left, self.due, self.times, self.falling, self.openTime, self.found = {}, 0, 0, 0, false, T.open, nil
+  self.summers, self.left, self.due, self.times, self.falling, self.openTime, self.found = {}, 0, 0, 0, false, T.open, nil
   self:go("sleep")
 end
 
@@ -96,11 +96,11 @@ function Rime:hurts(p)
   return Boss.hurts(self, p) or self.state == "wrap" and touching(p, self:wrapBox())
 end
 
--- the ice, and the frost along the floor
+-- the amber, and the dust along the floor
 function Rime:cageHits(x, y, w, h)
   local box = { x = x, y = y, w = w, h = h }
-  for _, w in ipairs(self.winters) do if self.ATTACK[w.state] and not w.gone and w:hurts(box) then return { x = w:middle(), what = "winter " .. w.state } end end
-  for _, i in ipairs(self.ice) do if i.vy and touching(box, i.x - T.iceWide / 2, i.y, T.iceWide, T.iceHigh) then return i end end
+  for _, w in ipairs(self.summers) do if self.ATTACK[w.state] and not w.gone and w:hurts(box) then return { x = w:middle(), what = "summer " .. w.state } end end
+  for _, i in ipairs(self.amber) do if i.vy and touching(box, i.x - T.amberWide / 2, i.y, T.amberWide, T.amberHigh) then return i end end
   for _, v in ipairs(self.waves) do if touching(box, v.x - T.waveWide / 2, self.arena.floor - T.waveHigh, T.waveWide, T.waveHigh) then return v end end
 end
 
@@ -112,8 +112,8 @@ function Rime:shards(x, y, n, speed)
 end
 
 function Rime:turnOver(player)
-  self.ice, self.waves, self.rings, self.left, self.falling = {}, {}, {}, 0, false
-  for _, w in ipairs(self.winters) do w.gone = w.gone or 0 end
+  self.amber, self.waves, self.rings, self.left, self.falling = {}, {}, {}, 0, false
+  for _, w in ipairs(self.summers) do w.gone = w.gone or 0 end
   self.coats = math.max(0, self.coats - 1)
   Sound.play("crack", 1.3)
   self:shards(self:middle(), self.y + H / 2, 26, 460)
@@ -122,7 +122,7 @@ function Rime:turnOver(player)
 end
 
 function Rime:soulAt() return self:middle(), self.arena.floor - 60 end
-function Rime:release() -- the winters go up as snow, and the way out thaws
+function Rime:release() -- the summers go up as dust, and the way out opens
   self.opening = true
   for i = 1, 40 do self.freed[i] = { x = self.arena.x0 + (self.arena.x1 - self.arena.x0) * ((i * 0.618) % 1), t = -(i % 7) * 0.2, seed = i * 1.3 } end
 end
@@ -138,7 +138,7 @@ function Rime:string(first)
   self.left, self.due, self.first = self.falling and 4 or T.links[math.min(#T.links, self:worn() + 1)], 0, first
   self.openTime = self.falling and T.long or T.open
 end
--- what comes next, by her or by a winter
+-- what comes next, by her or by a summer
 function Rime:pick(player, who)
   local px = player.x + player.w / 2
   if self.falling then return "drop" end
@@ -155,14 +155,14 @@ function Rime:link(dt, player)
   if self.left < 1 or self.due > 0 then return end
   local last, who = self.left == 1, nil
   local flying = 0
-  for _, w in ipairs(self.winters) do if not w.gone then flying = flying + 1 end end
+  for _, w in ipairs(self.summers) do if not w.gone then flying = flying + 1 end end
   if self.state == "gap" and (last or not self.falling) then who = self
-  elseif not last and flying < self:worn() then who = self:winter(player) end
+  elseif not last and flying < self:worn() then who = self:summer(player) end
   if not who then return end
   local move = self:pick(player, who)
   self.earlier, self.before, self.first = self.before, move, nil
   self.left, self.due = self.left - 1, (self.falling and T.falls or T.beat[move]) * self:pace()
-  if who == self then self:start(move) else self.winters[#self.winters + 1] = who who.move = move who:begin(move) end
+  if who == self then self:start(move) else self.summers[#self.summers + 1] = who who.move = move who:begin(move) end
 end
 function Rime:finish() -- of an attack
   self.vy = 0
@@ -178,10 +178,10 @@ function Rime:beside(px, far, other)
   return x
 end
 
--- a winter that was knocked off her: it does what she does, once, and is snow again. A poke is enough for it
-function Rime:winter(player)
+-- a summer that was knocked off her: it does what she does, once, and is dust again. A poke is enough for it
+function Rime:summer(player)
   local px = player.x + player.w / 2
-  local x = self:beside(px, T.winterFar, true) -- over there, where she isn't
+  local x = self:beside(px, T.summerFar, true) -- over there, where she isn't
   local dir = x < px and 1 or -1
   local w = setmetatable({ of = self, coats = T.coats, base = self.base, x = x - W / 2, y = self.base - 150 - H, dir = dir, turn = dir, tilt = 0, vx = 0, vy = 0,
     goX = 0, goY = 0, shows = {}, age = 0, pace = function() return self:pace() end, finish = function(w) w.gone = 0 end }, { __index = self })
@@ -191,12 +191,12 @@ function Rime:winter(player)
   return w
 end
 
--- the tongue: against her, or against one of the winters (main.lua)
+-- the tongue: against her, or against one of the summers (main.lua)
 function Rime:hitAt(x, y, w, h)
   local tongue = { x = x, y = y, w = w, h = h }
   self.found = nil
   if touching(tongue, self.x, self.y, W, H) then return self end
-  for _, o in ipairs(self.winters) do if not o.gone and touching(tongue, o.x, o.y, W, H) then self.found = o return o end end
+  for _, o in ipairs(self.summers) do if not o.gone and touching(tongue, o.x, o.y, W, H) then self.found = o return o end end
 end
 function Rime:hit(player)
   local o = self.found
@@ -209,7 +209,7 @@ function Rime:hit(player)
   return "bounced" -- she feels nothing of it
 end
 
--- what she does in an attack, and what a winter does (self: either)
+-- what she does in an attack, and what a summer does (self: either)
 function Rime:act(dt, player)
   local st, t, pace, a = self.state, self.t, self:pace(), self.arena
   local px, ground = player.x + player.w / 2, a.floor - H
@@ -244,16 +244,16 @@ function Rime:act(dt, player)
       Sound.play("whip", 1.6)
       for i = 0, 2 do self.rings[#self.rings + 1] = { x = self:middle(), y = self.y + 20, t = -0.09 * i } end
       local up = false
-      for _, i in ipairs(self.ice) do if i.stood then i.stood, i.up, i.wait, up = nil, true, 0.05, true end end -- first what stands in the floor goes up again
-      for _, i in ipairs(self.ice) do if not i.up then i.wait = (up and T.riseFirst or 0.08) + math.abs(i.n) * T.iceEach end end
+      for _, i in ipairs(self.amber) do if i.stood then i.stood, i.up, i.wait, up = nil, true, 0.05, true end end -- first what stands in the floor goes up again
+      for _, i in ipairs(self.amber) do if not i.up then i.wait = (up and T.riseFirst or 0.08) + math.abs(i.n) * T.amberEach end end
       self.calls = (up and T.riseFirst or 0) + (self.left > 0 and 0.2 or T.hailTime * pace)
       self.quake = 0.1
       self:go("hail")
     elseif not settled then -- it grows over the frog, and to both sides of it
-      for n = #self.ice, 1, -1 do if not self.ice[n].stood and not self.ice[n].wait then table.remove(self.ice, n) end end
+      for n = #self.amber, 1, -1 do if not self.amber[n].stood and not self.amber[n].wait then table.remove(self.amber, n) end end
       for n = -6, 6 do
-        local x = self.aim + n * T.iceApart
-        if x > a.x0 + 8 and x < a.x1 - 8 then self.ice[#self.ice + 1] = { x = x, y = x > self.door.x and x < self.door.x + self.door.w and self.door.y + self.door.h or a.top, n = n } end -- also from the roots over the way in
+        local x = self.aim + n * T.amberApart
+        if x > a.x0 + 8 and x < a.x1 - 8 then self.amber[#self.amber + 1] = { x = x, y = x > self.door.x and x < self.door.x + self.door.w and self.door.y + self.door.h or a.top, n = n } end -- also from the roots over the way in
       end
     end
   elseif st == "hail" then
@@ -269,7 +269,7 @@ function Rime:act(dt, player)
       Sound.play("thud", 0.9)
       if self.of then self.of.quake = 0.08 else self.quake = 0.2 end
       self:shards(self:middle(), a.floor - 4, 14, 300)
-      if not self.of then for d = -1, 1, 2 do self.waves[#self.waves + 1] = { x = self:middle(), dir = d, t = 0 } end end -- only she has the frost
+      if not self.of then for d = -1, 1, 2 do self.waves[#self.waves + 1] = { x = self:middle(), dir = d, t = 0 } end end -- only she sends the dust
       self:finish()
     end
 
@@ -323,33 +323,33 @@ function Rime:update(solids, dt, player)
   end
 
   if not self.DOWN[self.state] and not self.UNHURT[self.state] then self:link(dt, player) end
-  for i = #self.winters, 1, -1 do
-    local w = self.winters[i]
+  for i = #self.summers, 1, -1 do
+    local w = self.summers[i]
     w.t, w.age = w.t + dt, w.age + dt
-    if w.gone then w.gone = w.gone + dt if w.gone > T.winterFade then table.remove(self.winters, i) end
+    if w.gone then w.gone = w.gone + dt if w.gone > T.summerFade then table.remove(self.summers, i) end
     else w:act(dt, player) w:sway(dt) end
   end
 
-  for i = #self.ice, 1, -1 do
-    local c = self.ice[i]
+  for i = #self.amber, 1, -1 do
+    local c = self.amber[i]
     if c.wait then
       c.wait = c.wait - dt
       if c.wait <= 0 and c.up then
         c.vy = -T.riseSpeed
         c.y = c.y + c.vy * dt
-        if c.y < a.floor - T.riseHigh then self:shards(c.x, c.y, 3, 160) table.remove(self.ice, i) end
+        if c.y < a.floor - T.riseHigh then self:shards(c.x, c.y, 3, 160) table.remove(self.amber, i) end
       elseif c.wait <= 0 then
-        c.vy = (c.vy or 0) + T.iceFall * dt
+        c.vy = (c.vy or 0) + T.amberFall * dt
         c.y = c.y + c.vy * dt
-        if c.y + T.iceHigh > a.floor then
+        if c.y + T.amberHigh > a.floor then
           self:shards(c.x, a.floor - 6, 5, 200)
           if math.abs(c.n) < 2 then Sound.play("tap", 1.6) end
-          if self:worn() > 0 then c.wait, c.vy, c.y, c.stood = nil, nil, a.floor - T.iceHigh, 0 else table.remove(self.ice, i) end
+          if self:worn() > 0 then c.wait, c.vy, c.y, c.stood = nil, nil, a.floor - T.amberHigh, 0 else table.remove(self.amber, i) end
         end
       end
     elseif c.stood then
       c.stood = c.stood + dt
-      if c.stood > T.stands then table.remove(self.ice, i) end
+      if c.stood > T.stands then table.remove(self.amber, i) end
     end
   end
   for i = #self.waves, 1, -1 do
@@ -382,7 +382,7 @@ function Rime:sway(dt)
 end
 
 function Rime:heart() return self:middle(), self.y + H - BODY end
-function Rime:eye() return self:middle() + self.dir * 24, self.y + (self.state == "dropTell" and 34 or 12) end
+function Rime:eye() return self:middle() + self.dir * 10, self.y + ((self.state == "drop" or self.state == "dropTell" and self.t > 0.36) and -42 or 0) end -- higher once she has folded up to drop (Rime:pose)
 
 function Rime:flourish(dt)
   local fx, st, a, d = self.fx, self.state, self.arena, self.dir
@@ -393,18 +393,18 @@ function Rime:flourish(dt)
       fx:puffs(x + d * 50, self.y + H, 8, 260, d)
     elseif st == "flip" then
       for i = 1, 12 do fx:ember(x + fx:random(-50, 50), y + fx:random(-40, 30), 60) end
-    elseif st == "hail" then fx:burst(x + d * 26, self.y + 14, 18, 520, d > 0 and 0 or math.pi, 0.6) end
+    elseif st == "hail" then fx:burst(x + d * 8, self.y + 10, 18, 520, d > 0 and 0 or math.pi, 0.6) end
     self.lastState = st
   end
-  if (st == "swoop" or st == "glide" or st == "drop") and fx:random(0, 1) < dt * 40 then -- snow off her wings
+  if (st == "swoop" or st == "glide" or st == "drop") and fx:random(0, 1) < dt * 40 then -- dust off her wings
     fx:add({ kind = "puff", x = x + fx:random(-60, 60), y = y + fx:random(-20, 24), vx = -self.goX * 0.1, vy = fx:random(-20, 40), drag = 1.5, life = fx:random(0.4, 0.9), size = fx:random(3, 8) })
   end
-  for _, w in ipairs(self.winters) do -- they come out of snow, are snow, and go as snow
+  for _, w in ipairs(self.summers) do -- they come out of dust, are dust, and go as dust
     if fx:random(0, 1) < dt * (w.gone and 90 or 45) then fx:add({ kind = "puff", x = w:middle() + fx:random(-50, 50), y = w.y + fx:random(-10, H), vx = -w.goX * 0.12, vy = fx:random(-20, 50), drag = 1.5, life = fx:random(0.3, 0.8), size = fx:random(3, 8) }) end
   end
-  for _, c in ipairs(self.ice) do
+  for _, c in ipairs(self.amber) do
     if c.vy and fx:random(0, 1) < dt * 30 then fx:burst(c.x, c.y, 1, 70) end
-    if c.vy and c.vy > 0 and c.y + T.iceHigh + c.vy * dt * 1.2 > a.floor then fx:burst(c.x, a.floor - 6, 5, 320, -math.pi / 2, 1) fx:puffs(c.x, a.floor, 3, 130) end
+    if c.vy and c.vy > 0 and c.y + T.amberHigh + c.vy * dt * 1.2 > a.floor then fx:burst(c.x, a.floor - 6, 5, 320, -math.pi / 2, 1) fx:puffs(c.x, a.floor, 3, 130) end
   end
   for _, w in ipairs(self.waves) do
     if fx:random(0, 1) < dt * 40 then fx:burst(w.x, a.floor - 14, 1, 240, -math.pi / 2, 0.8) end
@@ -466,24 +466,24 @@ function Rime:draw()
   lg.setColor(1, 1, 1)
   local calling = self.state == "hailTell"
   local growing = calling and math.min(1, self.t / (T.hail.tell * self:pace()) * 1.1) or 1
-  for _, c in ipairs(self.ice) do
+  for _, c in ipairs(self.amber) do
     if c.stood or c.up then -- a stump in the floor, until she calls it
       local tall = c.up and 1 or 0.4 + (calling and 0.25 * math.min(1, self.t / 0.4) or 0)
       lg.setColor(1, 1, 1, c.stood and math.min(1, (T.stands - c.stood) * 2) or 1)
-      ice:draw(ice.tags[1][5], math.floor(c.x + (calling and c.stood and math.sin(self.t * 90 + c.x) * 1.4 or 0)), math.floor(c.y + T.iceHigh), 0, 1, -tall)
+      amber:draw(amber.tags[1][5], math.floor(c.x + (calling and c.stood and math.sin(self.t * 90 + c.x) * 1.4 or 0)), math.floor(c.y + T.amberHigh), 0, 1, -tall)
     else
     local shake = c.wait and not c.vy and math.sin(self.t * 90 + c.n) * 1.4 or 0
-    for j = c.vy and 3 or 0, 1, -1 do lg.setColor(0.8, 0.95, 1, 0.34 - 0.08 * j) ice:draw(ice.tags[1][5], math.floor(c.x), math.floor(c.y - c.vy * 0.016 * j)) end
+    for j = c.vy and 3 or 0, 1, -1 do lg.setColor(1, 0.8, 0.4, 0.34 - 0.08 * j) amber:draw(amber.tags[1][5], math.floor(c.x), math.floor(c.y - c.vy * 0.016 * j)) end
     lg.setColor(1, 1, 1)
-    ice:draw(1 + math.floor(growing * (ice.tags[1][5] - 1) + 0.5), math.floor(c.x + shake), math.floor(c.y))
+    amber:draw(1 + math.floor(growing * (amber.tags[1][5] - 1) + 0.5), math.floor(c.x + shake), math.floor(c.y))
     end
   end
   for _, w in ipairs(self.waves) do
     lg.setColor(1, 1, 1, math.min(1, (T.waveLife - w.t) * 6))
-    ice:draw(ice.tags[2][4] + math.floor(w.t * 30) % ice.tags[2][5], math.floor(w.x), a.floor, 0, w.dir, math.min(1, w.t * 8, (T.waveLife - w.t) * 6), 32, 72)
+    amber:draw(amber.tags[2][4] + math.floor(w.t * 30) % amber.tags[2][5], math.floor(w.x), a.floor, 0, w.dir, math.min(1, w.t * 8, (T.waveLife - w.t) * 6), 32, 72)
   end
   lg.setColor(1, 1, 1)
-  for _, w in ipairs(self.winters) do self:drawWinter(w) end
+  for _, w in ipairs(self.summers) do self:drawSummer(w) end
   local speed = math.sqrt(self.goX ^ 2 + self.goY ^ 2)
   local long = self.ATTACK[self.state] and self.state ~= "wrap" and math.min(44, (speed - 220) * 0.06) or 0
   if long > 3 then smear(math.floor(self:middle() + 0.5), math.floor(self.y + H + 0.5) - BODY, self.goX / speed * long, self.goY / speed * long, math.floor(self.t * 20), function() self:drawBody() end, self.LIGHT)
@@ -491,22 +491,22 @@ function Rime:draw()
     self:indoors(function() self:drawBody() end)
   end
   for _, b in ipairs(self.bits) do
-    lg.setColor(0.78, 0.9, 1, math.min(1, (b.life - b.t) * 4))
+    lg.setColor(1, 0.8, 0.4, math.min(1, (b.life - b.t) * 4))
     lg.rectangle("fill", math.floor(b.x), math.floor(b.y), b.size, b.size)
   end
   lg.setColor(1, 1, 1)
 end
 
--- one of the winters: her shape in snow, without her colors
-local snow
-function Rime:drawWinter(w)
+-- one of the summers: her shape in dust, without her colors
+local dust
+function Rime:drawSummer(w)
   local lg = love.graphics
-  snow = snow or lg.newShader("vec4 effect(vec4 c, Image t, vec2 p, vec2 s) { vec4 q = Texel(t, p); float l = dot(q.rgb, vec3(0.3, 0.5, 0.2)); return vec4(mix(vec3(0.42, 0.66, 0.9), vec3(1.0), smoothstep(0.08, 0.6, l)), q.a) * c; }")
-  local k = math.min(1, w.age / 0.25) * (w.gone and math.max(0, 1 - w.gone / T.winterFade) or 1)
+  dust = dust or lg.newShader("vec4 effect(vec4 c, Image t, vec2 p, vec2 s) { vec4 q = Texel(t, p); float l = dot(q.rgb, vec3(0.3, 0.5, 0.2)); return vec4(mix(vec3(0.5, 0.27, 0.08), vec3(1.0, 0.9, 0.62), smoothstep(0.08, 0.6, l)), q.a) * c; }")
+  local k = math.min(1, w.age / 0.25) * (w.gone and math.max(0, 1 - w.gone / T.summerFade) or 1)
   local speed = math.sqrt(w.goX ^ 2 + w.goY ^ 2)
   local x, y = w.x, w.y
   self:indoors(function()
-    lg.setShader(snow)
+    lg.setShader(dust)
     for i = speed > 260 and 2 or 0, 0, -1 do
       w.x, w.y = x - w.goX * 0.03 * i, y - w.goY * 0.03 * i
       lg.setColor(1, 1, 1, k * (i == 0 and 0.85 or 0.3 - 0.1 * i))
@@ -532,38 +532,40 @@ function Rime:drawGlow(lighting, ox, oy)
     for i = 1, 6 do -- breath drawn in
       local far, w = 1 - (self.t * 1.8 + i * 0.31) % 1, i * 2.2
       lg.setColor(1, 1, 1, k)
-      self.fx:stamp("spark", self.fx.way(w + math.pi) * 3 + (far > 0.6 and 2 or 1), self:middle() + self.dir * 26 + math.cos(w) * 100 * far + ox, self.y + 14 + math.sin(w) * 70 * far + oy)
+      self.fx:stamp("spark", self.fx.way(w + math.pi) * 3 + (far > 0.6 and 2 or 1), self:middle() + self.dir * 8 + math.cos(w) * 100 * far + ox, self.y + 10 + math.sin(w) * 70 * far + oy)
     end
-    for _, c in ipairs(self.ice) do lighting:glowAt(c.x + ox, c.y + 30 + oy, 22, 0.55, 0.8, 1, 0.5 * k) end
+    for _, c in ipairs(self.amber) do lighting:glowAt(c.x + ox, c.y + 30 + oy, 22, 1, 0.72, 0.3, 0.5 * k) end
   elseif st == "dropTell" or st == "drop" then
     local k = st == "drop" and 1 or math.min(1, self.t / (T.drop.tell * self:pace()))
     lg.setColor(1, 1, 1)
     self.fx:play("target", k, self:middle() + ox, a.floor - 2 + oy)
   end
-  for _, w in ipairs(self.winters) do if not w.gone then
+  for _, w in ipairs(self.summers) do if not w.gone then
     local drop = w.move == "drop"
-    lighting:glowAt(w:middle() + ox, w.y + H / 2 + oy, 80, 0.5, 0.75, 1, 0.5 * math.min(1, w.age * 4))
-    lighting:glowAt(w:middle() + w.dir * 24 + ox, w.y + (drop and 34 or 12) + oy, 18, 0.6, 0.9, 1, 0.75 * math.min(1, w.t * 3))
+    lighting:glowAt(w:middle() + ox, w.y + H / 2 + oy, 80, 1, 0.72, 0.3, 0.5 * math.min(1, w.age * 4))
+    local ex, ey = w:eye()
+    lighting:glowAt(ex + ox, ey + oy, 18, 0.4, 1, 0.8, 0.75 * math.min(1, w.t * 3))
     if drop then lg.setColor(1, 1, 1) self.fx:play("target", w.state == "drop" and 1 or math.min(1, w.t / (T.drop.tell * self:pace())), w:middle() + ox, a.floor - 2 + oy) end
   end end
-  if st == "hailTell" then for _, c in ipairs(self.ice) do if c.stood then lighting:glowAt(c.x + ox, a.floor - 12 + oy, 26, 0.55, 0.85, 1, 0.8 * math.min(1, self.t * 3)) end end end
+  if st == "hailTell" then for _, c in ipairs(self.amber) do if c.stood then lighting:glowAt(c.x + ox, a.floor - 12 + oy, 26, 1, 0.72, 0.3, 0.8 * math.min(1, self.t * 3)) end end end
   if st:sub(-4) == "Tell" then -- her eyes warn
-    lighting:glowAt(self:middle() + self.dir * 24 + ox, self.y + (st == "dropTell" and 34 or 12) + oy, 18, 0.6, 0.9, 1, 0.75 * math.min(1, self.t * 3))
+    local ex, ey = self:eye()
+    lighting:glowAt(ex + ox, ey + oy, 18, 0.4, 1, 0.8, 0.75 * math.min(1, self.t * 3))
   end
-  for _, c in ipairs(self.ice) do if c.vy then lighting:glowAt(c.x + ox, c.y + 26 + oy, 16, 0.55, 0.8, 1, 0.45) end end
-  for _, w in ipairs(self.waves) do lighting:glowAt(w.x + ox, a.floor - 12 + oy, 34, 0.55, 0.8, 1, 0.5 * math.min(1, (T.waveLife - w.t) * 6)) end
+  for _, c in ipairs(self.amber) do if c.vy then lighting:glowAt(c.x + ox, c.y + 26 + oy, 16, 1, 0.72, 0.3, 0.45) end end
+  for _, w in ipairs(self.waves) do lighting:glowAt(w.x + ox, a.floor - 12 + oy, 34, 1, 0.72, 0.3, 0.5 * math.min(1, (T.waveLife - w.t) * 6)) end
   for _, f in ipairs(self.freed) do
-    if f.t > 0 and f.t < 7 then lighting:glowAt(f.x + math.sin(f.t * 1.4 + f.seed) * 22 + ox, a.floor - 10 - f.t * (50 + f.seed % 3 * 16) + oy, 7, 0.8, 0.95, 1, 0.8 * math.min(1, f.t, 7 - f.t)) end
+    if f.t > 0 and f.t < 7 then lighting:glowAt(f.x + math.sin(f.t * 1.4 + f.seed) * 22 + ox, a.floor - 10 - f.t * (50 + f.seed % 3 * 16) + oy, 7, 1, 0.72, 0.3, 0.8 * math.min(1, f.t, 7 - f.t)) end
   end
   self:drawLight(lighting, ox, oy)
 end
 
 function Rime:addLights(list)
   local a, k = self.arena, self.state == "dead" and 0.5 or 1
-  list[#list + 1] = { x = self:middle(), y = self.y + 20, radius = 230, color = { 0.72 * k, 0.88 * k, 1.05 * k } }
-  for i = 1, 5 do list[#list + 1] = { x = a.x0 + (a.x1 - a.x0) * (i - 0.5) / 5, y = a.top + 150 + (i % 2) * 130, radius = 260, color = { 0.34, 0.42, 0.52 } } end
-  for _, w in ipairs(self.waves) do list[#list + 1] = { x = w.x, y = a.floor - 16, radius = 90, color = { 0.5, 0.7, 0.85 } } end
-  for i = 1, #self.ice, 2 do list[#list + 1] = { x = self.ice[i].x, y = self.ice[i].y + 24, radius = 90, color = { 0.45, 0.6, 0.72 } } end
+  list[#list + 1] = { x = self:middle(), y = self.y + 20, radius = 230, color = { 0.5 * k, 0.46 * k, 0.4 * k } }
+  for i = 1, 5 do list[#list + 1] = { x = a.x0 + (a.x1 - a.x0) * (i - 0.5) / 5, y = a.top + 150 + (i % 2) * 130, radius = 260, color = { 0.46, 0.4, 0.34 } } end
+  for _, w in ipairs(self.waves) do list[#list + 1] = { x = w.x, y = a.floor - 16, radius = 90, color = { 0.8, 0.6, 0.3 } } end
+  for i = 1, #self.amber, 2 do list[#list + 1] = { x = self.amber[i].x, y = self.amber[i].y + 24, radius = 90, color = { 0.7, 0.52, 0.26 } } end
 end
 
 function Rime:drawDebug()

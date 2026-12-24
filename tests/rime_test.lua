@@ -24,8 +24,8 @@ local function answers(f, h)
     f.up = f.up + F.DT
     if f.up > 0.62 or p.grounded and f.up > 0.1 then f.up = nil else h.jump = f.up < 0.3 or f.up > 0.32 and f.up < 0.6 end
   end
-  local all = { k } -- she and her winters
-  for _, w in ipairs(k.winters) do if not w.gone then all[#all + 1] = w end end
+  local all = { k } -- she and her summers
+  for _, w in ipairs(k.summers) do if not w.gone then all[#all + 1] = w end end
   local spots = {} -- where the frog can't stay: { x, how far from it }
   local pass -- she comes down at the frog's height soon: no jumping
   for _, o in ipairs(all) do
@@ -42,7 +42,7 @@ local function answers(f, h)
     elseif st == "wrapTell" and o.t > 0.2 or st == "wrap" then spots[#spots + 1] = { mid + o.dir * 40, 125, mid, only = o.dir } end
   end
   local calling = k.state == "hailTell" and k.t > T.hail.tell * pace * 0.4
-  for _, c in ipairs(k.ice) do
+  for _, c in ipairs(k.amber) do
     if c.up or c.stood and calling then spots[#spots + 1] = { c.x, 30 }
     elseif not c.stood and (c.wait and c.wait < 0.35 or k.state == "hailTell" and k.t > T.hail.tell * pace * 0.6 and not calling) then spots[#spots + 1] = { c.x, 30 } end
   end
@@ -104,22 +104,22 @@ f.boss:start("glide") f.boss.after = nil
 while f.boss.state ~= "glide" do step(f) end
 assert(f.boss.base == 352, "she comes to where the frog stands: " .. f.boss.base)
 
--- a break takes a coat and all her ice
+-- a break takes a coat and all her amber
 f = room()
 f.boss.met, f.frog.attackKind, f.frog.hp, f.boss.move = true, "poke", 2, "hail"
-f.boss.ice, f.boss.waves = { { x = 1, y = 1, n = 0 } }, { { x = 1, dir = 1, t = 0 } }
+f.boss.amber, f.boss.waves = { { x = 1, y = 1, n = 0 } }, { { x = 1, dir = 1, t = 0 } }
 f.boss:go("open")
 for _ = 1, 8 do f.boss:hit(f.frog) end
-assert(f.boss.coats == 2 and f.boss.state == "flip" and #f.boss.ice == 0 and #f.boss.waves == 0, "the eighth poke takes a coat, and her ice")
+assert(f.boss.coats == 2 and f.boss.state == "flip" and #f.boss.amber == 0 and #f.boss.waves == 0, "the eighth poke takes a coat, and her amber")
 while f.boss.state == "flip" do step(f) end
 assert(f.boss:isHarmless(), "she lies there")
 
--- a winter that was knocked off her: a poke is enough for it, she feels nothing, and it hurts only while it attacks
+-- a summer that was knocked off her: a poke is enough for it, she feels nothing, and it hurts only while it attacks
 f = room()
 f.boss.met, f.boss.coats, f.frog.attackKind = true, 2, "poke"
 f.boss:go("gap")
-local w = f.boss:winter(f.frog)
-f.boss.winters[1], w.move = w, "swoop"
+local w = f.boss:summer(f.frog)
+f.boss.summers[1], w.move = w, "swoop"
 w:begin("swoop")
 local function reaches() return f.boss:cageHits(w:middle() - 5, w.y + 20, 10, 10) end
 assert(not reaches(), "it is harmless while it winds up")
@@ -127,23 +127,23 @@ w:go("swoop")
 assert(reaches(), "and hurts as it comes")
 local hp = f.boss.hp
 assert(f.boss:hitAt(w:middle() - 5, w.y + 20, 10, 10) == w and f.boss:hit(f.frog) == "bounced", "the tongue finds it")
-assert(f.boss.hp == hp and w.gone and not reaches(), "it is snow again, and she isn't hurt")
+assert(f.boss.hp == hp and w.gone and not reaches(), "it is dust again, and she isn't hurt")
 for _ = 1, 30 do step(f) end
-for _, o in ipairs(f.boss.winters) do assert(o ~= w, "and then it is gone") end
+for _, o in ipairs(f.boss.summers) do assert(o ~= w, "and then it is gone") end
 
--- from the first break on her ice stays in the floor, harmless, and at her next call goes up again before the new falls
+-- from the first break on her amber stays in the floor, harmless, and at her next call goes up again before the new falls
 f = room()
 f.boss.met, f.boss.coats, f.frog.invuln = true, 2, 99
 f.boss:start("hail")
 while f.boss.state ~= "open" do step(f) end
 for _ = 1, 20 do step(f) end
-local stump = f.boss.ice[1]
+local stump = f.boss.amber[1]
 assert(stump and stump.stood and not f.boss:cageHits(stump.x - 5, ARENA.floor - 20, 10, 10), "it stands there and hurts nobody")
 f.boss:start("hail")
 while f.boss.state ~= "hail" do step(f) end
 for _ = 1, 6 do step(f) end
 assert(stump.up and stump.vy < 0, "it goes up")
-for _, c in ipairs(f.boss.ice) do assert(c.up or not c.vy, "and the new ice waits for that") end
+for _, c in ipairs(f.boss.amber) do assert(c.up or not c.vy, "and the new amber waits for that") end
 
 -- walking on under her drop isn't enough, as she hangs over where the frog is going. Turning back when she has settled is
 for _, coats in ipairs({ 3, 0 }) do
@@ -167,10 +167,10 @@ local show, wins, lost, time, seen = os.getenv("RIME"), 0, 0, 0, {}
 local pick, most, earlier = Rime.pick, 0, nil
 Rime.pick = function(self, player, who)
   local m = pick(self, player, who)
-  local n = m .. (who == self and "" or " by a winter")
-  seen[n], most = (seen[n] or 0) + 1, math.max(most, #self.winters)
+  local n = m .. (who == self and "" or " by a summer")
+  seen[n], most = (seen[n] or 0) + 1, math.max(most, #self.summers)
   assert(not (m == "swoop" and self.before == "swoop"), "nobody lands between two swoops")
-  assert(who == self or self:worn() > 0, "no winter flies before she has lost one")
+  assert(who == self or self:worn() > 0, "no summer flies before she has lost one")
   if self.falling then seen.falling = true end
   return m
 end
@@ -182,10 +182,10 @@ for seed = 1, N do
   if show then print(seed, f.boss.state, "health " .. f.boss.hp, "lost " .. f.lost, ("%.0f s"):format(f.t), table.concat(f.by, ", ")) end
   lost, time = lost + f.lost, time + f.t
 end
-if show then for m, n in pairs(seen) do print(m, n) end print("winters at once", most) print("wins", wins, "lights lost each", lost / N, "seconds each", time / N) end
+if show then for m, n in pairs(seen) do print(m, n) end print("summers at once", most) print("wins", wins, "lights lost each", lost / N, "seconds each", time / N) end
 assert(wins == N and lost <= N, ("the answers should win: %d of %d, %d lights lost"):format(wins, N, lost))
 assert(time / N > 55 and time / N < 95, ("a clean fight should take a little over a minute, not %.0f s"):format(time / N))
-for _, m in ipairs({ "swoop", "glide", "hail", "drop", "wrap", "swoop by a winter", "glide by a winter", "drop by a winter", "falling" }) do assert(seen[m], "she never does: " .. m) end
+for _, m in ipairs({ "swoop", "glide", "hail", "drop", "wrap", "swoop by a summer", "glide by a summer", "drop by a summer", "falling" }) do assert(seen[m], "she never does: " .. m) end
 
 for habit, does in pairs({
   standing = function(_, h) h.attack = true end,
@@ -208,15 +208,15 @@ end
 Rime.pick = pick
 F.done()
 
-do -- the sheet's rows go from bare to all her winters: she starts with them and loses one with each break
+do -- the sheet's rows go from bare to all her summers: she starts with them and loses one with each break
   local Rime, shown = require("libs.rime"), nil
-  local bat = { figure = { keys = { flap = 3, turn = 20, forth = 30, back = 40 } }, state = "stuck", t = 0, x = 0, y = 0, w = 40, h = 40, tilt = 0, turn = 1, dir = 1, coats = 3, middle = function() return 0 end, pose = function() return 1 end, put = function(_, ...) shown = select(9, ...) end }
-  Rime.drawBody(bat) assert(shown == 3, "she starts with all her frost")
-  bat.coats = 0 Rime.drawBody(bat) assert(shown == 0, "and ends without any")
+  local moth = { figure = { keys = { flap = 3, turn = 20, forth = 30, back = 40 } }, state = "stuck", t = 0, x = 0, y = 0, w = 40, h = 40, tilt = 0, turn = 1, dir = 1, coats = 3, middle = function() return 0 end, pose = function() return 1 end, put = function(_, ...) shown = select(9, ...) end }
+  Rime.drawBody(moth) assert(shown == 3, "she starts with all her amber")
+  moth.coats = 0 Rime.drawBody(moth) assert(shown == 0, "and ends without any")
   local key
-  bat.pose, bat.put = function() return 5 end, function(_, k) key = k end
-  Rime.drawBody(bat) assert(key == 5, "she flies level")
-  bat.tilt = 0.2 Rime.drawBody(bat) assert(key == 32, "leans into her way with the same beat of her wings")
-  bat.turn = -1 Rime.drawBody(bat) assert(key == 42, "and back when she faces the other way")
-  bat.turn = 0 Rime.drawBody(bat) assert(key == 22, "and turns round in a picture of its own")
+  moth.pose, moth.put = function() return 5 end, function(_, k) key = k end
+  Rime.drawBody(moth) assert(key == 5, "she flies level")
+  moth.tilt = 0.2 Rime.drawBody(moth) assert(key == 32, "leans into her way with the same beat of her wings")
+  moth.turn = -1 Rime.drawBody(moth) assert(key == 42, "and back when she faces the other way")
+  moth.turn = 0 Rime.drawBody(moth) assert(key == 22, "and turns round in a picture of its own")
 end

@@ -1,8 +1,8 @@
 // What Tock, Latch and Rime fight with, drawn pixel by pixel: one script for the three sheets (NAME), each with its own light. The game
 // adds them over the lit room, so dark steps are faint light. Whatever points somewhere is drawn in WAYS directions and never turned there.
 var OF = NAME.split("-")[0], WAYS = 24, frames = [];
-R.mag = { tock: ["#3c1a08", "#84400f", "#d0781e", "#ffb43c", "#ffe08a", "#fffbe0"], latch: ["#38200a", "#7a4a14", "#c48428", "#f8c450", "#ffe8a0", "#fffdf0"], rime: ["#0c2244", "#1f558c", "#3f94cc", "#86d0f4", "#ccf2ff", "#ffffff"] }[OF];
-R.dust = { tock: ["#3a3028", "#54483a", "#766650", "#988468", "#b8a484", "#d4c4a4"], latch: ["#2e2620", "#4c4032", "#6c5a46", "#8c785c", "#aa9676", "#c8b698"], rime: ["#4a6480", "#7090ac", "#98b8cc", "#bcd6e4", "#dceef6", "#ffffff"] }[OF];
+R.mag = { tock: ["#3c1a08", "#84400f", "#d0781e", "#ffb43c", "#ffe08a", "#fffbe0"], latch: ["#38200a", "#7a4a14", "#c48428", "#f8c450", "#ffe8a0", "#fffdf0"], rime: ["#06302e", "#0f6660", "#22a892", "#62e0c0", "#c4ffe8", "#ffffff"] }[OF];
+R.dust = { tock: ["#3a3028", "#54483a", "#766650", "#988468", "#b8a484", "#d4c4a4"], latch: ["#2e2620", "#4c4032", "#6c5a46", "#8c785c", "#aa9676", "#c8b698"], rime: ["#6a3c1c", "#96602c", "#c48c40", "#e6b45c", "#f8d88c", "#fff4cc"] }[OF];
 R.shade = ["#05040c8c", "#05040c8c", "#05040c8c", "#05040c8c", "#05040c8c", "#05040c8c"];
 function all(n, kind, more) { for (var i = 0; i < n; i++) { var o = { kind: kind, k: n > 1 ? i / (n - 1) : 0, i: i }; for (var j in more) o[j] = more[j]; frames.push(o); } }
 function odd(x, y) { return (Math.round(x) + Math.round(y)) % 2 !== 0; }
@@ -29,7 +29,7 @@ function stroke(p, r, wide, from, to, u) {
     var fat = wide * Math.pow(Math.sin(PI * clamp(v / head, 0, 1)), 0.6), in_ = r - q; if (in_ > fat) return null;
     var band = Math.floor(in_ / 3), torn = hash(band, 7) * 0.45; if (v < tail + torn * (0.35 + u)) return null; // it was drawn with bristles
     var k = in_ < 2 ? 5 : in_ < fat * 0.3 ? 4 : in_ < fat * 0.6 ? 2 : 1; if (in_ > fat * 0.8 && odd(x, y)) return null;
-    if (OF === "rime" && in_ > 5 && ((v * 26 + in_ * 0.13) % 1) < 0.18) k += 2; // splinters of ice in it
+    if (OF === "rime" && in_ > 5 && ((v * 26 + in_ * 0.13) % 1) < 0.18) k += 2; // the veins of her wing in it
     return k - Math.floor(u * 2.2); });
 }
 function keyShape(p, step) { // it points along x
@@ -43,8 +43,8 @@ var DRAW = {
   // one piece of a ring of light on its way out; o.s: how far it has faded
   wave: function (p, o) {
     var a = Math.floor(o.i / 3) / WAYS * 2 * PI, s = o.i % 3, q = turned(a, 0, 0, 0, 0), i, w = 13 - s * 2.5;
-    if (OF === "rime") { // splinters of ice, that fly point first
-      [[0, 0, 9], [-3, 8, 6], [-3, -8, 6]].forEach(function (d, n) { var l = d[2] - s * 1.5; q.limb([[d[0] - l, d[1], 0.7], [d[0], d[1], 2.6 - s * 0.6], [d[0] + l, d[1] * 0.95, 0.4]], "mag", s); q.line([[d[0] - l * 0.6, d[1]], [d[0] + l, d[1] * 0.95]], "mag", 5 - s - (n ? 1 : 0)); });
+    if (OF === "rime") { // scalloped like the hem of her wing, with every other an eye
+      q.keep = true; for (i = -w; i <= w; i += 0.5) { var bend = 3 * Math.abs(Math.cos(i / 13 * PI)) - i * i * 0.012; q.dot(bend, i, "mag", 5 - s); q.dot(bend - 1, i, "mag", 4 - s); if (Math.round(i) % 2) q.dot(bend - 3, i, "mag", 2 - s); } if (!(Math.floor(o.i / 3) % 2)) q.body(-9, 0, 4.6 - s, 4.6 - s, 0, "mag", 0, function (u, v) { var d = u * u + v * v; return d > 0.55 ? 4 - s : d < 0.12 ? 5 - s : 1; });
       p.stamp(q); return; }
     for (i = -w; i <= w; i += 0.5) { var bow = -i * i * 0.022, e = Math.abs(i) / w; q.dot(bow, i, "mag", 5 - s - (e > 0.6 ? 2 : 0)); q.dot(bow - 1, i, "mag", 4 - s - (e > 0.6 ? 2 : 0)); if (e < 0.75) { q.dot(bow - 2, i, "mag", 3 - s); q.dot(bow - 3, i, "mag", 1 - s); } }
     if (OF === "tock") [-6, -2, 2, 6].forEach(function (y) { q.line([[-4, y], [-9 + s * 2, y + 1]], "mag", 3 - s); });
@@ -94,10 +94,11 @@ var DRAW = {
       return low < 0 ? null : low === 0 && !odd(x, y) ? null : low; });
     for (var i = 0; i < 14; i++) { var t = (hash(i, 1) * 0.7 + o.k * 0.4) % 1, x = (hash(i, 2) * 2 - 1) * (40 + 30 * t); p.dot(x, -t * long, "mag", 4 - Math.round(o.k * 3)); p.dot(x, -t * long - 1, "mag", 2); } }
 };
-// where Rime comes down: a ring of frost closing on the floor, its needles pointing in
+// where Rime comes down: an eye opening on the floor
 function seal2(p, r, o) {
   var lit = 2 + Math.round(o.k * 2), i, n = 18;
   each(p, -Math.ceil(r) - 1, -10, Math.ceil(r) + 1, 10, function (x, y) { var d = Math.sqrt(x * x / r / r + y * y / 64); return Math.abs(d - 1) < 0.022 + 0.1 * Math.abs(y) / 8 ? lit : d < 1 && d > 0.8 && odd(x, y) && y % 2 === 0 ? lit - 2 : null; });
+  each(p, -30, -6, 30, 6, function (x, y) { var d = x * x / 780 / (0.3 + o.k * 0.7) + y * y / 24; return d > 1 ? null : d > 0.62 ? lit + 1 : d < 0.12 ? 5 : d > 0.5 ? null : lit - 1; });
   for (i = 0; i < n; i++) { var a = i / n * 2 * PI + 0.1, c = Math.cos(a), s = Math.sin(a), h = 3 + 9 * o.k * (0.5 + hash(i, 4)); p.line([[c * r, s * 8], [c * r * 0.86, s * 6.6]], "mag", lit); if (s > -0.5) p.line([[c * r, s * 8], [c * r - c * 2, s * 8 - h]], "mag", lit + (i % 2)); }
 }
 function pose(o) { var p = new Part(); p.keep = true; DRAW[o.kind](p, o); if (!p.r.some(Boolean)) p.dot(0, 0, "mag", 0); return { light: p }; } // LibreSprite packs no empty picture

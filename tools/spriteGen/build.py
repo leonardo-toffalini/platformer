@@ -84,21 +84,21 @@ MOBS = {
         tags=[("chair", 2, 500), ("lamp", 4, 160), ("other lamp", 4, 160), ("needle", 8, 20), ("slit", 8, 60), ("stitch", 2, 60), ("burst", 10, 20),
               ("present", 12, 40), ("knot", 2, 300), ("net", 2, 500), ("shutter", 1, 500)]),
     # the optional bosses of the Hollow: libs/latch.lua and libs/rime.lua count these. Latch is put together from his rings, with his doors.
-    # Rime's rows are with 3 coats of frost to none
+    # Rime's rows are with none of her 3 coats of amber to all
     "latch": dict(
         out="sprites/enemies/latch", size=(176, 176), origin=(88, 88), rows=3, **{"with": "critters"},
         layers="far body near plate", joins=["calm>jaws", "bite>calm", "bite>dazed", "calm>dazed", "jaws>dazed", "dazed>limp"],
         tags=[("calm", 2, 250, 16), ("jaws", 3, 120, -10), ("bite", 3, 60, -7), ("dazed", 2, 200, 14), ("limp", 1, 500, 1), ("door", 4, 60, -10),
               ("ring", 192, 50, 192), ("ring limp", 24, 500, 24), ("tail", 96, 300, 96), ("lunging", 24, 100, 24), ("turning", 24, 100, 24), ("falling", 24, 100, 24)]),
     "rime": dict(
-        out="sprites/enemies/rime", size=(330, 290), origin=(165, 196), rows=4, across=6144, **{"with": "critters"}, base="flap", apart="hang, stir, dive, wrap, call, limp, bell, stuck, back, forth, turn, plunge, tumble",
-        layers="wingFar legs body wingNear head eyes frost1 frost2 frost3", joins=["rear>dive", "breath>call", "call>flap", "spread>wrap", "wrap>pant", "dive>pant", "glide>pant", "limp>pant"],
+        out="sprites/enemies/rime", size=(330, 330), origin=(165, 210), rows=4, across=6144, **{"with": "critters sheet"}, base="flap", apart="hang, stir, dive, wrap, call, limp, bell, stuck, back, forth, turn, plunge, tumble",
+        layers="moth", joins=["rear>dive", "breath>call", "call>flap", "spread>wrap", "wrap>pant", "dive>pant", "glide>pant", "limp>pant"],
         tags=[("hang", 2, 700, 12), ("stir", 4, 160, -16), ("flap", 6, 70, 18), ("rear", 3, 90, -10), ("dive", 2, 70, 5), ("glide", 2, 120, 7), ("breath", 2, 200, -9), ("call", 2, 80, 6), ("bell", 2, 90, -8), ("stuck", 2, 160, 10),
               ("spread", 3, 100, -12), ("wrap", 2, 60, -6), ("pant", 4, 180, 16), ("limp", 2, 500, 10),
               ("back", 6, 70, 18), ("forth", 6, 70, 18), ("turn", 3, 40, -6), ("plunge", 3, 60, -9), ("tumble", 12, 40, 24)]),
-    "rime-ice": dict(
-        out="sprites/enemies/rime-ice", size=(64, 80), origin=(32, 4), **{"with": "critters"},
-        layers="ice", tags=[("icicle", 3, 200, -14), ("frost", 4, 70, 12)]),
+    "rime-amber": dict(
+        out="sprites/enemies/rime-amber", size=(64, 80), origin=(32, 4), **{"with": "critters"},
+        layers="amber", tags=[("spike", 3, 200, -14), ("dust", 4, 70, 12)]),
     # what those three fight with: libs/flourish.lua and each of them play these by name
     **{name: dict(out="sprites/enemies/" + name, size=size, origin=origin, layers="light", script="magic", **{"with": "critters"},
         tags=[(tag, n, 40, -n) for tag, n in [("wave", 72), ("spark", 72), ("star", 6), ("mote", 4), ("puff", 6), ("shadow", 5)] + own]) for name, size, origin, own in [

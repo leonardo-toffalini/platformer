@@ -125,7 +125,7 @@ need playing. The clash, the breaks and the rooms with holes, logs and shelves a
 3. **Hush:** built, a third time: the giant bullfrog, with the bullfrog's drawings. The leap, the swipe and the open mouth borrow his sitting ones (`Hush:pose`). To do: a person playing him.
 4. **The spider pair:** built, with their room (the tied chairs and lamps are in `libs/obstacle.lua`) and silk that the dash tears. They have pictures of their own: `weaver`, `suitor` and
    `spider-house` in `tools/spriteGen`. A bot that stays on the net takes about 80 s. To do: a person playing them.
-5. **Latch and Rime:** built (`libs/latch.lua`, `libs/rime.lua`), with pictures of their own (`latch`, `rime` and `rime-ice` in `tools/spriteGen`). Every room keeps its own boss now, so a level can have several. To do: a person playing them.
+5. **Latch and Rime:** built (`libs/latch.lua`, `libs/rime.lua`), with pictures of their own (`latch`, `rime` and `rime-amber` in `tools/spriteGen`). Every room keeps its own boss now, so a level can have several. To do: a person playing them.
 6. **Briar, Vesper, Molt and Stilt:** built, with pictures of their own (`briar`, `briar-thorns`, `vesper`, `molt`, `stilt` and `stilt-legs` in `tools/spriteGen`). What they do alike is
    in `libs/boss.lua`, and one bot trial, `tests/trial.lua`, plays all four. To do: a person playing them.
 7. **Withy, Snarl, Eddy, Dirge and Cleave:** built, with pictures of their own (a file each in `tools/spriteGen`), and played by the same trial. `tests/shafts_test.lua` climbs out of the two rooms with a shaft. To do: a person playing them.

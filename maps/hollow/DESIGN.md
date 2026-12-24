@@ -92,7 +92,7 @@ Panes of the crown (V1 to V8) all have the one idea of the tree: thin shelves, l
 | W15 | **Everything that was swept away,** and a sign |
 | W16 | **Short hops:** thorns above and below |
 | Y1 | A log to a hidden ledge, or down |
-| Y2 | **Four floors, four lights,** like four winters. The first is safe, then splinters, more splinters, a lash |
+| Y2 | **Four floors, four lights,** like four summers. The first is safe, then splinters, more splinters, a lash |
 | W17, W18 | Latch, in a hall full of doors, a little wider than the screen, with tally marks, broom and stool |
 | Y3, Y4 | Rime, asleep under the ceiling of a hall a little wider than the screen |
 | O | **The first big leaps:** four ledges, each one double jump from the last |
@@ -108,7 +108,7 @@ A false wall (`7`) looks like wood and lets the frog through. The tell is always
 | W14 | Beside the first stair in W6, mushrooms on the shelf | A second way to the same door |
 | W9 | Both sides of the great root. The lit room inside can be seen | A mended fence, flowers, and the way straight through |
 | W15, W16 | The right side of the dry pool, behind you as you go west; or under the leaves by the caps in W11 | The sweepings, the sign, the way under the thorns |
-| Y1 | Left wall of the trunk (P) | The way to the four winters |
+| Y1 | Left wall of the trunk (P) | The way to the four summers |
 | W1, left | On the weights | A fence and flowers under his floor |
 | Y1, left | On the log | The same fence and flowers |
 | V5 | The far end of the bough | The widest view, and a sign |
@@ -126,7 +126,7 @@ Seven are in LORE.md. The eighth is in W15, at the far end of the sweepings:
 ## Optional bosses
 
 How they fight is in [concept/bosses](../../concept/bosses/hollow.md). A shrine stands within two panes of each door (W12, Y1). **W17:** Latch, a house centipede whose door leads nowhere, so that he comes out of all the others: two in each side wall, two in the ceiling, two in the floor. The room before his (W13) has tally marks, broom and stool as in Tock's.
-**Y3:** Rime, a bat who hung herself up to sleep for one winter, and has four of them on her back.
+**Y3:** Rime, a moth who hung herself up to sleep for one winter, and wears the amber of the four summers since.
 
 ## Numbers to build by
 

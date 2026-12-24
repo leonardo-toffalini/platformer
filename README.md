@@ -99,7 +99,7 @@ both without walls inside. Seven shrines.
 [Q Way Down ] [A Dead Lantern] [B Swept Path] [C Thorns     ] [D Small Lights] [V9 Over Wall ] [V10 Next Tree ]
 [Y1 Bark    ] [P Hollow Trunk] [G 1st Lantern] [F Two Knocks ] [E Under Leaves] [X Nobody Swept] [V11 Inside It ]
 [Y2 Dug Up  ] [O Hollow Trunk] [H Bough Stair] [I Still Air  ] [J Deep Step   ] [R Above Thorns] [S 2nd Lantern ]
-[Y3 Winters!] [N Doorkeeper  ] [M Doorstep   ] [L Long Hold  ] [K Leaves Keep ] [U Old Climb   ] [T Dark Fork   ]
+[Y3 Summers!] [N Doorkeeper  ] [M Doorstep   ] [L Long Hold  ] [K Leaves Keep ] [U Old Climb   ] [T Dark Fork   ]
               [W1 His Floor  ] [W2 Ticking   ] [W3 Under L   ] [W4 Lantern    ] [W5 Ledges     ] [W6 Hollow     ] [W14 Rollers   ]
               [W7 Low Light* ] [W8 Walks Here] [W9 Way Up    ] [W10 Dry Pool  ] [W11 Thorns    ] [W12 Ground    ] [W13 Doorkeeper] [W17 Doors!]
                                               [W15 Swept Away] [W16 Under Thorns]
@@ -126,8 +126,8 @@ J to K between thorns, and X, moving obstacles over thorns, from E to R.
 
 **Two optional bosses,** both behind false walls (cells that look like wood and let the frog through):
 - **The other doorkeeper** (W13), past the east end of the hall. Latch, a house centipede with a door that leads nowhere: he comes out of all the others.
-- **Four winters down** (Y3), beside the hollow trunk, so only with the double jump from Tock. Rime, a bat who hung herself up
-  to sleep for one winter and is still waiting to be woken.
+- **Four summers down** (Y3), beside the hollow trunk, so only with the double jump from Tock. Rime, a moth who hung herself up
+  to sleep for one winter and is still waiting to be woken, under the amber of four summers.
 
 ![The Hollow, with the ways to both lights, the shortcuts, the false walls and the way back](concept/hollow/1-map.png)
 

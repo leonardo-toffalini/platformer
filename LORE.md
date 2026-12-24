@@ -239,8 +239,8 @@ Optional, and neither explains itself.
 it was only ever a door, put up so that he would have something to keep. He has opened every other one since, looking for the one that goes out. Beaten, he
 lets go of what was behind them. Cut in two he goes on looking, both ways at once.
 
-**Rime.** A bat under the floor of the hollow trunk. She hung herself up to sleep for one winter and asked somebody to wake her when it was over. Nobody
-came, and four of them have settled on her. It is winter wherever she is, so she has never had a reason to doubt it.
+**Rime.** A moth under the floor of the hollow trunk. She hung herself up to sleep for one winter and asked somebody to wake her when it was over. Nobody
+came. Four summers went by above her, and all that reached her was the resin each of them drew out of the tree. She wears them, and is still waiting for the first.
 
 Both were told to wait, as Tock was. Who told them isn't said.
 

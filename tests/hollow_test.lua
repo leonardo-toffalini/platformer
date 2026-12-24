@@ -35,8 +35,8 @@ L.way("the weights and the clock", "W7 W1 W2 M")
 L.way("ledges to the low light", "T W6 W5 W4 W3 W2 W1 W7")
 L.way("under the thorns", "W11 W16 W15 W10")
 L.way("and back", "W10 W15 W16 W11")
-L.way("four winters down", "P Y1 Y2 Y3 Y4", {}, { up = 5, across = 8 })
-L.way("four winters up", "Y3 Y2 Y1 P", {}, { up = 5, across = 8 })
+L.way("four summers down", "P Y1 Y2 Y3 Y4", {}, { up = 5, across = 8 })
+L.way("four summers up", "Y3 Y2 Y1 P", {}, { up = 5, across = 8 })
 L.way("up the trunk", "O P A Q", {}, { up = 5, across = 8 })
 
 -- what is hidden stays hidden: with the false walls (7) solid nobody gets there

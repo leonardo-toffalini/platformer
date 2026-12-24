@@ -1393,7 +1393,7 @@ return {
       },
     },
     { -- Rime (libs/rime.lua), an optional boss, only after Tock: she hangs beside the shaft the frog comes down, in a hall two panes wide
-      id = "Y3", gx = -1, gy = 3, title = "Four Winters Down", place = "trunk", enter = { 5, 3 }, abilities = { "doubleJump" },
+      id = "Y3", gx = -1, gy = 3, title = "Four Summers Down", place = "trunk", enter = { 5, 3 }, abilities = { "doubleJump" },
       boss = "rime", fight = { -9, 26, 1, 16, door = { 4, 0, 7, 1 } },
       rows = {
         "####.......###################", -- 0

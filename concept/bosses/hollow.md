@@ -79,11 +79,12 @@ There are never more than two. Going for the head alone works as well, and he st
 
 ## Rime
 
-**Four winters down,** Y3. Optional, after Tock: the double jump is new, and here it is worth the most. Built: `libs/rime.lua`, `just rime`.
+**Four summers down,** Y3. Optional, after Tock: the double jump is new, and here it is worth the most. Built: `libs/rime.lua`, `just rime`.
 
-A long-eared bat who hung herself up to sleep for one winter, and asked somebody to wake her when it was over. Four winters have settled on her since. She
-wears them: a crown, icicles along her wings, a mantle. She is not wrong that it is winter, because it is wherever she is. Her call can be seen, and brings
-the ice down. Where she falls, frost runs along the floor.
+A moth with eyes on her wings, who hung herself up to sleep for one winter, and asked somebody to wake her when it was over. Four summers have gone by
+above her since. Each of them warmed the tree until its resin ran, and it ran down to her: she wears a crown, drops along her wings and a collar of amber.
+That is all she has ever had of a summer, and she doesn't know what it is. Her name is from the dust on her wings, pale as rime. Her call can be seen, and
+brings the amber down, with whatever got stuck in it long ago. Where she falls, her dust runs along the floor.
 
 **The room:** a hall 35 cells wide, a little more than a screen, and 15 high, with four shelves. (It goes on into Y4.) The only way out is the shaft you came down, and roots close it. She comes to the height you stand at, so no shelf is safe.
 
@@ -91,8 +92,8 @@ the ice down. Where she falls, frost runs along the floor.
 |---|---|---|---|---|---|---|---|
 | **Swoop** | any | 0.50 | 0.74 | 1.20 | 2 | Flies off for a run-up, rears, then comes down and along the floor with her wings high | Double jump over |
 | **Glide** | any | 0.50 | 0.76 | 1.20 | 2 | Comes down level with a jump, wings flat, and passes a frog's height over the floor | **Don't jump.** Let her pass |
-| **Hail** | any | 0.60 | 0.86 | 1.20 | 2 | Icicles grow over you and to both sides. She calls, and they fall one after another, from the middle outward | One small step, to stand between two |
-| **Drop** | any | 0.60 | 1.25 | 1.20 | 2 | Wraps herself up over **where you are going**, stops, and falls like a bell. Frost runs out both ways, knee high | Keep moving, turn back when she stops, then jump the frost |
+| **Hail** | any | 0.60 | 0.86 | 1.20 | 2 | Spikes of amber grow over you and to both sides. She calls, and they fall one after another, from the middle outward | One small step, to stand between two |
+| **Drop** | any | 0.60 | 1.25 | 1.20 | 2 | Wraps herself up over **where you are going**, stops, and falls like a bell. Her dust runs out both ways, knee high | Keep moving, turn back when she stops, then jump the dust |
 | **Wrap** | near | 0.55 | 0.16 | 1.20 | 2 | Lands beside you, wings wide, and closes them. Never where a wall is close behind you | Step back |
 
 She is only open after the last of a string. Until then the next attack begins this long after the one before it began: swoop 1.08 s, glide 0.6, hail 0.85, drop 1.0,
@@ -100,16 +101,16 @@ wrap 0.55, if somebody is free to do it.
 
 - **She doesn't rest between attacks.** A string is four of them at first, five after one break, six after two. Then she is out of breath for 1.2 s. Everything may
   follow nearly everything: swoop → glide, glide → drop, hail → swoop, drop → drop. But never a swoop on a swoop: nobody has landed from the double jump by then.
-- **Her winters fight too.** A winter that is knocked off her doesn't melt. It is made of snow, has her shape, and flies in between her attacks: a swoop, a glide or a
-  drop (without frost), with the same tell and the same answer. It gathers on the other side of you, while she is still flying past. One poke and it is snow again;
+- **Her summers fight too.** A summer that is knocked off her doesn't lie down. It is made of dust, has her shape, and flies in between her attacks: a swoop, a glide or a
+  drop (that sends nothing along the floor), with the same tell and the same answer. It gathers on the other side of you, while she is still flying past. One poke and it is dust again;
   that costs her nothing, but it spares you the attack. There is one of them at a time, so two attacks at most.
-- **The ice stays.** From the first break on, what fell stands in the floor for 7 s and hurts nobody. At her next call it goes back up **first**, and half a second later the new
-  ice comes down: step off the stumps that shine, then between the icicles.
-- **All four winters.** From the second break on, every third string is only drops: three winters and then she herself, one every 0.8 s, each over where you are
+- **The amber stays.** From the first break on, what fell stands in the floor for 7 s and hurts nobody. At her next call it goes back up **first**, and half a second later the new
+  amber comes down: step off the stumps that shine, then between the spikes.
+- **All four summers.** From the second break on, every third string is only drops: three summers and then she herself, one every 0.8 s, each over where you are
   going. She lies there for 1.8 s after it.
 - **From the air:** between moves she hovers just over a single jump. A double jump reaches her there, and a hit gives the double jump back.
-- **Breaks:** each takes a winter off her: the crown, the icicles, the mantle.
-- **Each winter gone makes her 5% faster,** down to 0.85 without any.
+- **Breaks:** each takes a summer off her: the crown, the drops, the collar.
+- **Each summer gone makes her 5% faster,** down to 0.85 without any.
 - **Greed:** jumping up at her as she winds up. Winding up she is harmless, but the glide is meant for whoever is in the air.
-- **The end:** she lies down with her wings out, and the winters go up as snow. The roots over the shaft let go.
+- **The end:** she lies down with her wings out, and the summers go up as golden dust. The roots over the shaft let go.
 - **Her light:** you stay safe for longer after a hurt (1.6 s and not 1.1).
