@@ -158,6 +158,7 @@ end
 -- The music of a level: music/<level>-intro.flac once, then music/<level>.flac over and over. The one follows the other
 -- without a gap, as both go piece by piece into the same source.
 local MUSIC = 0.4 -- how loud it is against the sounds. It makes room for the humming
+local CALM = 0.8 -- how much of that a level has: its sounds are smaller than those of a fight
 local song, quiet, fight -- of the level, whether it is still, and what is played instead
 local playing, leaving = nil, {}
 local room = 1 -- how much of it the humming leaves
@@ -168,10 +169,10 @@ local function open(level)
   local file = "music/" .. level
   if not love.filesystem.getInfo(file .. ".flac") then return end
   local intro, round = love.sound.newDecoder(file .. "-intro.flac", 65536), love.sound.newDecoder(file .. ".flac", 65536)
-  return { name = level, part = intro, round = round, level = 1, source = love.audio.newQueueableSource(round:getSampleRate(), round:getBitDepth(), round:getChannelCount(), 8) }
+  return { name = level, part = intro, round = round, level = 1, loud = level == fight and 1 or CALM, source = love.audio.newQueueableSource(round:getSampleRate(), round:getBitDepth(), round:getChannelCount(), 8) }
 end
 local function feed(p)
-  p.source:setVolume(MUSIC * p.level * room * Sound.levels.music / 10)
+  p.source:setVolume(MUSIC * p.loud * p.level * room * Sound.levels.music / 10)
   while p.source:getFreeBufferCount() > 0 do
     local piece = p.part:decode()
     if not piece then

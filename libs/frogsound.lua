@@ -78,18 +78,18 @@ end
 
 local sounds = {
   -- one bound of the run: both hands touch, both feet touch, and they peel off again into the next one
-  step = { gain = 0.11, length = 0.35, make = function(b)
+  step = { gain = 0.07, length = 0.35, make = function(b)
     touch(b, 0, 0.3 * vary(0.25), 1.2) touch(b, 0.016 * vary(0.4), 0.22 * vary(0.3), 1.28)
     touch(b, 0.06, 0.8 * vary(0.15), vary(0.05)) touch(b, 0.06 + 0.011 * vary(0.4), 0.45 * vary(0.3), 1.12)
     leave(b, 0.15 - 0.02 * SKIN.stick, 0.5 * vary(0.2), 1.1 * vary(0.06))
   end },
   -- both feet come unstuck, the second a little higher: up
-  jump = { gain = 0.16, length = 0.35, make = function(b)
+  jump = { gain = 0.2, length = 0.35, make = function(b)
     local p = vary(0.05)
     leave(b, 0, 0.65, p) leave(b, 0.018 * vary(0.3), 0.8, 1.2 * p)
   end },
   -- k: how far it fell, 0 to 1. Feet first; after a long fall the belly pats down behind them, wide and wet but never low
-  land = { gain = 0.32, length = 0.5, make = function(b, k)
+  land = { gain = 0.38, length = 0.5, make = function(b, k)
     local p = vary(0.05) * (1.06 - 0.1 * k)
     touch(b, 0, 0.8, 1.08 * p) touch(b, 0.012 * vary(0.3), 0.5, 1.2 * p)
     if k > 0.5 then
@@ -100,19 +100,19 @@ local sounds = {
     for i = 1, floor(3.5 * SKIN.squish * k) do drop(b, 0.08 + 0.04 * i * vary(0.4), (1200 + 900 * math.random()) * p, 0.09 / i, 0.007) end
   end },
   -- 0.14 s of dash: the peel of a hop, all at once, then only what so small a body stirs
-  dash = { gain = 0.2, length = 0.4, make = function(b)
+  dash = { gain = 0.22, length = 0.4, make = function(b)
     local p = vary(0.05)
     leave(b, 0, 0.8, 1.05 * p) leave(b, 0.007, 0.7, 1.25 * p)
     film(b, 0.03, 0.12, 1500 * p, 2700 * p, 0.55, function(u) return 1 - 0.75 * u end)
     air(b, 0.02, 0.12, sweep(1800 * p, 2900 * p, 0.05), 1.5, swell(0.16, 0.11, 0.3))
   end },
   -- out by 0.02 s, full length until 0.07, home at 0.12
-  poke = { gain = 0.17, length = 0.3, make = function(b)
+  poke = { gain = 0.22, length = 0.3, make = function(b)
     local p = vary(0.06)
     leave(b, 0, 0.35, 1.2 * p) touch(b, 0.118, 0.9, p) drop(b, 0.121, 1100 * p, 0.35, 0.008)
   end },
   -- a wide arc, 0.3 s: drawn back, across from 0.07 to 0.2, and home. The poke again, stretched, and a little wetter
-  swipe = { gain = 0.22, length = 0.5, make = function(b)
+  swipe = { gain = 0.25, length = 0.5, make = function(b)
     local p = vary(0.05)
     leave(b, 0.03, 0.35, 1.1 * p) film(b, 0.07, 0.12, 1300 * p, 2300 * p, 0.2, function(u) return u end)
     touch(b, 0.292, 1, 0.92 * p) drop(b, 0.296, 980 * p, 0.38, 0.009) drop(b, 0.35 * vary(0.05), 1700 * p, 0.12, 0.006)
