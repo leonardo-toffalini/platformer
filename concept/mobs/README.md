@@ -3,7 +3,7 @@
 Designs for creatures that are not in the game yet: the art and a description of each. The world they have to fit is in
 [LORE.md](../../LORE.md). **These are starting points, not final designs**, and the bosses need the most work.
 
-- **[regular-mobs.md](regular-mobs.md):** sixteen regular mobs, with art.
+- **[regular-mobs.md](regular-mobs.md):** eighteen regular mobs, with art.
 - **[wetland-creatures.md](wetland-creatures.md):** the real animals behind them, with photos.
 - **This page:** the bosses and the first elite mobs.
 - **[../bosses](../bosses/README.md):** how the bosses fight. Where it differs from the moves and fights on this page, it is the newer one.

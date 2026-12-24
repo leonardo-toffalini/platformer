@@ -302,6 +302,10 @@ CONCEPTS = {
         [("hide", 4, 300), ("guard", 4, 160), ("raise", 2, 120), ("stroke", 2, 60), ("spent", 4, 180)]),
     "dragonfly": concept((330, 200), (185, 118), "wingsFar tail chest light legs head eye wingsNear shell", wide=4, gif=2, tags=
         [("hover", 4, 40), ("dive", 4, 40), ("carry", 4, 40), ("empty shell", 1, 800)]),
+    "flying-squirrel": dict(concept((230, 190), (125, 160), "tail skinFar body skinNear limbs head nut",
+        [("glide", 6, 90), ("throw", 4, 150), ("asleep", 4, 350), ("sprout", 5, 130)]), **{"with": "critters sheet"}),
+    "barn-owl": dict(concept((300, 230), (150, 205), "tail wingFar legs body wingNear head face",
+        [("fly", 6, 90), ("listen", 6, 260), ("strike", 3, 110)], wide=6, gif=3), **{"with": "critters sheet"}),
     "spider-pair": concept((400, 480), (200, 200), "legsFar belly chest eyes thorns legsNear gift", wide=6, gif=2, tags=
         [("she waits", 4, 260), ("she raises", 2, 160), ("she stabs", 2, 80), ("he runs", 8, 55), ("he pounces", 2, 90), ("he is stuck", 4, 110)]),
 }

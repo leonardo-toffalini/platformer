@@ -1,6 +1,6 @@
 # Regular mobs
 
-Designs for the sixteen creatures in [wetland-creatures.md](wetland-creatures.md), where each has its photo and its true habits. The rules for a
+Designs for the sixteen creatures in [wetland-creatures.md](wetland-creatures.md), where each has its photo and its true habits, and for two from [the trees](#in-the-trees). The rules for a
 design, and the bosses, are in [README.md](README.md).
 
 **All of these are starting points, not final designs.** Nine are in the game, which may differ from what is written here (README.md, Enemies): the
@@ -30,6 +30,8 @@ leech` draws one again from its script, which replaces edits made by hand. The d
 | [Crested newt](#crested-newt) | Enemy, slow | Shrubs, wet meadow | 3 |
 | [Horsefly](#horsefly) | Enemy, flying | Wet meadow | 2 |
 | [Mayfly](#mayfly) | Harmless, a way up | Wet meadow, the lake | 1 bounce |
+| [Flying squirrel](#flying-squirrel) | Nuisance, and a way up | The Hollow, the Cradlewood | 2 |
+| [Barn owl](#barn-owl) | Elite enemy, rare | The Cradlewood, wet meadow | 5 |
 | [Caddisfly larva](#caddisfly-larva) | Friendly NPC | Everywhere, one per area | Can't be hurt |
 | [Pond turtle](#pond-turtle) | Neutral, a moving platform | Sparse reeds, the lake | Can't be hurt |
 
@@ -305,6 +307,35 @@ Hollow stay plain, and show their powers from the Cradlewood on.
 - **How to use it:** the swarm is a stair with a choice in it: the nearest one, or the youngest. Past a fast trap, only the young ones will do.
 - **In the story:** the only creature that gives everything it has to somebody it doesn't know, and doesn't notice.
 
+## In the trees
+
+Not in the game, and drawn after the others: the real animals are not on the page of wetland creatures.
+
+### Flying squirrel
+
+![The flying squirrel gliding, throwing an acorn, asleep in its tail, and the acorn growing into a small oak](sprites/flying-squirrel.gif) [Layered file](sprites/flying-squirrel.ase)
+
+- **In nature:** it can't fly, only glide, on the skin between its hands and feet, and steers with its tail. It nests in hollow trees, buries more acorns than it finds again, and the ones it forgets become oaks.
+- **Look:** russet with a dark stripe and a cream belly, a ringed tail as long as itself, and the cup of an acorn for a cap.
+- **Behavior:** it glides from wall to wall high over you, always down and never up, then climbs again. Where it lands it sits up and throws an acorn at you.
+- **Tell:** it lifts the acorn over its head in one hand before it throws.
+- **Power, what it forgets grows:** an acorn that misses you is forgotten at once, and an oak shoots up where it fell, high enough to stand on. It withers after a while.
+- **Dealing with it:** stand where you would like a step, and move at the last moment. Two pokes and it lets go of everything it carries, and runs.
+- **In the story:** it holds on to so much that it no longer knows what it has. The best of it is what it lost.
+
+### Barn owl
+
+![The barn owl flying, listening with its head on one side, and striking feet first](sprites/barn-owl.gif) [Layered file](sprites/barn-owl.ase)
+
+- **In nature:** *Tyto alba*. Its white heart of a face is a dish that gathers sound. It hunts in the dark by ear alone, and its feathers make no noise at all. It nests in hollow trees.
+- **Look:** gold and ash above, white below, black eyes in a white heart, long white legs.
+- **Behavior:** it sits still and doesn't look for you, it listens. A landing, a poke or a run makes a ring that you can see, and it comes down feet first on the spot where the ring began, not on you.
+- **Tell:** its head goes over to one side and its eyes shut. Then all sound in the pane goes out, and that is when it is on its way.
+- **Power, it takes the sound:** whatever it catches is silent from then on, and what it has caught it can let go again: your own footsteps, from somewhere you aren't.
+- **Dealing with it:** be quiet, or be loud in the right place: poke a bell or a seed clock and be elsewhere. After it has struck the floor its claws are stuck for a moment.
+- **In the story:** it is listening for one voice, and has to have everything else quiet for that.
+- **To settle:** Vesper in the Cradlewood is an owl too, one who burns what she looks at. This one doesn't look. They shouldn't meet in one level, or she becomes the grown-up of the two.
+
 ## Friendly or neutral
 
 ### Caddisfly larva
@@ -336,7 +367,7 @@ Hollow stay plain, and show their powers from the Cradlewood on.
 - Powers that need the level to answer: rings of whirligigs in pairs (W12 has two; W8's has no partner, so no well opens there), logs and
   leaves a horsefly can stop, ledges over a skater's water.
 - The leech and the horsefly both take a move from you, the double jump and the dash. Never both in one pane.
-- Which of them make it in. Sixteen is more than the next two areas need.
+- Which of them make it in. Eighteen is more than the next two areas need.
 - The water tiger waits for a way to be under water.
 - What the caddisfly larva trades.
 - Dimmed fireflies from the leech and stolen ones from the dragonfly are close to each other. One of the two may be enough.

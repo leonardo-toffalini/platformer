@@ -19,6 +19,8 @@ return {
   ["bullfrog"] = { w = 520, h = 290, ox = 170, oy = 262, wide = 4, tags = { ["afloat"] = 1, ["sit"] = 5, ["swell"] = 9, ["lash"] = 13 } },
   ["water-scorpion"] = { w = 400, h = 260, ox = 160, oy = 206, wide = 4, tags = { ["hide"] = 1, ["guard"] = 5, ["raise"] = 9, ["stroke"] = 11, ["spent"] = 13 } },
   ["dragonfly"] = { w = 330, h = 200, ox = 185, oy = 118, wide = 4, tags = { ["hover"] = 1, ["dive"] = 5, ["carry"] = 9, ["empty shell"] = 13 } },
+  ["flying-squirrel"] = { w = 230, h = 190, ox = 125, oy = 160, wide = 8, tags = { ["glide"] = 1, ["throw"] = 7, ["asleep"] = 11, ["sprout"] = 15 } },
+  ["barn-owl"] = { w = 300, h = 230, ox = 150, oy = 205, wide = 6, tags = { ["fly"] = 1, ["listen"] = 7, ["strike"] = 13 } },
   ["spider-pair"] = { w = 400, h = 480, ox = 200, oy = 200, wide = 6, tags = { ["she waits"] = 1, ["she raises"] = 5, ["she stabs"] = 7, ["he runs"] = 9, ["he pounces"] = 17, ["he is stuck"] = 19 } },
   ["heron"] = { w = 920, h = 850, ox = 330, oy = 825, wide = 4, tags = { ["stand"] = 1, ["step"] = 5 } },
   ["heron-stab"] = { w = 920, h = 850, ox = 330, oy = 825, wide = 4, tags = { ["still"] = 1, ["fold"] = 2, ["draw back"] = 4, ["stab"] = 5, ["stuck"] = 7, ["free"] = 11 } },
