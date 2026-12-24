@@ -187,7 +187,7 @@ do
   harmony(0.9, AWAY, 5) harmony(0.9, AWAY, -2) harmony(0.95, OUT)
   harmony(1.05, OLD, -3) harmony(0.95, DOUBT) harmony(1.1, ONE .. " " .. TWO) harmony(0.6, LAST)
   Score.tock = {
-    bpm = 132, bars = 96, late = 0.007, rise = 0.12, fall = 0.7, wet = 0.13, loud = 0.8,
+    bpm = 132, bars = 96, late = 0.007, rise = 0.12, fall = 0.7, wet = 0.13, loud = 0.7,
     intro = { bars = 2, voices = {
       { 1, "wood", 0.9, "D3/1.6 A2/2.4 D3/1.6 A2/2.4" }, { 1, "swell", 0.9, "G2/8" }, { 1, "swell", 0.8, "-/2 D3/6" }, { 1, "swell", 0.8, "-/4 A3/4" }, { 2, "drum", 0.6, "-/3 G2/0.5 G2/0.5" },
     } },
@@ -302,7 +302,7 @@ do
   for _, a in ipairs(AWAY) do harmony(0.95, a[3], a[2]) end
   harmony(1.1, THAW, FAR) harmony(1, BACK) harmony(1.1, HOME) harmony(0.6, LAST)
   Score.rime = {
-    bpm = 162, meter = 6, bars = 76, late = 0.007, rise = 0.2, fall = 0.9, wet = 0.24, loud = 0.68,
+    bpm = 162, meter = 6, bars = 76, late = 0.007, rise = 0.2, fall = 0.9, wet = 0.24, loud = 0.58,
     intro = { bars = 2, voices = { { 1, "swell", 0.7, "G2/12" }, { 1, "swell", 0.6, "-/2 D4/10" }, { 1, "swell", 0.5, "-/5 A4/7" }, { 1, "tremolo", 0.35, tremble("G G", SNOW) }, { 1, "tremolo", 0.35, tremble("G G", SNOW2) }, { 2, "tremolo", 0.26, tremble("G", HIGH) }, { 2, "tremolo", 0.26, tremble("G", HIGH2) } } },
     chords = list,
     voices = {
