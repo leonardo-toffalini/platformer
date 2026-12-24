@@ -100,6 +100,10 @@ guardians of the dense reeds, the water plants and the lake.
 **Soft spots.** Three bosses are so big that where you hit them matters: Hush's swollen throat, the Weaver's body while her thorn is stuck, the heron's brow while her bill is stuck. A hit there counts twice, toward
 the break as well. It is a reward for going where it is dangerous, and none of those fights needs it.
 
+**Slow to start, quick to land.** The time to react is in the tell, not in the attack: a long windup you can read, drawn back like a spring, and then the attack goes through fast.
+Seeing him already on his way is too late to think. When an attack gets faster, its tell gets longer by about as much, so the player has the same time in all.
+(The three of the Hollow are built like this. The other levels' bosses still have the older, evener timing.)
+
 **Aim.** Every attack that comes down on "where you stand" picks the spot when 60% of its tell is over. From then on it doesn't follow. (Tock's dive: when his seal stops.)
 
 ## What has been checked

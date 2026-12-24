@@ -22,31 +22,32 @@ local T = {
   quicker = 0.05,                          -- each plate gone takes this share off the time of tells and attacks. Openings stay
   gap = 0.2,                               -- between moves: shorter than the others' (Boss.R.gap)
   -- each move: how long its tell and its opening are, and the distances between the two bodies it starts from
-  charge = { tell = 0.5, open = 0.7, from = 30, to = 1000 },
+  charge = { tell = 0.72, open = 0.7, from = 30, to = 1000 },
   toss = { tell = 0.6, open = 0.75, from = -200, to = 120 },
-  hop = { tell = 0.45, open = 0.8, from = 30, to = 320 },
-  dive = { tell = 0.35, open = 0.85, from = -200, to = 1000 },
+  hop = { tell = 0.62, open = 0.8, from = 30, to = 320 },
+  dive = { tell = 0.45, open = 0.85, from = -200, to = 1000 },
   keys = { tell = 0.5, open = 0.9, from = 30, to = 1000 },
-  toll = { tell = 0.5, open = 0.7, from = 30, to = 330 },
+  toll = { tell = 0.68, open = 0.7, from = 30, to = 330 },
   walk = 120, near = 100, nearest = 45, -- between moves he walks to this far from the frog
-  chargeSpeed = 540, chargeAccel = 5000, brake = 3000,
+  drawBack = 260, drawTo = 130,            -- winding up a charge or a toll he draws back this fast, until he is so far from the frog
+  chargeSpeed = 960, chargeAccel = 16000, brake = 9500,
   past = 144,                              -- the middle of him stops this far behind the frog
   dazed = 1.5,                             -- when there was a wall there instead
   tossTime = 0.15, tossReach = 70, tossHigh = 110,
   sidle = 120,                             -- comes closer this fast while he winds up a toss, down to:
   sidleTo = 35,
-  hopTime = 0.5, hopHigh = 130, hopPast = 180,
-  climbTime = 0.65, diveTime = 0.4,        -- one curve: up and back, over the top, and down on the frog
+  hopTime = 0.32, hopHigh = 130, hopPast = 180,
+  climbTime = 0.72, diveTime = 0.27, impact = 0.05, -- one curve: up and back, over the top, and down on the frog, where he hurts for so long as he strikes
   top = 180, back = 240,                   -- the top of it (his feet, from the top of the screen), and how far behind the frog
   track = 420,                             -- the top follows the frog this fast...
-  lock = 0.5,                              -- ...and where he comes down is settled this long after taking off
+  lock = 0.44,                             -- ...and where he comes down is settled this long after taking off
   lead = 0.45, leadEase = 12,              -- the seal runs this far ahead of the frog, and how quickly it follows when the frog turns
   skid = 480,
-  crossTime = 1.5, crossHigh = 270, crossPast = 180, -- throwing his keys he flies over the frog, to this far behind it
+  crossTime = 1.35, crossHigh = 270, crossPast = 180, -- throwing his keys he flies over the frog, to this far behind it
   throws = { 0.22, 0.45, 0.68 },          -- when he lets go of each key
-  keyAim = 0.27, keyHang = 0.45,           -- a key hangs there; where it goes is settled after keyAim
-  keySpeed = 950, keyWide = 22,
-  tollTime = 0.5, waveSpeed = 420, waveLife = 1, waveHigh = 34, waveWide = 44,
+  keyAim = 0.35, keyHang = 0.55,           -- a key hangs there; where it goes is settled after keyAim
+  keySpeed = 1500, keyWide = 22,
+  tollTime = 0.5, waveSpeed = 680, waveLife = 0.62, waveHigh = 34, waveWide = 44,
   flipTime = 0.4,
   gravity = 2300,
   cagesKept = 2,                           -- these stay up, to open when it is over
@@ -102,7 +103,7 @@ function Tock:reset()
   self.shut = 0                            -- how far the roots have closed the door, 0..1
   self.bits, self.freed, self.rings = {}, {}, {}
   self.keys, self.waves, self.trail = {}, {}, {}
-  self.unbound = false
+  self.unbound, self.struck = false, nil
   -- how he is drawn, easing after what he does: which way he faces (-1..1), his tilt, and how fast he goes
   self.turn, self.tilt = self.dir, 0
   self.wasX, self.wasY, self.goX, self.goY = self.x, self.y, 0, 0
@@ -183,7 +184,7 @@ function Tock:turnOver(player)
   end
   self.vx, self.vy = away * 130, -420
   self.quake = 0.1
-  self.goal = nil
+  self.goal, self.struck = nil, nil
   self:go("flip")
 end
 
@@ -222,6 +223,13 @@ function Tock:fits(move, player)
   local px = player.x + player.w / 2
   local land = px + (px >= self:middle() and 1 or -1) * T.hopPast
   return move ~= "hop" or land - W / 2 >= self.arena.x0 and land + W / 2 <= self.arena.x1
+end
+
+-- the longer windup is for this: like a spring, he goes back before he goes
+function Tock:drawBack(px, dt)
+  if self.t < T[self.move].tell * self:pace() * Boss.R.aimed and math.abs(px - self:middle()) - W / 2 < T.drawTo then
+    self.x = math.max(self.arena.x0, math.min(self.arena.x1 - W, self.x - self.dir * T.drawBack * dt))
+  end
 end
 
 function Tock:begin(move) self:go(move == "dive" and "coil" or move .. "Tell") end
@@ -277,6 +285,7 @@ function Tock:update(solids, dt, player)
     if self.walking then self.x = within(self.x + self.dir * way * T.walk * dt) end
     if t > T.gap + (self.mercy and Boss.R.mercy or 0) then self.mercy = false self:start(self:choose(player, MOVES)) end
   elseif st == "chargeTell" then
+    self:drawBack(px, dt)
     if self:tell(player, T.charge.tell) then self.vx = 0 self:go("charge") end
   elseif st == "charge" then
     self.vx = math.min(T.chargeSpeed / pace, math.abs(self.vx) + T.chargeAccel * dt) * self.dir
@@ -363,12 +372,14 @@ function Tock:update(solids, dt, player)
     local u = q * (0.4 + 0.6 * q)
     self.x = within(curve(self.fromX, self.fromX + self.dir * 100, self.goal - self.dir * 95, self.goal, u))
     self.y = curve(self.fromY, self.fromY + 12, ground - 115, ground, u)
-    if q >= 1 then
-      self.y, self.goal, self.vx = ground, nil, self.dir * T.skid
+    if q >= 1 and not self.struck then
+      self.y, self.struck = ground, true
       Sound.play("thud", 0.85)
       self:touchDown(0.28)
       self:sparks(self:middle(), a.floor - 6, 14, 300)
       if bare then self:loosen(player) end
+    elseif q >= 1 and t > T.diveTime * pace + T.impact then
+      self.goal, self.vx, self.struck = nil, self.dir * T.skid, nil
       self:finish(player)
     end
   elseif st == "keysTell" then
@@ -401,6 +412,7 @@ function Tock:update(solids, dt, player)
       self:finish(player)
     end
   elseif st == "tollTell" then
+    self:drawBack(px, dt)
     if self:tell(player, T.toll.tell) then
       self:go("toll")
       Sound.play("thud", 1.1) self:click(0.7)

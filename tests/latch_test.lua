@@ -57,7 +57,7 @@ local function answers(f, h)
         end
       elseif r.kind == "vault" then -- over his head: stay down
       elseif since > 0 and y > a.floor - 70 and ahead > -300 then -- he comes along the floor
-        if ahead > 60 and ahead < 215 / k:pace() and p.grounded and not f.up then f.leaps, h.jump = f.t, true end
+        if ahead > 60 and ahead < 0.18 * r.speed / k:pace() and p.grounded and not f.up then f.leaps, h.jump = f.t, true end
         if not p.grounded then -- over him, toward his tail, but not onto the trapdoor or the ring that shines already
           local lean = -r.side
           for _, c in ipairs(k.passes) do
@@ -66,7 +66,7 @@ local function answers(f, h)
           end
           go(lean)
         end
-        if ahead > 190 and (r.side < 0 and px < a.x0 + 110 or r.side > 0 and px > a.x1 - 110) then go(-r.side) end -- out of the corner
+        if ahead > 0.16 * r.speed and (r.side < 0 and px < a.x0 + 110 or r.side > 0 and px > a.x1 - 110) then go(-r.side) end -- out of the corner
         if ahead < 200 then break end
       end
     end

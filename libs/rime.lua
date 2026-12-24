@@ -20,10 +20,10 @@ local T = {
   health = 44, breakEvery = 8, coats = 3,  -- a coat of amber comes off with each break, and flies on its own from then on
   quicker = 0.05,                          -- each coat gone takes this share off the time of all she does
   gap = 0.25,                              -- between moves: shorter than the others' (Boss.R.gap)
-  swoop = { tell = 0.5, from = 20, to = 480 },
-  glide = { tell = 0.5, from = 20, to = 480 },
+  swoop = { tell = 0.74, from = 20, to = 480 },
+  glide = { tell = 0.76, from = 20, to = 480 },
   hail = { tell = 0.6, from = -200, to = 1000 },
-  drop = { tell = 0.6, from = -200, to = 1000 },
+  drop = { tell = 0.74, from = -200, to = 1000 },
   wrap = { tell = 0.55, from = -200, to = 150 },
   links = { 4, 5, 6, 6 },                  -- so many attacks before she rests, by breaks
   beat = { swoop = 1.08, glide = 0.6, hail = 0.85, drop = 1, wrap = 0.55 }, -- after each of them the next begins this much later, if anybody is free to do it
@@ -32,11 +32,11 @@ local T = {
   summerFar = 300, summerFade = 0.3,       -- one of them gathers this far beside the frog
   stands = 7, riseSpeed = 1500, riseHigh = 300, riseFirst = 0.5, -- amber that fell stays in the floor so long, and at her next call shoots up again, that much before the new falls
   hoverHigh = 105, hoverFar = 230, hoverSpeed = 620, -- between moves: her feet over the frog's, and how far beside it
-  swoopTime = 0.74, swoopPast = 270, wings = 26,      -- wings: they stand this far over her back
-  glideHigh = 50, glideTime = 0.76, glidePast = 290,
+  swoopTime = 0.48, swoopPast = 270, wings = 26,      -- wings: they stand this far over her back
+  glideHigh = 50, glideTime = 0.48, glidePast = 290,
   amberApart = 112, amberEach = 0.07, amberFall = 2600, amberWide = 22, amberHigh = 44, hailTime = 0.86,
   lead = 0.35,                             -- she hangs over where the frog will be this much later, and drops there
-  dropFrom = 270, dropSpeed = 1100, waveSpeed = 330, waveLife = 1, waveHigh = 34, waveWide = 44,
+  dropFrom = 270, dropSpeed = 1700, waveSpeed = 620, waveLife = 0.53, waveHigh = 34, waveWide = 44,
   wrapTime = 0.16, wrapReach = 78, wrapHigh = 100, wrapFrom = 42,
   stepBack = 180,                          -- she only does it where the frog has so much room to a wall
   gravity = 1700,
@@ -264,8 +264,9 @@ function Rime:act(dt, player)
     self:fly(self.over, math.min(base - T.dropFrom, a.floor - T.dropFrom), 1100, dt)
     if self:tell(player, T.drop.tell) then self:go("drop") end
   elseif st == "drop" then
+    local down = self.y >= ground -- for one step she still hurts where she fell: she is too quick to be seen in the frog otherwise
     self.y = math.min(ground, self.y + T.dropSpeed / pace * dt)
-    if self.y >= ground then
+    if down then
       Sound.play("thud", 0.9)
       if self.of then self.of.quake = 0.08 else self.quake = 0.2 end
       self:shards(self:middle(), a.floor - 4, 14, 300)

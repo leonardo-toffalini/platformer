@@ -83,51 +83,52 @@ end
 -- move left it. wrong: what must get hit, if not standing still. lock: how long after the tell its aim is fixed
 local MOVES = {
   ["Tock"] = {
-    Charge = { run(200, 540, 104, 46), "jump" },
+    Charge = { run(200, 960, 104, 46), "jump" },
     Toss = { strike(-20, 60, 0, 110), "step", 50 },
-    Hop = { arc(220, 104, 46, 130, 0.5, 180), "stay", wrong = "jump" },
+    Hop = { arc(220, 104, 46, 130, 0.32, 180), "stay", wrong = "jump" },
     Dive = { function(t, aim) -- up in a curve, harmless, and down it from 240 behind the frog, 300 up
-        local u = (t - 0.65) / 0.4
-        if u < 0 or u > 1 then return {} end
+        local u = (t - 0.72) / 0.27
+        if u < 0 or t > 1.04 then return {} end
+        u = math.min(1, u)
         u = u * (0.4 + 0.6 * u)
         local x, y = aim + curve(240, 140, 95, 0, u), curve(300, 288, 115, 0, u)
         return { { x - 52, x + 52, y, y + 46 } }
-      end, "sealed", lock = 0.5, lead = 0.37 },
+      end, "sealed", lock = 0.44, lead = 0.37 },
     Keys = { function(t, _, x, st) -- three, let go of on his way over. Each settles on the frog, the last one on where it is going, waits, and flies there
         local l, v = {}, st.t and (x - st.x) / (t - st.t) or 0
         st.x, st.t = x, t
         for i, at in ipairs({ 0.22, 0.45, 0.68 }) do
-          local since, u = t - at, at / 1.5
-          if since >= 0.27 then st[i] = st[i] or x + (i == 3 and v * 0.5 or 0) end
-          if since >= 0.45 then
+          local since, u = t - at, at / 1.35
+          if since >= 0.35 then st[i] = st[i] or x + (i == 3 and v * 0.5 or 0) end
+          if since >= 0.55 then
             local kx, ky = curve(220, 280, -180, -180, u), curve(0, 360, 360, 0, u)
             local dx, dy = st[i] - kx, ky - 14
-            local far = 950 * (since - 0.45) / math.sqrt(dx * dx + dy * dy)
+            local far = 1500 * (since - 0.55) / math.sqrt(dx * dx + dy * dy)
             if ky - dy * far > 0 then l[#l + 1] = { kx + dx * far - 11, kx + dx * far + 11, ky - dy * far - 11, ky - dy * far + 11 } end
           end
         end
         return l
       end, "turnBack", -400 },
-    Toll = { wave(130, 420, 34), "jump" },
+    Toll = { wave(130, 680, 34), "jump" },
   },
   ["Latch"] = { -- one way through the room at a time. How they follow each other, and the ways that are free here, are in tests/latch_test.lua
-    Run = { run(384, 1000, 324, 46), "over" }, -- all of him
-    Vault = { function(t) local x = 384 - 800 * t return { { math.min(x, 100) - 30, math.min(x + 294, 100), 100, 160 } } end, "stay", wrong = "jump" }, -- what of him is up already
+    Run = { run(384, 1200, 324, 46), "over" }, -- all of him
+    Vault = { function(t) local x = 384 - 960 * t return { { math.min(x, 100) - 30, math.min(x + 294, 100), 100, 160 } } end, "stay", wrong = "jump" }, -- what of him is up already
     Leap = { function(t) -- out of a high door, and down 190 behind the frog
-        local u = t * 900 / 590
+        local u = t * 1090 / 590
         if u > 1 then return {} end
         local x, y = 400 - 590 * u, 238 * (1 - u ^ 2.2)
         return { { x - 30, x + 30, y, y + 46 } }
       end, "stay", wrong = "jump" },
-    Plunge = { function(t) local x = 400 - 1000 * t return x < 270 and { { x - 30, math.min(x + 294, 270), 0, 46 } } or {} end, "over" },
-    Column = { drop(60, 340, 900), "away" },
+    Plunge = { function(t) local x = 400 - 1200 * t return x < 270 and { { x - 30, math.min(x + 294, 270), 0, 46 } } or {} end, "over" },
+    Column = { drop(60, 340, 1100), "away" },
     Cross = { 60, free = true }, Arch = { 60, free = true }, Skid = { 60, free = true },
-    Drop = { drop(60, 340, 950), "hatched", lead = 0.47 },
+    Drop = { drop(60, 340, 1180), "hatched", lead = 0.47 },
     Snap = { strike(-30, 58, 0, 90, 0.14), "step", 50 },
   },
   ["Rime"] = { -- the whole fight is in tests/rime_test.lua
-    Swoop = { run(130, 560, 84, 84), "double" },
-    Glide = { run(140, 585, 84, 58, 50), "stay", wrong = "jump" },
+    Swoop = { run(130, 865, 84, 84), "double" },
+    Glide = { run(140, 925, 84, 58, 50), "stay", wrong = "jump" },
     Hail = { function(t, aim) -- over the frog and 112 to both sides, falling from the middle outward
         local l = {}
         for n = -3, 3 do
@@ -137,7 +138,7 @@ local MOVES = {
         end
         return l
       end, "aside" },
-    Drop = { both(drop(84, 270, 1100), wave(0, 330, 34, 0.25)), "beside", 0, lead = 0.35 },
+    Drop = { both(drop(84, 270, 1700), wave(0, 620, 34, 0.16)), "dusted", 0, lead = 0.35 },
     Wrap = { strike(-13, 78, 0, 100, 0.16), "step", 55 },
   },
   ["Hush"] = {
@@ -316,6 +317,7 @@ local MOVES = {
 }
 -- answers with more than one part, timed from the tell's end (T) rather than from when they start
 A.beside = function(t, h, t0, T) if t < 0.5 then h.x = 1 end h.jump = t + t0 > T + 0.33 and t + t0 < T + 0.63 end
+A.dusted = function(t, h, t0, T) h.x = t0 < T * 0.6 and t + t0 < T * 0.6 + 0.1 and 1 or -1 h.jump = t + t0 > T * 1.2 and t + t0 < T * 1.2 + 0.3 end -- turns back once she stops, and jumps her dust
 A.fin = function(t, h, t0, T) local u = (t + t0 - T) / T * 0.75 h.jump = u > 3.05 and u < 3.3 end -- its tell is 0.75
 A.stepJump = function(t, h, t0, T) if t < 0.3 then h.x = -1 end h.jump = t + t0 > T + 0.02 and t + t0 < T + 0.32 end
 A.skip = function(t, h, _, T) h.jump = t % (0.9 * T) < 0.25 end -- its tell is 1.0, so T is also how much faster it goes
@@ -331,7 +333,7 @@ A.hops = function(t, h, t0, T) local u = (t + t0 - T) / T * 1.1 h.jump = u > 1.0
 A.hatched = function(t, h, t0, T) h.x = t + t0 < T * 0.6 + 0.1 and 1 or -1 end -- turns back 0.1 after the hatch stops
 A.trapped = function(t, h, t0, T) local u = t + t0 - T - 1.3 * T / 0.55 h.x = u < 0.1 and -1 or u < 0.4 and 1 or 0 end -- and after the last trap shines. Its tell is 0.55
 A.turnBack = function(t, h, t0, T) h.x = t + t0 < T + 2.1 * T and -1 or 1 end -- once the last key has settled. Its tell is 0.5
-A.sealed = function(t, h, t0, T) h.x = t + t0 < T * 0.95 / 0.35 and 1 or -1 end -- turns back 0.1 after the seal stops. Its tell is 0.35
+A.sealed = function(t, h, t0, T) h.x = t + t0 < T * 0.99 / 0.45 and 1 or -1 end -- turns back 0.1 after the seal stops. Its tell is 0.45
 A.near = function(_, h, _, _, p) if p.x + 13 < 165 then h.x = 1 end end
 A.column = function(_, h, _, _, p) if p.x + 13 < 116 then h.x = 1 end end
 

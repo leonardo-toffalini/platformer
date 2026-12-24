@@ -32,7 +32,11 @@ local function answers(f, h)
     local st, mid = o.state, o:middle()
     local tell = o.move and T[o.move].tell * pace
     local settled = tell and o.t > tell * 0.6
-    if st == "swoop" or st == "glide" then
+    if st == "swoopTell" and settled and p.grounded and not f.up then -- in time, which may be just before she lets go
+      local far = math.abs(px - mid)
+      if (far - 55) / ((far + T.swoopPast) / (T.swoopTime * pace)) + tell - o.t < 0.24 then f.up = 0 h.jump = true end
+    end
+    if (st == "swoop" or st == "glide") and o.goal then
       local v = math.abs(o.goal - o.fromX) / (T[st .. "Time"] * pace)
       local ahead = (px - mid) * o.dir
       local eta = (ahead - 55) / v
@@ -64,7 +68,7 @@ local function answers(f, h)
   else f.way = nil end
   for _, w in ipairs(k.waves) do
     local d = (px - w.x) * w.dir
-    if d > -30 and d < 70 and not f.up then h.jump = p.grounded or p.vy < 0 end
+    if d > -30 and d < 105 and not f.up then h.jump = p.grounded or p.vy < 0 end
   end
   if pass and p.grounded and not f.up then h.jump = false end
   if (k.state == "open" or k.state == "down") and k.y + 58 > 440 and not h.x then

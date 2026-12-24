@@ -24,7 +24,9 @@ local function answers(f, h)
   for _, c in ipairs(k.cages) do if (c.state == "shake" or c.state == "fall") and math.abs(c.x - px) < 45 then cage = c end end
   local function poke() if gap < 45 then if p.grounded and p.facing ~= toward then h.x = toward end h.attack = f.t % 0.1 < 0.05 else h.x = toward end end
   if st == "sleep" then h.x = 1
-  elseif st == "charge" then h.jump = p.grounded and gap < 85 or p.vy < 0
+  elseif st == "charge" or st == "chargeTell" then -- in time, which may be just before he lets go
+    local v = k.T.chargeSpeed / k:pace()
+    h.jump = p.grounded and gap / v + (st == "chargeTell" and k.T.charge.tell * k:pace() - k.t or 0) < 0.14 or p.vy < 0
   elseif st == "tossTell" or st == "toss" then if k.t > 0.25 and gap < 110 then h.x = -toward end
   elseif st == "climb" or st == "dive" or st == "coil" or st == "bent" then
     if st == "coil" or st == "bent" then f.way = gap < 20 and -toward or 0 -- not through him: he isn't soft yet
@@ -44,7 +46,7 @@ local function answers(f, h)
   elseif st == "gap" and gap < 25 then h.x = -toward end
   for _, w in ipairs(k.waves) do -- over the marks on the floor
     local d = (px - w.x) * w.dir
-    if d > -30 and d < 75 then h.jump = p.grounded or p.vy < 0 end
+    if d > -30 and d < 24 + 0.14 * k.T.waveSpeed then h.jump = p.grounded or p.vy < 0 end
   end
   if cage and st ~= "charge" then h.x = px < cage.x and -1 or 1 if px < 130 then h.x = 1 elseif px > 800 then h.x = -1 end end
 end
@@ -86,10 +88,10 @@ for _, bare in ipairs({ false, true }) do
     while f.boss.state ~= "open" do
       local x, y = f.boss.x, f.boss.y
       step(f, function(_, h) h.x = f.t % 1 < 0.5 and 1 or -1 end)
-      if f.boss.FLYING[f.boss.state] then
+      if f.boss.FLYING[f.boss.state] and not f.boss.struck then
         flown = flown + 1
         local d = math.sqrt((f.boss.x - x) ^ 2 + (f.boss.y - y) ^ 2) * 60
-        assert(d < 2300 and (d > 30 or flown < 3), ("%s: %.0f px/s in the air"):format(m, d))
+        assert(d < 3200 and (d > 30 or flown < 3), ("%s: %.0f px/s in the air"):format(m, d))
       end
     end
     assert(flown > 30, "he should fly")

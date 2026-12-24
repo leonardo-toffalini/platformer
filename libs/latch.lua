@@ -26,11 +26,12 @@ local T = {
   snap = { tell = 0.6, open = 1.1, from = -200, to = 110 },
   passes = { 4, 5, 6 },                    -- so many before the last, by breaks
   every = 3, all = 7, long = 1.8,          -- from the second break on, each so many-th time he goes through all his doors, and lies there longer after it
-  warn = 0.42, first = 0.7,                -- how long a door shines before he comes out, and the first of them
+  warn = 0.5, first = 0.7,                 -- how long a door shines before he comes out, and the first of them
+  landing = 0.2,                           -- one along the floor right after another: so much longer, for the frog to come down from the first jump
   hold = 0.3,                              -- and now and then he waits behind it
   canon = 0.65,                            -- two of him: the second sets out this long after the first
   open = 1.15,
-  speed = { run = 1200, vault = 1045, leap = 1155, plunge = 1150, column = 1100, cross = 1100, arch = 1540, drop = 1045, skid = 1200 },
+  speed = { run = 1450, vault = 1250, leap = 1400, plunge = 1400, column = 1350, cross = 1350, arch = 1800, drop = 1300, skid = 1450 },
   after = 1200,                            -- an arch, once it is down
   rush = 2000,                             -- and any other, once all of him is past the frog: the next one comes sooner
   past = 170, over = 190, before = 270,    -- how far beyond the frog a skid ends and a leap lands, and how far in front of it a plunge does
@@ -472,6 +473,7 @@ function Latch:wayOut(x, side)
 end
 
 -- his way through the doors: the next one shines while he is still on this one. passes: those that shine or are under way
+local FLOOR = { run = true, plunge = true, skid = true } -- they are jumped over
 function Latch:thread(dt, player, pace)
   local px, vx, a = player.x + player.w / 2, player.vx, self.arena
   local function within(x) return math.max(a.x0 + 45, math.min(a.x1 - 45, x)) end
@@ -481,6 +483,8 @@ function Latch:thread(dt, player, pace)
   if self.next and now >= self.next then
     local r = self:pick(px, vx, self.left == 0)
     local warn = (self.passes[1] and T.warn or T.first) + (self.breaks > 0 and not self.whole and love.math.random() < 0.3 and T.hold or 0)
+    local before = self.passes[#self.passes]
+    if before and FLOOR[before.kind] and FLOOR[r.kind] then warn = warn + T.landing end
     r.began, r.launch = now, now + warn
     r.body = self.other and self.turn == self and self.other or self
     self.turn = r.body

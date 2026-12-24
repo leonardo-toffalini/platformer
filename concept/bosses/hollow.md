@@ -19,12 +19,12 @@ keys and his tally.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Charge** | any, but touching | 0.50 | 0.75 | 0.70 | 1 | Runs through you at 540 px/s and brakes behind you. **With a wall close behind you he can't brake:** he crashes and is dazed for 1.5, worth 3 hits | Jump over. Better: stand with your back near a wall first |
+| **Charge** | any, but touching | 0.72 | 0.45 | 0.70 | 1 | Draws back from you like a spring, then runs through you at 960 px/s and brakes behind you. **With a wall close behind you he can't brake:** he crashes and is dazed for 1.5, worth 3 hits | Jump over. Better: stand with your back near a wall first |
 | **Toss** | near | 0.60 | 0.15 | 0.75 | 2 | Head down, then up: a hook in front of him, as high as a jump | Step back, then in again |
-| **Hop** | near, mid | 0.45 | 0.50 | 0.80 | 2 | A small click: he flies in a flat arc and lands well behind you | **Don't jump.** Stay, and he goes over you. Turn round and follow |
-| **Toll** (magic) | near, mid | 0.50 | 0.50 | 0.70 | 1 | Rears up, his seal turning behind him, and strikes the floor. The days he counted run out along it both ways at 420, 34 high | Jump over them |
-| **Keys** (magic) | any but touching | 0.50 | 1.50 | 0.90 | 2 | Flies over you in an arch and lets go of his three keys on the way. Each hangs for 0.45, shows its way for the last 0.18, and shoots down it. The first two go where you were, **the last where you are going** | Run, and turn back when the last one has settled |
-| **Dive** | any | 0.35 | 1.05 | 0.85 | 2 | Bent, a click, and he takes wing: up and back in a curve, over the top without stopping, and down on you. His seal runs **ahead of you** on the floor, stops, and 0.55 later he is down on it. Standing and walking on both get hit | Keep moving, and turn back when the seal stops |
+| **Hop** | near, mid | 0.62 | 0.32 | 0.80 | 2 | A small click: he flies in a flat arc and lands well behind you | **Don't jump.** Stay, and he goes over you. Turn round and follow |
+| **Toll** (magic) | near, mid | 0.68 | 0.50 | 0.70 | 1 | Rears up, his seal turning behind him, and strikes the floor. The days he counted run out along it both ways at 680, 34 high | Jump over them |
+| **Keys** (magic) | any but touching | 0.50 | 1.35 | 0.90 | 2 | Flies over you in an arch and lets go of his three keys on the way. Each hangs for 0.55, shows its way for the last 0.2, and shoots down it. The first two go where you were, **the last where you are going** | Run, and turn back when the last one has settled |
+| **Dive** | any | 0.45 | 1.04 | 0.85 | 2 | Bent, a click, and he takes wing: up and back in a curve, over the top without stopping, and down on you. His seal runs **ahead of you** on the floor, stops, and 0.6 later he is down on it. Standing and walking on both get hit | Keep moving, and turn back when the seal stops |
 
 - **How it goes:** single moves until the first break, so that each is met alone once. A break turns him on his back and takes a plate, and he gets up with a dive. The room between you and the wall is the lesson:
   a player who chooses where to be charged gets three hits for one jump.
@@ -48,7 +48,7 @@ two places at once. The fight asks **what comes after this**: he doesn't stop fo
 
 **The weave** is nearly all he does. He leaves by the nearest door, and then goes through the room again and again, out of one door and in at another, and only
 after the last does he lie there. **Four ways through before the last, five after one break, six after two.** He comes out of the trapdoors in the floor too, and goes in at the first low door past the frog. Once all of him is past, he hurries off, so that the next one comes sooner. Never the same way twice in a row.
-The next door shines while he is still on his way to the one before, 0.42 s before he comes out of it (0.7 for the first), and the door he is going to shows a small cold light. After the first break he sometimes
+The next door shines while he is still on his way to the one before, 0.5 s before he comes out of it (0.7 for the first, and 0.2 longer when two in a row come along the floor), and the door he is going to shows a small cold light. After the first break he sometimes
 waits 0.3 s behind the door: it goes on shining until he comes, so it is the light to go by, and no rhythm.
 
 **All his doors:** from the second break on, each third time he goes through seven before the last, and they rattle before it. He lies there for 1.8 s after it.
@@ -59,15 +59,15 @@ There are never more than two. Going for the head alone works as well, and he st
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Run** | any | 0.42 | 1.15 | 0 | 0 | Low door or trapdoor to the next, along the floor at 1200 px/s, all of him | Jump, best of all toward him: standing still there is about 0.2 s to get it right in |
-| **Vault** | any | 0.42 | 1.35 | 0 | 0 | Out of a low door, and over the frog to the high one opposite | **Don't jump.** It starts like a run, but the cold light is high |
-| **Leap** | room behind the frog | 0.42 | 1.20 | 0 | 0 | Out of a high door, over the frog, down on a ring behind it | **Don't jump** |
-| **Plunge** | any | 0.42 | 1.15 | 0 | 0 | Out of a high door, down on a ring 270 px **before** the frog, and on along the floor | Jump, toward him. The ring tells it from a leap |
-| **Column** | near a trapdoor | 0.42 | 0.75 | 0 | 0 | From a trapdoor to the one right over or under it | Off the trapdoor, to either side |
-| **Cross** | near a trapdoor | 0.42 | 0.90 | 0 | 0 | After the first break: from a trapdoor to the one over or under the **other** | Off it, on the side he doesn't lean to |
-| **Arch** | any | 0.42 | 1.20 | 0 | 0 | Out of the trapdoor that is farther away, down on the frog, and on to the wall | Back under him, toward where he came from |
-| **Drop** | any | 0.42 | 0.40 | 1.15 | 2 | The last: a ring runs along the floor **ahead of you**, and stops. He drops onto it and lies there | Turn back when it stops |
-| **Skid** | any | 0.42 | 0.60 | 1.15 | 2 | The last: along the floor, and he stops 170 px past you | Jump over his head. Once it is past you he only brakes |
+| **Run** | any | 0.50 | 0.95 | 0 | 0 | Low door or trapdoor to the next, along the floor at 1450 px/s, all of him | Jump, best of all toward him: standing still there is about 0.2 s to get it right in |
+| **Vault** | any | 0.50 | 1.15 | 0 | 0 | Out of a low door, and over the frog to the high one opposite | **Don't jump.** It starts like a run, but the cold light is high |
+| **Leap** | room behind the frog | 0.50 | 1.05 | 0 | 0 | Out of a high door, over the frog, down on a ring behind it | **Don't jump** |
+| **Plunge** | any | 0.50 | 0.95 | 0 | 0 | Out of a high door, down on a ring 270 px **before** the frog, and on along the floor | Jump, toward him. The ring tells it from a leap |
+| **Column** | near a trapdoor | 0.50 | 0.62 | 0 | 0 | From a trapdoor to the one right over or under it | Off the trapdoor, to either side |
+| **Cross** | near a trapdoor | 0.50 | 0.75 | 0 | 0 | After the first break: from a trapdoor to the one over or under the **other** | Off it, on the side he doesn't lean to |
+| **Arch** | any | 0.50 | 1.10 | 0 | 0 | Out of the trapdoor that is farther away, down on the frog, and on to the wall | Back under him, toward where he came from |
+| **Drop** | any | 0.50 | 0.35 | 1.15 | 2 | The last: a ring runs along the floor **ahead of you**, and stops. He drops onto it and lies there | Turn back when it stops |
+| **Skid** | any | 0.50 | 0.50 | 1.15 | 2 | The last: along the floor, and he stops 170 px past you | Jump over his head. Once it is past you he only brakes |
 | **Snap** | near | 0.60 | 0.14 | 0 | 0 | He rears up and strikes with both poison claws. Then **again, 0.36 s later, coming after you**, then he crouches for 0.55 s and runs, and then a drop or a skid | Step back, and keep going back, and jump |
 
 - **Each break makes him 5% faster,** down to 0.85 at the third.
@@ -90,10 +90,10 @@ brings the amber down, with whatever got stuck in it long ago. Where she falls, 
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Swoop** | any | 0.50 | 0.74 | 1.20 | 2 | Flies off for a run-up, rears, then comes down and along the floor with her wings high | Double jump over |
-| **Glide** | any | 0.50 | 0.76 | 1.20 | 2 | Comes down level with a jump, wings flat, and passes a frog's height over the floor | **Don't jump.** Let her pass |
+| **Swoop** | any | 0.74 | 0.48 | 1.20 | 2 | Flies off for a run-up, rears, then comes down and along the floor with her wings high | Double jump over |
+| **Glide** | any | 0.76 | 0.48 | 1.20 | 2 | Comes down level with a jump, wings flat, and passes a frog's height over the floor | **Don't jump.** Let her pass |
 | **Hail** | any | 0.60 | 0.86 | 1.20 | 2 | Spikes of amber grow over you and to both sides. She calls, and they fall one after another, from the middle outward | One small step, to stand between two |
-| **Drop** | any | 0.60 | 1.25 | 1.20 | 2 | Wraps herself up over **where you are going**, stops, and falls like a bell. Her dust runs out both ways, knee high | Keep moving, turn back when she stops, then jump the dust |
+| **Drop** | any | 0.74 | 0.78 | 1.20 | 2 | Wraps herself up over **where you are going**, stops, and falls like a bell. Her dust shoots out both ways, knee high | Keep moving, turn back when she stops, and jump as she lands |
 | **Wrap** | near | 0.55 | 0.16 | 1.20 | 2 | Lands beside you, wings wide, and closes them. Never where a wall is close behind you | Step back |
 
 She is only open after the last of a string. Until then the next attack begins this long after the one before it began: swoop 1.08 s, glide 0.6, hail 0.85, drop 1.0,
