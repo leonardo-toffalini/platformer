@@ -82,3 +82,13 @@ function big(p, z) {
   p.dot = function (x, y, ramp, step) { P.dot.call(p, x * z, y * z, ramp, step); };
   return p;
 }
+// puts a part on a drawing with no line round it: what lies next to it is in its shade. So a creature stays one drawing; ink it at the end
+function lay(M, p, shade) {
+  var i, x, y, y0 = Math.max(1, p.y0 - 1), y1 = Math.min(H - 5, p.y1 + 4), low = [];
+  if (shade) for (y = y0; y <= y1; y++) for (x = 3; x < W - 3; x++) { i = y * W + x;
+    if (!M.r[i] || p.r[i]) continue;
+    if (p.r[i - 1] || p.r[i - W] || p.r[i + 1] || p.r[i + W]) low.push(i, shade + 1); else if (p.r[i - 3 * W - 2] || p.r[i - W - 1]) low.push(i, shade); }
+  for (i = 0; i < low.length; i += 2) M.s[low[i]] = Math.max(0, M.s[low[i]] - low[i + 1]);
+  for (i = Math.max(0, p.y0) * W; i < (p.y1 + 1) * W; i++) if (p.r[i]) { M.r[i] = p.r[i]; M.s[i] = p.s[i]; }
+  M.y0 = Math.min(M.y0, p.y0); M.y1 = Math.max(M.y1, p.y1);
+}

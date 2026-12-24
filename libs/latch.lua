@@ -807,8 +807,9 @@ function Latch:drawPieces(pieces, last, how)
   local x0, y0 = lg.transformPoint(a.x0 - 6, a.top - 6)
   local x1, y1 = lg.transformPoint(a.x1 + 6, a.floor + 1)
   lg.intersectScissor(x0, y0, math.max(0, x1 - x0), math.max(0, y1 - y0))
-  -- every piece of him is drawn for the way it points, so nothing is turned or stretched here; first all the legs behind, then one dark
-  -- edge round the whole of him, then the body in it: so he is one long animal, and no row of beads
+  -- every piece of him is drawn for the way it points, so nothing is turned or stretched here; first the dark line round
+  -- each, then all the legs behind, all the hide, and his plates and legs: only the line round the whole of him is left, so he is one
+  -- long animal, and no row of beads
   for _, p in ipairs(pieces) do
     p.y = p.y + math.sin(self.clock * 6 - p.i * 0.7) * ((over or limp) and 0 or 0.8) -- a ripple down his back
     p.x, p.y, p.way = math.floor(p.x + 0.5), math.floor(p.y + 0.5), Latch.way(p.angle, p.flip)
@@ -816,15 +817,15 @@ function Latch:drawPieces(pieces, last, how)
       local key = how.hot and K.jaws + 2 or how.acts and self:headPose() or limp and K.limp or over and K.dazed + Boss.around(t, 5, 2) or K.calm + Boss.around(self.clock, 4, 2)
       if p.way > 0 then key = (key >= K.dazed and key < K.limp + 1 and K.falling or (how.hot or how.acts and self.ATTACK[st]) and K.lunging or K.turning) + p.way end
       p.n = self.figure:frame(how.looks, key, self.clock)
-      if how.acts and not self.outlined then self.shown = { figure = self.figure, i = p.n, x = p.x, y = p.y, r = 0, sx = p.flip, sy = 1, row = 2 } end
+      if how.acts and not self.outlined then self.shown = { figure = self.figure, i = p.n, x = p.x, y = p.y, r = 0, sx = p.flip, sy = 1, row = 3 } end
     else
       p.n = self.figure:frame({}, p.i == last and K.tail + p.way * 4 + math.floor(Boss.around(t, 6, 4)) or limp and K["ring limp"] + p.way
         or K.ring + p.way * 8 + math.floor(Boss.around((over and t * 60 or how.length) / 7 + p.i * 2.6, 1, 8)), self.clock)
     end
   end
-  for row = 0, 2 do
+  for row = 0, 3 do
     for _, p in ipairs(pieces) do
-      if row > 0 or p.i > 0 and p.i < last then
+      if row ~= 1 or p.i > 0 and p.i < last then
         local lit = 0.25 + 0.75 * math.min(1, (p.port or 99) / 40) -- it is dark behind a door
         lg.setColor(lit, lit, lit, how.alpha or 1)
         self.figure:draw(p.n, p.x, p.y, 0, p.flip, 1, nil, nil, row)

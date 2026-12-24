@@ -10,7 +10,8 @@ R.leg = ["#1c101a", "#382026", "#5e3a2e", "#8c5e40", "#bc8a5a", "#e8c48c"];
 R.belly = ["#2c1626", "#4e2e34", "#785048", "#a47a60", "#d0a880", "#f0d4ac"];
 R.rope = ["#4a342c", "#7c6040", "#b09258", "#dcc484", "#f6e8b4", "#ffffff"];
 R.pod = ["#5a1c24", "#a4461e", "#e48428", "#ffbc48", "#ffe68c", "#fffbd8"];
-R.wing = ["#4a2c2068", "#a8683c70", "#d89c5488", "#f4cc7cb0", "#ffe8a8d0", "#fff8d8f0"]; // lamplight through old membrane
+R.wing = ["#4a2420", "#84492e", "#b87840", "#e0ac5c", "#f8d88c", "#fff4cc"]; // lamplight through old membrane
+R.gone = ["#4a2c2040", "#a8683c48", "#d89c5458", "#f4cc7c70", "#ffe8a888", "#fff8d8a0"]; // where a wing has just been
 R.smear = ["#74402e60", "#a2683c90", "#d09a58b0", "#f4d490d0", "#fce4a8e8", "#ffffff"];
 R.eye = ["#2a1c30", "#8a4a2c", "#c88a48", "#f0c870", "#fff2c0", "#ffffff"]; // lamplight behind a cloud
 R.tally = ["#8a3a24", "#d8782c", "#ffb040", "#ffd868", "#fff0b0", "#fffbe0"];
@@ -51,10 +52,11 @@ function curved(x) {
 // air; shut: his eye closed; sway: 0..1, the keys; open: 0..1, his wing cases up; wing: how his wings stand (radians, see kit.js),
 // was: where they just were, for the smear; sweep: 0..1, the arc his head (or down: his claw) has just gone through
 function pose(o) {
-  var L = {}, back = o.back, R0 = back ? PI : o.rot || 0, cy = o.cy || -34, arch = o.arch || 0, i;
+  var kept = KEPT[HERE]; if (kept) return whole(kept);
+  var L = {}, gone, back = o.back, R0 = back ? PI : o.rot || 0, cy = o.cy || -34, arch = o.arch || 0, i;
   var a0 = arch, b0 = o.bow || 0, step = o.stride || 0, SW = wave(o.sway || 0);
   YAW = o.yaw == null ? 1 : o.yaw;
-  SPINE = { at: [[-75, a0 * 4 - b0 * 0.12], [-22, a0 - b0 * 0.05], [18, b0 * 0.08 - a0 * 2.5], [42, b0 * 0.42 - a0 * 8.5], [62, b0 * 0.92 - a0 * 16], [92, b0 * 1.15 - a0 * 20]], wave: 1.7 * step, phase: -(o.run || 0) * 4 * PI, breath: (o.breath || 0) + 0.7 * SW * (1 - step) };
+  SPINE = { at: [[-75, a0 * 4 - b0 * 0.12], [-22, a0 - b0 * 0.05], [18, b0 * 0.08 - a0 * 2.5], [42, b0 * 0.42 - a0 * 8.5], [62, b0 * 0.92 - a0 * 16], [92, b0 * 1.15 - a0 * 20]], wave: 3 * step, phase: -(o.run || 0) * 4 * PI, breath: (o.breath || 0) + 1.3 * SW * (1 - step) };
   function part(z) { var p = new Part().turn(R0, 0, cy); p.spine = true; p.z = z || 0; return p; }
   function T(p, x, y) { return p.at(x, cy + y); }
   function leg(p, hx, kx, ky, fx, n, dim, big) {
@@ -69,6 +71,7 @@ function pose(o) {
     p.limb([[k[0], k[1], 2.4], [k[0], k[1], 2.4]], "neck", dim, true); // the joint shines
     if (!up) { p.limb([[f[0], f[1] - 0.6, 1.5], [f[0] + 7, f[1] - 0.6, 1]], "leg", dim - 1, true); p.limb([[f[0] + 7, f[1] - 1, 0.8], [f[0] + 10, f[1] - 3, 0.5]], "leg", dim - 2, true); }
   }
+  gone = part(); // what is no part of him: the air his wings and his blows went through
   var far = L.legsFar = part(-17); leg(far, -34, -42, 0, -50, 0, 1); leg(far, -4, -2, -2, 4, 1, 1); 
   var claw = o.claw || 0;
   if (claw) { // the far front leg, so that his face stays clear
@@ -107,7 +110,7 @@ function pose(o) {
     other.body(-22, cy - 3, 48, 15, 0, "shell", -0.05, function (u, v, k) { k = wingCase(u, v, k); return k === null ? k : Math.max(0, k - 1); }); other.ink();
     if (o.wing) [["wingFar", 7, -0.28, 1], ["wingNear", 0, 0, 0]].forEach(function (w) { // a wing, over the way it has just come
       var q = L[w[0]] = part(); q.keep = true;
-      if (o.was) for (var g = 0; g < 4; g++) q.wing(jx + w[1], jy + 3, o.was + (o.wing - o.was) * g / 4 + w[2], 84 + g, 9, "wing", 3 + w[3] - (g > 2 ? 1 : 0));
+      if (o.was) for (var g = 0; g < 4; g++) gone.wing(jx + w[1], jy + 3, o.was + (o.wing - o.was) * g / 4 + w[2], 84 + g, 9, "gone", 2 + w[3] - (g > 2 ? 1 : 0));
       q.wing(jx + w[1], jy + 3, o.wing + w[2], 90, 13, "wing", w[3]);
     });
   }
@@ -123,7 +126,7 @@ function pose(o) {
   neck.limb([[24, cy + 11, 1.2], [38, cy + 12, 1.4], [55, cy + 8, 1]], "neck", -1);
   if (!back) neck.body(41, cy - 15, 7, 1.5, 0.12, "neck", 0, function () { return 4; });
   neck.ink();
-  var collar = part(); collar.body(54, cy + 2, 10, 13.5, 0.1, "belly", 0, function (u, v, k) { return ((u * 10 + v * v * 3 + 40) % 4 < 1.3) ? 0 : Math.max(0, k - 1); }); collar.ink(); collar.stamp(neck); collar.out = collar.out.filter(function (d) { return !collar.r[d[0]]; }).concat(neck.out); neck = L.neck = collar; neck.keep = true;
+  var collar = part(); collar.body(54, cy + 2, 10, 13.5, 0.1, "belly", 0, function (u, v, k) { return ((u * 10 + v * v * 3 + 40) % 4 < 1.3) ? 0 : Math.max(0, k - 1); }); collar.ink(); lay(collar, neck, 1); neck = L.neck = collar; neck.keep = true;
   neck.body(45, cy - 4, 6.6, 5.6, 0.2, "neck", 0, function () { return 0; });
   neck.body(45, cy - 4, 5.4, 4.4, 0.2, "tally", 0, function (u, v) { return clamp(Math.round((o.shut ? 2 : 4.6) - (u * u + v * v) * 2.6), 0, 5); });
   var hx = 61, hy = cy + 4, feel = L.feelers = part(), dr = o.droop || 0; // combed feelers
@@ -171,7 +174,6 @@ function pose(o) {
     [-0.55, 0.55].forEach(function (s) { var x = p[0] + p[2] * s, y = cy + p[1] - p[3] * 0.62; // reed, twice round and knotted
       [0, 3].forEach(function (g) { q.limb([[x + g, y, 1.1], [x + g + 1.5, y + 9, 1.2], [x + g - 1, cy + p[1] + 15, 1.1]], "rope", g ? 1 : 0); });
       q.limb([[x - 1, y + 9, 1.8], [x + 5, y + 9.5, 1.8]], "rope", -1); q.limb([[x + 1, y + 11, 0.9], [x - 3, y + 16, 0.6]], "rope", 0); });
-    q.out = q.out.filter(function (a) { return !q.r[a[0]]; });
   });
   var near = L.legsNear = part(17);
   leg(near, -28, -36, 0, -42, 1, 0); leg(near, 4, 8, 0, 14, 0, 0);
@@ -183,22 +185,33 @@ function pose(o) {
       var x = k0[0] + d + s * (1 + n * 0.15), y = Math.min(k0[1] + 13 + (n % 2) * 2, -10), pod = new Part();
       pod.limb([[x, y + 5, 0.9], [x, y + 9, 0.9]], "rope", 1); pod.line([[x, y + 7], [x + 3, y + 7]], "rope", 3); pod.line([[x, y + 9], [x + 2, y + 9]], "rope", 2); // a key's teeth
       pod.body(x, y, 4.2, 5.6, -s * 0.05, "pod", 0, function (u, v, k) { return Math.abs(Math.abs(u) - 0.45) < 0.13 ? 1 : clamp(Math.round(4.4 - (u * u * 2 + (v - 0.2) * (v - 0.2) * 1.6)), 1, 5); });
-      pod.ink(); keys.line([[k0[0] + d * 0.4, k0[1] + 4], [x, y - 5]], "rope", 2); keys.stamp(pod);
+      pod.ink(); keys.line([[k0[0] + d * 0.4, k0[1] + 4], [x, y - 5]], "rope", 2); lay(keys, pod, 2);
     });
     for (i = 0; i < 26; i++) { var a = i / 26 * 2 * PI; keys.set(k0[0] + Math.cos(a) * 5, k0[1] + Math.sin(a) * 5, "rope", Math.sin(a) < 0 ? 4 : 2); keys.set(k0[0] + Math.cos(a) * 4.2, k0[1] + Math.sin(a) * 4.2, "rope", 2); }
   }
-  if (YAW < 0.75) { // his face is in front now
-    var front = new Part(); if (YAW < 0.3) { var twin = new Part(); twin.stamp(eye); twin.mirror(); eye.stamp(twin); }
-    [neck, near, feel, head, eye, L.keys].forEach(function (p) { if (p) front.stamp(p); }); L.keys = front; delete L.legsNear;
-  }
+  var under = ["legsFar", "wingFar", "shellFar", "belly", "wingNear", "shell"], face = ["neck", "feelers", "head", "eye"], over = ["legsNear", "keys"];
+  if (YAW < 0.3) { var twin = new Part(); twin.stamp(eye); twin.mirror(); eye.stamp(twin); }
+  if (YAW < 0.75) over = ["neck", "legsNear", "feelers", "head", "eye", "keys"]; else under = under.concat(face); // his face is in front now
   if (o.sweep) { // drawn motion: a crescent that thins out toward where it began
-    var fx = L.smear = new Part(), down = o.down, mx = down ? 40 : 34, my = down ? -8 : cy + 4, far1 = down ? 58 : 66; fx.keep = true;
+    var fx = gone, down = o.down, mx = down ? 40 : 34, my = down ? -8 : cy + 4, far1 = down ? 58 : 66;
     for (i = 0; i <= 90; i++) {
       var t1 = i / 90, a1 = down ? -1.5 + 1.55 * t1 : 0.75 - 1.75 * t1, thick = 13 * o.sweep * Math.sin(PI * Math.pow(t1, 1.6));
       for (var r1 = -thick; r1 <= thick * 0.5; r1 += 0.5) if (hash(Math.round(r1 / 2), 7) > 0.55 - t1) fx.set(mx + Math.cos(a1) * (far1 + r1), my + Math.sin(a1) * (far1 + r1), "smear", 1 + t1 * 3 + (r1 > 0 ? 1 : 0));
     }
   }
-  return L;
+  function put(names) { var m = new Part(); names.forEach(function (n) { if (L[n]) lay(m, L[n], 1); }); return m; }
+  return whole(KEPT[HERE] = { under: put(under), plates: [L.plate1, L.plate2, L.plate3], over: put(over), gone: gone });
+}
+// all of him on one canvas, with the plates he has left, and one line round it
+var KEPT = [];
+function whole(k) {
+  var M = new Part(), i; lay(M, k.under, 0);
+  for (i = 0; i < KIND; i++) lay(M, k.plates[i], 1);
+  lay(M, k.over, 1); M.keep = true; M.ink();
+  M.out.forEach(function (d) { k.gone.r[d[0]] = undefined; });
+  for (i = k.gone.y0 * W; i < (k.gone.y1 + 1) * W; i++) if (k.gone.r[i] && !M.r[i]) { M.r[i] = k.gone.r[i]; M.s[i] = k.gone.s[i]; }
+  M.y0 = Math.min(M.y0, k.gone.y0); M.y1 = Math.max(M.y1, k.gone.y1);
+  return { tock: M };
 }
 // the keys, in the order libs/tock.lua counts in; tools/spriteGen/build.py has the same tags, and how many pictures they become
 DEF = { cy: -34, yaw: 1 }; SNAP = { wing: 1, was: 1, claw: 0 };
@@ -226,4 +239,4 @@ add(4, function (u, k) { return { tuck: true, cy: -34, arch: -0.3 + 0.5 * k, rot
 frames.push({ back: true, cy: -22, shut: true, droop: 8 }); // dead
 add(3, function (u, k) { return { yaw: [1, 0.55, 0.14][Math.round(k * 2)], bow: 3 * k, cy: -34 + k, arch: 0.1 * k, sway: k * 0.4, half: false }; }); // turn: round to face us, and on
 [-0.6, -0.3, 0.3, 0.6].forEach(function (z) { add(6, function (u, k, n) { return { tuck: true, open: 0.94 + 0.06 * wave(u), wing: BEAT[n], was: BEAT[(n + 5) % 6], arch: 0.12 + 0.1 * wave(u) - z * 0.3, bow: 2 * wave(u + 0.4), droop: 4 + 4 * wave(u + 0.2) + z * 6, rot: z, cy: -34 }; }); }); // flying steeper up, up, down, steeper down
-draw(frames, pose, ["plate3", "plate2", "plate1"]);
+draw(frames, pose, null, 4);

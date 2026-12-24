@@ -36,16 +36,6 @@ function hind(x, y, lit) {
 }
 function drip(p, x, y, l, w) { p.tube([[x, y, w * 0.7], [x, y + l * 0.45, w * 0.55], [x, y + l * 0.8, w], [x, y + l, w * 0.6]], "resin", function (t, v, k) { return v > 0.35 && t > 0.5 ? 5 : t > 0.6 ? clamp(k + 1, 2, 4) : k; }); }
 function beads(p, list, r) { list.forEach(function (q, i) { var m = r * (0.8 + 0.5 * hash(i, 3)); p.body(q[0], q[1], m, m * 0.85, 0, "resin", 0, function (u, v, k) { return hyp(u + 0.35, v + 0.4) < 0.28 ? 5 : clamp(k + 1, 1, 4); }); }); }
-// puts a part on her with no line round it: what lies next to it is in its shade
-function lay(M, p, shade) {
-  var i, x, y, y0 = Math.max(1, p.y0 - 1), y1 = Math.min(H - 5, p.y1 + 4), low = [];
-  if (shade) for (y = y0; y <= y1; y++) for (x = 3; x < W - 3; x++) { i = y * W + x;
-    if (!M.r[i] || p.r[i]) continue;
-    if (p.r[i - 1] || p.r[i - W] || p.r[i + 1] || p.r[i + W]) low.push(i, shade + 1); else if (p.r[i - 3 * W - 2] || p.r[i - W - 1]) low.push(i, shade); }
-  for (i = 0; i < low.length; i += 2) M.s[low[i]] = Math.max(0, M.s[low[i]] - low[i + 1]);
-  for (i = Math.max(0, p.y0) * W; i < (p.y1 + 1) * W; i++) if (p.r[i]) { M.r[i] = p.r[i]; M.s[i] = p.s[i]; }
-  M.y0 = Math.min(M.y0, p.y0); M.y1 = Math.max(M.y1, p.y1);
-}
 // a wing that bends: the further out, the more it is turned, up to curl at its tip
 function bent(x, y, curl) { var a = curl * (x * x + y * y) / 19600, c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; }
 function membrane(p, poly, m, curl, name, lit, dim) {

@@ -51,7 +51,7 @@ MOBS = {
     "tock": dict(
         out="sprites/enemies/tock", size=(320, 256), origin=(156, 190), rows=4, **{"with": "critters"}, base="stand",
         apart="sleep, back, bent, fly, unfold, swoop, dead, air, claw, turn, up more, up, down, down more", joins=["stand>claw", "claw>crouch", "claw>unfold", "crouch>unfold", "unfold>land", "swoop>unfold", "land>dazed", "toss>dazed", "toll>dazed", "run>dazed", "rear>toll", "back>bent", "bent>dead"],
-        layers="legsFar wingFar shellFar belly wingNear shell neck feelers head eye plate1 plate2 plate3 legsNear keys smear",
+        layers="tock",
         tags=[("stand", 8, 100, 16), ("sleep", 2, 700, 10), ("claw", 4, 110, -10), ("brace", 3, 90, -8), ("run", 8, 45, 16), ("dazed", 4, 200, 12), ("back", 4, 80, 12),
               ("bent", 2, 200, -5), ("fly", 6, 25, 6), ("unfold", 2, 60, -4), ("swoop", 3, 40, -9), ("windup", 3, 60, -8), ("toss", 3, 60, -7), ("crouch", 3, 100, -8), ("land", 2, 120, -6),
               ("rear", 3, 100, -8), ("toll", 2, 60, -5), ("sorry", 2, 250, 8), ("air", 4, 80, -10), ("dead", 1, 800, 1),
@@ -86,8 +86,8 @@ MOBS = {
     # the optional bosses of the Hollow: libs/latch.lua and libs/rime.lua count these. Latch is put together from his rings, with his doors.
     # Rime's rows are with none of her 3 coats of amber to all
     "latch": dict(
-        out="sprites/enemies/latch", size=(176, 176), origin=(88, 88), rows=3, **{"with": "critters"},
-        layers="far body near plate", joins=["calm>jaws", "bite>calm", "bite>dazed", "calm>dazed", "jaws>dazed", "dazed>limp"],
+        out="sprites/enemies/latch", size=(176, 176), origin=(88, 88), rows=4, **{"with": "critters"},
+        layers="latch", joins=["calm>jaws", "bite>calm", "bite>dazed", "calm>dazed", "jaws>dazed", "dazed>limp"],
         tags=[("calm", 2, 250, 16), ("jaws", 3, 120, -10), ("bite", 3, 60, -7), ("dazed", 2, 200, 14), ("limp", 1, 500, 1), ("door", 4, 60, -10),
               ("ring", 192, 50, 192), ("ring limp", 24, 500, 24), ("tail", 96, 300, 96), ("lunging", 24, 100, 24), ("turning", 24, 100, 24), ("falling", 24, 100, 24)]),
     "rime": dict(
