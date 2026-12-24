@@ -146,53 +146,14 @@ local CHORD = { G = "G2 D3 A3 Bb3", Eb = "Eb2 Bb2 G3 D4", C = "C2 G2 Eb3 D4", F 
   A = "A2 Eb3 G3 C4", V = "D2 A2 C3 Gb3" } -- V: D with its Gb, that leads to G
 local RUN = { -- eighths, up and down again
   G = "G2 D3 G3 A3 Bb3 A3 G3 D3", Eb = "Eb2 Bb2 Eb3 F3 G3 F3 Eb3 Bb2", C = "C2 G2 C3 D3 Eb3 D3 C3 G2", F = "F2 C3 F3 G3 A3 G3 F3 C3",
-  D = "D2 A2 D3 F3 A3 F3 D3 A2", Bb = "Bb1 F2 Bb2 C3 D3 C3 Bb2 F2", Ab = "Ab1 Eb2 Ab2 Bb2 C3 Bb2 Ab2 Eb2" }
-local STAB = { G = "G3", Eb = "Eb3", C = "C3", F = "F3", D = "D3", Bb = "Bb2", Ab = "Ab2" }
+  D = "D2 A2 D3 F3 A3 F3 D3 A2", Bb = "Bb1 F2 Bb2 C3 D3 C3 Bb2 F2", Ab = "Ab1 Eb2 Ab2 Bb2 C3 Bb2 Ab2 Eb2",
+  A = "A2 Eb3 G3 A3 C4 A3 G3 Eb3", V = "D2 A2 D3 Gb3 A3 Gb3 D3 A2" }
+local STAB = { G = "G3", Eb = "Eb3", C = "C3", F = "F3", D = "D3", Bb = "Bb2", Ab = "Ab2", A = "A2", V = "D3" }
 local function each(roots, f) local list = {} for root in roots:gmatch("%S+") do list[#list + 1] = f(root) end return list end
 local function chords(loud, roots, into) for _, c in ipairs(each(roots, function(r) return { 1, CHORD[r], loud } end)) do into[#into + 1] = c end return into end
 local function run(roots, how) return table.concat(each(roots, function(r) return ((how or RUN)[r]:gsub("%S+", "%0/0.5")) end), " ") end
 local function stab(roots) return table.concat(each(roots, function(r) return ("%s/1.5 %s/1.5 %s/1"):format(STAB[r], STAB[r], STAB[r]) end), " ") end
 local function times(n, text) return (text .. " "):rep(n) end
-
--- Tock. He counted the days: the tick of the Hollow, uneven as it was (3 and 3 and 2), is now what drives it. The reed is he and the
--- string is you, and both have the same tune, he first and you a bar behind him (17), so that neither hears it. At 49 the
--- counting stops, and for a while they play it together: it is the hope of the Hollow. Then the drum comes back between them.
-do
-  local A, B = "G G Eb Eb C C F D", "G Eb C F G Eb C D G Eb Bb F C Eb F D"
-  local C, D = "Ab Ab G G Ab Ab C D Ab Ab G G Eb F D D", "Bb Bb F F Eb Eb Bb Bb Eb Eb F F Bb Bb G G Eb Eb C C F F D D"
-  local E, F = "G G Eb Eb Bb Bb F D C C Eb Eb F F D D", "Eb Eb C C F F D D"
-  local BEAT, OFF = "G2/1.5 G2/1.5 D3/1", "-/0.5 A2/0.5 A2/0.5 -/0.5 A2/0.5 A2/0.5 -/0.5 D3/0.5"
-  Score.tock = {
-    bpm = 132, bars = 96, late = 0.007, rise = 0.12, fall = 0.7, wet = 0.13, loud = 0.82,
-    intro = { bars = 2, voices = {
-      { 1, "wood", 0.9, "D3/1.6 A2/2.4 D3/1.6 A2/2.4" }, { 1, "swell", 0.9, "G2/8" }, { 1, "swell", 0.8, "-/2 D3/6" }, { 1, "swell", 0.8, "-/4 A3/4" }, { 2, "drum", 0.6, "-/3 G2/0.5 G2/0.5" },
-    } },
-    chords = chords(0.6, F, chords(1.1, E, chords(1, D, chords(0.9, C, chords(0.8, B, chords(0.7, A .. " " .. A, {})))))),
-    voices = {
-      { 1, "pick", 0.27, run(A .. " " .. A .. " " .. B .. " " .. C) }, { 49, "pick", 0.2, run(D) }, { 73, "pick", 0.32, run(E) }, { 89, "pick", 0.24, run(F) },
-      { 1, "drum", 0.8, times(32, BEAT) }, { 33, "drum", 1, times(15, BEAT) .. "G2/0.5 G2/0.5 G2/0.5 G2/0.5 -/2" },
-      { 1, "wood", 0.5, times(32, OFF) }, { 33, "wood", 0.7, times(15, OFF) .. "-/4" },
-      { 5, "bow", 0.5, stab("C C F D G G Eb Eb C C F D") }, { 17, "bow", 0.45, stab(B) }, { 33, "bow", 0.6, stab(C) }, { 73, "bow", 0.65, stab(E) },
-      -- he calls
-      { 9, "reed", 1.3, "G4/1 Bb4/1 D5/2 C5/1 Bb4/3 -/1 A4/1 Bb4/1 G4/1 -/4 G4/1 Bb4/1 D5/1 Eb5/1 D5/2 C5/2 C5/1 A4/3 -/4" },
-      { 17, "reed", 1.15, "G4/1 Bb4/1 D5/2 D5/1 Bb4/1 G4/2 Eb5/2 D5/2 C5/1 A4/3 D5/1 F5/1 D5/2 G5/3 F5/1 Eb5/1 D5/1 C5/2 A4/4 G4/1 Bb4/1 D5/2 F5/1 D5/1 Bb4/2 D5/1 C5/1 A4/2 C5/1 A4/1 F4/2 G4/1 Bb4/1 Eb5/2 D5/1 Bb4/1 G4/2 A4/1 C5/1 F5/2 D5/2 C5/1 A4/1" },
-      { 18, "pick", 0.52, "G4/1 Bb4/1 D5/2 D5/1 Bb4/1 G4/2 Eb5/2 D5/2 C5/1 A4/3 D5/1 F5/1 D5/2 G5/3 F5/1 Eb5/1 D5/1 C5/2 A4/4 G4/1 Bb4/1 D5/2 F5/1 D5/1 Bb4/2 D5/1 C5/1 A4/2 C5/1 A4/1 F4/2 G4/1 Bb4/1 Eb5/2 D5/1 Bb4/1 G4/2 A4/1 C5/1 F5/2" },
-      -- the two of them, against each other
-      { 33, "bow", 1.2, "C5/1.5 Eb5/1.5 G5/1 G5/1.5 Eb5/1.5 C5/1 D5/1.5 Bb4/1.5 A4/1 G4/4 C5/1.5 Eb5/1.5 G5/1 Eb5/1.5 F5/1.5 G5/1 Eb5/1.5 D5/1.5 C5/1 A4/4 C5/1.5 Eb5/1.5 G5/1 G5/1.5 Eb5/1.5 C5/1 D5/1.5 F5/1.5 D5/1 Bb4/4 G4/1.5 Bb4/1.5 D5/1 C5/1.5 A4/1.5 C5/1 D5/4 -/4" },
-      -- and together
-      { 49, "reed", 1, "D5/4 F5/4 C5/6 A4/2 Bb4/2 D5/2 G5/4 F5/4 D5/4 G4/2 Bb4/2 D5/4 C5/4 A4/4 Bb4/8 A4/2 Bb4/2 G4/4 G4/2 Bb4/2 D5/4 Eb5/4 D5/4 C5/4 A4/4 A4/8" },
-      { 49, "pluck", 0.6, "D5/4 F5/4 C5/6 A4/2 Bb4/2 D5/2 G5/4 F5/4 D5/4 G4/2 Bb4/2 D5/4 C5/4 A4/4 Bb4/8 A4/2 Bb4/2 G4/4 G4/2 Bb4/2 D5/4 Eb5/4 D5/4 C5/4 A4/4 A4/8" },
-      { 49, "drum", 0.35, times(8, "G2/0.5 G2/7.5") }, { 65, "drum", 0.55, times(4, "G2/1.5 G2/2.5") }, { 69, "drum", 0.75, times(3, BEAT) .. "G2/0.5 G2/0.5 G2/0.5 G2/0.5 G2/0.5 G2/0.5 D3/0.5 D3/0.5" },
-      { 67, "wood", 0.4, times(6, OFF) }, { 69, "bow", 0.5, stab("F F D D") },
-      -- too late
-      { 73, "drum", 1, times(16, BEAT) }, { 73, "wood", 0.7, times(16, OFF) },
-      { 73, "reed", 1.4, "G4/1 Bb4/1 D5/2 C5/1 Bb4/1 D5/2 G5/3 F5/1 D5/4 D5/1 F5/1 Bb5/2 A5/1 F5/1 D5/2 C5/2 F5/2 A4/4 G4/1 Bb4/1 Eb5/2 D5/1 C5/1 G4/2 Bb4/1 D5/1 G5/2 F5/1 D5/1 Bb4/2 A4/1 C5/1 F5/2 G5/1 F5/1 C5/2 D5/4 A4/4" },
-      { 73, "bow", 0.55, "D4/4 F4/4 G4/4 Bb4/4 F4/4 A4/4 A4/4 F4/4 Eb4/4 G4/4 G4/4 Bb4/4 C5/4 A4/4 F4/4 F4/4" },
-      { 89, "drum", 0.6, times(4, "G2/1.5 G2/6.5") }, { 89, "wood", 0.6, times(4, "D3/1.6 A2/6.4") },
-      { 89, "pluck", 0.6, "G4/1 Bb4/1 D5/2 C5/1 Bb4/3 -/1 A4/1 Bb4/1 G4/1 -/4 -/8 A4/8" },
-    },
-  }
-end
 
 -- the same notes, so many half tones further up
 local NAMES, STEP = { "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B" }, {}
@@ -202,6 +163,64 @@ local function shift(text, by)
     local n = STEP[name] + 12 * octave + by
     return NAMES[n % 12 + 1] .. math.floor(n / 12)
   end))
+end
+
+-- Tock. He counted the days: the tick of the Hollow, uneven as it was (3 and 3 and 2), is now what drives it. The reed is he and the
+-- string is you, and both have the same tune, he first and you a bar behind him (17), so that neither hears it. It is at home in G
+-- minor, asks (ASKS) and comes to rest (RESTS). At 33 the strings drive it away, through C minor and F minor. At 49 the counting
+-- stops, and what they come upon is home after all, but as it was before the waiting: G major, the same tune at half its pace, and
+-- for once together. The third falls back (65), and the drum comes between them. From 73 on they fight, and play it as one.
+do
+  local ONE, TWO = "G Eb Bb F C G C V", "G Eb Bb F C Eb V G"
+  local ASKS = "G4/1 Bb4/1 D5/2 D5/1 Eb5/1 D5/1 Bb4/1 D5/1 F5/1 A5/2 G5/1 F5/1 C5/2 G5/2 D5/2 D5/1 C5/1 Bb4/2 D5/1 Eb5/1 C5/2 D5/1 C5/1 A4/2 "
+  local HEAD = "G4/1 Bb4/1 D5/2 D5/1 Eb5/1 D5/1 Bb4/1 D5/1 F5/1 A5/2 G5/1 A5/1 G5/2 G5/2 Eb5/2 "
+  local RESTS = HEAD .. "F5/1 Eb5/1 D5/2 D5/1 C5/1 A4/1 Gb4/1 G4/4"
+  local AWAY, OUT = "Bb Eb V G", "Ab Ab C Eb A A V V" -- the keys: 5 and 2 below; and what leads back
+  local OLD, DOUBT, LAST = "Bb Bb G G Eb Eb F F Bb Bb G G Eb F Bb Bb", "Eb Eb C C A A V V", "G G Eb Eb V V G G" -- OLD: as if in Bb, 3 below
+  local CLIMB = "Bb4/1.5 D5/1.5 F5/1 Eb5/1.5 G5/1.5 Bb5/1 A5/1.5 Gb5/1.5 D5/1 G5/2 D5/2"
+  local BEAT, OFF = "G2/1.5 G2/1.5 D3/1", "-/0.5 A2/0.5 A2/0.5 -/0.5 A2/0.5 A2/0.5 -/0.5 D3/0.5"
+  local ROOT = { Ab = 1, C = 5, Eb = -4, A = 2, V = -5 } -- the drums are tuned, and go along
+  local function along(roots, text) return table.concat(each(roots, function(root) return shift(text, ROOT[root]) end), " ") end
+  local list = {}
+  local function harmony(loud, roots, by) for root in roots:gmatch("%S+") do list[#list + 1] = { 1, shift(CHORD[root], by or 0), loud } end end
+  harmony(0.7, "G G Eb Eb C C V V") harmony(0.75, ONE) harmony(0.8, ONE .. " " .. TWO)
+  harmony(0.9, AWAY, 5) harmony(0.9, AWAY, -2) harmony(0.95, OUT)
+  harmony(1.05, OLD, -3) harmony(0.95, DOUBT) harmony(1.1, ONE .. " " .. TWO) harmony(0.6, LAST)
+  Score.tock = {
+    bpm = 132, bars = 96, late = 0.007, rise = 0.12, fall = 0.7, wet = 0.13, loud = 0.8,
+    intro = { bars = 2, voices = {
+      { 1, "wood", 0.9, "D3/1.6 A2/2.4 D3/1.6 A2/2.4" }, { 1, "swell", 0.9, "G2/8" }, { 1, "swell", 0.8, "-/2 D3/6" }, { 1, "swell", 0.8, "-/4 A3/4" }, { 2, "drum", 0.6, "-/3 G2/0.5 G2/0.5" },
+    } },
+    chords = list,
+    voices = {
+      { 1, "pick", 0.27, run("G G Eb Eb C C V V " .. ONE .. " " .. ONE .. " " .. TWO) }, { 33, "pick", 0.3, shift(run(AWAY), 5) .. " " .. shift(run(AWAY), -2) .. " " .. run(OUT) },
+      { 49, "pick", 0.17, shift(run(OLD), -3) }, { 65, "pick", 0.22, run(DOUBT) }, { 73, "pick", 0.3, run(ONE .. " " .. TWO) }, { 89, "pick", 0.22, run(LAST) },
+      { 1, "drum", 0.8, times(32, BEAT) }, { 33, "drum", 1, shift(times(4, BEAT), 5) .. shift(times(4, BEAT), -2) .. along("Ab Ab C Eb A A V", BEAT) .. " D2/0.5 D2/0.5 D2/0.5 D2/0.5 -/2" },
+      { 1, "wood", 0.5, times(32, OFF) }, { 33, "wood", 0.7, shift(times(4, OFF), 5) .. shift(times(4, OFF), -2) .. along("Ab Ab C Eb A A V", OFF) .. " -/4" },
+      { 5, "bow", 0.5, stab("C C V V " .. ONE) }, { 17, "bow", 0.45, stab(ONE .. " " .. TWO) }, { 33, "bow", 0.55, shift(stab(AWAY), 5) .. " " .. shift(stab(AWAY), -2) .. " " .. stab(OUT) }, { 73, "bow", 0.6, stab(ONE .. " " .. TWO) },
+      -- he calls
+      { 9, "reed", 1.3, ASKS },
+      { 17, "reed", 1.2, ASKS .. RESTS },
+      { 18, "pick", 0.52, ASKS .. HEAD .. "D5/2 A4/2 Bb4/4" }, -- you, behind him, and home in the same bar
+      -- away
+      { 33, "bow", 1.2, shift(CLIMB, -7) .. " " .. shift(CLIMB, -2) .. " Eb5/1.5 C5/1.5 G5/1 G5/3 Eb5/1 C5/1.5 Eb5/1.5 G5/1 Bb5/3 G5/1 A5/1.5 G5/1.5 Eb5/1 C5/2 Eb5/2 D5/1.5 Gb5/1.5 A5/1 A5/2 -/2" },
+      -- as it was
+      { 49, "reed", 1.05, shift("Bb4/2 D5/2 F5/4 G5/2 F5/2 D5/4 Eb5/2 G5/2 Bb5/4 A5/2 G5/2 F5/2 C5/2 Bb4/2 D5/2 F5/4 G5/2 Bb5/2 D6/4 Bb5/2 G5/2 G5/2 A5/2 Bb5/6 -/2", -3) },
+      { 49, "pluck", 0.62, shift("Bb4/2 D5/2 F5/4 G5/2 F5/2 D5/4 Eb5/2 G5/2 Bb5/4 A5/2 G5/2 F5/2 C5/2 D4/2 F4/2 Bb4/4 Bb4/2 D5/2 Bb5/4 G5/2 D5/2 C5/4 D5/6 -/2", -3) },
+      { 49, "drum", 0.35, times(8, "G2/0.5 G2/7.5") },
+      -- the third falls, and one of them lets go
+      { 65, "reed", 1.1, "Bb4/2 D5/2 G5/4 Eb5/2 D5/2 C5/4 C5/2 Eb5/2 A4/4 D5/2 C5/2 A4/2 Gb4/2" },
+      { 65, "pluck", 0.5, "-/2 G4/2 -/2 Bb4/2 -/2 G4/2 -/2 Eb4/2 -/2 G4/2 -/2 Eb4/2 -/8" },
+      { 65, "drum", 0.55, along("Eb Eb C C", "G2/1.5 G2/2.5") }, { 69, "drum", 0.75, along("A A V", BEAT) .. " D2/0.5 D2/0.5 D2/0.5 D2/0.5 D2/0.5 D2/0.5 A2/0.5 A2/0.5" },
+      { 67, "wood", 0.4, along("C C A A V V", OFF) }, { 69, "bow", 0.5, stab("A A V V") },
+      -- as one, and fighting
+      { 73, "drum", 1, times(16, BEAT) }, { 73, "wood", 0.7, times(16, OFF) },
+      { 73, "reed", 1.45, ASKS .. RESTS }, { 73, "pick", 0.55, ASKS .. RESTS },
+      { 73, "bow", 0.75, "Bb4/4 G4/4 F4/4 A4/4 G4/4 Bb4/4 Eb5/4 Gb4/4 D5/4 Bb4/4 D5/4 C5/4 Eb5/4 Bb4/4 A4/4 Bb4/4" },
+      { 89, "drum", 0.6, times(4, "G2/1.5 G2/6.5") }, { 89, "wood", 0.6, times(4, "D3/1.6 A2/6.4") },
+      { 89, "pluck", 0.6, "G4/1 Bb4/1 D5/2 D5/1 C5/1 Bb4/2 G4/4 -/4 A4/2 Gb4/2 -/4 G4/4 -/4" },
+    },
+  }
 end
 
 -- Latch. A door that leads nowhere, and all the others tried since: seven to the bar, so that no two steps of it are alike, and
