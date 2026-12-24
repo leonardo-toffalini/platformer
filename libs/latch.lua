@@ -30,11 +30,11 @@ local T = {
   hold = 0.3,                              -- and now and then he waits behind it
   canon = 0.65,                            -- two of him: the second sets out this long after the first
   open = 1.15,
-  speed = { run = 1320, vault = 1045, leap = 1155, plunge = 1265, column = 1100, cross = 1100, arch = 1540, drop = 1045, skid = 1320 },
+  speed = { run = 1200, vault = 1045, leap = 1155, plunge = 1150, column = 1100, cross = 1100, arch = 1540, drop = 1045, skid = 1200 },
   after = 1200,                            -- an arch, once it is down
   rush = 2000,                             -- and any other, once all of him is past the frog: the next one comes sooner
   past = 170, over = 190, before = 270,    -- how far beyond the frog a skid ends and a leap lands, and how far in front of it a plunge does
-  rise = 210, high = 95, archHigh = 230,
+  rise = 210, high = 95, archHigh = 215,
   clear = 320, beyond = 260,               -- he comes out of a door at least this far from the frog, and goes in at one at least so far past it
   lead = 0.7, leadEase = 12,               -- a drop comes down this far ahead of the frog, and how quickly the ring follows when it turns
   trap = 140,                              -- he only bothers with a trapdoor that the frog is this near to
@@ -52,8 +52,8 @@ Latch.CHAIN = {}
 local W, H = 60, 46
 local UP = 24                              -- his middle over the floor
 local GAP, SEGMENTS = 24, 11               -- his body: rings this far apart, and a tail
-local LOW, HIGH = 48, 330                  -- the middle of the doors in the walls, over the floor
-local INSET, DEEP = 400, 30                -- the trapdoors: how far from the walls. And how far behind a door his head is when he is gone
+local LOW, HIGH = 48, 303                  -- the middle of the doors in the walls, over the floor
+local INSET, DEEP = 316, 30                -- the trapdoors: how far from the walls. And how far behind a door his head is when he is gone
 local OUT = { left = { 1, 0 }, right = { -1, 0 }, ceiling = { 0, 1 }, floor = { 0, -1 } } -- which way each door opens
 local TURN = { left = math.pi / 2, right = -math.pi / 2, ceiling = math.pi, floor = 0 }
 local HALF = { "hot", "pass", "x", "y", "dir", "vx", "vy", "trail", "length", "n", "hidden", "lift", "loop", "faced", "rearing", "lunging", "links", "life", "wait", "looks", "into" } -- what each half of him has of its own

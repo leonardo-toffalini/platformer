@@ -42,7 +42,7 @@ A house centipede in old lock plates, with light in the keyholes. Tock was given
 opened every other door there is, looking for the one that goes out. He goes in at one and pours out of another, and the rest of him follows, so he can be in
 two places at once. The fight asks **what comes after this**: he doesn't stop for you between one door and the next.
 
-**The room:** a hall 44 cells wide, a screen and a half, and 14 high, flat. (It goes on into W18; the view follows the frog through it.) Eight double doors, set into the wood: two in each side wall, one low and one high, two trapdoors in the ceiling and two in the floor. When one that is out of view is about to open, its light comes in at the edge of the screen, at its height. The one low on the left is the way in, and falls shut behind the frog. They rattle one after another when he wakes. **He only ever comes and goes by these**, and there is none that he doesn't use.
+**The room:** a hall 36 cells wide, a little more than a screen, and 13 high, flat, with his broom, his stool and his tally marks. (It goes on into W18; the view follows the frog through it.) Eight double doors, set into the wood: two in each side wall, one low and one high, two trapdoors in the ceiling and two in the floor. When one that is out of view is about to open, its light comes in at the edge of the screen, at its height. The one low on the left is the way in, and falls shut behind the frog. They rattle one after another when he wakes. **He only ever comes and goes by these**, and there is none that he doesn't use.
 
 **His body:** what is seen of him is what counts. The tongue can hit any piece of him, and any piece hurts, but **only while he attacks**: then his keyholes burn. Between attacks, and while he makes for a door, he can be touched.
 
@@ -59,7 +59,7 @@ There are never more than two. Going for the head alone works as well, and he st
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
-| **Run** | any | 0.42 | 1.15 | 0 | 0 | Low door or trapdoor to the next, along the floor at 1320 px/s, all of him | Jump, best of all toward him: standing still there is about 0.2 s to get it right in |
+| **Run** | any | 0.42 | 1.15 | 0 | 0 | Low door or trapdoor to the next, along the floor at 1200 px/s, all of him | Jump, best of all toward him: standing still there is about 0.2 s to get it right in |
 | **Vault** | any | 0.42 | 1.35 | 0 | 0 | Out of a low door, and over the frog to the high one opposite | **Don't jump.** It starts like a run, but the cold light is high |
 | **Leap** | room behind the frog | 0.42 | 1.20 | 0 | 0 | Out of a high door, over the frog, down on a ring behind it | **Don't jump** |
 | **Plunge** | any | 0.42 | 1.15 | 0 | 0 | Out of a high door, down on a ring 270 px **before** the frog, and on along the floor | Jump, toward him. The ring tells it from a leap |
@@ -85,7 +85,7 @@ A long-eared bat who hung herself up to sleep for one winter, and asked somebody
 wears them: a crown, icicles along her wings, a mantle. She is not wrong that it is winter, because it is wherever she is. Her call can be seen, and brings
 the ice down. Where she falls, frost runs along the floor.
 
-**The room:** a hall 43 cells wide, a screen and a half, and 15 high, with three shelves. (It goes on into Y4.) The only way out is the shaft you came down, and roots close it. She comes to the height you stand at, so no shelf is safe.
+**The room:** a hall 35 cells wide, a little more than a screen, and 15 high, with four shelves. (It goes on into Y4.) The only way out is the shaft you came down, and roots close it. She comes to the height you stand at, so no shelf is safe.
 
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|

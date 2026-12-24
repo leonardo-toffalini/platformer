@@ -93,8 +93,8 @@ Panes of the crown (V1 to V8) all have the one idea of the tree: thin shelves, l
 | W16 | **Short hops:** thorns above and below |
 | Y1 | A log to a hidden ledge, or down |
 | Y2 | **Four floors, four lights,** like four winters. The first is safe, then splinters, more splinters, a lash |
-| W17, W18 | Latch, in a hall full of doors, a screen and a half wide |
-| Y3, Y4 | Rime, asleep under the ceiling of a hall a screen and a half wide |
+| W17, W18 | Latch, in a hall full of doors, a little wider than the screen, with tally marks, broom and stool |
+| Y3, Y4 | Rime, asleep under the ceiling of a hall a little wider than the screen |
 | O | **The first big leaps:** four ledges, each one double jump from the last |
 | P | **Play:** left the plain ledges, in the middle the wheel, right two caps and a log |
 
