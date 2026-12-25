@@ -12,11 +12,12 @@ local Editor = {}
 Editor.__index = Editor
 
 local CELL, COLS, ROWS, PW, PH = 32, 30, 20, 960, 640
-local WIDE, TILE, ACROSS, HEAD, FOOT = 272, 62, 4, 62, 204 -- the list: how wide, its tiles, how many in a row, and what is over and under them
+local WIDE, TILE, ACROSS, HEAD, FOOT = 272, 62, 4, 62, 232 -- the list: how wide, its tiles, how many in a row, and what is over and under them
 local GOLD, PALE, DIM = { 1, 0.78, 0.3 }, { 0.9, 0.9, 0.84 }, { 0.58, 0.62, 0.62 }
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 local SNAPS = { { 8, "quarter squares" }, { 16, "half squares" }, { 32, "whole squares" }, { 2, "anywhere" } }
 local PAN = 700      -- pixels a second, with the keys
+local CLOSE = 9      -- how near the mouse has to be to the edge of a piece of wood to take hold of it
 local WAIT = 0.5     -- seconds after a change until the scenery is painted again
 
 -- { letter, name, what it is, w, h }. on: where it stands in its picture, "ceiling" if it hangs. needs: "water"
@@ -70,7 +71,7 @@ local GROUPS = {
 }
 
 function Editor.new()
-  return setmetatable({ open = false, levels = {}, tool = nil, snap = 1, grid = true, scroll = 0, sincePaint = 0, note = nil, mouse = nil }, Editor)
+  return setmetatable({ open = false, levels = {}, tool = nil, snap = 1, grid = true, scroll = 0, sincePaint = 0, note = nil, mouse = nil, z = 1, k = 1, portraits = {} }, Editor)
 end
 function Editor:connect(game) self.game = game end
 function Editor:width() return self.open and WIDE or 0 end
@@ -91,7 +92,7 @@ function Editor:toggle()
   local g = self.game
   if self.open then return self:play() end
   if g.panel.open then g.panel:toggle() end
-  self.open, self.drag, self.picked, self.changed = true, nil, nil, false
+  self.open, self.drag, self.picked, self.area, self.changed, self.z = true, nil, nil, nil, false, 1
   self.shown = {}
   for _, k in ipairs(HIDDEN) do self.shown[k] = g.panel.show[k] g.panel.show[k] = false end
   for _, p in pairs(g.room().panes) do p.madeOf, p.madeWith = p.def.rows, p.def.nudges end -- what it shows: as it was loaded
@@ -114,7 +115,7 @@ function Editor:play(def, x, y)
   for k, v in pairs(self.shown) do g.panel.show[k] = v end
   for a, was in pairs(self.areas) do a.found, a.k = was[1], was[2] end
   for _, q in pairs(g.room().panes) do q.openingsTo = nil end
-  self.open = false
+  self.open, self.z, self.portraits = false, 1, {}
   g.resume(def.id, x, y, self.changed)
 end
 
@@ -185,18 +186,53 @@ end
 
 ---------------------------------------------------------------- the view and time
 
+-- z: how large the picture is, 1 as it is played. x, y: the point of the picture that stays where it is
+function Editor:zoomTo(z, x, y)
+  local cam = self.game.cam
+  local x0, y0, x1, y1 = self:bounds()
+  z = max(min(0.9 * PW / (x1 - x0), 0.9 * PH / (y1 - y0), 1), min(1, z))
+  x, y = x or PW / 2, y or PH / 2
+  cam.x, cam.y = cam.x + x / self.z - x / z, cam.y + y / self.z - y / z
+  self.z = z
+  self:pan(0, 0)
+end
+-- all of the level, and from there back to where the mouse is
+function Editor:whole()
+  if self:far() then
+    local m = self.mouse
+    local over = m and m.wx < love.graphics.getWidth() - WIDE
+    return self:zoomTo(1, over and m.x, over and m.y)
+  end
+  local cam, p = self.game.cam, self.game.pane()
+  local x0, y0, x1, y1 = self:bounds()
+  self:zoomTo(0)
+  cam.x, cam.y = (x0 + x1) / 2 - PW / 2 / self.z - p.gx * PW, (y0 + y1) / 2 - PH / 2 / self.z - p.gy * PH
+  self:pan(0, 0)
+end
+function Editor:far() return self.open and self.z < 1 end
+
+-- where the level lies in the world
+function Editor:bounds()
+  local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+  for _, q in pairs(self.game.room().panes) do x0, y0, x1, y1 = min(x0, q.gx), min(y0, q.gy), max(x1, q.gx + 1), max(y1, q.gy + 1) end
+  return x0 * PW, y0 * PH, x1 * PW, y1 * PH
+end
+
+-- the middle of the view stays in the level; the pane nearest to it is the one all is counted from
 function Editor:pan(dx, dy)
   local g = self.game
-  local cam = g.cam
-  cam.x, cam.y = cam.x + dx, cam.y + dy
-  for _, a in ipairs({ { "x", 1, 0, PW }, { "y", 0, 1, PH } }) do
-    local k, size = a[1], a[4]
-    local d = cam[k] > size / 2 and 1 or cam[k] < -size / 2 and -1 or 0
-    if d ~= 0 then
-      local n = g.room():neighbour(g.pane(), a[2] * d, a[3] * d)
-      if n then g.look(n) else cam[k] = d * size / 2 end
-    end
-  end
+  local cam, p = g.cam, g.pane()
+  local halfW, halfH = PW / 2 / self.z, PH / 2 / self.z
+  local x, y = cam.x + dx + halfW + p.gx * PW, cam.y + dy + halfH + p.gy * PH
+  local best, least = p, nil
+  local function off(q) return max(q.gx * PW - x, x - (q.gx + 1) * PW, 0) + max(q.gy * PH - y, y - (q.gy + 1) * PH, 0) end
+  least = off(p)
+  for _, q in pairs(g.room().panes) do local d = off(q) if d < least then best, least = q, d end end
+  local x0, y0, x1, y1 = self:bounds()
+  if self.z == 1 then x0, y0, x1, y1 = best.gx * PW, best.gy * PH, (best.gx + 1) * PW, (best.gy + 1) * PH end
+  x, y = max(x0, min(x1, x)), max(y0, min(y1, y))
+  cam.x, cam.y = x - halfW - p.gx * PW, y - halfH - p.gy * PH
+  if best ~= p then g.look(best) end
 end
 
 function Editor:update(dt)
@@ -204,7 +240,7 @@ function Editor:update(dt)
   local function down(...) return love.keyboard.isDown(...) end
   if not down("lgui", "rgui", "lctrl", "rctrl") then
     local x, y = (down("d") and 1 or 0) - (down("a") and 1 or 0), (down("s") and 1 or 0) - (down("w") and 1 or 0)
-    if x ~= 0 or y ~= 0 then self:pan(x * PAN * dt, y * PAN * dt) end
+    if x ~= 0 or y ~= 0 then self:pan(x * PAN * dt / self.z, y * PAN * dt / self.z) end
   end
   self.sincePaint = self.sincePaint + dt
   if self.stale and not self.drag and self.sincePaint > WAIT then self:repaint() end
@@ -215,10 +251,29 @@ end
 -- the pane under a point of the picture, and the point in its pixels
 function Editor:point(x, y)
   local g = self.game
-  x, y = x + floor(g.cam.x), y + floor(g.cam.y)
+  x, y = x / self.z + floor(g.cam.x), y / self.z + floor(g.cam.y)
   local dx, dy = floor(x / PW), floor(y / PH)
   return self.edit:paneAt(g.pane().gx + dx, g.pane().gy + dy), x - dx * PW, y - dy * PH
 end
+
+-- the same point in the world
+function Editor:world(x, y)
+  local g = self.game
+  return x / self.z + floor(g.cam.x) + g.pane().gx * PW, y / self.z + floor(g.cam.y) + g.pane().gy * PH
+end
+
+-- the side of the picked piece of wood that is at a point of the world, as dx, dy, or nil
+function Editor:edgeAt(x, y)
+  local a = self.area
+  if not a or not a.ch then return nil end
+  local x0, y0, x1, y1 = a.X * CELL, a.Y * CELL, (a.X + a.W) * CELL, (a.Y + a.H) * CELL
+  local out = CLOSE / self.z
+  if x < x0 - out or x > x1 + out or y < y0 - out or y > y1 + out then return nil end
+  local inX, inY = min(out, (x1 - x0) / 4), min(out, (y1 - y0) / 4)
+  if x < x0 + inX then return -1, 0 elseif x > x1 - inX then return 1, 0 end
+  if y < y0 + inY then return 0, -1 elseif y > y1 - inY then return 0, 1 end
+end
+local function inside(a, x, y) return a and x >= a.X * CELL and x < (a.X + a.W) * CELL and y >= a.Y * CELL and y < (a.Y + a.H) * CELL end
 
 function Editor:snapped(v)
   local s = love.keyboard.isDown("lalt", "ralt") and 2 or SNAPS[self.snap][1]
@@ -233,7 +288,11 @@ local function attempt(self, fn)
   if new then
     local ok
     ok, why = self:sync()
-    if ok then d.last, d.why, self.picked = fn, nil, type(new) == "table" and new or self.picked return end
+    if ok then
+      d.last, d.why = fn, nil
+      if new.X then self.area = new else self.picked = new end
+      return
+    end
     e:rollback()
   end
   d.why = why
@@ -292,7 +351,7 @@ function Editor:pressed(x, y, button, wx, wy)
   local e, g = self.edit, self.game
   if button == 2 then
     e:begin()
-    self.picked, self.drag = nil, { kind = "paint", ch = "." }
+    self.picked, self.area, self.drag = nil, nil, { kind = "paint", ch = "." }
     local t = e:hit(def, px, py) -- what is off its squares is taken where it is seen
     if t then
       local ok, why = e:remove(t)
@@ -303,10 +362,15 @@ function Editor:pressed(x, y, button, wx, wy)
     return
   end
   if button ~= 1 then return end
+  local ox, oy = self:world(x, y)
+  if love.keyboard.isDown("lshift", "rshift") then -- a box around whatever is wanted
+    self.picked, self.area, self.drag = nil, nil, { kind = "box", X = floor(ox / CELL), Y = floor(oy / CELL), sx = x, sy = y }
+    return
+  end
   local ch = self.tool and self.tool[1]
   if ch and Edit.PAINT[ch] then
     e:begin()
-    self.picked, self.drag = nil, { kind = "paint", ch = ch }
+    self.picked, self.area, self.drag = nil, nil, { kind = "paint", ch = ch }
     stroke(self, def, px, py)
     return
   end
@@ -320,6 +384,17 @@ function Editor:pressed(x, y, button, wx, wy)
     local side = abs(px - own.x) < 10 and -1 or abs(px - own.x - own.w * CELL) < 10 and 1
     if side then e:begin() self.drag = { kind = "size", side = side, thing = own } return end
   end
+  local function hold(a, kind, dx, dy)
+    e:begin()
+    self.picked, self.area = nil, a
+    self.drag = { kind = kind, area = a, side = { dx, dy }, wx = ox, wy = oy, sx = x, sy = y }
+  end
+  if not self.tool then
+    local dx, dy = self:edgeAt(ox, oy)
+    if dx and not (t and dy == -1 and oy < self.area.Y * CELL) then return hold(self.area, "edge", dx, dy) end
+    if self.area and not self.area.ch and inside(self.area, ox, oy) then return hold(self.area, "area") end
+  end
+  self.area = nil
   if t then
     self.picked = t
     e:begin()
@@ -329,13 +404,41 @@ function Editor:pressed(x, y, button, wx, wy)
     e:begin()
     self.drag = { kind = "put", ch = ch, w = tw, h = th, def = def, from = px }
     self:dragTo(x, y)
-  else self.picked, self.drag = nil, { kind = "pan" } end
+  else
+    local piece = e:piece(def, floor(px / CELL), floor(py / CELL))
+    if piece then return hold(piece, "area") end
+    self.picked, self.drag = nil, { kind = "pan" }
+  end
 end
 
 function Editor:dragTo(x, y)
   local d, e = self.drag, self.edit
   local def, px, py = self:point(x, y)
   if d.kind == "paint" then if d.ch ~= "none" then stroke(self, def, px, py) end return end
+  if d.kind == "box" then
+    if not self.area and abs(x - d.sx) + abs(y - d.sy) < 4 then return end
+    local wx, wy = self:world(x, y)
+    local X, Y = floor(wx / CELL), floor(wy / CELL)
+    self.area = { X = min(X, d.X), Y = min(Y, d.Y), W = abs(X - d.X) + 1, H = abs(Y - d.Y) + 1 }
+    return
+  end
+  if d.kind == "area" or d.kind == "edge" then
+    if not d.going and abs(x - d.sx) + abs(y - d.sy) < 4 then return end
+    d.going = true
+    local wx, wy = self:world(x, y)
+    local dx, dy = floor((wx - d.wx) / CELL + 0.5), floor((wy - d.wy) / CELL + 0.5)
+    if dx == (d.atX or 0) and dy == (d.atY or 0) then return end -- wood goes by whole squares: nothing new yet
+    d.atX, d.atY = dx, dy
+    local a = d.area
+    local X, Y, W, H = a.X + dx, a.Y + dy, a.W, a.H
+    if d.kind == "edge" then
+      local sx, sy = d.side[1], d.side[2]
+      W, H = max(1, a.W + sx * dx), max(1, a.H + sy * dy)
+      X, Y = sx < 0 and a.X + a.W - W or a.X, sy < 0 and a.Y + a.H - H or a.Y
+    end
+    attempt(self, function() return e:reshape(a, X, Y, W, H) end)
+    return
+  end
   if not def then return end
   if d.kind == "put" then
     if d.ch == "=" and def == d.def and (d.sized or abs(px - d.from) > 20) then -- drawn as long as it is dragged
@@ -367,8 +470,8 @@ function Editor:moved(x, y, dx, dy, wx, wy)
   self.mouse = { x = x, y = y, wx = wx, wy = wy }
   local d = self.drag
   if not d then return end
-  if d.kind == "pan" then self:pan(-dx, -dy)
-  elseif d.kind == "frog" then local p = self.game.player p:shift(dx, dy)
+  if d.kind == "pan" then self:pan(-dx / self.z, -dy / self.z)
+  elseif d.kind == "frog" then local p = self.game.player p:shift(dx / self.z, dy / self.z)
   else self:dragTo(x, y) end
 end
 
@@ -376,7 +479,7 @@ end
 function Editor:stop()
   local d = self.drag
   self.drag = nil
-  if not d or d.kind == "pan" or d.kind == "frog" then return end
+  if not d or d.kind == "pan" or d.kind == "frog" or d.kind == "box" then return end
   if d.why then self:say(d.why) end
   if self.edit:commit() then self.warned = nil end
 end
@@ -384,7 +487,7 @@ function Editor:released() self:stop() end
 
 function Editor:wheel(x, y)
   if self.mouse and self.mouse.wx >= love.graphics.getWidth() - WIDE then self.scroll = self.scroll - y * 30
-  else self:pan(x * 30, -y * 30) end
+  elseif self.mouse then self:zoomTo(self.z * 1.12 ^ y, self.mouse.x, self.mouse.y) end
 end
 
 ---------------------------------------------------------------- keys and buttons
@@ -392,7 +495,7 @@ end
 function Editor:back(redo)
   self:stop()
   local ok, def = self.edit[redo and "redo" or "undo"](self.edit)
-  self.picked = nil
+  self.picked, self.area = nil, nil
   if not ok then self:say(redo and "Nothing to do again." or "Nothing to undo.") return end
   self:sync()
   self:say((redo and "Done again in " or "Undone in ") .. (def.title ~= "" and def.title or def.id) .. ".", true)
@@ -400,44 +503,56 @@ end
 
 -- a step of one art pixel, or of a whole square where it can't stand between them
 function Editor:push(dx, dy)
-  local t, e = self.picked, self.edit
+  local t, e, a = self.picked, self.edit, self.area
+  if a and not self.drag then return self:change(function() return e:reshape(a, a.X + dx, a.Y + dy) end) end
   if not t or self.drag then return end
   local x, y = dx * 2, dy * 2
   local how = require("libs.nudge").HOW[t.ch]
   if how ~= "any" then y = dy * CELL if not how then x = dx * CELL end end
+  self:change(function() return e:move(t, t.def, t.x + x, t.y + y) end)
+end
+
+-- one step done at once. fn returns what is picked after it, or nil and why it can't be
+function Editor:change(fn)
+  local e = self.edit
   e:begin()
-  local new, why = e:move(t, t.def, t.x + x, t.y + y)
+  local new, why = fn()
   if new then
     local ok
     ok, why = self:sync()
-    if ok then self.picked = new else e:rollback() self:sync() end
+    if ok then self.picked, self.area = not new.X and new or nil, new.X and new or nil else e:rollback() self:sync() new = nil end
   end
-  if why then self:say(why) end
-  e:commit()
+  if not new and why then self:say(why) end
+  if e:commit() then self.warned = nil end
+  return new
 end
 
 function Editor:erase()
-  local t, e = self.picked, self.edit
-  if not t or self.drag then return end
-  e:begin()
-  local ok, why = e:remove(t)
-  if ok then ok, why = self:sync() if not ok then e:rollback() self:sync() end end
-  if ok then self.picked = nil else self:say(why) end
-  e:commit()
+  local t, e, a = self.picked, self.edit, self.area
+  if self.drag or not t and not a then return end
+  local gone = self:change(function()
+    if a then return e:reshape(a, a.X, a.Y, 0, 0) end
+    local ok, why = e:remove(t)
+    return ok and t, why
+  end)
+  if gone then self.picked, self.area = nil, nil end
 end
 
 local ARROWS = { left = { -1, 0 }, right = { 1, 0 }, up = { 0, -1 }, down = { 0, 1 } }
 -- whether the key was the editor's: all are, but for those of the debug tools
 function Editor:pressedKey(key)
   local cmd = love.keyboard.isDown("lgui", "rgui", "lctrl", "rctrl")
-  if cmd and key == "z" then self:back(love.keyboard.isDown("lshift", "rshift"))
+  if key == "-" or key == "kp-" then self:zoomTo(self.z / 1.3)
+  elseif key == "=" or key == "+" or key == "kp+" then self:zoomTo(self.z * 1.3)
+  elseif key == "0" or key == "kp0" then self:whole()
+  elseif cmd and key == "z" then self:back(love.keyboard.isDown("lshift", "rshift"))
   elseif cmd and key == "y" then self:back(true)
   elseif cmd and key == "s" then self:save()
   elseif cmd then return true
   elseif ARROWS[key] then self:push(unpack(ARROWS[key]))
   elseif key == "backspace" or key == "delete" then self:erase()
   elseif key == "escape" then
-    if self.tool or self.picked then self.tool, self.picked = nil, nil else self:play() end
+    if self.tool or self.picked or self.area then self.tool, self.picked, self.area = nil, nil, nil else self:play() end
   elseif key == "space" then
     local m = self.mouse
     local def, x, y
@@ -510,6 +625,86 @@ function Editor.arc(steps)
   return points
 end
 
+-- From far away every pane is a picture that was made of it once, and again when something in or beside it has changed; a few at a time
+local BUDGET = 0.008 -- seconds of a frame for that
+
+function Editor:inView()
+  local g, z = self.game, self.z
+  local p, list = g.pane(), {}
+  local x0, y0 = floor(g.cam.x), floor(g.cam.y)
+  for _, q in pairs(g.room().panes) do
+    local ox, oy = (q.gx - p.gx) * PW, (q.gy - p.gy) * PH
+    if ox < x0 + PW / z and ox + PW > x0 and oy < y0 + PH / z and oy + PH > y0 then list[#list + 1] = { pane = q, ox = ox, oy = oy } end
+  end
+  return list
+end
+
+-- whether a pane's picture is still what it was made of; else what it would be made of now
+local function madeOf(room, p, sharp, was)
+  local now, same, n = { p.frontImg, p.painted or false, sharp }, was ~= nil, 3
+  for dy = -1, 1 do for dx = -1, 1 do
+    local q = room:neighbour(p, dx, dy)
+    now[n + 1], now[n + 2] = q and q.def.rows or false, q and q.def.nudges or false
+    n = n + 2
+  end end
+  for i = 1, n do same = same and was[i] == now[i] end
+  return same, now
+end
+
+function Editor:drawFar()
+  local lg, g = love.graphics, self.game
+  local room, list, sharp, seen = g.room(), self:inView(), self.z * self.k > 0.5, {}
+  local from, made, late = love.timer.getTime(), 0, {}
+  local function make(n, now)
+    local p = n.pane
+    local size, old = sharp and 1 or 0.5, self.portraits[p]
+    if old and old.size ~= size then old.img:release() old = nil end
+    if not old then
+      old = { img = lg.newCanvas(PW * size, PH * size, { mipmaps = "auto" }), size = size }
+      old.img:setMipmapFilter("linear")
+      self.portraits[p] = old
+    end
+    lg.push("all")
+    lg.reset()
+    lg.setCanvas(old.img)
+    lg.clear(0, 0, 0, 1)
+    lg.scale(size)
+    g.portrait(p)
+    lg.pop()
+    old.of, made = now, made + 1
+  end
+  local function time() return made == 0 or love.timer.getTime() - from < BUDGET end
+  for _, n in ipairs(list) do -- first those that were changed themselves
+    local p, was = n.pane, self.portraits[n.pane]
+    seen[p] = true
+    if p.frontImg then
+      local same, now = madeOf(room, p, sharp, was and was.of)
+      if not same then
+        if (not was or was.of[12] ~= p.def.rows or was.of[13] ~= p.def.nudges) and time() then make(n, now) else late[#late + 1] = { n, now } end
+      end
+    end
+  end
+  for _, l in ipairs(late) do if time() then make(l[1], l[2]) end end
+  if sharp then for p, o in pairs(self.portraits) do if not seen[p] then o.img:release() self.portraits[p] = nil end end end -- large ones only of what is seen
+  lg.push()
+  lg.scale(self.z)
+  lg.translate(-floor(g.cam.x), -floor(g.cam.y))
+  for _, n in ipairs(list) do
+    local o = self.portraits[n.pane]
+    lg.setColor(1, 1, 1)
+    if o then lg.draw(o.img, n.ox, n.oy, 0, 1 / o.size)
+    else -- not there yet: its wood
+      lg.setColor(0.1, 0.16, 0.17) lg.rectangle("fill", n.ox, n.oy, PW, PH)
+      lg.setColor(0.36, 0.25, 0.22)
+      for r, row in ipairs(n.pane.def.rows) do for a, b in row:gmatch("()#+()") do lg.rectangle("fill", n.ox + (a - 1) * CELL, n.oy + (r - 1) * CELL, (b - a) * CELL, CELL) end end
+    end
+  end
+  lg.setColor(1, 1, 1)
+  g.player:draw()
+  lg.pop()
+  self:draw(list)
+end
+
 local LABEL = { P = "start", K = "boss", X = "way down", Z = "way down", ["5"] = "door", ["6"] = "caged light", C = "his cage", J = "tied door", D = "dead lantern", ["*"] = "mayfly" }
 
 function Editor:draw(near)
@@ -518,24 +713,28 @@ function Editor:draw(near)
   self.small = self.small or lg.newFont(12)
   lg.setFont(self.small)
   lg.push("all")
+  local z = self.z
+  lg.scale(z)
   lg.translate(-floor(g.cam.x), -floor(g.cam.y))
+  local function text(s, x, y) lg.print(s, x, y, 0, 1 / z) end -- as large as ever
   local function at(def) return (def.gx - g.pane().gx) * PW, (def.gy - g.pane().gy) * PH end
-  lg.setLineWidth(1)
+  lg.setLineWidth(1 / z)
   for _, n in ipairs(near) do
     lg.push()
     lg.translate(n.ox, n.oy)
     if self.grid then
-      for i = 1, COLS - 1 do lg.setColor(1, 1, 1, i % 5 == 0 and 0.14 or 0.06) lg.line(i * CELL + 0.5, 0, i * CELL + 0.5, PH) end
-      for i = 1, ROWS - 1 do lg.setColor(1, 1, 1, i % 5 == 0 and 0.14 or 0.06) lg.line(0, i * CELL + 0.5, PW, i * CELL + 0.5) end
+      local step = z > 0.45 and 1 or 5
+      if z > 0.15 then for i = step, COLS - 1, step do lg.setColor(1, 1, 1, i % 5 == 0 and 0.14 or 0.06) lg.line(i * CELL + 0.5, 0, i * CELL + 0.5, PH) end
+      for i = step, ROWS - 1, step do lg.setColor(1, 1, 1, i % 5 == 0 and 0.14 or 0.06) lg.line(0, i * CELL + 0.5, PW, i * CELL + 0.5) end end
     end
     lg.setColor(GOLD[1], GOLD[2], GOLD[3], 0.5) lg.rectangle("line", 0.5, 0.5, PW - 1, PH - 1)
-    lg.print(n.pane.def.id .. "  " .. n.pane.title, 8, 6)
+    text(z > 0.25 and n.pane.def.id .. "  " .. n.pane.title or n.pane.def.id, 8 / z, 6 / z)
     for r, row in ipairs(n.pane.def.rows) do for c in row:gmatch("()7") do
       lg.setColor(0.7, 0.45, 1, 0.35) lg.rectangle("fill", (c - 1) * CELL, (r - 1) * CELL, CELL, CELL)
     end end
-    for _, t in ipairs(self.edit:things(n.pane.def)) do if LABEL[t.ch] then
-      lg.setColor(0, 0, 0, 0.6) lg.rectangle("fill", t.x - 8, t.y - 2, self.small:getWidth(LABEL[t.ch]) + 8, 16, 3, 3)
-      lg.setColor(PALE) lg.print(LABEL[t.ch], t.x - 4, t.y - 2)
+    for _, t in ipairs(self.edit:things(n.pane.def)) do if LABEL[t.ch] and (z > 0.6 or t.ch == "P") then
+      lg.setColor(0, 0, 0, 0.6) lg.rectangle("fill", t.x - 8, t.y - 2, (self.small:getWidth(LABEL[t.ch]) + 8) / z, 16 / z, 3 / z, 3 / z)
+      lg.setColor(PALE) text(LABEL[t.ch], t.x - 8 + 4 / z, t.y - 2)
     end end
     lg.pop()
   end
@@ -568,9 +767,36 @@ function Editor:draw(near)
     lg.rectangle("line", o.x - 1.5, o.y - 1.5, o.w * CELL + 3, (o.ch == "=" and 20 or o.h * CELL) + 3, 3, 3)
     lg.pop()
   end
-  if def and not self.drag then
+  local function frame(a, color, alpha, fill)
+    lg.push()
+    lg.translate(-g.pane().gx * PW, -g.pane().gy * PH)
+    lg.setColor(color[1], color[2], color[3], fill) lg.rectangle("fill", a.X * CELL, a.Y * CELL, a.W * CELL, a.H * CELL)
+    lg.setColor(color[1], color[2], color[3], alpha) lg.rectangle("line", a.X * CELL, a.Y * CELL, a.W * CELL, a.H * CELL)
+    lg.pop()
+  end
+  local side -- of the picked wood, which the mouse has or would take hold of
+  if self.drag then side = self.drag.kind == "edge" and self.drag.side
+  elseif def and not self.tool then
+    local dx, dy = self:edgeAt(self:world(m.x, m.y))
+    side = dx and { dx, dy }
+  end
+  if self.area then
+    local a = self.area
+    lg.setLineWidth(2 / z)
+    frame(a, GOLD, 1, a.ch and 0.1 or 0.14)
+    if side then
+      lg.setLineWidth(6 / z)
+      local ax, ay = (a.X - g.pane().gx * COLS) * CELL, (a.Y - g.pane().gy * ROWS) * CELL
+      local x0, y0 = ax + (side[1] > 0 and a.W * CELL or 0), ay + (side[2] > 0 and a.H * CELL or 0)
+      lg.setColor(GOLD) lg.line(x0, y0, x0 + (side[1] == 0 and a.W * CELL or 0), y0 + (side[2] == 0 and a.H * CELL or 0))
+    end
+    lg.setLineWidth(1 / z)
+  end
+  if def and not self.drag and not side then
     local h = self.edit:hit(def, x, y)
+    local piece = not h and not self.tool and self.edit:piece(def, floor(x / CELL), floor(y / CELL))
     if h then outline(h, PALE, 0.8)
+    elseif piece then frame(piece, PALE, 0.6, 0.06)
     elseif self.tool then
       local w, high = self.tool[4] or 1, self.tool[5] or 1
       lg.push()
@@ -673,6 +899,9 @@ end
 local function buttons(self, h)
   return {
     { "Pick and move (E)", 8, 30, WIDE - 16, function() self.tool = nil end, not self.tool },
+    { "-", 8, h - 162, 36, function() self:zoomTo(self.z / 1.3) end }, { ("%d%%"):format(floor(self.z * 100 + 0.5)), 50, h - 162, 58, function() self:zoomTo(1) end },
+    { "+", 114, h - 162, 36, function() self:zoomTo(self.z * 1.3) end, self.z < 1 },
+    { self:far() and "Close up (0)" or "Whole level (0)", 156, h - 162, 108, function() self:whole() end },
     { "Placing: " .. SNAPS[self.snap][2] .. " (Q)", 8, h - 134, WIDE - 16, function() self.snap = self.snap % #SNAPS + 1 end },
     { "Undo", 8, h - 106, 80, function() self:back() end, #self.edit.past > 0 }, { "Redo", 96, h - 106, 80, function() self:back(true) end, #self.edit.future > 0 },
     { "Grid (G)", 184, h - 106, 80, function() self.grid = not self.grid end, self.grid },
@@ -692,7 +921,7 @@ function Editor:pressedList(x, y)
     if x >= b[2] and x < b[2] + b[4] and y >= b[3] and y < b[3] + 24 then b[5]() return end
   end
   local it = self:tileAt(x, y)
-  if it then self.tool, self.picked = self.tool ~= it and it or nil, nil end
+  if it then self.tool, self.picked, self.area = self.tool ~= it and it or nil, nil, nil end
 end
 
 function Editor:drawList()
@@ -735,15 +964,15 @@ function Editor:drawList()
   lg.setColor(0.1, 0.13, 0.14) lg.rectangle("fill", 0, h - FOOT, WIDE, FOOT)
   local it = over or self.tool
   lg.setColor(it and PALE or DIM)
-  lg.printf(it and it[2] or "Drag things to move them.", 12, h - FOOT + 6, WIDE - 24)
+  lg.printf(it and it[2] or "Drag things and walls to move them.", 12, h - FOOT + 6, WIDE - 24)
   lg.setColor(DIM)
-  lg.printf(it and it[3] or "Arrow keys move the picked one a little. The right button takes things away.", 12, h - FOOT + 22, WIDE - 24)
+  lg.printf(it and it[3] or "Drag a picked wall's edge to make it longer or thicker. Shift and drag: a box around more.", 12, h - FOOT + 22, WIDE - 24)
   for _, b in ipairs(buttons(self, h)) do
     local inside = mx >= b[2] and mx < b[2] + b[4] and my >= b[3] and my < b[3] + 24
     lg.setColor(inside and { 0.22, 0.28, 0.29 } or { 0.17, 0.22, 0.23 }) lg.rectangle("fill", b[2], b[3], b[4], 24, 3, 3)
     lg.setColor(b[6] == false and DIM or inside and GOLD or PALE) lg.printf(b[1], b[2], b[3] + 5, b[4], "center")
   end
-  lg.setColor(DIM) lg.printf("W A S D: look around\nSpace: play from the mouse\nJ: how far a jump goes from there", 12, h - 49, WIDE - 16)
+  lg.setColor(DIM) lg.printf("W A S D: look around, wheel: zoom\nSpace: play from the mouse\nJ: how far a jump goes from there", 12, h - 49, WIDE - 16)
   lg.pop()
   lg.setColor(1, 1, 1)
 end

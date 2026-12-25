@@ -94,6 +94,60 @@ for id in pairs(changes) do back[id] = { rows = byId[id].rows, nudges = byId[id]
 assert(File.rewrite(text, back) == HOLLOW, "saving and undoing leaves something in the file")
 assert(not pcall(File.rewrite, HOLLOW, { nowhere = back.C }), "a screen that isn't in the file")
 
+-- walls: a piece ends where the wood gets wider, and what is on it goes along
+e, a, b = level()
+for r = 10, 15 do for c = 10, 12 do assert(e:paint(a, c, r, "#")) end end -- a wall on the ground
+for c = 13, 16 do assert(e:paint(a, c, 10, "#")) end                      -- and a shelf from it
+local function shape(p) return p and table.concat({ p.X, p.Y, p.W, p.H }, " ") end
+assert(shape(e:piece(a, 11, 13)) == "10 11 3 5" and shape(e:piece(a, 15, 10)) == "13 10 4 1" and shape(e:piece(a, 3, 18)) == "0 16 10 4")
+assert(not e:piece(a, 3, 3))
+local start = table.concat(a.rows, "\n")
+assert(e:place(a, "B", 1, 1, 14 * 32 + 6, 100) and e:place(a, "f", 1, 1, 20 * 32, 400) and e:paint(a, 13, 13, ">"))
+local shelf = assert(e:reshape(e:piece(a, 15, 10), 14, 7))
+assert(shape(shelf) == "14 7 4 1" and Edit.letter(a, 13, 10) == "." and Edit.letter(a, 17, 7) == "#")
+bug = e:hit(a, 15 * 32 + 10, 6 * 32 + 10)
+assert(bug and bug.ch == "B" and bug.x == 15 * 32 + 6 and bug.r == 6, "the beetle wasn't taken along by the shelf")
+local wall = assert(e:reshape(e:piece(a, 11, 13), 19, 10)) -- over the fern, which it covers
+assert(Edit.letter(a, 22, 13) == ">" and Edit.letter(a, 13, 13) == "." and count(a, "f") == 0 and Edit.letter(a, 11, 13) == ".")
+assert(e:undo() and count(a, "f") == 1 and Edit.letter(a, 11, 13) == "#" and e:redo())
+wall = assert(e:reshape(wall, 19, 10, 5, 6)) -- wider: its thorns stay on its side
+assert(Edit.letter(a, 24, 13) == ">" and Edit.letter(a, 23, 13) == "#")
+-- raised ground lifts what stands on it; ground taken away lets it fall
+local g = assert(e:place(b, "T", 1, 1, 160, 300))
+local floorPiece = e:piece(b, 5, 17)
+floorPiece = assert(e:reshape(floorPiece, 30, 13, 30, 7))
+assert(e:hit(b, 170, 12 * 32 + 9).ch == "T" and Edit.letter(b, 0, 13) == "#")
+assert(e:reshape(floorPiece, 30, 18, 30, 2) and e:hit(b, 170, 17 * 32 + 9).ch == "T" and Edit.letter(b, 0, 17) == ".")
+assert(not e:reshape(e:piece(b, 5, 18), 30, 18, 0, 0), "a lampwort was left in the air")
+-- a box, from one screen into the next, with all that is in it and exactly as it stood
+e, a, b = level()
+assert(e:place(a, "=", 3, 1, 803, 205) and e:place(a, "B", 1, 1, 840, 100) and e:paint(a, 24, 4, "#") and e:place(a, "F", 1, 1, 890, 70))
+local was = table.concat(a.rows, "\n")
+local box = { X = 24, Y = 1, W = 5, H = 7 }
+box = assert(e:reshape(box, 34, 3))
+assert(count(a, "=") == 0 and count(b, "=") == 3 and count(b, "B") == 1 and count(b, "F") == 1 and Edit.letter(b, 4, 6) == "#")
+local l = e:hit(b, 810 + 320 - 960, 205 + 64 + 6)
+assert(l.ch == "=" and l.x == 803 + 320 - 960 and l.y == 205 + 64)
+box = assert(e:reshape(box, 24, 1))
+assert(table.concat(a.rows, "\n") == was and count(b, "=") == 0, "back is not where it was")
+rows = a.rows
+assert(not e:reshape(box, 24, -3) and a.rows == rows, "a box left the level")
+assert(e:reshape(box, 24, 1, 0, 0) and count(a, "F") + count(a, "B") + count(a, "=") == 0)
+-- in the real level: every piece can go a square and come back, or stays as it is
+layout = File.read(HOLLOW)
+e = Edit.new("hollow", layout)
+local went = 0
+for _, def in ipairs(layout.panes) do for r = 0, 19, 3 do for c = 0, 29, 3 do
+  local piece = e:piece(def, c, r)
+  if piece then
+    local n = #e.past
+    if e:reshape(piece, piece.X + 1, piece.Y) then went = went + 1 end
+    while #e.past > n do e:undo() end
+    assert(select(2, e:changes()) == 0)
+  end
+end end end
+assert(went > 100, "hardly any wood of the Hollow can be moved")
+
 -- the line that shows how far a jump goes is what the frog does
 local F = require("tests.fight")
 F.begin()
