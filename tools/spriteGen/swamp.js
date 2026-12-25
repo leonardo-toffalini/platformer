@@ -11,6 +11,7 @@ R.pale = ["#3a3444", "#6c6470", "#a09690", "#ccc2ac", "#ece4cc", "#fffcec"]; // 
 R.glow = ["#7a3820", "#c0662a", "#f0a040", "#ffcc64", "#ffeca0", "#fffce0"];
 R.teal = ["#14404c", "#1e7078", "#36a89c", "#70dcc0", "#b4fae0", "#f0fff8"];
 R.rust = ["#321c28", "#6a3430", "#a85c38", "#d88c4c", "#f4bc74", "#ffe8b0"];
+R.toadstool = ["#3a1026", "#7e1a30", "#bc2a30", "#e24a38", "#f67e58", "#ffc4a0"]; // the caps that throw the frog, and nothing else
 R.lilac = ["#2c2850", "#544c84", "#8478b4", "#b4a8dc", "#dcd4f4", "#ffffff"];
 
 // a leaf from its stalk at x, y: a its direction (0 = right, down is positive), a lit half and a shaded one along the rib

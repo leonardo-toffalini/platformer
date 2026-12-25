@@ -54,10 +54,10 @@ function wheelW(n) { return function (L) { // round things on a pole, turning: b
 function hubW(L) { hub(L, K.wood, K.green); L.moss = new Part(); for (var i = 0; i < 3; i++) L.moss.limb([[-14, -5 + i * 5, 1.4], [0, -2 + i * 5, 1.5], [14, -6 + i * 5, 1.4]], K.bind, i > 1 ? 2 : 1); L.moss.ink(true); }
 function pad(k) { return function (L) { bigleaf(L, k, K.green); if (K.green === "rush" && k < 2) { L.moss.body(0, 11, 25, 3, 0, "wine", 0, function (u, v) { return v < 0 ? null : 2; }); L.moss.ink(true); } }; } // a lily pad is red below
 function bloom(k) { return function (L) { L.petal = K.petal; flower(L, k); }; }
-function throwing(k) { return function (L) { L.skin = K.skin; cap(L, k); }; }
-KIT[0].petal = "lilac"; KIT[1].petal = "gold"; KIT[2].petal = "pale"; KIT[0].skin = "rust"; KIT[1].skin = "gold"; KIT[2].skin = "velvet";
+function throwing(k) { return function (L) { cap(L, k); }; } // the same red in every level: whoever knows it from the Hollow knows what it does
+KIT[0].petal = "lilac"; KIT[1].petal = "gold"; KIT[2].petal = "pale";
 // for each kit in this order: libs/obstacle.lua counts on it
 var ALL = [lay(96, 32, 1, [-26, 22]), lay(128, 64, 2, [-40, 0, 38]), standing(32), standing(64), standing(96), hungW, weight, lay(96, 22, 7, [-30, 28]), pad(0), pad(1), pad(2), pad(3), ramW, wheelW(0), wheelW(1), wheelW(2), wheelW(3), hubW,
-  lay(64, 22, 13, [0]), bloom(0), bloom(1), bloom(2), throwing(0), throwing(1)], frames = [];
+  lay(64, 22, 13, [0]), bloom(0), bloom(1), bloom(2), throwing(0), throwing(1), throwing(2)], frames = [];
 KIT.forEach(function (kit) { ALL.forEach(function (f) { frames.push([f, kit]); }); });
 draw(frames, function (f) { var L = {}, out = {}; K = f[1]; f[0](L); LAYERS.forEach(function (l) { out[l] = L[l]; }); return out; });

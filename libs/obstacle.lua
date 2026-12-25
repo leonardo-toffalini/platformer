@@ -22,7 +22,7 @@ local SIZES = {
 local TWINS = { ["8"] = 70, ["9"] = 60 } -- how far they go up and down
 -- how many frames on the same is again as it looks in the Cradlewood; the flowers and the cap look the same in both
 local WILLOW = { l = 8, t = 8, a = 8, u = 8, d = 8, e = 4, p = 7, b = 7, O = 7, n = 0, N = 0, M = 0, ["8"] = 0, ["9"] = 0 }
--- past the great tree the sheet has 24 frames for each kit of libs/looks.lua, with no gaps: how many the same is further back
+-- past the great tree the sheet has 25 frames for each kit of libs/looks.lua, with no gaps: how many the same is further back
 local WILD = { l = 0, t = 0, a = 0, u = 0, d = 0, e = 8, p = 12, b = 12, O = 12, n = 19, N = 19, M = 19, ["8"] = 0, ["9"] = 0 }
 local T = {
   swing = 64, swingTime = 3.4,       -- how far to each side, and there and back
@@ -61,7 +61,7 @@ function Obstacle.find(cells, look, waterY, inTree, openSky, nudges)
       local dx, dy = Nudge.at(cells, nudges, c, r)
       local o = { ch = ch, x = c * CELL + dx, y = r * CELL + dy, w = w * CELL, h = h * CELL,
         sheet = look.kit and "obstacles-wilds" or "obstacles", cord = Decor.CORDS[look.kit],
-        frame = frame + (look.kit and look.kit * 24 - WILD[ch] or look.grey and WILLOW[ch] or 0) }
+        frame = frame + (look.kit and look.kit * 25 - WILD[ch] or look.grey and WILLOW[ch] or 0) }
       local function free(d) -- the cells free to one side, as far as the pane goes
         local n = 0
         while true do
@@ -263,7 +263,7 @@ function Obstacle:draw()
     if open and open > T.open - T.warn then x, frame = x + math.floor(open * 30) % 2, frame + (open > T.open - 0.12 and 1 or 0)
     elseif shut then frame = frame + (shut > T.shut - 0.15 and 1 or 2) end
     Decor.vine(x + 2, y + 68, x - 3, o.foot, o.stalk, o.fade)
-  elseif o.ch == "M" then frame = frame + (self.load > 0.08 and 1 or 0)
+  elseif o.ch == "M" then frame = frame + (self.load > 0.08 and 1 or self.load > 0 and 2 or 0) -- pressed, then sprung up
   elseif o.ch == "u" then
     local k = self.t % (T.up + T.fall + T.down + T.rise)
     if k > T.up - 0.35 and k < T.up then x = x + math.floor(k * 30) % 2 end -- it shivers before it goes

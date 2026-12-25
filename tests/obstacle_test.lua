@@ -150,7 +150,7 @@ for _, level in ipairs({ "hollow", "cradlewood", "platformtest", "tangle", "mead
     local rows = {}
     for r = 0, 19 do rows[r] = pane.rows[r + 1] end
     local ok, err = pcall(Obstacle.find, cellsOf(rows), Looks[Looks.of(layout, pane)], layout.water and layout.water * 32 + 8)
-    for _, o in ipairs(ok and err.moving or {}) do if o.sheet == "obstacles-wilds" then assert(o.frame >= 0 and o.frame < 72) end end
+    for _, o in ipairs(ok and err.moving or {}) do if o.sheet == "obstacles-wilds" then assert(o.frame >= 0 and o.frame < 75) end end
     assert(ok, level .. " " .. pane.id .. ": " .. tostring(err))
   end
 end

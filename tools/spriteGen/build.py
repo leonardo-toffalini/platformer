@@ -246,7 +246,7 @@ PLACES = {
         layers="back wood moss", tags=each(200, 1, *(wood + thing for wood in ("", "grey ") for thing in (
             "log", "trunk", "stump 1", "stump 2", "stump 3", "swinging", "bole", "drifting"))) + each(120, 4, "leaf", "willow leaf")
         + [(wood + thing, n, 100) for wood in ("", "grey ") for thing, n in (("ram", 1), ("rollers", 4), ("hub", 1), ("wheel log", 1))]
-        + [("flower", 3, 300), ("cap", 2, 200)]),
+        + [("flower", 3, 300), ("cap", 3, 200)]),
     "shrine": dict(
         out="sprites/shrine/lantern", size=(96, 128), origin=(68, 20),
         layers="post plants rope inside weave", tags=each(200, 1, "post", "empty", "dim") + [("lit", 4, 160)]),
@@ -268,7 +268,7 @@ WILDS = {
     "blades": dict(wide=9, script="blades", tags=[(kit + thing, n, ms) for kit in KITS for thing, n, ms in (
         ("lash", 9, 60), ("lash above", 9, 60), ("reaper", 10, 80), ("stakes 1", 4, 120), ("stakes 2", 4, 120), ("chestnut", 5, 200), ("teasel", 1, 200))]),
     "obstacles": dict(wide=8, tags=[(kit + thing, n, 150) for kit in KITS for thing, n in (("log", 1), ("trunk", 1), ("stump 1", 1), ("stump 2", 1), ("stump 3", 1),
-        ("swinging", 1), ("bole", 1), ("drifting", 1), ("leaf", 4), ("ram", 1), ("rollers", 4), ("hub", 1), ("wheel log", 1), ("flower", 3), ("cap", 2))]),
+        ("swinging", 1), ("bole", 1), ("drifting", 1), ("leaf", 4), ("ram", 1), ("rollers", 4), ("hub", 1), ("wheel log", 1), ("flower", 3), ("cap", 3))]),
     "gates": dict(wide=6, tags=each(200, 2, "silk", "buds", "weed")),
     "hanging": dict(wide=8, script="hanging", tags=each(180, 4, *(kit + thing for kit in KITS for thing in ("pod", "cage")))),
     "bough": dict(wide=6, script="bough", tags=each(200, 3, *(kit + thing for kit in KITS for thing in ("snag", "wall")))),
