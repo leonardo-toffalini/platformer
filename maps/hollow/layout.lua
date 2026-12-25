@@ -109,6 +109,7 @@ return {
     },
     {
       id = "B", gx = 1, gy = 0, title = "The Swept Path", place = "canopy", openTop = true,
+      nudges = { { 26, 9, -8, -8 }, { 21, 10, 8, 0 } }, -- column, row, right, down: see libs/nudge.lua
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -118,8 +119,8 @@ return {
         "..............................", -- 5
         "..............................", -- 6
         "..............................", -- 7
-        ".......................==.....", -- 8
-        "...........===................", -- 9
+        "..............................", -- 8
+        "...........===............===.", -- 9
         "....................fh........", -- 10
         "...................####.......", -- 11
         "...............gwT2####...0g.1", -- 12
@@ -160,6 +161,7 @@ return {
     {
       id = "D", gx = 3, gy = 0, title = "Small Lights", place = "canopy",
       signs = { { "Small lights are sweet.\nYou will want another.", life = 3, picture = "poke" } },
+      nudges = { { 26, 9, -16, 8 } }, -- column, row, right, down: see libs/nudge.lua
       rows = {
         "..............................", -- 0
         "..................===.........", -- 1
@@ -168,9 +170,9 @@ return {
         "......................===.....", -- 4
         "............................##", -- 5
         "....................L.......##", -- 6
-        ".....................===.F..##", -- 7
+        ".....................===....##", -- 7
         "............................##", -- 8
-        ".........F.....F............##", -- 9
+        ".........F.....F..........F.##", -- 9
         ".........i.......===........##", -- 10
         "............................##", -- 11
         ".Tg.s.3f0..g......r2w1g.....##", -- 12
@@ -361,6 +363,7 @@ return {
     },
     {
       id = "S", gx = 5, gy = 2, title = "The Second Lantern", place = "boughs",
+      nudges = { { 12, 15, 8, 0 } }, -- column, row, right, down: see libs/nudge.lua
       rows = {
         "########....##################", -- 0
         "########====##################", -- 1
@@ -386,6 +389,7 @@ return {
     },
     {
       id = "T", gx = 5, gy = 3, title = "The Dark Fork", place = "boughs",
+      nudges = { { 18, 13, 8, 0 } }, -- column, row, right, down: see libs/nudge.lua
       rows = {
         "######################..==####", -- 0
         "######################....####", -- 1
@@ -400,8 +404,8 @@ return {
         "#########.mfT.0rg.4B......####", -- 10
         "#####################..L..####", -- 11
         ".........############...==####", -- 12
-        ".................uu.......####", -- 13
-        "............F.i..uu.......####", -- 14
+        "..................uu......####", -- 13
+        "............F.i...uu......####", -- 14
         "......................llll####", -- 15
         "..g.T..H....1.........llll####", -- 16
         "##############....############", -- 17
@@ -666,6 +670,7 @@ return {
     { -- The first gap too wide to jump: off the fly in the middle of it. The bough under it catches a miss, two hops from another try
       id = "V2", gx = 4, gy = -1, title = "Between the Boughs", place = "canopy", steady = true,
       signs = { { "What hangs in the air\ncan hold you for a moment.", life = 2, picture = "over" } },
+      nudges = { { 6, 17, 8, 0 } }, -- column, row, right, down: see libs/nudge.lua
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -684,7 +689,7 @@ return {
         "..............................", -- 14
         ".............=========........", -- 15
         "..............................", -- 16
-        "........==....................", -- 17
+        "......==......................", -- 17
         "..............................", -- 18
         "...........ee.................", -- 19
       },
@@ -716,11 +721,12 @@ return {
     },
     { -- The quiet end: nothing to do but look
       id = "V4", gx = 2, gy = -1, title = "No Way On", place = "canopy",
+      nudges = { { 15, 3, 8, 0 } }, -- column, row, right, down: see libs/nudge.lua
       rows = {
         "...........==.................", -- 0
         "..............................", -- 1
         "..............................", -- 2
-        "...............==.............", -- 3
+        "...............===............", -- 3
         "..............................", -- 4
         "..............................", -- 5
         "...........ee.................", -- 6
@@ -792,6 +798,7 @@ return {
     },
     { -- Two flies one after the other, a rest, and two more. The boughs below catch a miss, and the shelves by the trunk lead back up
       id = "V7", gx = 4, gy = -2, title = "Higher Than the Moths", place = "canopy", openTop = true, steady = true,
+      nudges = { { 8, 8, 8, 0 }, { 12, 9, 8, -16 }, { 23, 10, -16, -16 }, { 16, 12, -8, -8 } }, -- column, row, right, down: see libs/nudge.lua
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -801,11 +808,11 @@ return {
         "..............................", -- 5
         "..............................", -- 6
         "..............................", -- 7
-        "..............................", -- 8
-        "......F...F.........F...F.....", -- 9
-        "..............................", -- 10
-        "..==..........==..............", -- 11
-        "...........................ee.", -- 12
+        "........F.....................", -- 8
+        "............F.................", -- 9
+        ".......................F......", -- 10
+        "..==..........................", -- 11
+        "................==.........ee.", -- 12
         "..............................", -- 13
         ".ee...........................", -- 14
         "..............................", -- 15
@@ -917,6 +924,7 @@ return {
     },
     { -- Down out of the dark fork into one wide hall. Ledges above, the ground far below
       id = "W6", gx = 5, gy = 4, title = "Where the Bough Is Hollow", place = "boughs", page = 2,
+      nudges = { { 26, 9, -16, 0 } }, -- column, row, right, down: see libs/nudge.lua
       rows = {
         "##############....############", -- 0
         "##############====############", -- 1
@@ -1067,6 +1075,7 @@ return {
     },
     { -- The ground of the hall, where the first sweepings lie. The wall on the right lets the frog through: light comes from under it
       id = "W12", gx = 5, gy = 5, title = "The Ground Under Everything", place = "boughs", page = 2,
+      nudges = { { 9, 15, -16, 0 } }, -- column, row, right, down: see libs/nudge.lua
       rows = {
         "...........................###", -- 0
         "...........................###", -- 1
@@ -1083,7 +1092,7 @@ return {
         "...........................###", -- 12
         "..............k............777", -- 13
         ".............llll..........777", -- 14
-        ".;g..B.4k.0..llllo.k.;.S..m777", -- 15
+        ".;g..B4..k0..llllo.k.;.S..m777", -- 15
         "##############################", -- 16
         "##############################", -- 17
         "##############################", -- 18
@@ -1092,6 +1101,7 @@ return {
     },
     { -- Stepping stones over thorns. On the right three caps, one over the other, throw the frog up to the quick way (W5)
       id = "W11", gx = 4, gy = 5, title = "Thorns in the Dark", place = "boughs", page = 2,
+      nudges = { { 26, 15, 8, 0 } }, -- column, row, right, down: see libs/nudge.lua
       rows = {
         ".....................MM.......", -- 0
         ".....................==.......", -- 1
@@ -1117,6 +1127,7 @@ return {
     },
     { -- Over the pool on two leaves, or through it. A false wall in its right side leads down to W15
       id = "W10", gx = 3, gy = 5, title = "The Dry Pool", place = "boughs", page = 2,
+      nudges = { { 19, 18, -16, 0 }, { 25, 18, -16, 0 } }, -- column, row, right, down: see libs/nudge.lua
       rows = {
         "..............................", -- 0
         "..............................", -- 1
@@ -1136,7 +1147,7 @@ return {
         ".;o.0g................4.g.r...", -- 15
         "########............##########", -- 16
         "########............777....###", -- 17
-        "########...^^^^..;.m777.c..###", -- 18
+        "########...^^^^..;.m777..c.###", -- 18
         "#######################====###", -- 19
       },
     },
@@ -1217,6 +1228,7 @@ return {
     },
     { -- An optional boss, behind a false wall. What guards its door: stakes, a lash and stakes again
       id = "W13", gx = 6, gy = 5, title = "The Other Doorkeeper", place = "trunk", page = 2,
+      nudges = { { 22, 15, 8, 0 } }, -- column, row, right, down: see libs/nudge.lua
       rows = {
         "########################..####", -- 0
         "########################..####", -- 1
@@ -1294,6 +1306,7 @@ return {
     },
     { -- Through a false wall beside the first stair: over the splinters on rollers, and down behind the traps
       id = "W14", gx = 6, gy = 4, title = "Another Way to the Door", place = "trunk", page = 2, spikes = "splinters",
+      nudges = { { 23, 9, -16, 0 } }, -- column, row, right, down: see libs/nudge.lua
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -1304,7 +1317,7 @@ return {
         "####........L.............####", -- 6
         "77........................####", -- 7
         "77........................####", -- 8
-        "77m.;o................k...####", -- 9
+        "77m.;o.................k..####", -- 9
         "######.bbbb..==..bbbb.##..####", -- 10
         "######................##..####", -- 11
         "######................##..####", -- 12
