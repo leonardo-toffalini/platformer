@@ -196,6 +196,7 @@ You start with the single jump and the poke, and leave with the double jump.
 | The dead lantern | *Do not wait for it to light. / It is waiting for you.* | Move on | It needs your soul to pass through |
 | The high ledge | *Too high for what you are. / Not for what you were.* | Come back later | You've had these moves before |
 | The flies | *Small lights are sweet. / You will want another.* | Eat them | The hunger |
+| Between the boughs (V2) | *What hangs in the air / can hold you for a moment.* | Bounce off the fly | The fireflies that never let you go |
 | The shrine | *Rest here. / It burns because someone left.* | Checkpoint | How lanterns work |
 | The long hold | *He asked me to stay. / Everyone asks.* | Someone was left | Tock, and you |
 | Tock's doorstep | *Two lights hold this door, / so that nobody can leave.* | Free two lights | He shut himself in to keep waiting |

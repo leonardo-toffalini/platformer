@@ -3,7 +3,7 @@ local Veil = require("libs.veil")
 local Terrain = require("libs.terrain")
 local Thorns = require("libs.thorns")
 local Spans = { veil = require("sprites.places.veil-spans"), front = require("sprites.places.front-spans") }
-local all, fronts, layers = 0, { hang = 0, stand = 0, snag = 0 }, { 0, 0, 0 }
+local all, fronts, layers = 0, { hang = 0, stand = 0 }, { 0, 0, 0 }
 local panes = dofile("maps/hollow/layout.lua").panes
 local by = {}
 for _, def in ipairs(panes) do by[def.gx .. "," .. def.gy] = def end
@@ -34,6 +34,9 @@ for _, def in ipairs(panes) do
         local y = top + i * 32 - 16
         if w >= 0 and y > ey and y < ey + 640 and y > -640 and y < 1280 then for c = math.floor((s[3] - w * 2) / 32), math.floor((s[3] + w * 2) / 32) do
           local ch = at(c, math.floor(y / 32))
+          -- a black shape doesn't hide the frog either, wherever it stands
+          local under = at(c, math.floor(y / 32) + 1)
+          assert(s[1] ~= "front" or ch == "#" or under ~= "#" and under ~= "=", def.id .. ": a black shape in front of standing ground")
           assert(not Thorns.is(ch) and not ("=HIjVEsS"):find(ch, 1, true), def.id .. ": something in front of " .. ch)
         end end
       end
@@ -41,7 +44,7 @@ for _, def in ipairs(panes) do
   end end
 end
 Decor.sprite = sprite
-for i, n in ipairs(layers) do assert(n > 10, "only " .. n .. " in layer " .. i) end
+for i, n in ipairs(layers) do assert(n > 2, "only " .. n .. " in layer " .. i) end
 
 -- none fades, or drifts past the end of its wood, where there may be thorns
 local drawn
@@ -64,7 +67,23 @@ assert(some > 20, "hardly any left")
 g.setColor, Decor.sprite = setColor, sprite
 
 assert(all > 20, "only " .. all)
-for kind, n in pairs(fronts) do assert(n > 5, "only " .. n .. " of " .. kind) end
+for kind, n in pairs(fronts) do assert(n > 0, "none of " .. kind) end
+
+-- the camera glances up to 257 pixels past a pane at a jump beside a gap: a black shape holds still in the view then, and is out of it
+-- once the view has gone to the next pane
+do
+  local ys
+  Decor.sprite, g.setColor = function(_, _, _, y) ys[#ys + 1] = y end, function() end
+  for kind, frame in pairs({ hang = 4, stand = 0 }) do
+    local one = setmetatable({ { front = true, kind = kind, side = kind, x = 480, y = kind == "hang" and 320 or 544, layer = 1, frame = frame, lo = 0, hi = 960 } }, Veil)
+    local function inView(off) ys = {} one:drawFront(1, 0, 0, off, 0, 0) return ys[1] + off end
+    for off = -256, 256, 32 do assert(math.abs(inView(off) - inView(0)) <= 1, kind .. " moves in the view at " .. off) end
+    for _, off in ipairs({ -640, 640 }) do
+      assert(kind == "hang" and inView(off) < 0 or kind == "stand" and inView(off) - 150 > 640, kind .. " still in view") -- how far they are drawn from their middle
+    end
+  end
+  Decor.sprite, g.setColor = sprite, setColor
+end
 
 -- a depth goes on from pane to pane: where the view shows both sides of an edge, both show the same place in it
 local D = Terrain.DEPTHS

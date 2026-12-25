@@ -54,6 +54,8 @@ function Room:startPainting(s)
   table.sort(list, function(a, b) if dist(a) ~= dist(b) then return dist(a) < dist(b) end return a.order < b.order end)
   for _, p in ipairs(list) do
     local rows, covered, areas, E = {}, {}, {}, Terrain.EDGE -- covered: the same with what is hidden still wood
+    local number = {} -- the areas counted anew in each pane: their ids are not the same every time the game starts
+    p.shut = {}
     for r = -E, ROWS + E - 1 do
       local t, u = {}, {}
       for c = -E, COLS + E - 1 do
@@ -63,7 +65,8 @@ function Room:startPainting(s)
           or (p.cells[math.max(0, math.min(ROWS - 1, r))][math.max(0, math.min(COLS - 1, c))] == "#" and "#" or ".")
         local a = self:areaAt(p, c, r)
         t[#t + 1], u[#u + 1] = a and "." or ch, a and "#" or ch
-        if a then areas[#areas + 1] = { c + E, r + E, a.id } end
+        if a and not number[a] then p.shut[#p.shut + 1] = a number[a] = #p.shut end
+        if a then areas[#areas + 1] = { c + E, r + E, number[a] } end
       end
       rows[#rows + 1], covered[#covered + 1] = table.concat(t), table.concat(u)
     end
@@ -84,7 +87,7 @@ function Room:startPainting(s)
       local function open(dy) local q = self:neighbour(p, own, dy) return q ~= nil and q.place == "canopy" end
       above[dx + 2], below[dx + 2] = open(-1), open(1)
     end
-    jobs:push({ above = above, below = below, id = p.id, rows = rows, covered = areas[1] and covered, areas = areas, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.look, moons = moons, tree = self.tree, woods = self.woods, treeless = self.treeless, around = around, tallies = p.tallies })
+    jobs:push({ file = ("scenery/%s/%d,%d"):format(self.name, p.gx, p.gy), above = above, below = below, id = p.id, rows = rows, covered = areas[1] and covered, areas = areas, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.look, moons = moons, tree = self.tree, woods = self.woods, treeless = self.treeless, around = around, tallies = p.tallies })
   end
   self.threads = {}
   for i = 1, PAINTERS do
@@ -97,7 +100,7 @@ function Room:take(got)
   local q = self.byId[got.id]
   q.depths, q.frontImg, q.covers = {}, love.graphics.newImage(got.front), {}
   for n, data in pairs(got.depths) do q.depths[n] = data and love.graphics.newImage(data) end
-  for id, data in pairs(got.covers) do q.covers[self.areas[id]] = love.graphics.newImage(data) end
+  for id, data in pairs(got.covers) do q.covers[q.shut[id]] = love.graphics.newImage(data) end
 end
 -- takes in one painted pane a frame, so that they never come all at once
 function Room:receive()
@@ -116,7 +119,7 @@ function Room:ready(p)
 end
 
 local function newPane(def)
-  local p = { id = def.id, glass = def.glass, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, look = def.look, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, fight = def.fight, mouths = def.mouths, guardian = def.boss or "tock", tally = def.tally, signTexts = def.signs or {} }
+  local p = { id = def.id, glass = def.glass, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, look = def.look, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, steady = def.steady, fight = def.fight, mouths = def.mouths, guardian = def.boss or "tock", tally = def.tally, signTexts = def.signs or {} }
   p.cells, p.raw = {}, {} -- raw: as in the layout
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -134,6 +137,7 @@ end
 function Room.new(path)
   local self = setmetatable({}, Room)
   local layout = love.filesystem.load(path)()
+  self.name = path:match("([^/]+)/[^/]*$")
   self.panes = {}
   for _, def in ipairs(layout.panes) do def.look = Looks.of(layout, def) end
   self.abilities, self.next = layout.abilities, layout.next

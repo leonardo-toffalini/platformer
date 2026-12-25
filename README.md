@@ -115,8 +115,10 @@ both without walls inside. Seven shrines.
 middle of the V panes, and its boughs reach out to both sides. The trunk and the big boughs are listed in the layout; every leafy
 shelf then gets its own branch from the nearest of them, so a shelf can be moved or added without touching the tree. All of it is
 painted behind the shelves and none of it is solid: the crown stays open, and the frog jumps past the trunk.
-The shelves up there are two cells wide, up to four apart, and two in five are a leaf that folds under the frog; there are
-never more than two folding leaves in a row. Thirteen flies keep watch over them.
+The shelves up there are mostly two cells wide and up to four apart, many of them a leaf that folds under the frog. Where a gap is wider,
+a steady fly hangs over it (`steady` in the pane, `libs/fly.lua`): it leaves the frog alone and glows brighter, and a diagonal poke down
+on it carries the frog across. The long shelves on the boughs below catch a miss, so that a fall costs a pane and not the climb.
+`tests/crown_test.lua` gets the real frog over each of these gaps.
 
 **Two lights hold Tock's door shut** (`knots` in the layout). They hang in root cages in two far corners, and a poke opens a cage for
 good (`libs/knot.lua`). Nothing is said about it, it is shown (`roots` in the layout):
@@ -152,6 +154,8 @@ lantern, where a tunnel goes down to the Cradlewood.
 The level has no tiles. `libs/terrain.lua` paints each pane from its ASCII: it wears the corners of the ground round, then
 fills it as a tree, in one of three styles (`place`: canopy, boughs, trunk): bark on the outside, heartwood with its growth
 rings sinking into dusk inside, no soil. It runs on four threads while the game starts. Collision stays on the 32 px grid.
+Painting is slow, so `libs/scenery.lua` keeps each painted pane in LÖVE's save folder (`scenery/`) and the next start only loads it.
+A pane whose layout or painters' code has changed is painted again by itself, so there is nothing to clear by hand.
 
 **The distance is six depths deep**, in every level, and moves in parallax. `DEPTHS` in `libs/terrain.lua` says how far each lags
 behind the camera, from the sky (half) to what stands right behind the ground (not at all). Most panes fill the view and hold
@@ -165,8 +169,9 @@ in `libs/veil.lua` says how much room each letter of a layout needs, and `build.
 (`sprites/places/*-spans.lua`). A new letter for something important has to go into `KEEP`.
 The Hollow goes further, as the standard for the rest: its three styles paint five more depths between the others (the halves in
 `DEPTHS`: clouds, more crowns, mist, moonlight, creepers), and it has three rows of leaves in front instead of one. Nearest of all
-stand great black broken trunks, boughs and hills of fern (`FRONTS` in `libs/veil.lua`, `tools/spriteGen/front.js`), few of them, at
-three distances (`LAYERS`). These do hide the frog for a moment. They are drawn over the light, so that no lamp flickers on them.
+stand low black hills of fern, roots and mushrooms, and a few hanging boughs (`FRONTS` in `libs/veil.lua`, `tools/spriteGen/front.js`), few
+of them, at three distances (`LAYERS`). They keep off all ground the frog can stand on, and hold still while the camera only glances past
+the pane (`GLANCE`). They are drawn over the light, so that no lamp flickers on them.
 
 What grows, hangs and stands there is `libs/decor.lua`: sprites from `sprites/places`, at the mobs' pixel density. It puts
 them where the layout has them, and adds moss, shoots, leaves over the corners and lichen (in the Cradlewood willow twigs)
@@ -214,7 +219,7 @@ Eight in the whole level, on purpose: they should feel found, not handed out.
 Small boards in the level; a key floats over one the frog stands by. Interact opens a close-up of its planks, and
 interact, jump, attack or Esc closes it. `libs/carving.lua` draws both, with the words scratched in from its own little
 alphabet (small letters, `.` `,` `'`). A sign in the layout is `{ "words", life = 1, picture = "jump" }`: `life` is how old
-the wood is (1 the oldest) and `picture` the carved hint (`walk`, `jump`, `poke`, `twice`), which shows gamepad buttons if
+the wood is (1 the oldest) and `picture` the carved hint (`walk`, `jump`, `poke`, `bounce`, `over`, `twice`), which shows gamepad buttons if
 one was used last. With `firefly = true`, as on the sign before the first lantern, that life's health firefly comes to look
 at the mark after a second.
 
@@ -467,6 +472,8 @@ Everything is pixel art drawn by scripts; run them from the repo root.
   `cradle`. `swamp.js` has the materials they share. [Before and after](concept/places/before-after.png).
 - `love tools/fireflyGen` writes `sprites/hud/firefly.png`, the health fireflies: 4 wing positions, with the lit
   lantern as a separate layer, in two sizes (the small ones leave a dead frog).
+- `love tools/iconGen` writes `sprites/icon.png`, the game's icon in the Dock or taskbar, from the frog's sheet. Run it again when
+  the frog is redrawn.
 - Mobs and health fireflies have the frog's pixel density; `tools/bugKit.lua` holds the drawing helpers the LÖVE
   scripts share. `tools/frogGen`, `flyGen`, `beetleGen` and `tockGen` drew the old look and are no longer used.
 - `tools/shrineGen`, `cradlewoodGen` and `tilesetGen` drew the old look of the places. Don't run the first two: they would

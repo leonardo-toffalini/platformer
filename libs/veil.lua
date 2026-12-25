@@ -34,6 +34,9 @@ local function hash(a, b)
   return v - math.floor(v)
 end
 
+-- A black shape (FRONTS) holds still at its edge of the view while the camera only glances past the pane, up to GLANCE pixels, as it does at
+-- every jump beside a gap in the floor. Only when the view really goes does it slip out, LEAVE pixels, and is gone GONE pixels away
+local GLANCE, GONE, LEAVE = 260, 580, 520
 -- where one is drawn, up and down. It slips out over the edge of the view that it came in from
 local function height(v, lag, ey, off)
   local slip = v.side == "hang" and -math.max(0, off) or math.max(0, -off)
@@ -41,7 +44,9 @@ local function height(v, lag, ey, off)
   -- the front sheet's cells are 680 pixels tall: no foot comes up into view, and no top comes down into it
   if v.front and v.kind ~= "hang" then y = math.max(y, ROWS * TS - 330) end
   if v.kind == "hang" then y = math.min(y, 330) end
-  return y + slip * 2.5
+  if not v.front then return y + slip * 2.5 end
+  local t = math.max(0, math.min(1, (math.abs(off) - GLANCE) / (GONE - GLANCE)))
+  return y - off + (v.side == "hang" and -1 or 1) * LEAVE * t * t * (3 - 2 * t)
 end
 
 -- What has to stay in sight: all that hurts, moves, walks, carries the frog or is to be read or used. How many cells to the sides, up and
@@ -107,13 +112,12 @@ local function thick(cells, side, c)
   return true
 end
 
--- The first level's great black shapes, nearest of all (tools/spriteGen/front.js). They do pass over the frog, and may hide it for a
--- moment, but nothing in KEEP. n: how many at most. first, kinds: their frames. down: how many cells further out of the view they are
--- moved, one after the other, where they would hide something
+-- The first level's black shapes, nearest of all (tools/spriteGen/front.js, whose broken trunks are not used: they stood in front of the
+-- action). They hide nothing in KEEP and no place where the frog can stand. n: how many at most. seed: where they fall. first, kinds: their frames. down: how
+-- many cells further out of the view they are moved, one after the other, where they would hide something
 local FRONTS = {
-  snag = { n = 1, chance = 0.9, first = 7, kinds = 2, down = { 1, 4 } }, -- a broken trunk
-  hang = { n = 1, chance = 0.15, first = 4, kinds = 3, down = { 0, -1, -2 } },
-  stand = { n = 1, chance = 0.8, first = 0, kinds = 4, down = { 0, 1, 2 } },
+  hang = { n = 1, seed = 200, chance = 0.15, first = 4, kinds = 3, down = { 0, -1, -2 } },
+  stand = { n = 1, seed = 300, chance = 0.8, first = 0, kinds = 4, down = { 0, 1, 2, 3, 4, 5 } },
 }
 -- They stand at three distances, with few in each: the nearer the faster and the blacker. Drawn over the light, so no lamp flickers on them
 local LAYERS = { { lag = -0.35, c = { 0.035, 0.05, 0.07 } }, { lag = -0.6, c = { 0.016, 0.022, 0.034 } }, { lag = -0.95, c = { 0.004, 0.005, 0.01 } } }
@@ -124,22 +128,33 @@ local function ground(cells, c)
   while r > 0 and cells[r - 1][c] == "#" do r = r - 1 end
   return r
 end
-local function airy(cells, c)
-  local n = 0
-  for r = 0, ROWS - 1 do if cells[r][c] ~= "#" then n = n + 1 end end
-  return n >= 6
+local HEAD = 3 -- so many cells over any ground stay clear, for the frog
+-- shut, and wherever the frog can stand
+local function standClear(shut, at)
+  local out = {}
+  for r = -ROWS, 2 * ROWS - 1 do
+    out[r] = {}
+    for c in pairs(shut[r]) do out[r][c] = true end
+  end
+  for r = -ROWS + 1, 2 * ROWS - 1 do for c = -COLS, 2 * COLS - 1 do
+    local g = at(c, r)
+    if (g == "#" or g == "=") and at(c, r - 1) ~= "#" then
+      for y = math.max(-ROWS, r - HEAD), r - 1 do out[y][c] = true end
+    end
+  end end
+  return out
 end
 local function fronts(list, p, shut)
   local cells, put = p.cells, {}
-  for i, kind in ipairs({ "snag", "hang", "stand" }) do
-    local f, seed, n = FRONTS[kind], p.gx * 31 + p.gy * 17 + i * 100, 0
+  for _, kind in ipairs({ "hang", "stand" }) do
+    local f, seed, n = FRONTS[kind], p.gx * 31 + p.gy * 17 + FRONTS[kind].seed, 0
     local function apart(c)
       for _, q in ipairs(put) do if math.abs(q.c - c) < APART and not (q.kind == "hang" and kind == "stand") then return false end end
       return true
     end
     for k = 0, COLS - 1 do
       local c = (k * 7 + math.floor(hash(seed, 1) * COLS)) % COLS -- all of them, from here and there
-      if n < f.n and apart(c) and hash(seed, c) < f.chance and (kind == "hang" or kind == "stand" or airy(cells, c)) then
+      if n < f.n and apart(c) and hash(seed, c) < f.chance then
         for _, down in ipairs(f.down) do
           local v = { front = true, kind = kind, side = kind == "hang" and "hang" or "stand", x = (c + 0.5) * TS,
             y = (kind == "stand" and math.max(13, math.min(ROWS - 2, ground(cells, c))) or ROWS / 2) * TS + down * TS,
@@ -163,7 +178,8 @@ function Veil.new(p, at)
   local self, cells, gx, gy = setmetatable({}, Veil), p.cells, p.gx, p.gy
   if p.boss then return self end -- a fight needs a clear view
   local first = KINDS[OF[p.look] or "roots"]
-  local shut = keepClear(at or function(c, r) return cells[r] and cells[r][c] or "#" end)
+  at = at or function(c, r) return cells[r] and cells[r][c] or "#" end
+  local shut = keepClear(at)
   for i, row in ipairs(DEEP[p.look] and ROWS_OF or { ROW }) do for _, side in ipairs({ "hang", "stand" }) do
     local seed, last = gx * 13 + gy * 7 + (side == "stand" and 50 or 0) + row.seed, false
     for c = WIDE + (row.seed == 0 and 0 or i), COLS - 1 - WIDE, STEP do
@@ -179,7 +195,7 @@ function Veil.new(p, at)
       end
     end
   end end
-  if DEEP[p.look] then fronts(self, p, shut) end
+  if DEEP[p.look] then fronts(self, p, standClear(shut, at)) end
   return self
 end
 

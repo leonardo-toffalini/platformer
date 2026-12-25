@@ -151,6 +151,15 @@ local PICTURES = {
     line(cut, x + 2, y + 10, x + 15, y + 10) line(cut, x + 2, y + 10, x, y + 12) line(cut, x + 15, y + 10, x + 17, y + 12)
     for i = 0, 8, 2 do cut(x + 17 + i, y + 8 - floor(math.sin(i / 8 * 2) * 7 + 0.5)) end
   end },
+  over = { w = 84, draw = function(cut, x, y, pad) -- diving on a fly, off it, and on over the gap
+    if pad then shape(cut, x, y + 2, SYMBOLS.cross) x = x + 10 else x = key(cut, x, y, "right") x = key(cut, x, y, "down") end
+    x = key(cut, x, y, pad and "y" or "enter", pad)
+    shape(cut, x + 1, y - 2, FROG)
+    line(cut, x + 9, y + 4, x + 13, y + 7)
+    shape(cut, x + 14, y + 7, FLY)
+    for i = 0, 14, 2 do cut(x + 20 + i, y + 6 - floor(math.sin(i / 14 * 2.6) * 7 + 0.5)) end
+    line(cut, x + 32, y + 6, x + 38, y + 6)
+  end },
   twice = { w = 66, draw = function(cut, x, y, pad)
     x = key(cut, x, y, pad and "y" or "enter", pad)
     x = key(cut, x - 1, y, pad and "y" or "enter", pad)
