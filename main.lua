@@ -13,6 +13,7 @@ local Kept = require("libs.kept")
 local Lantern = require("libs.lantern")
 local Toy = require("libs.toy")
 local Veil = require("libs.veil")
+local Grove = require("libs.grove")
 local Decor = require("libs.decor")
 local Obstacle = require("libs.obstacle")
 local Blade = require("libs.blade")
@@ -301,8 +302,12 @@ local function loadLevel(level, name)
     startAt = startPane.start
   end
   room:startPainting(startPane)
-  -- all of them now, not as the frog comes near: that held the game up at the edges of the panes
-  for _, p in pairs(room.byId) do p.veil = Veil.new(p, function(c, r) return room:cellAt(p, c, r) or "#" end) end
+  -- the plants behind and before the frog, of all the panes now and not as it comes near: that held the game up at the edges of the panes
+  for _, p in pairs(room.byId) do
+    local function at(c, r) return room:cellAt(p, c, r) or "#" end
+    p.veil = Veil.new(p, at)
+    p.grove = Grove.new(p, at, function(c, r) return room:areaAt(p, c, r) ~= nil end)
+  end
 end
 
 local LEVELS = { "hollow", "cradlewood", "tangle", "meadow", "reeds", "sparse" } -- in the order they are played; "level 2" is the second
@@ -887,6 +892,7 @@ function love.update(dt)
     local frog = not fall and not death and player or nil
     n.pane.toys:update(dt, frog)
     Decor.update(n.pane.decor, dt, frog)
+    n.pane.grove:update(dt, frog)
     for _, lt in ipairs(n.pane.lanterns or {}) do lt:touch(frog) end
   end) end
   for _, n in ipairs(seen) do for _, lt in ipairs(n.pane.lanterns or {}) do lt:update(dt) end end
@@ -976,6 +982,7 @@ function love.draw()
   love.graphics.translate(-pane.gx * PW, -pane.gy * PH)
   for _, root in ipairs(room.roots) do root:draw() end
   love.graphics.pop()
+  eachPane(function(n) n.pane.grove:draw("behind", ex - n.pane.gx * PW) end)
   -- all the plants before any ground, and what lies over it after all of it: they reach into the panes beside theirs
   eachPane(function(n)
     for _, th in ipairs(room.golden) do th:draw(n.pane.gx * PW, n.pane.gy * PH, PW, PH, knotOpen(th.knot)) end
@@ -1002,6 +1009,7 @@ function love.draw()
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
   eachPane(function(n) n.pane.toys:draw(true) end) -- the reeds nearest to us
+  eachPane(function(n) n.pane.grove:draw("front", ex - n.pane.gx * PW) end)
   eachPane(function(n)
     local q = n.pane
     q.veil:draw(ex - q.gx * PW, ey - q.gy * PH, n.oy - cam.y, cam.x % 1, cam.y % 1)
