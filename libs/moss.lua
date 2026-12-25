@@ -167,7 +167,7 @@ function Moss.plan(p, at, hidden, shown, rest)
       end
     end end
   end
-  mass("haze", FAR, FARTASSEL, 30, 1.8, 300, 20, 0.62, 1, { 0.86, 1.04, 1.12 })
+  if not p.moonlit then mass("haze", FAR, FARTASSEL, 30, 1.8, 300, 20, 0.62, 1, { 0.86, 1.04, 1.12 }) end -- which would hide the moon
   mass("far", FAR, FARTASSEL, 24, 1.35, 165, 40, 0.34, 0.8, { 0.92, 1, 0.86 })
   if not p.boss then mass("mid", CLUMP, TASSEL, 17, 0.95, 60, 60, 0.2, 0.44, DUSK) end
 
@@ -190,7 +190,7 @@ function Moss.plan(p, at, hidden, shown, rest)
     local top = r - 1
     while top > -4 and not solid(c, top - 1) do top = top - 1 end
     local lost = not solid(c, top - 1)
-    if not p.boss and r > 7 and r - top >= 6 and hash(seed, 15) < 0.75 then
+    if not p.boss and not p.moonlit and r > 7 and r - top >= 6 and hash(seed, 15) < 0.75 then
       local x, y0, y1, wide = (c + 0.5) * CELL, r * CELL + 44, top * CELL - 44, 1.5 + 1.5 * hash(seed, 16)
       local n = floor((y0 - y1) / (wide * 5))
       for k = 0, n do

@@ -18,7 +18,7 @@ local floor, max, min = math.floor, math.max, math.min
 function Panel.new()
   return setmetatable({ open = false, paused = false, speed = 1, steps = 0, scroll = 0, groups = {}, sliders = {}, frames = {}, meter = false,
     -- what is drawn; main.lua asks
-    show = { distance = true, behind = true, front = true, leaves = true, shapes = true, mist = true, hud = true, dark = true } }, Panel)
+    show = { distance = true, behind = true, front = true, leaves = true, shapes = true, mist = true, air = true, hud = true, dark = true } }, Panel)
 end
 
 function Panel:width() return self.open and WIDE or 0 end
@@ -224,6 +224,15 @@ function Panel:build()
   times(self, "black shapes: brightness", "The nearest shapes of all, before the eye.", channels(unpack(colors)), 0, 8, "libs/veil.lua, LAYERS")
   times(self, "black shapes: slide", "How much they slide as you move.", all(Veil.FRONT, "lag"), 0, 2.5, "libs/veil.lua, LAYERS")
 
+  group(self, "Light and fog")
+  local K, where = require("libs.haze").K, "libs/haze.lua, K"
+  for _, l in ipairs({ { "beams", "moonbeams", "The slanted light through the leaves, in the Hollow like all of these. 0 is none." }, { "dapple", "dappled light", "Patches of light that move over the ground." },
+    { "halo", "lantern halos", "The light of the hanging lanterns on the fog." }, { "edges", "moonlit edges", "The light on the rims of things." }, { "fog", "fog banks", "The fog that drifts between the layers." },
+    { "mist", "ground mist", "What lies on the floors, and gives way to the frog." }, { "colors", "color of each area", "Blue under the crown, green in the boughs, dim violet in the hall." },
+    { "spores", "glowing spores", "What rises from the blue mushrooms." }, { "lantern", "lit lanterns clear the air", "How much the fog goes away, and how far they shine on it." } }) do
+    one(self, l[2], l[3], K, l[1], 0, 2, 0.05, where)
+  end
+
   group(self, "Bosses")
   local Boss = require("libs.boss")
   local later, laterBosses = {}, {}
@@ -317,7 +326,7 @@ function Panel:build()
 
   group(self, "Show or hide")
   for _, s in ipairs({ { "distance", "far background" }, { "behind", "moss and plants behind the frog" }, { "front", "plants and stones in front of the frog" }, { "leaves", "dark leaves at the edges" },
-    { "shapes", "black shapes in front" }, { "mist", "mist" }, { "hud", "health" }, { "dark", "darkness and light", "Off shows the art as it was painted." } }) do
+    { "shapes", "black shapes in front" }, { "mist", "mist" }, { "air", "light and fog", "All that is under Light and fog, in the Hollow." }, { "hud", "health" }, { "dark", "darkness and light", "Off shows the art as it was painted." } }) do
     switch(self, s[2], s[3], function() return self.show[s[1]] end, function(on) self.show[s[1]] = on end)
   end
   switch(self, "hitboxes (F1)", "What collides, hurts and gets hit.", function() return game.player.showHitbox end, function(on) game.player.showHitbox = on end)
