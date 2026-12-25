@@ -72,8 +72,12 @@ local function keepClear(at)
   end end
   return shut
 end
--- how far to the sides of its middle v can hide something, by the row of the pane, wherever the view is while it shows
+-- how far to the sides of its middle v can hide something, by the row of the pane, wherever the view is while it shows. Kept in reaches,
+-- as it is slow to work out without the compiler and many are tried in every pane: it only depends on what is in the key
+local reaches = {}
 local function reach(v, lag)
+  local key = (v.front and "front" or "veil") .. v.side .. v.frame .. "," .. v.y .. "," .. lag
+  if reaches[key] then return reaches[key] end
   local spans, far = SPANS[v.front and "front" or "veil"][v.frame + 1], {}
   local tall = v.front and 340 or 96
   for t = -ROWS * TS, ROWS * TS, 8 do for lean = -90, 90, 90 do -- the view is t lower than the pane, and the eye a little off from it
@@ -85,6 +89,7 @@ local function reach(v, lag)
       end
     end
   end end
+  reaches[key] = far
   return far
 end
 -- the columns from c to both sides over which v can go without hiding anything, or nil. more(c): what else a column has to be

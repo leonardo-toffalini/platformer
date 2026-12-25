@@ -136,7 +136,6 @@ local function wakePane(p)
   p.blades = {}
   for i, o in ipairs(p.bladeSpots) do p.blades[i] = Blade.new(o) end
   p.toys = Toy.new(p.toySpots, p.gx * PW)
-  p.veil = Veil.new(p, function(c, r) return room:cellAt(p, c, r) or "#" end)
   p.water = room:neighbour(p, 0, 1) == nil and not p.dry -- water only where nothing lies below
   p.enemies = {}
   for _, q in ipairs(p.perches) do q.by = nil end
@@ -280,6 +279,8 @@ local function loadLevel(level, name)
     startAt = startPane.start
   end
   room:startPainting(startPane)
+  -- all of them now, not as the frog comes near: that held the game up at the edges of the panes
+  for _, p in pairs(room.byId) do p.veil = Veil.new(p, function(c, r) return room:cellAt(p, c, r) or "#" end) end
 end
 
 local LEVELS = { "hollow", "cradlewood", "tangle", "meadow", "reeds", "sparse" } -- in the order they are played; "level 2" is the second
