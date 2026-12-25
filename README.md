@@ -145,6 +145,8 @@ lantern, where a tunnel goes down to the Cradlewood.
 The level has no tiles. `libs/terrain.lua` paints each pane from its ASCII: it wears the corners of the ground round, then
 fills it as a tree, in one of three styles (`place`: canopy, boughs, trunk): bark on the outside, heartwood with its growth
 rings sinking into dusk inside, no soil. It runs on four threads while the game starts. Collision stays on the 32 px grid.
+Painting is slow, so `libs/scenery.lua` keeps each painted pane in LÖVE's save folder (`scenery/`) and the next start only loads it.
+A pane whose layout or painters' code has changed is painted again by itself, so there is nothing to clear by hand.
 
 **The distance is six depths deep**, in every level, and moves in parallax. `DEPTHS` in `libs/terrain.lua` says how far each lags
 behind the camera, from the sky (half) to what stands right behind the ground (not at all). Most panes fill the view and hold
