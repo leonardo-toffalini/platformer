@@ -53,7 +53,7 @@ local GROUPS = {
     { "V", "stakes", "Come up when stepped on. Paint them on the ground." },
   } },
   { "Enemies", {
-    { "B", "beetle", "Stands on the ground or a ledge." }, { "F", "fly", "Hovers here.", on = "ceiling" },
+    { "z", "caterpillar", "Inches back and forth here. Only hurts to touch." }, { "B", "beetle", "Stands on the ground or a ledge." }, { "F", "fly", "Hovers here.", on = "ceiling" },
     { "Q", "bombardier", "From a later level." }, { "G", "cricket", "From a later level." }, { "R", "shrew", "From a later level." },
     { "U", "horsefly", "From a later level.", on = "ceiling" }, { "*", "mayfly", "From a later level.", on = "ceiling" }, { "A", "bagling", "From a later level.", on = "ceiling" },
   } },

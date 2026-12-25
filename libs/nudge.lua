@@ -12,7 +12,7 @@ Nudge.HALF = 16
 -- which letters can be, and how: "any" way, or only to the "side", as they stand on something
 local HOW = {}
 for ch in ("=aeupbnNO89FU*AjI!cL"):gmatch(".") do HOW[ch] = "any" end
-for ch in ("ltMdEHTmorfwgkhBQGRSPsD1234;"):gmatch(".") do HOW[ch] = "side" end
+for ch in ("ltMdEHTmorfwgkhBzQGRSPsD1234;"):gmatch(".") do HOW[ch] = "side" end
 Nudge.HOW = HOW
 local BIG = {} -- those with several cells to one of them
 for ch in ("laeupbnNtdM89"):gmatch(".") do BIG[ch] = true end

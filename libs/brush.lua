@@ -44,7 +44,7 @@ local OF = { canopy = WOOD, boughs = WOOD, trunk = {
 } }
 -- what may stand behind a plant in front: air, other plants, things to play with, and what walks by
 local PLAIN = {}
-for ch in (".gfrwkhTmo0123BFP"):gmatch(".") do PLAIN[ch] = true end
+for ch in (".gfrwkhTmo0123BzFP"):gmatch(".") do PLAIN[ch] = true end
 -- what has to stay easy to make out, so nothing stands right behind it
 local CLEAR = {}
 for ch in ("VHjIEsSDc67qCX5J"):gmatch(".") do CLEAR[ch] = true end

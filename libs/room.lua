@@ -31,7 +31,7 @@ local FADE = 0.4               -- seconds until the cover over a hidden place is
 Room.paneW, Room.paneH = PW, PH
 
 -- the mobs by their letter: each is the name of its file in libs. Those that stand on the ground, and those in the air
-local STANDS = { B = "beetle", Q = "bombardier", G = "cricket", R = "shrew", ["%"] = "newt", ["~"] = "leech", ["&"] = "snake" }
+local STANDS = { B = "beetle", z = "caterpillar", Q = "bombardier", G = "cricket", R = "shrew", ["%"] = "newt", ["~"] = "leech", ["&"] = "snake" }
 local FLIES = { F = "fly", U = "horsefly", ["*"] = "mayfly" }
 
 local function key(gx, gy) return gx .. "," .. gy end
