@@ -133,7 +133,7 @@ local function wakePane(p)
   for _, q in ipairs(p.perches) do q.by = nil end
   for _, sp in ipairs(p.spawns) do
     local e = require("libs." .. sp.type)(sp.x, sp.y, sp.top)
-    e.plain, e.kind = room.plain, sp.type
+    e.plain, e.steady, e.kind = room.plain, p.steady, sp.type
     p.enemies[#p.enemies + 1] = e
   end
   for _, e in ipairs(p.enemies) do e.appear = 0 end

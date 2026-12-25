@@ -115,8 +115,10 @@ both without walls inside. Seven shrines.
 middle of the V panes, and its boughs reach out to both sides. The trunk and the big boughs are listed in the layout; every leafy
 shelf then gets its own branch from the nearest of them, so a shelf can be moved or added without touching the tree. All of it is
 painted behind the shelves and none of it is solid: the crown stays open, and the frog jumps past the trunk.
-The shelves up there are two cells wide, up to four apart, and two in five are a leaf that folds under the frog; there are
-never more than two folding leaves in a row. Thirteen flies keep watch over them.
+The shelves up there are mostly two cells wide and up to four apart, many of them a leaf that folds under the frog. Where a gap is wider,
+a steady fly hangs over it (`steady` in the pane, `libs/fly.lua`): it leaves the frog alone and glows brighter, and a diagonal poke down
+on it carries the frog across. The long shelves on the boughs below catch a miss, so that a fall costs a pane and not the climb.
+`tests/crown_test.lua` gets the real frog over each of these gaps.
 
 **Two lights hold Tock's door shut** (`knots` in the layout). They hang in root cages in two far corners, and a poke opens a cage for
 good (`libs/knot.lua`). Either can be first:
@@ -210,7 +212,7 @@ Eight in the whole level, on purpose: they should feel found, not handed out.
 Small boards in the level; a key floats over one the frog stands by. Interact opens a close-up of its planks, and
 interact, jump, attack or Esc closes it. `libs/carving.lua` draws both, with the words scratched in from its own little
 alphabet (small letters, `.` `,` `'`). A sign in the layout is `{ "words", life = 1, picture = "jump" }`: `life` is how old
-the wood is (1 the oldest) and `picture` the carved hint (`walk`, `jump`, `poke`, `twice`), which shows gamepad buttons if
+the wood is (1 the oldest) and `picture` the carved hint (`walk`, `jump`, `poke`, `bounce`, `over`, `twice`), which shows gamepad buttons if
 one was used last. With `firefly = true`, as on the sign before the first lantern, that life's health firefly comes to look
 at the mark after a second.
 

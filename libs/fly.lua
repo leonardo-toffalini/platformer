@@ -9,6 +9,8 @@ local Room = require("libs.room")
 -- that way too: for a while there are three of it, turning round each other. Only the real one glows, and only that one
 -- can be hurt or hurts. (Not in the Hollow: plain, set in main.lua.) Touching it hurts the frog. It has 1 health: the tongue catches it and reels it into the frog's mouth (a hit that
 -- left some would knock it away instead); it comes back to its home spot after a while. It never leaves the screen, nor chases a frog that has.
+-- A steady one (steady in a pane of the layout) keeps to its place over a gap and leaves the frog alone: it is there to be bounced off, across.
+-- It still stings when touched, glows brighter so that it can be told from the others, and is back sooner.
 local Fly = Object:extend()
 
 local T = {
@@ -46,6 +48,8 @@ local T = {
   backoffTime = 0.9,    -- after stinging the frog it flies off for this long
   reelTime = 0.13,      -- caught: pulled into the mouth over this long
   respawnTime = 5,
+  steadyBack = 2,       -- the same for a steady one
+  steadyLoop = 0.35,    -- how much of the loop around its home a steady one flies
   appearTime = 0.5,
   health = 1,
 }
@@ -166,7 +170,7 @@ function Fly:update(solids, dt, player, perches)
     self.y = self.fromY + (my - self.h / 2 - self.fromY) * k
     if self.timer <= 0 then
       self.state = "gone"
-      self.timer = T.respawnTime
+      self.timer = self.steady and T.steadyBack or T.respawnTime
       self.player:gulp()
     end
     return
@@ -191,11 +195,12 @@ function Fly:update(solids, dt, player, perches)
     px, py = player.x + player.w / 2, player.y + player.h / 2
     away = dist(px - cx, py - cy)
   end
-  local chasing = away and away < T.aggroRange and dist(px - self.homeX, py - self.homeY) < T.leash
+  local chasing = not self.steady and away and away < T.aggroRange and dist(px - self.homeX, py - self.homeY) < T.leash
 
   -- where to go, by default a lazy loop around home
-  local tx = self.homeX + math.sin(self.t * 1.1) * 34 + math.sin(self.t * 2.7) * 10
-  local ty = self.homeY + math.sin(self.t * 1.7) * 16
+  local loop = self.steady and T.steadyLoop or 1
+  local tx = self.homeX + (math.sin(self.t * 1.1) * 34 + math.sin(self.t * 2.7) * 10) * loop
+  local ty = self.homeY + math.sin(self.t * 1.7) * 16 * loop
   local speed, accel = T.homeSpeed, T.accel
   if self.state == "backoff" then
     if self.timer <= 0 then self:calm() end
@@ -224,7 +229,7 @@ function Fly:update(solids, dt, player, perches)
       end
     else
       self.rested = math.max(self.rested, T.noticeTime)
-      if not away or away > T.landFar then self:lookToLand(solids, dt, perches) else self.bored, self.spot = 0, nil end
+      if not self.steady and (not away or away > T.landFar) then self:lookToLand(solids, dt, perches) else self.bored, self.spot = 0, nil end
       if self.state == "landed" then return end
       if self.spot then tx, ty = self.spot.x, self.spot.y end
     end
@@ -268,7 +273,7 @@ function Fly:watch(player)
     local dx, dy = self.x + self.w / 2 - player.x - player.w / 2, self.y + self.h / 2 - player.y - player.h / 2
     if missed and dist(dx, dy) < T.dodgeRange then
       if self.state == "landed" then self:startle()
-      elseif self.shy <= 0 and (self.state == "fly" or self.state == "aim") then
+      elseif not self.steady and self.shy <= 0 and (self.state == "fly" or self.state == "aim") then
         self.state, self.timer, self.shy = "dodge", T.dodgeTime, T.shyTime
         self:split()
         self.vx, self.vy = (dx >= 0 and 0.6 or -0.6) * T.dodgeSpeed, -0.8 * T.dodgeSpeed
@@ -386,6 +391,7 @@ function Fly:drawGlow(lighting, ox, oy)
   if self.state == "gone" or self.state == "caught" then return end
   local a = (self.state == "aim" and 0.6 or 0.28) * (1 - self.appear / T.appearTime)
   lighting:glowAt(self.x + self.w / 2 + self.dir * 10 + ox, self.y + self.h / 2 + oy, 12, 1, 0.7, 0.25, a)
+  if self.steady then lighting:glowAt(self.x + self.w / 2 + ox, self.y + self.h / 2 + oy, 44, 1, 0.72, 0.28, 0.7 * (1 - self.appear / T.appearTime)) end
   if self.many > 0 then lighting:glowAt(self.x + self.w / 2 - self.dir * 8 + ox, self.y + self.h / 2 + 3 + oy, 30, 1, 0.85, 0.4, 0.8) end -- the light only the real one has
 end
 
