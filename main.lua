@@ -33,6 +33,7 @@ local Spit = require("libs.spit")
 local Settings = require("libs.settings")
 local Looks = require("libs.looks")
 local Platform = require("libs.platform")
+local Camera = require("libs.camera")
 
 local scale = 2
 local windowWidth, windowHeight = 960, 640
@@ -47,8 +48,9 @@ local near = {}
 -- such. A pane behind solid wood is live but never drawn or lit, so no place shows that the frog can't see into
 local seen = {}
 local solids = {}      -- what the frog collides with: its pane's collision and the live panes' around it
-local cam = { x = 0, y = 0, leanX = 0, leanY = 0, snap = true } -- the view's top-left, in the coordinates of the frog's pane
 local PW, PH = Room.paneW, Room.paneH
+local cam = Camera.new(PW, PH) -- cam.x, cam.y: the view's top-left, in the coordinates of the frog's pane
+cam.leanX, cam.leanY = 0, 0
 local lighting, atmosphere
 local map               -- the map of the panes seen so far
 local settings = Settings.new()
@@ -163,6 +165,40 @@ local function wakePane(p)
   end
 end
 
+-- the lights of the panes that can be seen
+local function lightPanes()
+  lighting:clear()
+  for _, n in ipairs(seen) do
+    local q, ox, oy = n.pane, n.ox, n.oy
+    if q.moon then
+      local l = lighting:addLight({ radius = 210, color = { 0.62, 0.72, 0.8 }, flicker = 0, glow = 80, glowColor = { 0.16, 0.2, 0.22 } }, q.moon[1] * scale + ox, q.moon[2] * scale + oy)
+      l.far = { q, 1, l.x, l.y }
+    end
+    local placed = {}
+    for i, l in ipairs(q.lights) do
+      placed[i] = lighting:addPlaced(l.kind, l.x + ox, l.y + oy)
+      if l.depth then placed[i].far = { q, l.depth, placed[i].x, placed[i].y } end
+      placed[i].area = room:areaAt(q, math.floor(l.x / 32), math.floor((l.y - 1) / 32))
+    end
+    for _, lt in ipairs(q.lanterns or {}) do lt:carry(placed[lt.spot.light]) end
+  end
+end
+
+-- while the view still glides away from where the frog came from, it shows panes that can't be seen from the frog's: those
+-- are drawn and lit too until it has left them
+local function seeInView()
+  local listed, changed = {}, false
+  for i = #seen, 1, -1 do
+    local n = seen[i]
+    listed[n] = true
+    if n.passing and not cam:shows(n.ox, n.oy) then table.remove(seen, i) n.passing, changed = nil, true end
+  end
+  for _, n in ipairs(near) do
+    if not listed[n] and cam:shows(n.ox, n.oy) then seen[#seen + 1] = n n.passing, changed = true, true end
+  end
+  if changed then lightPanes() end
+end
+
 -- the frog is now in pane p. seamless: it walked in, and the panes that stay live keep going as they are;
 -- otherwise (a respawn, a restart) every live pane starts fresh and the camera jumps to the frog
 local function enterPane(p, seamless)
@@ -184,21 +220,7 @@ local function enterPane(p, seamless)
   for _, n in ipairs(old) do if not live[n.pane] then n.pane.enemies = nil end end
   boss = p.keeper or boss
   if not seamless then cam.snap = true spit:clear() end
-  lighting:clear()
-  for _, n in ipairs(seen) do
-    local q, ox, oy = n.pane, n.ox, n.oy
-    if q.moon then
-      local l = lighting:addLight({ radius = 210, color = { 0.62, 0.72, 0.8 }, flicker = 0, glow = 80, glowColor = { 0.16, 0.2, 0.22 } }, q.moon[1] * scale + ox, q.moon[2] * scale + oy)
-      l.far = { q, 1, l.x, l.y }
-    end
-    local placed = {}
-    for i, l in ipairs(q.lights) do
-      placed[i] = lighting:addPlaced(l.kind, l.x + ox, l.y + oy)
-      if l.depth then placed[i].far = { q, l.depth, placed[i].x, placed[i].y } end
-      placed[i].area = room:areaAt(q, math.floor(l.x / 32), math.floor((l.y - 1) / 32))
-    end
-    for _, lt in ipairs(q.lanterns or {}) do lt:carry(placed[lt.spot.light]) end
-  end
+  lightPanes()
   if seamless then atmosphere.water = p.water else atmosphere:reset(p.water, room.waterY) end
   Sound.hum(boss and boss:isDead() and 0 or p.hum)
   for _, sign in ipairs(p.signs) do sign.alpha = 0 end
@@ -622,7 +644,7 @@ local function checkPaneExit()
     return
   end
   player:shift(-dx * PW, -dy * PH)
-  cam.x, cam.y = cam.x - dx * PW, cam.y - dy * PH
+  cam:shift(-dx * PW, -dy * PH)
   atmosphere:shift(-dx * PW, -dy * PH)
   spit:shift(-dx * PW, -dy * PH)
   enterPane(n, true)
@@ -669,17 +691,7 @@ local function signInReach()
   end
 end
 
--- how far the camera may look past a side of the frog's pane, 0..1 of a pane: all the way while the frog is level with
--- an opening in that edge, easing to nothing NEAR pixels away from it, so it never shows what lies behind solid wood
-local NEAR = 240
 local LEAN = 0.25 -- how much of the way the frog is from the middle of the view the eye goes with it
-local function reach(dx, dy, along)
-  local best = 0
-  for _, o in ipairs(room:openings(pane, dx, dy)) do
-    best = math.max(best, 1 - math.max(o[1] - along, along - o[2], 0) / NEAR)
-  end
-  return best
-end
 
 -- a boss's hall that goes on in the next pane (arenaAround in libs/room.lua), if the frog is in one: where the view stands in it. It moves
 -- only as far as it must to have a wall at its edge when the frog gets there, so as much of the hall as can be is seen
@@ -695,20 +707,18 @@ local function hallView(cx, cy)
   end
 end
 
--- the view follows the frog, but only looks past the sides of its pane where there is a way through, nearby
+-- where the view goes is in libs/camera.lua
 local function updateCamera(dt)
   local cx, cy = player.x + player.w / 2, player.y + player.h / 2
-  local x = math.max(-PW * reach(-1, 0, cy), math.min(PW * reach(1, 0, cy), cx - PW / 2))
-  local y = math.max(-PH * reach(0, -1, cx), math.min(PH * reach(0, 1, cx), cy - PH / 2))
-  if boss and boss.wall and boss == pane.enemies[1] then x, y = 0, 0 end -- a fight: the whole room, so that no warning is out of sight
+  local snap, held = cam.snap, nil
   local hx, hy = hallView(cx, cy)
-  if hx then x, y = hx, hy end
-  local k = cam.snap and 1 or math.min(1, 10 * dt)
-  cam.x, cam.y = cam.x + (x - cam.x) * k, cam.y + (y - cam.y) * k
+  if hx then held = { hx, hy }
+  elseif boss and boss.wall and boss == pane.enemies[1] then held = { 0, 0 } end -- a fight: the whole room, so that no warning is out of sight
+  cam:update(dt, player, function(dx, dy) return room:openings(pane, dx, dy) end, held)
+  seeInView()
   -- the distance also shifts a little with the frog, as the view itself stands still in most panes
-  k = cam.snap and 1 or math.min(1, 6 * dt)
+  local k = snap and 1 or math.min(1, 6 * dt)
   cam.leanX, cam.leanY = cam.leanX + ((cx - PW / 2 - cam.x) * LEAN - cam.leanX) * k, cam.leanY + ((cy - PH / 2 - cam.y) * LEAN - cam.leanY) * k
-  cam.snap = false
 end
 
 -- where the eye that sees the distance is, in the world
