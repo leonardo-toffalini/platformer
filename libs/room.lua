@@ -593,13 +593,37 @@ function Room:shift(p, n, ex, ey)
   local lag = Terrain.DEPTHS[n]
   return math.floor(lag * (ex - p.gx * PW) + 0.5), math.floor(lag * Terrain.RISE * (ey - p.gy * PH) + 0.5)
 end
+-- The distance is a little out of focus, so that what the frog can stand on is the sharpest thing on the screen: how far a pixel of it
+-- spreads, in art pixels, in its farthest depth and in its nearest. Done as it is drawn, by the graphics chip, so the painted pictures
+-- stay as they are. What is see-through has no color to give, or every edge would get a dark rim
+local BLUR = { far = 0.9, near = 0.55 }
+local blur
+local function blurShader()
+  blur = blur or love.graphics.newShader([[
+    uniform vec2 reach;
+    vec4 effect(vec4 color, Image t, vec2 at, vec2 screen) {
+      vec4 sum = vec4(0.0);
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        vec4 c = Texel(t, at + reach * vec2(float(x), float(y)));
+        sum += vec4(c.rgb * c.a, c.a) * (x == 0 ? 0.5 : 0.25) * (y == 0 ? 0.5 : 0.25);
+      }
+      return vec4(sum.rgb / max(sum.a, 0.001), sum.a) * color;
+    }]])
+  return blur
+end
+
 -- the caller keeps it inside the pane: the depths reach past it
 function Room:drawDepths(p, ex, ey)
   local m = Terrain.MARGIN * SCALE
+  local shader = blurShader()
+  love.graphics.setShader(shader)
   for _, n in ipairs(Terrain.ORDER) do local img = p.depths[n] if img then
     local x, y = self:shift(p, n, ex, ey)
+    local reach = BLUR.far + (BLUR.near - BLUR.far) * math.max(0, math.min(1, (n - 1) / (#Terrain.DEPTHS - 1)))
+    shader:send("reach", { reach / img:getWidth(), reach / img:getHeight() })
     love.graphics.draw(img, x - m, y - m, 0, SCALE)
   end end
+  love.graphics.setShader()
 end
 function Room:drawFront(p) love.graphics.draw(p.frontImg, 0, 0, 0, SCALE) end
 -- the wood over what hasn't been found
