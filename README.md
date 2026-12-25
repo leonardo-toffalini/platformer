@@ -126,6 +126,7 @@ on it carries the frog across. The long shelves on the boughs below catch a miss
 good (`libs/knot.lua`). Nothing is said about it, it is shown (`roots` in the layout):
 - **The roots** (`libs/root.lua`): each cage hangs from a long root that runs through the level to the door, with lights going along it. Opened,
   it goes dark and slack toward the door. There the first hangs limp, and the last stands until the frog walks up to it, and falls.
+  The door is a sprite (`tools/spriteGen/doorroots.js`), and the long roots are shaded in the same colors so that the two join.
 - **The two places** (`libs/kept.lua`): the high one is looked after, the low one hasn't been for long. The strokes on the wall are `tally` in the layout.
 - **The freed lights** (`libs/freed.lua`): they go ahead of the frog, wait for it at resting places, and end at the lantern beside the door, which burns
   brighter for each cage until Tock is beaten.
@@ -354,14 +355,15 @@ While a boss's door is shut the camera holds on its room, so that no warning is 
 
 ### The intro room
 The old training room is six panes on a 2D grid. The panes join up with no edges between them: the
-camera follows the frog (`updateCamera` in `main.lua`), and the panes around the frog's own are drawn and
+camera follows the frog (`libs/camera.lua`), and the panes around the frog's own are drawn and
 running too, each in its own coordinates. Sides with no pane beyond are invisible walls. A false wall (`7`) and the
 places that only false walls lead to are covered with wood, on the map too, and the camera doesn't look there, until the
 frog goes in: then the cover fades and the camera may pan over (`Room:findAreas` in `libs/room.lua`; nothing to mark in the layout). The camera only
 looks into a neighbour through an opening in the edge between them, never through solid wood. Where two kinds of
 place meet at an opening (the canopy down into the boughs), both panes are painted fading into each other's style
-(`blendStyles` in `libs/terrain.lua`), so there is no line. The camera looks through an opening more the closer the
-frog is to it (`reach` in `main.lua`), and a corner it can see with no pane there is painted as solid wood (`fills` in
+(`blendStyles` in `libs/terrain.lua`), so there is no line. The camera holds still while the frog
+fights, hops about or drops a shelf, and glides after it once it runs on, falls further or stands clearly higher or lower (`T` in
+`libs/camera.lua`). It looks down a hole once the frog is right beside it. A corner it can see with no pane there is painted as solid wood (`fills` in
 `libs/room.lua`).
 Panes marked `openTop` in the layout (The Canopy and Thorn Chasm, which have nothing above them) have no
 ceiling: the frog can jump off the top of the screen and drops back in. Meanwhile a marker with its portrait

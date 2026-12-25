@@ -222,6 +222,10 @@ PLACES = {
     "gates": dict(
         out="sprites/places/gates", size=(144, 144), origin=(72, 132),
         layers="hole wood reed", tags=each(200, 1, "sealed", "open", "tied", "broom", "board", "threads 1", "threads 2")),
+    # libs/root.lua counts these
+    "doorroots": dict(
+        out="sprites/places/doorroots", size=(160, 144), origin=(44, 124), wide=5,
+        layers="wood", tags=[("held", 1, 200)] + [(last + thing, n, ms) for last in ("low ", "high ") for thing, n, ms in (("alone", 1, 200), ("strains", 3, 90), ("falls", 8, 60))] + each(200, 1, "sprig", "dry sprig")),
     # libs/obstacle.lua counts these
     "obstacles": dict(
         out="sprites/places/obstacles", size=(176, 160), origin=(88, 40), wide=8,

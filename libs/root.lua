@@ -41,16 +41,32 @@ local function smooth(points, step)
 end
 Root.smooth = smooth
 
-local LIVE = { { 0.09, 0.06, 0.05 }, { 0.40, 0.28, 0.17 }, { 0.62, 0.47, 0.28 } } -- its edge, itself, its lit side
-local DEAD = { { 0.06, 0.05, 0.06 }, { 0.22, 0.20, 0.21 }, { 0.31, 0.29, 0.29 } }
+local function hex(...) -- a ramp as in tools/spriteGen/swamp.js
+  local ramp = {}
+  for i, h in ipairs({ ... }) do ramp[i] = { tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255 } end
+  return ramp
+end
+local INK = hex("0c0a18")[1]
+local LIVE = hex("1e1220", "3e2430", "673c36", "945c42", "c08a58") -- as in tools/spriteGen/doorroots.js, whose roots these run into
+local DEAD = hex("1a151b", "352c2c", "574a42", "7c6c5a", "a39178")
+-- It is shaded as the sprites are, with the light from up and left: disks laid along it, one color over the other, each smaller and
+-- further toward the light. How large, how far, and which color of the ramp
+local SHADES = { { 1, 0, 0, 2 }, { 0.76, -0.12, -0.2, 3 }, { 0.44, -0.22, -0.4, 4 }, { 0.14, -0.28, -0.56, 5 } }
+local MOST = 24 -- the widest disk, in pixels
 
--- one stretch of it at x, y, w wide, with put(layer, x, y, w, h)
-local function stamp(put, x, y, w)
-  x, y = math.floor(x / 2) * 2, math.floor(y / 2) * 2
-  local h = math.floor(w / 4) * 2
-  put(1, x - h - 2, y - h - 2, 2 * h + 4, 2 * h + 4)
-  put(2, x - h, y - h, 2 * h, 2 * h)
-  put(3, x - h, y - h, math.max(2, math.floor(h / 4) * 2), 2)
+local disks, quads
+local function loadDisks()
+  if disks then return end
+  local data = love.image.newImageData(MOST, MOST * MOST)
+  quads = {}
+  for d = 1, MOST do
+    for y = 0, d - 1 do for x = 0, d - 1 do
+      if (x + 0.5 - d / 2) ^ 2 + (y + 0.5 - d / 2) ^ 2 <= d * d / 4 then data:setPixel(x, (d - 1) * MOST + y, 1, 1, 1, 1) end
+    end end
+    quads[d] = love.graphics.newQuad(0, (d - 1) * MOST, d, d, MOST, MOST * MOST)
+  end
+  disks = love.graphics.newImage(data)
+  disks:setFilter("nearest", "nearest")
 end
 
 -- open(x, y): whether nothing solid is at this cell of the world
@@ -84,28 +100,73 @@ function Root:slack() return self.cutFor and math.min(#self.points, math.floor(s
 
 function Root:update(dt) if self.cutFor then self.cutFor = self.cutFor + dt end end
 
--- the whole root as three batches for each of its looks: all the edges, then the root, then its light side
+-- the whole root as batches for each of its looks: its edge, its shades, and its furrows and knots. Every point adds as many disks to a
+-- batch as any other, so that so many points are so many disks
 function Root:build()
-  local white = love.image.newImageData(1, 1)
-  white:setPixel(0, 0, 1, 1, 1, 1)
-  white = love.graphics.newImage(white)
-  self.batches = {}
-  for look, colors in ipairs({ LIVE, DEAD }) do
-    local b = {}
-    for i = 1, 3 do b[i] = love.graphics.newSpriteBatch(white, #self.points * 2, "static") b[i]:setColor(colors[i]) end
-    local function put(layer, x, y, w, h) b[layer]:add(x, y, 0, w, h) end
-    for i, p in ipairs(self.points) do
-      local thick = 6 + 5 * (i / #self.points) + math.sin(i * 0.05)
-      local sag = look == 2 and 7 * (0.6 + 0.6 * math.sin(i * 0.021)) or 0
-      stamp(put, p.x, p.y + sag, look == 2 and thick - 2 or thick)
-      -- fine side roots; every point adds two stamps, so that a number of points is a number of sprites
-      local k = i % 38
-      local side = (math.floor(i / 38) % 2) * 2 - 1
-      local q = k < 9 and k or 0
-      stamp(put, p.x + (q > 0 and side * q * 1.6 or 0), p.y + sag + (q > 0 and q * q * 0.22 or 0), q > 0 and 2 or 4)
+  loadDisks()
+  self.batches, self.sprigs = {}, {}
+  local n = #self.points
+  for look, ramp in ipairs({ LIVE, DEAD }) do
+    local list = {}
+    local function batch(each, color)
+      local b = love.graphics.newSpriteBatch(disks, n * each, "static")
+      if color then b:setColor(color) end
+      list[#list + 1] = { b = b, each = each }
+      return b
     end
-    self.batches[look] = b
+    local function disk(b, x, y, r)
+      local d = math.max(1, math.min(MOST, math.floor(2 * r + 0.5)))
+      b:add(quads[d], math.floor(x - d / 2 + 0.5), math.floor(y - d / 2 + 0.5))
+    end
+    local edge = batch(2, INK)
+    local shades = {}
+    for i, s in ipairs(SHADES) do shades[i] = batch(2, ramp[s[4]]) end
+    local marks = batch(4)
+    for i, p in ipairs(self.points) do
+      local sag = look == 2 and 7 * (0.6 + 0.6 * math.sin(i * 0.021)) * math.min(1, (n - i) / 40, i / 20) or 0
+      local r = (3.2 + 2.3 * i / n) * (1 + 0.1 * math.sin(i * 0.09) + 0.07 * math.sin(i * 0.23)) - (look == 2 and 0.4 or 0)
+      local x, y = p.x, p.y + sag
+      -- fine roots that fork off it, now on one side and now on the other
+      local from, k = math.floor(i / 47), i % 47
+      local side, long = from % 2 * 2 - 1, 11 + from * 7 % 9
+      local fx, fy, fr = x, y, 1
+      if k < long then fx, fy, fr = x + side * k * 0.9, y + k * 0.5 + k * k * 0.07, 2 * (1 - k / long) + 0.5 end
+      disk(edge, x, y, r + 1) disk(edge, fx, fy, k < long and fr + 1 or 1)
+      for s, shade in ipairs(SHADES) do
+        disk(shades[s], x + shade[2] * r, y + shade[3] * r, shade[1] * r)
+        disk(shades[s], fx + shade[2] * fr, fy + shade[3] * fr, shade[1] * fr)
+      end
+      local q = self.points[math.min(n, i + 1)]
+      local o = self.points[math.max(1, i - 1)]
+      local dx, dy = q.x - o.x, q.y - o.y
+      local len = math.max(0.01, math.sqrt(dx * dx + dy * dy))
+      for f = 0, 1 do -- furrows: short dark lines along it, that wander
+        local dash = math.floor((i + f * 6) / 11)
+        local at = (math.sin(dash * 2.7 + f * 2) * 0.55 + 0.1 * math.sin(i * 0.2)) * r
+        marks:setColor(ramp[math.sin(dash * 5.1 + f) > -0.2 and (f == 0 and 2 or 3) or 4])
+        marks:add(quads[1], math.floor(x - dy / len * at), math.floor(y + dx / len * at), 0, 2, 1)
+      end
+      local knot = i % 131 == 60 and i > 20
+      for size = 1, 2 do -- the knot's rim and its hole; elsewhere two that don't show
+        marks:setColor(ramp[size == 1 and 4 or 1])
+        if knot then disk(marks, x, y, size == 1 and 2.6 or 1.4) else marks:add(quads[1], x, y, 0, 0, 0) end
+      end
+      if look == 1 and i % 97 == 40 and p.open then self.sprigs[#self.sprigs + 1] = { i = i, x = x, y = y, r = r } end
+    end
+    self.batches[look] = list
   end
+end
+
+-- the sheet of tools/spriteGen/doorroots.js
+local SHEET = { w = 160, h = 144, ox = 44, oy = 124, wide = 5, held = 0, first = { 13, 1 }, strains = 3, falls = 8, sprig = 25, dry = 26 }
+local function picture(frame, x, y, flip)
+  if not SHEET.image then
+    SHEET.image, SHEET.quads = love.graphics.newImage("sprites/places/doorroots.png"), {}
+    SHEET.image:setFilter("nearest", "nearest")
+    local w, h = SHEET.image:getDimensions()
+    for i = 0, SHEET.dry do SHEET.quads[i] = love.graphics.newQuad(i % SHEET.wide * SHEET.w, math.floor(i / SHEET.wide) * SHEET.h, SHEET.w, SHEET.h, w, h) end
+  end
+  love.graphics.draw(SHEET.image, SHEET.quads[frame], math.floor(x), math.floor(y), 0, flip and -1 or 1, 1, SHEET.ox, SHEET.oy)
 end
 
 -- in pixels of the world
@@ -113,12 +174,15 @@ function Root:draw()
   if not self.batches then self:build() end
   local dark, n = self:slack(), #self.points
   love.graphics.setColor(1, 1, 1)
-  for look, b in ipairs(self.batches) do
+  for look, list in ipairs(self.batches) do
     local from, count = look == 1 and dark or 0, look == 1 and n - dark or dark
-    if count > 0 then for i = 1, 3 do
-      b[i]:setDrawRange(from * 2 + 1, count * 2)
-      love.graphics.draw(b[i])
+    if count > 0 then for _, l in ipairs(list) do
+      l.b:setDrawRange(from * l.each + 1, count * l.each)
+      love.graphics.draw(l.b)
     end end
+  end
+  for k, s in ipairs(self.sprigs) do
+    if s.i > dark then picture(SHEET.sprig, s.x, s.y - s.r * 0.6, k % 2 == 0) else picture(SHEET.dry, s.x, s.y + s.r + 4, k % 2 == 0) end
   end
 end
 
@@ -143,16 +207,11 @@ end
 
 ---------------------------------------------------------------- the doorway
 
--- how each of them is woven across the door, in cells from its upper left corner: as it holds, limp, and on the ground
-local WOVEN = {
-  { { { 2.2, 0.1 }, { 1.5, 0.1 }, { 0.4, 0.55 }, { 1.65, 1.15 }, { 0.35, 1.75 }, { 1.6, 2.35 }, { 0.9, 3 } },
-    { { 2.2, 0.1 }, { 1.8, 0.2 }, { 1.55, 0.6 }, { 1.7, 1.0 }, { 1.5, 1.35 }, { 1.65, 1.65 }, { 1.4, 1.85 } },
-    { { 2.0, 2.9 }, { 1.8, 2.5 }, { 1.45, 2.95 }, { 1.0, 2.35 }, { 0.75, 2.95 }, { 0.3, 2.6 }, { 0.1, 2.9 } } },
-  { { { 2.2, 2.85 }, { 1.6, 2.9 }, { 0.4, 2.4 }, { 1.65, 1.8 }, { 0.35, 1.2 }, { 1.6, 0.6 }, { 0.8, 0 } },
-    { { 2.2, 2.85 }, { 1.7, 2.9 }, { 1.2, 2.6 }, { 1.5, 2.3 }, { 0.9, 2.5 }, { 0.6, 2.8 }, { 0.2, 2.9 } },
-    { { 2.2, 2.85 }, { 1.7, 2.95 }, { 1.3, 2.45 }, { 0.9, 2.95 }, { 0.5, 2.6 }, { 0.1, 2.95 }, { -0.3, 2.8 } } },
+-- where the lights go in each of them while it holds, in pixels from the upper left corner of the door
+local WAYS = {
+  { { 74, 3 }, { 54, 5 }, { 22, 11 }, { 8, 30 }, { 34, 45 }, { 56, 59 }, { 35, 76 }, { 11, 87 } },
+  { { 74, 91 }, { 54, 88 }, { 20, 83 }, { 6, 65 }, { 31, 50 }, { 57, 36 }, { 36, 18 }, { 13, 7 } },
 }
-local HAIRS = { { 0, 0, 20 }, { 0.3, 0.32, 8 }, { -0.25, -0.3, 6 } } -- the root itself, and two thin ones that go with it: moved so far, and so thick
 
 local Door = {}
 Door.__index = Door
@@ -177,51 +236,30 @@ function Door:update(dt, near)
   elseif self:cut() == #self.roots and near and near < T.near then self.t = 0 return "creaks" end
 end
 
--- the ways of root i now: from one of WOVEN to another
-function Door:pose(i)
-  local r, w = self.roots[i], WOVEN[i]
-  local from = r.cutFor and r ~= self.last and 2 or 1
-  local k = self.t and math.max(0, math.min(1, (self.t - T.waits) / T.falls)) or 0
-  k = k * k
-  local shake = self.t and self.t < T.waits and math.sin(self.t * 70) * 0.05 or 0
-  local list = {}
-  for j = 1, #w[1] do list[j] = { w[from][j][1] * (1 - k) + w[3][j][1] * k + shake, w[from][j][2] * (1 - k) + w[3][j][2] * k } end
-  return list, r.cutFor and r ~= self.last or self.t ~= nil
-end
-
 -- d: the door, in the pixels of its pane
 function Door:draw(d)
-  for i in ipairs(self.roots) do
-    local way, dead = self:pose(i)
-    local layers = { {}, {}, {} }
-    local function put(layer, x, y, w, h) local l = layers[layer] l[#l + 1] = { x, y, w, h } end
-    for _, hair in ipairs(HAIRS) do
-      local pts = {}
-      for j, p in ipairs(way) do
-        local tied = (j == 1) and 0 or 1
-        pts[j] = { d.x + (p[1] + hair[1] * tied) * CELL, d.y + math.min(2.95, math.max(0, p[2] + hair[2] * tied)) * CELL }
-      end
-      local list = smooth(pts, 4)
-      for n, p in ipairs(list) do stamp(put, p[1] + 2 * math.sin(n * 0.35 + i), p[2], math.min(hair[3], 11 + n * 0.8) * (1 - 0.45 * n / #list)) end -- as thick at first as the root that comes in
-    end
-    for n, color in ipairs(dead and DEAD or LIVE) do
-      love.graphics.setColor(color)
-      for _, q in ipairs(layers[n]) do love.graphics.rectangle("fill", q[1], q[2], q[3], q[4]) end
-    end
+  local frame = SHEET.held
+  if self:cut() > 0 then
+    local last = 1
+    for i, r in ipairs(self.roots) do if r == self.last or not self.last and not r.cutFor then last = i end end
+    frame = SHEET.first[last]
+    if self.t and self.t < T.waits then frame = frame + 1 + math.floor(self.t / T.waits * 6) % SHEET.strains
+    elseif self.t then frame = frame + SHEET.strains + math.min(SHEET.falls, 1 + math.floor((self.t - T.waits) / T.falls * SHEET.falls)) end
   end
   love.graphics.setColor(1, 1, 1)
+  picture(frame, d.x, d.y + d.h)
 end
 
 function Door:drawGlow(d, time, lighting, ox, oy)
-  for i in ipairs(self.roots) do
-    local way, dead = self:pose(i)
-    if not dead then
-      local pts = {}
-      for j, p in ipairs(way) do pts[j] = { d.x + p[1] * CELL, d.y + p[2] * CELL } end
-      local list = smooth(pts, 4)
-      for n = math.floor(time * 14 + i * 9) % 18 + 1, #list, 18 do
-        lighting:glowAt(list[n][1] + ox, list[n][2] + oy, 26, 0.75, 1, 0.35, 0.4)
-        lighting:glowAt(list[n][1] + ox, list[n][2] + oy, 8, 0.95, 1, 0.7, 0.6)
+  for i, r in ipairs(self.roots) do
+    if not r.cutFor or r == self.last and not self.t then
+      self.ways = self.ways or {}
+      self.ways[i] = self.ways[i] or smooth(WAYS[i], 2)
+      local list = self.ways[i]
+      for n = math.floor(time * 28 + i * 18) % 60 + 1, #list, 60 do
+        local x, y = list[n][1] + d.x + ox, list[n][2] + d.y + oy
+        lighting:glowAt(x, y, 22, 0.75, 1, 0.35, 0.4)
+        lighting:glowAt(x, y, 7, 0.95, 1, 0.7, 0.6)
       end
     end
   end
