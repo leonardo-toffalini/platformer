@@ -7,17 +7,19 @@
 local Haze = {}
 Haze.__index = Haze
 
--- how strong each part is, 0 for none. The debug panel turns these
-Haze.K = { beams = 0.4, dapple = 0.4, halo = 0.8, edges = 0, fog = 1, mist = 0.3, colors = 0.6, spores = 0.45, lantern = 1 }
+-- how strong each part is, 0 for none; dim is how much darker the background gets. The debug panel turns these
+Haze.K = { beams = 0.4, dapple = 0, halo = 0.8, edges = 0, fog = 1, mist = 0.3, colors = 0.6, dim = 1, spores = 0.45, lantern = 1 }
 
--- The parts of the tree. dark, light: the colors its background goes from and to, and by: how far it goes there. fog: the fog's color.
--- beams: moonlight, also on the ground. mist: on the floors. edges: the moon on the rims of things
+-- The parts of the tree. dark, light: the colors its background goes from and to, and by: how far it goes there. dim: how bright the background
+-- stays, so that lamps and the frog are the brightest there. fog: the fog's color.
+-- Each part has one thing of its own besides that, as all of it at once is too much and too bright: beams of moonlight under the crown,
+-- halos around the lanterns in the boughs, mist on the floors of the hall. edges: the moon on the rims of things
 Haze.AREAS = {
-  crown = { dark = { 0.02, 0.05, 0.14 }, light = { 0.42, 0.62, 0.95 }, by = 0.66, fog = { 0.34, 0.48, 0.66 }, bank = 0.65, beams = 0.85, mist = 0.35, edges = 1 },
-  sky = { dark = { 0.02, 0.05, 0.14 }, light = { 0.42, 0.62, 0.95 }, by = 0.45, fog = { 0.42, 0.58, 0.78 }, bank = 0.5, beams = 0, mist = 0.2, edges = 1 },
-  boughs = { dark = { 0.03, 0.09, 0.02 }, light = { 0.44, 0.7, 0.36 }, by = 0.4, fog = { 0.28, 0.48, 0.38 }, bank = 0.8, beams = 0.5, mist = 0.45, edges = 0.5 },
-  hall = { dark = { 0.035, 0.03, 0.075 }, light = { 0.36, 0.36, 0.58 }, by = 0.8, fog = { 0.36, 0.4, 0.58 }, bank = 0.8, beams = 0, mist = 1, edges = 0.5 },
-  trunk = { dark = { 0.02, 0.05, 0.08 }, light = { 0.4, 0.55, 0.6 }, by = 0, fog = { 0.36, 0.5, 0.56 }, bank = 0.5, beams = 0, mist = 0.4, edges = 0.3 },
+  crown = { dark = { 0.02, 0.05, 0.14 }, light = { 0.42, 0.62, 0.95 }, by = 0.66, dim = 0.8, fog = { 0.26, 0.37, 0.52 }, bank = 0.65, beams = 0.85, halo = 0.3, mist = 0, edges = 1 },
+  sky = { dark = { 0.02, 0.05, 0.14 }, light = { 0.42, 0.62, 0.95 }, by = 0.45, dim = 0.85, fog = { 0.26, 0.37, 0.52 }, bank = 0.4, beams = 0, halo = 0.3, mist = 0, edges = 1 },
+  boughs = { dark = { 0.03, 0.09, 0.02 }, light = { 0.44, 0.7, 0.36 }, by = 0.4, dim = 0.6, fog = { 0.2, 0.36, 0.28 }, bank = 0.7, beams = 0, halo = 0.8, mist = 0, edges = 0.5 },
+  hall = { dark = { 0.035, 0.03, 0.075 }, light = { 0.36, 0.36, 0.58 }, by = 0.8, dim = 1, fog = { 0.27, 0.3, 0.44 }, bank = 0.7, beams = 0, halo = 0.4, mist = 1, edges = 0.5 },
+  trunk = { dark = { 0.02, 0.05, 0.08 }, light = { 0.4, 0.55, 0.6 }, by = 0, dim = 0.8, fog = { 0.27, 0.38, 0.42 }, bank = 0.4, beams = 0, halo = 0.4, mist = 0, edges = 0.3 },
 }
 function Haze.areaOf(def)
   if def.id and def.id:match("^W%d") then return "hall" end
@@ -31,7 +33,7 @@ local TRAIL = 10       -- how many places it keeps where the frog went through t
 local CLOSES = 1.6     -- seconds until the mist has closed there
 local CLEAR = 420      -- how far a lit lantern clears the fog
 local LANTERNS = 4     -- how many of those count at once
-local SPORES = 11      -- to each patch of glowing mushrooms
+local SPORES = 7      -- to each patch of glowing mushrooms
 local floor, max, min = math.floor, math.max, math.min
 
 ---------------------------------------------------------------- what the mist lies on
@@ -110,11 +112,12 @@ local SOURCE = {
   -- the color of each part of the tree, over the finished background
   colors = PRE .. [[
     uniform float k;
+    uniform float dim;
     vec4 effect(vec4 c, Image t, vec2 uv, vec2 s) {
       vec4 a = Texel(t, uv);
       vec2 w = corner + uv * size;
       vec4 dark = area(w, 0.0), light = area(w, 1.0);
-      return vec4(mix(a.rgb, mix(dark.rgb, light.rgb, smoothstep(0.02, 0.62, dot(a.rgb, vec3(0.3, 0.5, 0.2)))), dark.a * k), a.a);
+      return vec4(mix(a.rgb, mix(dark.rgb, light.rgb, smoothstep(0.02, 0.62, dot(a.rgb, vec3(0.3, 0.5, 0.2)))), dark.a * k) * clamp(1.0 - (1.0 - light.a) * dim, 0.1, 1.0), a.a);
     }]],
   fog = PRE .. [[
     uniform vec4 bank;            // how large, from where on it is fog, how soft, which
@@ -132,7 +135,7 @@ local SOURCE = {
         a *= 1.0 - lanterns[i].z * (1.0 - smoothstep(130.0, 420.0, r));
         more = max(more, lanterns[i].w * (1.0 - smoothstep(200.0, 520.0, r)));
       }
-      tone.rgb = mix(tone.rgb, vec3(0.36, 0.5, 0.6), more * 0.7);
+      tone.rgb = mix(tone.rgb, vec3(0.24, 0.34, 0.42), more * 0.7);
       return vec4(tone.rgb, clamp(a * (1.0 + 0.5 * more), 0.0, 0.85) * steps(smoothstep(bank.y, bank.y + bank.z, n + 0.06 * more), 8.0, w));
     }]],
   beams = PRE .. BEAM .. [[
@@ -225,7 +228,7 @@ local SOURCE = {
       float r = length((w - at.xy) * vec2(1.0, 1.08)) / at.z;
       if (r > 1.0) return vec4(0.0, 0.0, 0.0, 1.0);
       float v = pow(1.0 - r, 1.7) * (0.45 + lump(w * 0.014 + vec2(time * 0.05, 0.0))) + 0.3 * pow(1.0 - r, 7.0);
-      return vec4(c.rgb * steps(v, 10.0, w) * mix(1.0, 0.42, Texel(near, half2 / size).r), 1.0);
+      return vec4(c.rgb * steps(v, 10.0, w) * mix(1.0, area(w, 3.0).a, c.a) * mix(1.0, 0.42, Texel(near, half2 / size).r), 1.0);
     }]],
 }
 
@@ -302,9 +305,9 @@ function Haze:enter(room)
     local a = Haze.AREAS[Haze.areaOf({ id = p.id, place = p.look })]
     local calm = p.boss and 0.4 or 1 -- a fight has to be seen
     data:setPixel(x, y, a.dark[1], a.dark[2], a.dark[3], a.by)
-    data:setPixel(x, y + h, a.light[1], a.light[2], a.light[3], 1)
+    data:setPixel(x, y + h, a.light[1], a.light[2], a.light[3], a.dim)
     data:setPixel(x, y + 2 * h, a.fog[1], a.fog[2], a.fog[3], a.bank * calm)
-    data:setPixel(x, y + 3 * h, a.beams * calm, a.mist * calm, a.edges, 1)
+    data:setPixel(x, y + 3 * h, a.beams * calm, a.mist * calm, a.edges, a.halo)
   end end
   self.areas = love.graphics.newImage(data)
   self.areas:setFilter("nearest", "nearest")
@@ -391,11 +394,8 @@ end
 
 local BANKS = { -- of fog, from the furthest. at: what is drawn next. bank: as in the shader. slide: as `lag` in libs/moss.lua
   { at = "mist", bank = { 0.0085, 0.44, 0.2, 3 }, k = 0.62, slide = 0.32 },
-  { at = "branches", bank = { 0.0105, 0.48, 0.17, 17 }, k = 0.5, slide = 0.2 },
-  { at = "under", bank = { 0.013, 0.5, 0.17, 41 }, k = 0.36, slide = 0.08 },
-  { at = "over", bank = { 0.009, 0.5, 0.2, 77 }, k = 0.13, slide = 0 },
+  { at = "under", bank = { 0.0115, 0.49, 0.17, 41 }, k = 0.36, slide = 0.08 },
 }
-Haze.BANKS = BANKS
 
 -- place: which layer comes next in main.lua: "mist" and "branches" (libs/moss.lua), "under" (the background is finished, the plants and
 -- the ground come next), "frog", "over" (what is in front of it)
@@ -413,7 +413,7 @@ function Haze:at(place)
     end
     lay(self, "fog", { bank = b.bank, k = b.k * K.fog, slide = b.slide, lanterns = lanterns })
   end end end
-  if place == "under" and K.colors > 0 then
+  if place == "under" and (K.colors > 0 or K.dim > 0) then
     lg.push("all")
     lg.reset()
     lg.setBlendMode("replace", "premultiplied")
@@ -421,7 +421,7 @@ function Haze:at(place)
     lg.draw(scene)
     lg.setCanvas(scene)
     local s = self.shaders.colors
-    send(self, "colors", { k = min(1.25, K.colors) })
+    send(self, "colors", { k = min(1.25, K.colors), dim = K.dim })
     s:send("corner", { self.x - self.dx, self.y - self.dy })
     s:send("size", { self.w, self.h })
     lg.draw(self.whole)
@@ -466,8 +466,7 @@ function Haze:shine()
   for _, l in ipairs(self.lights) do
     local x, y = l.x + self.ox, l.y + self.oy
     local shown = l.area and l.area.k or 1 -- in a place not found yet (libs/room.lua)
-    if l.air == "halo" and K.halo > 0 then halo(x, y, 230, 0.32 * K.halo * shown, 0.18 * K.halo * shown, 0.06 * K.halo * shown)
-    elseif l.air == "spores" and K.spores > 0 then halo(x, y - 14, 125, 0.06 * K.spores * shown, 0.28 * K.spores * shown, 0.3 * K.spores * shown) end
+    if l.air == "halo" and K.halo > 0 then halo(x, y, 230, 0.32 * K.halo * shown, 0.18 * K.halo * shown, 0.06 * K.halo * shown) end
   end
   for _, s in ipairs(self.shrines) do
     local k = s[4] * K.lantern
@@ -493,7 +492,7 @@ function Haze:shine()
   end end end
   lg.setColor(1, 1, 1, 1)
   lg.setCanvas(target)
-  lg.setBlendMode("add", "premultiplied")
+  lg.setBlendMode("screen", "premultiplied") -- and not added: what is bright already gets hardly brighter
   lg.draw(self.small, self.dx, self.dy, 0, 2)
   lg.pop()
 end

@@ -229,7 +229,7 @@ function Panel:build()
   for _, l in ipairs({ { "beams", "moonbeams", "The slanted light through the leaves, in the Hollow like all of these. 0 is none." }, { "dapple", "dappled light", "Patches of light that move over the ground." },
     { "halo", "lantern halos", "The light of the hanging lanterns on the fog." }, { "edges", "moonlit edges", "The light on the rims of things." }, { "fog", "fog banks", "The fog that drifts between the layers." },
     { "mist", "ground mist", "What lies on the floors, and gives way to the frog." }, { "colors", "color of each area", "Blue under the crown, green in the boughs, dim violet in the hall." },
-    { "spores", "glowing spores", "What rises from the blue mushrooms." }, { "lantern", "lit lanterns clear the air", "How much the fog goes away, and how far they shine on it." } }) do
+    { "dim", "darker background", "How much darker what is behind the frog gets. 0 is as it was." }, { "spores", "glowing spores", "What rises from the blue mushrooms." }, { "lantern", "lit lanterns clear the air", "How much the fog goes away, and how far they shine on it." } }) do
     one(self, l[2], l[3], K, l[1], 0, 2, 0.05, where)
   end
 

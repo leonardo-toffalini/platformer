@@ -7,7 +7,7 @@ local parts = {}
 for _, def in ipairs(dofile("maps/hollow/layout.lua").panes) do
   local a = Haze.AREAS[Haze.areaOf(def)]
   parts[Haze.areaOf(def)] = true
-  for _, k in ipairs({ "by", "bank", "beams", "mist", "edges" }) do assert(a[k] >= 0 and a[k] <= 1, k) end
+  for _, k in ipairs({ "by", "dim", "bank", "beams", "halo", "mist", "edges" }) do assert(a[k] >= 0 and a[k] <= 1, k) end
 end
 for name in pairs(Haze.AREAS) do assert(parts[name], "no screen is part of the " .. name) end
 

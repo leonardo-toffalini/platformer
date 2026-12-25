@@ -534,13 +534,15 @@ Everything is pixel art drawn by scripts; run them from the repo root.
 lanterns, glowing mushrooms and cages in a layout light up automatically (`placeLights` at the top of that file). `libs/atmosphere.lua` adds fireflies, mist and the
 water at the bottom of panes with nothing below them.
 
-The light and fog of the Hollow are in `libs/haze.lua`: beams of moonlight, patches of light on the ground, rims toward the moon, banks of fog
-between the layers, mist on the floors that opens before the frog and heaps up beside it, halos around lanterns, spores over the blue
-mushrooms. Its shaders work on a picture of half the size, a dot to each pixel of the art, that stays put on the world. `AREAS` gives each
-part of the tree its color and says how much of each it gets: blue under the crown, green in the boughs, dim violet in the hall (`W`). The
-fog is thick and cold around a lantern that was never lit, and clears for good once it is. No mist lies by thorns or in a hidden place.
-How strong each one is stands in `K`, with a slider in the debug panel ("Light and fog"). The rims are turned off there. Beside a moon the furthest moss and trunks are left
-out (`moonlit`), so that it can be seen. Later levels have none of it yet.
+The light and fog of the Hollow are in `libs/haze.lua`. Its shaders work on a picture of half the size, a dot to each pixel of the art, that
+stays put on the world. `AREAS` gives each part of the tree its color, makes its background darker (`dim`), so that lamps and the frog are the
+brightest there, and lets two banks of fog drift behind the ground. On top of that each part has **one** thing of its own, as all of it at once
+is too much and looks overexposed: beams of moonlight under the crown, halos around the lanterns in the boughs, mist on the floors of the hall (`W`),
+which opens before the frog and heaps up beside it. A few spores rise from the blue mushrooms. The light is laid on with "screen", not added, so
+nothing is burnt out. The fog is thick and cold around a lantern that was never lit, and clears for good once it is. No mist lies by thorns or
+in a hidden place. How strong each one is stands in `K`, with a slider in the debug panel ("Light and fog"); the moving patches of light and the rims
+toward the moon are off there. Beside a moon the furthest moss and trunks are left out (`moonlit`), so that it can be seen. Later levels have
+none of it yet.
 
 A slow, gusting breeze (`libs/breeze.lua`) moves everything loose together. Hanging lanterns (`libs/lantern.lua`)
 swing on their vines and carry their light with them. Bits of leaf and
