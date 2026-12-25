@@ -198,11 +198,12 @@ function Panel:build()
   one(self, "blur: nearest", "The same for the nearest part of the background.", Blur, "near", 0, 3, 0.05, "libs/room.lua, BLUR")
   one(self, "vignette", "How dark the corners of the view are.", require("libs.lighting").VIGNETTE, "corner", 0, 1, 0.05, "libs/lighting.lua, VIGNETTE")
   local M = Moss.LAYERS
-  for _, l in ipairs({ { "haze", "moss, farthest", "The pale mass furthest back." }, { "far", "moss, far", "The mass before it." }, { "branches", "branches", "The twisted branches." },
-    { "mid", "moss, close behind", "The dark mass right behind the frog." }, { "ground", "moss on the ground", "What covers the ground, walls and undersides." } }) do
+  for _, l in ipairs({ { "haze", "moss, farthest", "The pale mass furthest back." }, { "trunks", "far trunks", "The great trunks in the haze." }, { "mist", "mist, far", "What lies before the far trunks." }, { "far", "moss, far", "The mass before it." }, { "branches", "branches", "The twisted branches." },
+    { "haar", "mist, close", "What lies behind the dark mass." }, { "mid", "moss, close behind", "The dark mass right behind the frog." }, { "ground", "moss on the ground", "What covers the ground, walls and undersides." } }) do
     local where = "libs/moss.lua, LAYERS." .. l[1]
     one(self, l[2] .. ": brightness", l[3] .. " 1 is as it was painted.", M[l[1]], "bright", 0, 3, 0.05, where)
     if M[l[1]].lag then times(self, l[2] .. ": slide", "How much it slides against the ground as you move.", { { M[l[1]], "lag" } }, 0, 3, where) end
+    if M[l[1]].fog then one(self, l[2] .. ": fog", "How much of the pale fog lies before it. More looks further away.", M[l[1]], "fog", 0, 1, 0.01, where) end
   end
   local B = require("libs.brush").LAYERS
   for _, l in ipairs({ { "back", "brush, behind", "Plants and stones a little behind the ground." }, { "low", "brush, right behind", "Those right behind the frog." },

@@ -212,7 +212,10 @@ frog's feet, but for a thin sprig here and there, and none of it stands before w
 frog can go. Hundreds of small pieces make up each layer, but it is one draw for a pane, and a shader makes the plants sway; a pane is laid
 a little every step before it comes into view. Moss over a false wall goes away with the wall, and the roots of Tock's door stay in sight.
 Larger ferns, foxgloves, saplings and tall mushrooms stand behind the frog too, and give way to it (`libs/grove.lua`). Boss rooms have
-only what is in front and far behind. A faint vignette darkens the edges of the view in every level (`VIGNETTE` in `libs/lighting.lua`).
+only what is in front and far behind. 
+`libs/air.lua` puts the air between them: a pale fog before each of the far layers (`fog` in `LAYERS`), mist on the floors, blur on what is
+furthest and on what is nearest, and black for the inside of the wood (`SHADE`), so that only its edge is seen. The nearest layer is large and
+out of focus, and may hang into a room from thick wood, but only high over what can be stood on. A faint vignette darkens the edges of the view in every level (`VIGNETTE` in `libs/lighting.lua`).
 
 What grows, hangs and stands there is `libs/decor.lua`: sprites from `sprites/places`, at the mobs' pixel density. It puts
 them where the layout has them, and adds moss, shoots, leaves over the corners and lichen (in the Cradlewood willow twigs)

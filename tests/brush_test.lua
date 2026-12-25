@@ -18,7 +18,7 @@ for _, def in ipairs(panes) do
   for layer, list in pairs(plan(def)) do
     local drift = Brush.LAYERS[layer].drift
     for _, v in ipairs(list) do
-      local k, x, y, s = Brush.KINDS[v[10]], v[2], v[3], v[5]
+      local k, x, y, s = Brush.KINDS[v[10]], v[2], v[3], v[5] * (layer == "near" and 0.85 or 1)
       assert(v[1] >= 0 and v[1] < 30, "no frame " .. v[1])
       sum[layer], count[layer] = (sum[layer] or 0) + (v[6] + v[7] + v[8]) / 3, (count[layer] or 0) + 1
       if layer == "front" then
@@ -36,7 +36,9 @@ for _, def in ipairs(panes) do
         if k.way == Brush.KINDS.vine.way then top, foot = y, y + k.high * s end
         for r = math.max(0, math.floor(top / CELL)), math.min(19, math.floor(foot / CELL)) do
           for c = math.max(-5, math.floor((x - k.half * s - drift) / CELL)), math.min(34, math.floor((x + k.half * s + drift) / CELL)) do
-            assert(at(c, r) == "#", ("%s: a %s of layer %s can hide %d, %d"):format(def.id, v[10], layer, c, r))
+            local open = layer == "near" and top > 0 and k.way == Brush.KINDS.vine.way -- what hangs into a room: over no ground or shelf, and nothing that hurts
+            local ch = at(c, r)
+            assert(ch == "#" or open and ch ~= "=" and not Thorns.is(ch) and at(c, r + 1) ~= "=" and at(c, r + 1) ~= "#", ("%s: a %s of layer %s can hide %d, %d"):format(def.id, v[10], layer, c, r))
           end
         end
       end

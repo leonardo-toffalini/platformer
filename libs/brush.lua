@@ -5,17 +5,18 @@
 -- SpriteBatch for each layer of a pane; a shader lets them all sway, so that they cost one draw. Laid along with the moss (libs/moss.lua).
 local Thorns = require("libs.thorns")
 local Breeze = require("libs.breeze")
+local Air = require("libs.air")
 
 local Brush = {}
 
 local CELL, COLS, ROWS = 32, 30, 20
--- lag, drift: as in libs/moss.lua. c: its color over the pieces' own
+-- lag, drift, rise, fog: as in libs/moss.lua. c: its color over the pieces' own
 local LAYERS = {
-  back = { lag = 0.09, drift = 40, bright = 1, c = { 0.36, 0.5, 0.52 } },
-  low = { lag = 0.04, drift = 20, bright = 1, c = { 0.62, 0.7, 0.72 } },
-  front = { lag = -0.05, drift = 22, bright = 1, c = { 0.66, 0.7, 0.7 } },
-  lower = { lag = -0.11, drift = 44, bright = 1, c = { 0.32, 0.38, 0.42 } },
-  near = { lag = -0.22, drift = 80, bright = 1, c = { 0.09, 0.12, 0.14 } },
+  back = { lag = 0.08, drift = 36, rise = 8, fog = 0.16, bright = 1, c = { 0.36, 0.5, 0.52 } },
+  low = { lag = 0.035, drift = 18, rise = 4, fog = 0.03, bright = 1, c = { 0.62, 0.7, 0.72 } },
+  front = { lag = -0.06, drift = 26, rise = 4, bright = 1, c = { 0.66, 0.7, 0.7 } },
+  lower = { lag = -0.17, drift = 64, rise = 12, bright = 1, c = { 0.24, 0.33, 0.35 } },
+  near = { lag = -0.42, drift = 96, rise = 24, bright = 1, c = { 0.035, 0.055, 0.064 } }, -- out of focus
 }
 -- first: its frame. many: its variants. half: how far it reaches to the sides, high: up from its foot, or down from where it hangs.
 -- way: how it sways: up from its foot, down from where it hangs, or not at all
@@ -148,42 +149,55 @@ function Brush.plan(p, at, hidden, shown, rest)
       rest()
       local x = (i + hash(i + X, way + Y, seed)) * every
       local k, deep = KINDS[pick(way > 0 and of[layer] or of.hang, i + X, way + seed + Y)], 0
-      local half = k.half * (size + more) + LAYERS[layer].drift
+      local half = k.half * (size + more) * (layer == "near" and 0.85 or 1) + LAYERS[layer].drift
       while deep < 7 do
         local r = way > 0 and ROWS - 1 - deep or deep
         if not all(buried, max(-5 * CELL, x - half), min((COLS + 5) * CELL - 1, x + half), r * CELL, r * CELL) then break end
         deep = deep + 1
       end
-      local s = min(size + more * hash(i, X + Y, seed + 1), (deep * CELL - 10 - off) / (k.high + 4))
+      local s = min(size + more * hash(i, X + Y, seed + 1), (deep * CELL - 10 - off - LAYERS[layer].rise) / (k.high + 4))
       if s > 0.75 then put(layer, k.name, x, way > 0 and ROWS * CELL - off or off, s, dim, seed) end
     end
   end
   for _, way in ipairs({ 1, -1 }) do
     frame("lower", way, 34, way > 0 and 44 or 18, 1.1, 0.5, 0.8, 370)
     frame("lower", way, 46, way > 0 and 26 or 6, 1, 0.4, 1, 375)
-    frame("near", way, 48, -6, 1.5, 0.5, 1.5, 411)
-    frame("near", way, 48, -6, 1.1, 0.4, 0.8, 412)
+    frame("near", way, 64, -30, 2.1, 0.6, 1, 411)
+    frame("near", way, 64, -30, 1.5, 0.5, 1, 412)
   end
+  -- and here and there something large hangs into the open from the wood above, high over all that can be stood on
+  for r = 0, ROWS - 1 do for i = 0, 5 do
+    rest()
+    local x = (i + hash(i + X, r + Y, 420)) * 5 * CELL
+    local k = KINDS[pick(of.hang, i + X, r + Y + 420)]
+    local s = 1.5 + 0.7 * hash(x + X, r, 421)
+    local half, long = k.half * s * 0.85 + LAYERS.near.drift, k.high * s
+    if not p.boss and hash(x + X, r + Y, 422) < 0.8 and r >= 2 and all(buried, x - half * 0.5, x + half * 0.5, (r - 2) * CELL, r * CELL)
+      and all(function(c, q) return c >= -5 and c <= COLS + 4 and (at(c, q) == "#" and not (q > r + 1 and air(c, q - 1)) or air(c, q)) end, x - half, x + half, (r + 1) * CELL, min((ROWS + 5) * CELL - 1, (r + 1) * CELL + long + 2 * CELL))
+      and all(air, x - 24, x + 24, (r + 1) * CELL, (r + 4) * CELL) then put("near", k.name, x, (r + 1) * CELL - 34, s, 1, 423) end
+  end end
   if shown then -- what has to stay in sight does
-    for _, layer in ipairs({ "front", "lower" }) do for i = #out[layer], 1, -1 do
+    for _, layer in ipairs({ "front", "lower", "near" }) do for i = #out[layer], 1, -1 do
       local v = out[layer][i]
       local k = KINDS[v[10]]
-      for dx = -k.half, k.half, 14 do for dy = 0, k.high, 14 do if out[layer][i] == v and shown(v[2] + dx + X, v[3] - dy + Y) then table.remove(out[layer], i) end end end
+      local wide, up = layer == "near" and k.half * v[5] + LAYERS.near.drift or k.half, k.way == DOWN and -1 or 1
+      for dx = -wide, wide, 14 do for dy = 0, k.high * v[5], 14 do if out[layer][i] == v and shown(v[2] + dx + X, v[3] - up * dy + Y) then table.remove(out[layer], i) end end end
     end end
   end
   return out
 end
 
 local W, H, FOOT, WIDE = 128, 128, 96, 6
-local sheet, quads, sway
+local sheet, soft, quads, sway
 local function load()
   sheet, quads = love.graphics.newImage("sprites/places/brush.png"), {}
   sheet:setFilter("nearest", "nearest")
+  soft = Air.soften("sprites/places/brush.png", 4)
   local w, h = sheet:getDimensions()
   -- a pixel less at the top and the foot, so that the shader can tell them apart
   for i = 0, w / W * h / H - 1 do quads[i] = love.graphics.newQuad(i % WIDE * W, floor(i / WIDE) * H + 1, W, H - 2, w, h) end
   -- the breeze (libs/breeze.lua) as it is where each piece stands. How it sways is in the alpha of its color
-  sway = love.graphics.newShader(([[
+  sway = love.graphics.newShader(Air.EFFECT, ([[
     uniform float t, gust, left;
     vec4 position(mat4 view, vec4 v) {
       float down = fract(VertexTexCoord.y * %d.0), x = v.x + left, way = VertexColor.a;
@@ -192,7 +206,7 @@ local function load()
       v.x += far * 7.0 * (0.35 + 0.65 * g + gust);
       VaryingColor.a = ConstantColor.a;
       return view * v;
-    }]]):format(h / H), nil)
+    }]]):format(h / H))
 end
 
 -- adds its batches to those of a pane
@@ -200,7 +214,7 @@ function Brush.lay(batches, plan, rest)
   if not sheet then load() end
   for layer, list in pairs(plan) do if #list > 0 then
     rest(true)
-    local b = love.graphics.newSpriteBatch(sheet, #list, "static")
+    local b = love.graphics.newSpriteBatch(layer == "near" and soft or sheet, #list, "static")
     for _, v in ipairs(list) do
       rest()
       b:setColor(v[6], v[7], v[8], v[9])
@@ -210,15 +224,14 @@ function Brush.lay(batches, plan, rest)
   end end
 end
 
--- p: the pane. ex: how far the eye is from where the pane fills the view
-function Brush.draw(p, layer, ex)
+-- p: the pane. ex, ey: how far the eye is from where the pane fills the view
+function Brush.draw(p, layer, ex, ey)
   local b, l = p.moss.batches and p.moss.batches["brush " .. layer], LAYERS[layer]
   if not b then return end
-  local d = l.lag * ex / l.drift
   sway:send("t", Breeze.t) sway:send("gust", Breeze.gust) sway:send("left", p.gx * COLS * CELL)
-  love.graphics.setShader(sway)
+  Air.begin(p.look, l.fog, sway)
   love.graphics.setColor(l.bright, l.bright, l.bright)
-  love.graphics.draw(b, floor(l.drift * d / math.sqrt(1 + d * d) + 0.5), 0)
+  love.graphics.draw(b, Air.slide(l.lag * ex, l.drift), Air.slide(l.lag * ey, l.rise))
   love.graphics.setShader()
   love.graphics.setColor(1, 1, 1)
 end

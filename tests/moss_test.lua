@@ -39,3 +39,15 @@ local rests = 0
 assert(#plan(def, nil, nil, function() rests = rests + 1 end).ground == #plan(def).ground and rests > 100)
 for _, list in pairs(Moss.plan({ gx = 1, gy = 0, look = "tops" }, around(def))) do assert(#list == 0, "later levels have none") end
 print(("moss: %d pieces on the ground, %d behind"):format(count.ground, count.haze + count.far + count.mid))
+
+-- the further a layer is, the more fog lies before it and the longer it stays behind the eye
+local L, last = Moss.LAYERS, nil
+for _, name in ipairs({ "haze", "trunks", "far", "branches", "mid" }) do
+  local l = L[name]
+  assert(not last or l.fog < last.fog and l.lag < last.lag and l.drift < last.drift and l.rise < last.rise, name .. " has to look nearer than the one behind it")
+  last = l
+end
+-- how far into the wood a place is: nothing at the air, more further in
+local Air = require("libs.air")
+local d = Air.depths(function(c, r) return r >= 10 end, function() end)
+assert(d[20][30] == 0 and d[21][30] == 16 and d[24][30] == 64 and d[10][30] == 0, "the black starts in the wrong place")
