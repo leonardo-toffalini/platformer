@@ -85,7 +85,7 @@ function Decor.place(p, at)
     fn(p.cells[r][c], c, r, (c + 0.5) * CELL, (r + 1) * CELL)
   end end on = nil end
 
-  if leaf or look.trail then eachCell(function(ch, c, r, x) -- hanging from the undersides, where there is room
+  if leaf ~= "oak" and (leaf or look.trail) then eachCell(function(ch, c, r, x) -- hanging from the undersides, where there is room; in the oak it is the moss that does (libs/moss.lua)
     if ch == "#" and not solid(c, r + 1) and rnd(c, r, 2) < ((leaf == "willow" or leaf == "rush") and 0.42 or 0.2) then
       for d = 1, 4 do if (at(c, r + d) or "#") ~= "." then return end end
       local k = kit and { look.trail * 2, 2 } or TRAIL[leaf]

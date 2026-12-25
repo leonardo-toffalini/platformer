@@ -31,6 +31,25 @@ local function makeGradient(size, power)
   return img
 end
 
+-- the picture is a little darker toward its corners. VIGNETTE: how much, in the very corner, 0..1
+local VIGNETTE = { corner = 0.5 }
+local dim
+function Lighting.vignette(w, h)
+  if not dim then
+    local data = love.image.newImageData(96, 64)
+    data:mapPixel(function(x, y)
+      local d = math.sqrt(((x + 0.5) / 48 - 1) ^ 2 + ((y + 0.5) / 32 - 1) ^ 2) / math.sqrt(2)
+      local t = math.max(0, math.min(1, (d - 0.42) / 0.58))
+      return 0, 0, 0, t * t * (3 - 2 * t)
+    end)
+    dim = love.graphics.newImage(data)
+    dim:setFilter("linear", "linear")
+  end
+  love.graphics.setColor(1, 1, 1, VIGNETTE.corner)
+  love.graphics.draw(dim, 0, 0, 0, w / 96, h / 64)
+  love.graphics.setColor(1, 1, 1)
+end
+
 function Lighting.new(w, h, ambient)
   local self = setmetatable({}, Lighting)
   self.w, self.h = w, h
@@ -173,4 +192,5 @@ function Lighting:glowAt(x, y, radius, r, g, b, a)
   love.graphics.draw(self.glowImg, x - radius, y - radius, 0, 2 * radius / 64, 2 * radius / 64)
 end
 
+Lighting.VIGNETTE = VIGNETTE
 return Lighting

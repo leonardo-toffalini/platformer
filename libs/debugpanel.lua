@@ -185,7 +185,7 @@ function Panel:build()
   one(self, "drops of light: kill", "The same for a kill.", Impact.HEAVY, "drops", 0, 60, 1, I .. " HEAVY")
 
   group(self, "Depth and mood")
-  local Looks, Grove, Veil = require("libs.looks"), require("libs.grove"), require("libs.veil")
+  local Looks, Moss, Grove, Veil = require("libs.looks"), require("libs.moss"), require("libs.grove"), require("libs.veil")
   times(self, "light everywhere", "How bright it is where no lamp shines. Lower is darker.", channels(game.lighting.ambient), 0.2, 2.5, "main.lua, Lighting.new")
   one(self, "frog's light: reach", "How far the faint light around the frog reaches.", game.T, "frogLight", 0, 400, 5, "main.lua")
   one(self, "frog's light: strength", "How bright it is.", game.T, "frogGlow", 0, 2.5, 0.05, "main.lua")
@@ -196,10 +196,17 @@ function Panel:build()
   local Blur = require("libs.room").BLUR
   one(self, "blur: farthest", "How far out of focus the farthest background is.", Blur, "far", 0, 3, 0.05, "libs/room.lua, BLUR")
   one(self, "blur: nearest", "The same for the nearest part of the background.", Blur, "near", 0, 3, 0.05, "libs/room.lua, BLUR")
-  times(self, "plants behind: brightness", "The layer just behind the frog.", channels(Grove.TINT.behind), 0, 2, "libs/grove.lua, TINT.behind")
+  one(self, "vignette", "How dark the corners of the view are.", require("libs.lighting").VIGNETTE, "corner", 0, 1, 0.05, "libs/lighting.lua, VIGNETTE")
+  local M = Moss.LAYERS
+  for _, l in ipairs({ { "haze", "moss, farthest", "The pale mass furthest back." }, { "far", "moss, far", "The mass before it." }, { "branches", "branches", "The twisted branches." },
+    { "mid", "moss, close behind", "The dark mass right behind the frog." }, { "ground", "moss on the ground", "What covers the ground, walls and undersides." },
+    { "near", "moss in front", "The nearly black swells before the frog." } }) do
+    local where = "libs/moss.lua, LAYERS." .. l[1]
+    one(self, l[2] .. ": brightness", l[3] .. " 1 is as it was painted.", M[l[1]], "bright", 0, 3, 0.05, where)
+    if M[l[1]].lag then times(self, l[2] .. ": slide", "How much it slides against the ground as you move.", { { M[l[1]], "lag" } }, 0, 3, where) end
+  end
+  times(self, "plants behind: brightness", "The ferns, foxgloves and mushrooms just behind the frog.", channels(Grove.TINT), 0, 2, "libs/grove.lua, TINT")
   times(self, "plants behind: slide", "How much they slide against the ground as you move.", { { Grove.LAG, "behind" } }, 0, 6, "libs/grove.lua, LAG.behind")
-  times(self, "plants in front: brightness", "The layer just in front of the frog.", channels(Grove.TINT.front), 0, 2, "libs/grove.lua, TINT.front")
-  times(self, "plants in front: slide", "How much they slide against the ground as you move.", { { Grove.LAG, "front" } }, 0, 6, "libs/grove.lua, LAG.front")
   local colors = {}
   for i, row in ipairs(Veil.LEAVES) do colors[i] = row.c end
   times(self, "dark leaves: brightness", "The dark leaves and roots at the top and foot of the screen.", channels(unpack(colors)), 0, 4, "libs/veil.lua, ROWS_OF")
@@ -299,7 +306,7 @@ function Panel:build()
   button(self, "one frame on (F4)", "A sixtieth of a second, then it stands still again.", function() self:step() end)
 
   group(self, "Show or hide")
-  for _, s in ipairs({ { "distance", "far background" }, { "behind", "plants behind the frog" }, { "front", "plants in front of the frog" }, { "leaves", "dark leaves at the edges" },
+  for _, s in ipairs({ { "distance", "far background" }, { "behind", "moss and plants behind the frog" }, { "front", "dark moss in front of the frog" }, { "leaves", "dark leaves at the edges" },
     { "shapes", "black shapes in front" }, { "mist", "mist" }, { "hud", "health" }, { "dark", "darkness and light", "Off shows the art as it was painted." } }) do
     switch(self, s[2], s[3], function() return self.show[s[1]] end, function(on) self.show[s[1]] = on end)
   end

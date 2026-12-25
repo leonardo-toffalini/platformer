@@ -28,7 +28,7 @@ function Camera:shift(dx, dy)
 end
 
 -- whether any of the pane that lies at ox, oy is in view
-function Camera:shows(ox, oy) return math.abs(ox - self.x) < self.w and math.abs(oy - self.y) < self.h end
+function Camera:shows(ox, oy, margin) return math.abs(ox - self.x) < self.w + (margin or 0) and math.abs(oy - self.y) < self.h + (margin or 0) end
 
 -- the nearest opening's distance from the frog along the edge toward dx, dy
 local function away(openings, dx, dy, along)

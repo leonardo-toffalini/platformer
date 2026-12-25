@@ -14,6 +14,7 @@ local Lantern = require("libs.lantern")
 local Toy = require("libs.toy")
 local Veil = require("libs.veil")
 local Grove = require("libs.grove")
+local Moss = require("libs.moss")
 local Decor = require("libs.decor")
 local Obstacle = require("libs.obstacle")
 local Blade = require("libs.blade")
@@ -198,6 +199,10 @@ local function lightPanes()
       placed[i].area = room:areaAt(q, math.floor(l.x / 32), math.floor((l.y - 1) / 32))
     end
     for _, lt in ipairs(q.lanterns or {}) do lt:carry(placed[lt.spot.light]) end
+    local haze = Moss.glow(q)
+    if haze then for _, c in ipairs({ 7, 22 }) do if q.cells[10][c] ~= "#" then
+      lighting:addLight({ radius = 430, color = haze, flicker = 0, glow = 0, glowColor = haze }, (c + 0.5) * 32 + ox, 340 + oy).area = room:areaAt(q, c, 10)
+    end end end
   end
 end
 
@@ -310,11 +315,17 @@ local function loadLevel(level, name)
     startAt = startPane.start
   end
   room:startPainting(startPane)
+  local rooted = {} -- where the roots that hold the door run, 16 pixels to a place, and a place around them
+  for _, root in ipairs(room.roots) do for i = 1, #root.points, 6 do
+    local x, y = math.floor(root.points[i].x / 16), math.floor(root.points[i].y / 16)
+    for dx = -1, 1 do for dy = -1, 1 do rooted[x + dx .. "," .. y + dy] = true end end
+  end end
   -- the plants behind and before the frog, of all the panes now and not as it comes near: that held the game up at the edges of the panes
   for _, p in pairs(room.byId) do
     local function at(c, r) return room:cellAt(p, c, r) or "#" end
     p.veil = Veil.new(p, at)
     p.grove = Grove.new(p, at, function(c, r) return room:areaAt(p, c, r) ~= nil end)
+    p.moss = Moss.new(p, at, function(c, r) return room:areaAt(p, c, r) end, function(x, y) return rooted[math.floor(x / 16) .. "," .. math.floor(y / 16)] end)
   end
 end
 
@@ -926,6 +937,7 @@ function love.update(dt)
     for _, sh in ipairs(n.pane.shrines) do sh:update(dt) end
   end
   Breeze.update(dt)
+  for _, n in ipairs(near) do if n.pane.moss:grow(0.001) then break end end -- a little every step, before it comes into view
   for _, n in ipairs(near) do inPane(n, function() -- what only gives way to the frog
     local frog = not fall and not death and player or nil
     n.pane.toys:update(dt, frog)
@@ -1015,12 +1027,14 @@ function love.draw()
   love.graphics.setScissor()
   love.graphics.setColor(1, 1, 1)
   eachPane(function(n) if n.pane.water then atmosphere:drawWater() end end)
+  eachPane(function(n) if cam:shows(n.ox, n.oy, 160) then n.pane.moss:grow() end end) -- no time left to spread it: it comes into view
+  for _, layer in ipairs(panel.show.behind and { "haze", "far", "branches", "mid" } or {}) do eachPane(function(n) n.pane.moss:draw(layer, ex - n.pane.gx * PW) end) end
   -- the roots that hold the door, behind everything that stands or grows
   love.graphics.push()
   love.graphics.translate(-pane.gx * PW, -pane.gy * PH)
   for _, root in ipairs(room.roots) do root:draw() end
   love.graphics.pop()
-  if panel.show.behind then eachPane(function(n) n.pane.grove:draw("behind", ex - n.pane.gx * PW) end) end
+  if panel.show.behind then eachPane(function(n) n.pane.grove:draw(ex - n.pane.gx * PW) end) end
   -- all the plants before any ground, and what lies over it after all of it: they reach into the panes beside theirs
   eachPane(function(n)
     for _, th in ipairs(room.golden) do th:draw(n.pane.gx * PW, n.pane.gy * PH, PW, PH, knotOpen(th.knot)) end
@@ -1030,6 +1044,7 @@ function love.draw()
     for _, b in ipairs(n.pane.blades) do b:draw() end
   end)
   eachPane(function(n) room:drawFront(n.pane) end)
+  eachPane(function(n) n.pane.moss:draw("ground") end)
   eachPane(function(n)
     local q = n.pane
     Decor.draw(q.decor, "over", nil, q.areas)
@@ -1042,12 +1057,12 @@ function love.draw()
   end)
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end)
   eachPane(function(n) for _, sh in ipairs(n.pane.shrines) do sh:draw() end end)
-  eachPane(function(n) room:drawCovers(n.pane) end)
+  eachPane(function(n) room:drawCovers(n.pane) n.pane.moss:drawCovers() end)
   atmosphere:drawMotes(0, 0) -- inside the world's transform
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
   eachPane(function(n) n.pane.toys:draw(true) end) -- the reeds nearest to us
-  if panel.show.front then eachPane(function(n) n.pane.grove:draw("front", ex - n.pane.gx * PW) end) end
+  if panel.show.front then eachPane(function(n) n.pane.moss:draw("near", ex - n.pane.gx * PW) end) end
   if panel.show.leaves then eachPane(function(n)
     local q = n.pane
     q.veil:draw(ex - q.gx * PW, ey - q.gy * PH, n.oy - cam.y, cam.x % 1, cam.y % 1)
@@ -1189,6 +1204,7 @@ function love.draw()
     eachPane(function(n) n.pane.veil:drawFront(i, ex - n.pane.gx * PW, ey - n.pane.gy * PH, n.oy - cam.y, cam.x % 1, cam.y % 1) end, near)
   end
   love.graphics.pop()
+  Lighting.vignette(windowWidth, windowHeight)
   if not death then
     atmosphere.impact:draw(lighting, wx, wy, offsetOf)
     player:drawPokeLight(wx, wy)
