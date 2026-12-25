@@ -14,6 +14,7 @@ local SIZES = {
   large = { row = 0, scale = 1 },
   small = { row = 2, scale = 0.62 },
 }
+local COME = 1.5 -- a light that joins them takes this long to get to its place
 local LANTERN_X, LANTERN_Y = 8, 2.6 -- the lantern's middle from the body's, at full size
 local sheet, quads
 
@@ -43,6 +44,15 @@ local function newSlot(lit, i) return { lit = lit, light = lit and 1 or 0, t = 0
 
 function HUD:update(dt, hp, maxHp)
   self.time = self.time + dt
+  local c = self.coming
+  if c then
+    c.t = c.t + dt
+    if c.t < COME then hp, maxHp = math.min(hp, maxHp - 1), maxHp - 1 -- not there yet
+    else
+      self.coming, self.slots[maxHp] = nil, newSlot(true, maxHp)
+      self.slots[maxHp].mode, self.slots[maxHp].delay = "in", 0 -- it flares up as it takes its place
+    end
+  end
   for i = #self.slots + 1, maxHp do self.slots[i] = newSlot(i <= hp, i) end
   for i = #self.slots, maxHp + 1, -1 do self.slots[i] = nil end
   local relit = 0
@@ -98,6 +108,9 @@ function HUD.drawFirefly(lighting, x, y, size, light, flare, alpha, t, phase)
   lg.setColor(1, 1, 1, 1)
 end
 
+-- one more joins them (libs/stray.lua), from x, y on the screen. The frog has it already, the row only when it has got there
+function HUD:welcome(x, y) self.coming = { x = x, y = y, t = 0 } end
+
 -- where the row ends
 function HUD:right() return X + (#self.slots - 1) * GAP + CELL_W / 2 end
 
@@ -114,6 +127,14 @@ function HUD:draw(alpha, visit)
       y = y + (visit.y + math.cos(self.time * 1.9) * 6 - y) * k
     end
     HUD.drawFirefly(self.lighting, x, y, "large", s.light, flare, alpha, self.time, s.phase)
+  end
+  local c = self.coming
+  if c then
+    local k = c.t / COME
+    k = k * k * (3 - 2 * k)
+    local x, y = c.x + (X + #self.slots * GAP - c.x) * k, c.y + (Y - c.y) * k
+    x = x + math.sin(c.t * 7) * 26 * (1 - k) * math.min(1, c.t * 3)
+    HUD.drawFirefly(self.lighting, x, y, "large", 1, 0.6 * (1 - k), alpha, self.time, 0.7)
   end
 end
 

@@ -79,7 +79,7 @@ Panes of the crown (V1 to V8) all have the one idea of the tree: thin shelves, l
 | W5 | **Two swinging logs,** a leaf between them |
 | W4 | **Rest.** The only open spot in the hall that is fenced and swept |
 | W3 | **The crossroads** under the long hold: stair up to L, ledges both ways |
-| W2 | **The clock.** Flowers on two beats, right under his door: tick, tock |
+| W2 | **The clock.** Flowers on two beats, right under his door: tick, tock. He can be heard doing it, here and all around his room, until he wakes |
 | W1 | **The weights.** Two boles that take turns. Ride one up to a ledge someone kept |
 | W12 | **The first sweepings:** a trunk, broken wood, a beetle |
 | W11 | **Stepping stones** over thorns, and the ladder of caps |
@@ -113,6 +113,9 @@ A false wall (`7`) looks like wood and lets the frog through. The tell is always
 | Y1, left | On the log | The same fence and flowers |
 | V5 | The far end of the bough | The widest view, and a sign |
 
+**The light that got lost** hangs in W15 beside the sign, behind the big trunk: a fourth firefly, for good. It is the one thing in the level that
+makes the frog stronger without a fight, so it lies at the end of the best hidden way. *What is swept away has to be somewhere.*
+
 The mended fence with flowers is always the same trace: whoever swept the path above also came to these places. Nothing says who.
 
 ## The signs
@@ -142,6 +145,4 @@ How they fight is in [concept/bosses](../../concept/bosses/hollow.md). A shrine 
 ## What has to be made
 
 1. A playtest by hand. The jumps were tried by a script, the fights and the dark were not.
-2. The two optional bosses.
-3. A sound for the clock: his ticking, heard in W1 and W2. Now the flowers only keep the beat.
-4. The dead lantern in A could be seen from V5.
+2. The dead lantern in A could be seen from V5.

@@ -25,6 +25,7 @@
 --          spikes: what the thorns of a pane are, "splinters" or "cutgrass", if not emberthorn
 --          O the hub of a wheel of three logs (needs 4 cells free on each side and above, 3 below)
 --          6 a knot: a root cage of lights the tongue opens   5 a door of roots, shut until enough knots are open (knots, below)
+--          $ a light that got lost: one more health, for good (libs/stray.lua). Never more than one in a level, and well hidden
 --          7 a false wall: wood to look at, but the frog walks through   J a tied door, with nothing behind it
 --          Things to play with, which change nothing (libs/toy.lua): 0 reeds the tongue cuts (ground on both sides too, and never behind a
 --          false wall)   1 a seed clock   2 a puffball   3 swept leaves (ground on both sides)   4 a shy fern   ; bells of light, which
@@ -54,6 +55,21 @@ return {
     { 155, -5, 165, -7, 167, -23, 0.9, 0.4 },
     { 124, 7, 136, 2, 167, 11, 1.2, 0.5 }, -- down toward the next tree
   } },
+  -- the parts of the level, each named once, when the frog first gets there. The titles of the panes are only for us
+  regions = {
+    { "The Hollow", "A B C D E F G H I J R S T U K L M X V9 V10 V11" },
+    { "The Open Crown", "V1 V2 V3 V4 V5 V6 V7 V8" },
+    { "Under the Bough", "W1 W2 W3 W4 W5 W6 W7 W8 W9 W10 W11 W12" },
+    { "What Was Swept Away", "W15 W16" },
+    { "The Other Doorkeeper", "W13 W14" },
+    { "Every Door but One", "W17 W18" },
+    { "The Doorkeeper", "N" },
+    { "The Hollow Trunk", "O P" },
+    { "Behind the Bark", "Y1 Y2" },
+    { "Four Summers Down", "Y3 Y4" },
+    { "The Way Down", "Q" },
+  },
+  clock = "N", -- Tock ticks in his sleep, and is heard through the wood around him
   knots = 2, -- how many knots (6) have to be open before the held doors (5) are
   pages = { "The Crown", "Under the Bough" },
   abilities = {}, -- what the frog can do at the start, besides jumping and poking
@@ -1306,7 +1322,7 @@ return {
         "###.....................==####", -- 8
         "###...........................", -- 9
         "###...........................", -- 10
-        "###......k..k.......==........", -- 11
+        "###..$...k..k.......==........", -- 11
         "###.....llll........t.........", -- 12
         "###s.wT3llllok3lllf.t3k3.o3k3.", -- 13
         "##############################", -- 14

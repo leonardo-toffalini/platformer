@@ -47,7 +47,7 @@ end
 -- What has to stay in sight: all that hurts, moves, walks, carries the frog or is to be read or used. How many cells to the sides, up and
 -- down of its letter it may be; "ground": down to the ground
 local KEEP = {}
-for ch in ("=EltbUBQGRFrh%~&@W*sSDCKZXJyYiPnNMA6|5+"):gmatch(".") do KEEP[ch] = { 0, 0, 0 } end
+for ch in ("=EltbUBQGRFrh%~&@W*sSDCKZXJyYiPnNMA6|5+$"):gmatch(".") do KEEP[ch] = { 0, 0, 0 } end
 for ch in ("ape"):gmatch(".") do KEEP[ch] = { 4, 1, 1 } end
 KEEP.d, KEEP.H, KEEP.j, KEEP.V, KEEP.E = { 5, 1, 1 }, { 3, 3, 3 }, { 4, 1, 5 }, { 1, 2, 1 }, { 1, 2, 1 }
 KEEP.O, KEEP["8"], KEEP["9"] = { 4, 3, 3 }, { 1, 3, 3 }, { 1, 3, 3 }

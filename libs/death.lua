@@ -2,6 +2,7 @@
 -- few fireflies drift up and away from it, then the death screen waits for a press to try again.
 local Input = require("libs.input")
 local HUD = require("libs.hud")
+local Letters = require("libs.letters")
 
 local Death = {}
 Death.__index = Death
@@ -17,13 +18,12 @@ local function clamp01(v) return math.max(0, math.min(1, v)) end
 local function smooth(v) v = clamp01(v) return v * v * (3 - 2 * v) end
 
 -- x, y: the frog's body on screen; deaths counts this one
-function Death.new(x, y, deaths, lighting, fonts)
+function Death.new(x, y, deaths, lighting)
   local self = setmetatable({}, Death)
   self.t = 0
   self.x, self.y = x, y
   self.deaths = deaths
   self.lighting = lighting
-  self.font, self.titleFont = fonts.text, fonts.title
   self.fireflies = {}
   -- the dark closes in everywhere but a pool of light on the frog, which shrinks and goes out last
   self.shade = love.graphics.newShader([[
@@ -96,16 +96,11 @@ function Death:draw(w, h)
   local s = self.t - SCREEN
   if s > 0 then
     local a = smooth(s / 0.8)
-    lg.setFont(self.titleFont)
-    lg.setColor(0.98, 0.86, 0.6, a)
-    lg.printf("The bog takes you", 0, h * 0.36, w, "center")
-    lg.setFont(self.font)
-    lg.setColor(0.75, 0.72, 0.62, a * 0.8)
-    lg.printf(self.deaths == 1 and "1 death" or (self.deaths .. " deaths"), 0, h * 0.36 + 48, w, "center")
+    Letters.draw("The bog takes you", w / 2, h * 0.34, 5, { 0.98, 0.86, 0.6 }, a)
+    Letters.draw(self.deaths == 1 and "1 death" or (self.deaths .. " deaths"), w / 2, h * 0.34 + 66, 2, { 0.75, 0.72, 0.62 }, a * 0.8)
     if self.t >= ACCEPT then
       local blink = 0.55 + 0.45 * math.sin((self.t - ACCEPT) * 3)
-      lg.setColor(0.93, 0.95, 0.88, smooth((self.t - ACCEPT) / 0.4) * blink)
-      lg.printf("Press jump to try again", 0, h * 0.62, w, "center")
+      Letters.draw("press jump to try again", w / 2, h * 0.62, 3, { 0.93, 0.95, 0.88 }, smooth((self.t - ACCEPT) / 0.4) * blink)
     end
   end
   lg.setColor(1, 1, 1, 1)

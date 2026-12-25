@@ -223,6 +223,10 @@ end
 
 function Player:restoreHealth() self.hp = self.maxHp end
 
+-- a new game, or a new level: as many as at the start, and those found before
+function Player:resetHealth(found) self.maxHp = math.min(T.maxHealth, T.startHealth + (found or 0)) self.hp = self.maxHp end
+function Player:foundHealth() return self.maxHp - T.startHealth end
+
 -- an extra-health pickup: one more slot, up to T.maxHealth, and it comes filled
 function Player:addMaxHealth()
   if self.maxHp < T.maxHealth then self.maxHp, self.hp = self.maxHp + 1, self.hp + 1 end

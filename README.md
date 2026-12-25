@@ -15,7 +15,7 @@ How the bosses fight, required and optional, is designed in [concept/bosses](con
 
 ### Running
 Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `love` on PATH) and [just](https://github.com/casey/just); `just run` says how to install LÖVE if it is missing.
-- `just run` (or `just run demo`) plays from the start.
+- `just run` (or `just run demo`) plays the game: it opens on the title, and goes on from the last lantern if there is a game to go on with.
 - `just run thorns` starts in a pane, named by its letter or a word of its title. The frog appears at the
   pane's `P` marker, or else on the leftmost ground; R restarts there. `just panes` lists them.
 - `just run level 2` plays the second level from its start, `just run level 2 mirror` from a pane. There are five: the Hollow,
@@ -52,9 +52,16 @@ Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `l
 | Tongue: tap to poke, hold and let go to swipe (aim with the direction keys, 8 ways) | Enter, L or V | Y or left bumper |
 | Read a sign close up (the game waits) | E | d-pad up |
 | Map (the game waits) | M or Tab | Back |
-| Restart the room (full health) | R | |
+| Back to the last lantern (full health); in a level started by name, start it over | R | |
 | Settings: full screen, main / music / effects volume, quit (the game waits; up / down to choose, jump or tongue to use, left / right for the volumes) | Esc | Start |
 | Show hitboxes | F1 | |
+
+### The title and the kept game
+The title (`libs/title.lua`) stands over the place where the game goes on, with the frog asleep in it. *Go on* wakes it at its last lantern;
+*begin again* asks once more, and then forgets the old game. The game is kept (`libs/save.lua`, `progress.txt` in LÖVE's save folder) at every
+lantern, light and move gained, on the way into the next level and when the window is closed: the lantern, moves, health, deaths, opened knots
+and cradles, the map, what was hidden and has been found. What new things a level has that stay changed go into `remember` and `recall` in `main.lua`.
+A level or pane started by name has no title and is never kept, nor is one in a test window.
 
 The window can be resized or made full screen with its own buttons too; the picture keeps its shape, with black bars
 where the window's is different.
@@ -137,6 +144,9 @@ minutes for Tock, and as much again for each optional boss in the 100%.
 The frog starts with only the single jump and the poke (`Player:setAbilities`); `abilities` in the layout lists what else
 it has. Tock's light gives the double jump, the only way up the trunk and onto the ledge by the dead
 lantern, where a tunnel goes down to the Cradlewood.
+
+**What is named on the screen:** the parts of the level (`regions` in the layout), each once. The titles of the panes are only for us, as nobody
+is to know that there are panes. A level without `regions` still shows them. All words over the picture are in the signs' alphabet (`libs/letters.lua`).
 
 The level has no tiles. `libs/terrain.lua` paints each pane from its ASCII: it wears the corners of the ground round, then
 fills it as a tree, in one of three styles (`place`: canopy, boughs, trunk): bark on the outside, heartwood with its growth
@@ -362,7 +372,8 @@ test level (`maps/gameMap.lua`, `maps/testMap.tmx`) is no longer loaded.
 ### Health and dying
 Health is the row of fireflies in the top-left corner (`libs/hud.lua`). The frog starts with 3; touching an
 enemy or falling into thorns or water costs one, and the rightmost lit firefly flickers out but stays in the
-row, dark. `Player:addMaxHealth()` adds a slot, up to 5, for future pickups (none are placed yet).
+row, dark. A light that got lost (`$` in the layout, `libs/stray.lua`) adds a slot for good, up to 5: it waits nearly out in a hidden place, and
+flies up to the others when it is touched. One is placed so far, at the far end of the sweepings under the Hollow (W15).
 
 Shrines (`S` in the layout, `libs/shrine.lua`) are checkpoints: a wicker lantern hanging from a carved post.
 Touching one refills health and makes it the place the frog comes back to after dying. A shrine starts empty

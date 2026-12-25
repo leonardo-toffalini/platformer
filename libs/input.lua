@@ -72,6 +72,14 @@ function Input.update()
   end
 end
 
+-- runs fn as if nothing were pressed: the world behind the title
+function Input.without(fn)
+  local a, b = current, previous
+  current, previous = {}, {}
+  fn()
+  current, previous = a, b
+end
+
 function Input.down(action) return current[action] or false end
 function Input.pressed(action) return current[action] and not previous[action] end
 function Input.released(action) return previous[action] and not current[action] end

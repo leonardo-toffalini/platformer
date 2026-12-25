@@ -28,6 +28,10 @@ local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush"), spide
 local Map = require("libs.map")
 local Spit = require("libs.spit")
 local Settings = require("libs.settings")
+local Letters = require("libs.letters")
+local Title = require("libs.title")
+local Stray = require("libs.stray")
+local Save = require("libs.save")
 local Looks = require("libs.looks")
 local Platform = require("libs.platform")
 
@@ -53,9 +57,11 @@ local hitstop = 0      -- the whole game freezes for a moment when the tongue co
 local safe             -- last solid ground the frog stood on, for coming back from thorns and water
 local fall             -- falling-into-thorns-or-water sequence: { t = time left, phase = "out"/"in" }
 local fadeAlpha = 0
-local caption = { text = "", t = 0 }
-local seenPane = {}
-local font, captionFont
+local caption = { text = "", t = 0, age = 0 }
+local named = {}         -- the parts of the level whose name has been shown
+local title              -- libs/title.lua, over the start of a game that is played (not in one started in some pane)
+local saving = false     -- whether this game is kept (libs/save.lua): only one that is played
+local font
 local hud
 local reading = { open = false, k = 0, t = 0, visit = 0 } -- the close-up of a carved sign: the game waits while it is open
 local marker           -- points at the frog while it is above the screen
@@ -112,6 +118,8 @@ local function knotOpen(id)
   for _, k in ipairs(room.byId[id].knots) do if not k.open then return false end end
   return true
 end
+
+local function say(text, time) caption.text, caption.t, caption.age = text, time, 0 end
 
 -- a pane coming to life: fresh enemies, its cradles as they were left
 local function wakePane(p)
@@ -200,9 +208,10 @@ local function enterPane(p, seamless)
   Sound.hum(boss and boss:isDead() and 0 or p.hum)
   for _, sign in ipairs(p.signs) do sign.alpha = 0 end
   reading.open, reading.k, reading.visit = false, 0, 0
-  if p.title ~= "" and not seenPane[p.id] then -- no title: the other half of a hall
-    seenPane[p.id] = true
-    caption.text, caption.t = p.title, 2.6
+  local name = room.regions[p.id]
+  if name and not named[name] then
+    named[name] = true
+    say(name, 3)
   end
 end
 
@@ -216,14 +225,60 @@ end
 local leaving            -- walking through the way down into the next level: seconds until it is dark
 local startPane, startAt -- where the game (and R) starts: the P marker, or a pane given on the command line
 
-local function restart()
+-- What is kept of a game (libs/save.lua): where its last lantern is, and what has changed for good. Things are named by their pane and
+-- their number or cell in it. recall puts it all back, in a level just loaded, and returns the lantern to wake at.
+local function eachThing(kind, fn) for _, p in pairs(room.panes) do for i, o in ipairs(p[kind]) do fn(o, p.id .. ":" .. i, p) end end end
+local function remember()
+  if not saving then return end
+  local s = { level = room.name, pane = checkpoint.pane.id, at = { checkpoint.x, checkpoint.y }, abilities = abilities, found = player:foundHealth(), deaths = deaths,
+    seen = {}, areas = {}, knots = {}, cradles = {}, strays = {}, torn = {} }
+  for id in pairs(map.seen) do s.seen[#s.seen + 1] = id end
+  for _, p in pairs(room.panes) do
+    local kept = {}
+    for cell, a in pairs(p.areas or {}) do if a.found and not kept[a] then kept[a] = true s.areas[#s.areas + 1] = p.id .. ":" .. cell end end
+  end
+  eachThing("knots", function(k, id) if k.open then s.knots[#s.knots + 1] = id end end)
+  eachThing("cradles", function(c, id) if c.open then s.cradles[#s.cradles + 1] = id end end)
+  eachThing("strays", function(l, id) if l.taken then s.strays[#s.strays + 1] = id end end)
+  eachThing("solids", function(w, id) if w.torn then s.torn[#s.torn + 1] = id end end)
+  Save.write(s)
+end
+
+local function recall(s)
+  local function set(list) local t = {} for _, id in ipairs(list) do t[id] = true end return t end
+  local knots, cradles, strays, torn = set(s.knots), set(s.cradles), set(s.strays), set(s.torn)
+  eachThing("knots", function(k, id) if knots[id] then k.open, k.t = true, 1e3 end end)
+  eachThing("cradles", function(c, id) if cradles[id] then c.open = true end end)
+  eachThing("strays", function(l, id) l.taken = strays[id] or false end)
+  eachThing("solids", function(w, id) if torn[id] then w.torn = true end end)
+  for _, id in ipairs(s.areas) do
+    local pane, cell = id:match("^(%w+):(%d+)$")
+    local p = room.byId[pane]
+    local a = p and p.areas and p.areas[tonumber(cell)]
+    if a and not a.found then room:reveal(a, true) end
+  end
+  for _, id in ipairs(s.seen) do if room.byId[id] then map:visit(room.byId[id]) if room.regions[id] then named[room.regions[id]] = true end end end
+  abilities = { unpack(s.abilities) }
+  player:setAbilities(abilities)
+  player:resetHealth(tonumber(s.found[1]))
+  deaths = tonumber(s.deaths[1]) or 0
+  local p = room.byId[s.pane[1]] or startPane
+  named[room.regions[p.id] or ""] = nil -- to be told where one is
+  local at = { pane = p, x = tonumber(s.at[1]), y = tonumber(s.at[2]) }
+  for _, sh in ipairs(p.shrines) do if sh.x == at.x and sh.y == at.y then at.shrine = sh sh.state, sh.glow = "lit", 1 end end
+  if not at.shrine then at.pane, at.x, at.y = startPane, startAt.x, startAt.y end -- the level has changed since, or no lantern was lit yet
+  return at
+end
+
+-- kept: a game to go on with (Save.read)
+local function restart(kept)
   local p = startPane
   boss, soul, leaving = nil, nil, nil
-  for _, q in pairs(room.panes) do q.keeper = nil for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
+  for _, q in pairs(room.panes) do q.keeper = nil for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, s in ipairs(q.solids) do s.torn = nil end for _, l in ipairs(q.strays) do l.taken = false end for _, sh in ipairs(q.shrines) do sh.state, sh.fill, sh.glow = "empty", nil, 0 end end
   map:reset()
   room:hideAreas()
   player:placeAt(startAt.x, startAt.y)
-  player:restoreHealth()
+  player:resetHealth(carried.lights)
   safe = { pane = p, x = startAt.x, y = startAt.y }
   checkpoint = safe
   if room.abilities then
@@ -231,14 +286,21 @@ local function restart()
     for _, a in ipairs(carried) do abilities[#abilities + 1] = a end
     player:setAbilities(abilities)
   end
+  if kept then
+    checkpoint = recall(kept)
+    p = checkpoint.pane
+    player:placeAt(checkpoint.x, checkpoint.y)
+    safe = { pane = p, x = checkpoint.x, y = checkpoint.y }
+  end
   enterPane(p)
   wake, woke = 0, false
   fall, fadeAlpha, death = nil, 0, nil
 end
 
--- reads a level and puts the frog at its start, or in the pane named
-local function loadLevel(level, name)
+-- reads a level and puts the frog at its start, or in the pane named. first: the pane to paint first, if it goes on somewhere else
+local function loadLevel(level, name, first)
   room = Room.new("maps/" .. level .. "/layout.lua")
+  room.name = level
   Sound.music(level)
   room.plain = level == "hollow" -- there the beetles and flies have no powers yet: it is where they are met first
   for _, p in pairs(room.panes) do
@@ -247,6 +309,8 @@ local function loadLevel(level, name)
     for i, c in ipairs(p.cradleSpots) do p.cradles[i] = Cradle(c.x, c.tied, c.rest, c.top, c.sink) end
     p.knots = {}
     for i, k in ipairs(p.knotSpots) do p.knots[i] = Knot(k.x, k.y, k.top, Looks[p.look].kit) end
+    p.strays = {}
+    for i, l in ipairs(p.straySpots) do p.strays[i] = Stray.new(l.x, l.y) end
     p.lanterns = {}
     for i, l in ipairs(p.lanternSpots or {}) do
       p.lanterns[i] = Lantern.new(l.x, l.y, l.top, p.gx * PW + l.x, Looks[p.look].kit)
@@ -254,7 +318,7 @@ local function loadLevel(level, name)
     end
   end
   map = Map.new(room)
-  seenPane = {}
+  named = {}
   if name and name ~= "" and name ~= "demo" then
     startPane = room:findPane(name)
     if not startPane then error(("no pane named %q: use a pane id (a letter) or a word of its title"):format(name)) end
@@ -263,7 +327,7 @@ local function loadLevel(level, name)
     startPane = room:startPane()
     startAt = startPane.start
   end
-  room:startPainting(startPane)
+  room:startPainting(first and room:findPane(first) or startPane)
 end
 
 local LEVELS = { "hollow", "cradlewood", "tangle", "meadow", "reeds", "sparse" } -- in the order they are played; "level 2" is the second
@@ -277,7 +341,7 @@ function love.load(args)
   frame = love.graphics.newCanvas(windowWidth, windowHeight)
   frame:setFilter("linear", "linear") -- the window is rarely a whole multiple, and nearest would make the text uneven
   font = love.graphics.newFont(16)
-  captionFont = love.graphics.newFont(28)
+  love.window.setTitle("The Last Lamplighter")
 
   args = args or {}
   local explored = args[1] == "map" and table.remove(args, 1) -- "map" before all else: opens on the map, with everything found
@@ -290,13 +354,18 @@ function love.load(args)
     end
     table.remove(args, 1) table.remove(args, 1)
   elseif args[1] == "intro" or args[1] == "cradlewood" or args[1] == "tangle" or args[1] == "meadow" or args[1] == "reeds" or args[1] == "sparse" or args[1] == "thorntest" or args[1] == "platformtest" then level = table.remove(args, 1) end
-  loadLevel(level, args[1])
+  -- the game itself, from its start; a test window (tools/quiet.sh) begins in the level at once, and neither finds nor leaves a game
+  saving = level == "hollow" and not explored and (not args[1] or args[1] == "demo") and not os.getenv("QUIET")
+  local kept = saving and Save.read() or nil
+  if kept and not love.filesystem.getInfo("maps/" .. (kept.level[1] or "") .. "/layout.lua") then kept = nil end
+  if kept then loadLevel(kept.level[1], nil, kept.pane[1]) else loadLevel(level, args[1]) end
   lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
   atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)
   player = Player(startAt.x - 13, startAt.y - 28)
   hud = HUD.new(lighting)
   marker = Marker.new(player)
-  restart()
+  restart(kept)
+  if saving then title = Title.new(kept ~= nil) end
   if explored then
     for _, a in ipairs(room.areas) do room:reveal(a, true) end
     for _, p in pairs(room.panes) do map:visit(p) end
@@ -326,12 +395,11 @@ local function startDeath()
     atmosphere:splash(player.x + player.w / 2)
   end
   player.shake = 0.2
-  death = Death.new(player.x + player.w / 2 - cam.x, player.y + player.h / 2 - cam.y, deaths, lighting,
-    { text = font, title = captionFont })
+  death = Death.new(player.x + player.w / 2 - cam.x, player.y + player.h / 2 - cam.y, deaths, lighting)
 end
 
--- try again: back at the checkpoint with full health, fading in from black
-local function respawnFromDeath()
+-- back at the last lantern with full health, fading in from black: to try again, or with R
+local function respawn()
   death = nil
   enterPane(checkpoint.pane)
   player:placeAt(checkpoint.x, checkpoint.y)
@@ -373,7 +441,8 @@ local function knotOpened()
   local n, enough = knotsOpen()
   if n > room.knots then return end
   Sound.play("farDoor", enough and 1 or 1.3)
-  caption.text, caption.t = enough and "Far away, a door lets go" or "Far away, a root lets go", 3.5
+  say(enough and "Far away, a door lets go" or "Far away, a root lets go", 3.5)
+  remember()
   if not enough then return end
   for _, q in ipairs(near) do
     for i = #q.pane.collision, 1, -1 do if q.pane.collision[i].held then table.remove(q.pane.collision, i) end end
@@ -539,13 +608,14 @@ local function checkShrines()
           if checkpoint and checkpoint.shrine then checkpoint.shrine:dim() end
           sh:light()
           Sound.play("lanternLit")
-          caption.text, caption.t = "The lantern is lit", 2.6
+          say("The lantern is lit", 2.6)
         elseif healed then
           sh:pulse()
           Sound.play("lanternPulse")
         end
         checkpoint = { pane = pane, x = sh.x, y = sh.y, shrine = sh }
         player:restoreHealth()
+        remember()
       end
     end
   end
@@ -574,14 +644,51 @@ local function updateSoul(dt)
       player.flash = 0.4
       abilities[#abilities + 1] = of.gives
       player:setAbilities(abilities)
-      caption.text, caption.t = of.learn, 5
+      say(of.learn, 5)
       of:release()
+      remember()
     end
   end
   -- back at the dead lantern with a light inside: it glows, and goes out
   local d = pane.deadLantern
   if d and player.can.doubleJump and not woke and math.abs(player.x - d.x) < 360 then woke, wake = true, 4 Sound.play("deadLantern") end
   wake = math.max(0, wake - dt)
+end
+
+-- the lights that got lost: the frog comes to one, and it goes up to the others
+local function updateStrays(dt)
+  for _, n in ipairs(near) do for _, l in ipairs(n.pane.strays or {}) do
+    if inPane(n, function() return l:update(dt, player) end) then
+      local x, y = l:at()
+      player:addMaxHealth()
+      hud:welcome(x + n.ox - cam.x, y + n.oy - cam.y)
+      player.flash = 0.4
+      Sound.play("lightBack")
+      say("It had waited for you", 4)
+      remember()
+    end
+  end end
+end
+
+-- Tock counts the days in his sleep: tick when the night flowers under his floor open (n), tock when the others do (N). He is heard
+-- through the wood, the nearer the louder, until he wakes
+local TICK = { open = 1.4, round = 2.6, reach = 1700, soft = 80 } -- the flowers' times, as in libs/obstacle.lua; soft: he sounds this much further off than he is
+local clock = 0
+local function tick(dt)
+  local p = room.clock and room.byId[room.clock]
+  if not p or player.can[BOSSES[p.guardian].gives] or p.keeper and p.keeper.state ~= "sleep" then return end
+  local was = clock % TICK.round < TICK.open
+  clock = clock + dt
+  for _, o in ipairs(pane.movers) do if o.o.ch == "n" then clock = o.t end end
+  local is = clock % TICK.round < TICK.open
+  if was == is then return end
+  local dx = (p.gx - pane.gx) * PW + p.boss.x - player.x
+  local dy = (p.gy - pane.gy) * PH + p.boss.y - player.y
+  local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+  local far = (d + TICK.soft) / d
+  Sound.from(dx * far, dy * far, TICK.reach)
+  Sound.play("click", is and 0.62 or 0.5)
+  Sound.from()
 end
 
 -- how brightly the dead lantern glows right now, 0..1
@@ -635,9 +742,11 @@ local function updateLeaving(dt)
     local hp = player.hp
     carried = {}
     for _, a in ipairs(abilities) do if Player.GIFTS[a] then carried[#carried + 1] = a end end
+    carried.lights = player:foundHealth()
     loadLevel(room.next)
     restart()
     player.hp = hp
+    remember()
     fall, fadeAlpha = { t = 0.3, phase = "in" }, 1
   end
 end
@@ -697,6 +806,29 @@ local function eye() return pane.gx * PW + cam.x + cam.leanX, pane.gy * PH + cam
 -- without this LÖVE says nothing when a painter or sound thread breaks: panes or sounds would only be missing
 function love.threaderror(_, err) error(err, 0) end
 
+-- behind the title: the frog sleeps, and nothing sees it
+local ASLEEP, AWAY = 8, 1e5 -- the frame of its idle animation with its eyes shut; how far off the mobs think it is
+local function dream(dt)
+  solids = gatherSolids()
+  Input.without(function() player:update(solids, dt) end)
+  if player.animName == "idle" then player.anim:gotoFrame(ASLEEP) end
+  room:update(dt)
+  Breeze.update(dt)
+  player:shift(AWAY, 0)
+  for _, n in ipairs(near) do inPane(n, function()
+    for _, e in ipairs(n.pane.enemies) do e:update(n.pane.collision, dt, player, n.pane.perches, n.pane.enemies, n.pane.movers) end
+    n.pane.toys:update(dt)
+    Decor.update(n.pane.decor, dt)
+    for _, sh in ipairs(n.pane.shrines) do sh:update(dt) end
+    for _, lt in ipairs(n.pane.lanterns or {}) do lt:update(dt) end
+  end) end
+  player:shift(-AWAY, 0)
+  Ambience.update(dt, pane)
+  updateCamera(dt)
+  lighting:update(dt)
+  atmosphere:update(dt, cam.x, cam.y)
+end
+
 function love.update(dt)
   -- dt is always 1/60 (see love.run below); the clamp only guards other callers
   dt = math.min(dt, 1 / 30)
@@ -725,13 +857,28 @@ function love.update(dt)
     if Input.pressed("interact") or Input.pressed("jump") or Input.pressed("attack") then reading.open = false Sound.play("uiClose") end
     return
   end
-  caption.t = math.max(0, caption.t - dt)
+  if title then
+    if title.open then
+      Input.update()
+      local what = title:update(dt)
+      if what == "begin" then
+        Save.erase()
+        deaths, carried = 0, {}
+        if room.name ~= "hollow" then loadLevel("hollow") end
+        restart()
+      end
+      if not what then dream(dt) return end
+    end
+    title:fade(dt)
+    if title.k == 0 then title = nil end
+  end
+  if not title then caption.t, caption.age = math.max(0, caption.t - dt), caption.age + dt end
   if death then
     -- the world stays frozen; only the death sequence moves
     Input.update()
     lighting:update(dt)
     player.shake = math.max(player.shake - dt, 0)
-    if death:update(dt) then respawnFromDeath() end
+    if death:update(dt) then respawn() end
     return
   end
   if hitstop > 0 then
@@ -786,12 +933,14 @@ function love.update(dt)
     inPane(n, function() Voices.pane(n.pane, player) end)
   end
   Ambience.update(dt, pane, boss and boss.wall, boss and boss:music())
+  tick(dt)
   if boss and boss.quake then player.shake, boss.quake = math.max(player.shake, boss.quake), nil end
   if not fall then
     combat()
     if not death and not fall then
       checkShrines()
       updateSoul(dt)
+      updateStrays(dt)
       trackSafeGround()
     end
   end
@@ -841,12 +990,7 @@ end
 
 local function drawCaption()
   if caption.t <= 0 then return end
-  local a = math.min(1, caption.t / 0.8)
-  love.graphics.setFont(captionFont)
-  love.graphics.setColor(0, 0, 0, 0.6 * a)
-  love.graphics.printf(caption.text, 2, 58, windowWidth, "center")
-  love.graphics.setColor(0.98, 0.86, 0.6, a)
-  love.graphics.printf(caption.text, 0, 56, windowWidth, "center")
+  Letters.draw(caption.text, windowWidth / 2, 58, 3, { 0.98, 0.86, 0.6 }, math.min(1, caption.t / 0.8, caption.age / 0.5))
 end
 
 -- draws fn(n) for every live pane n in view (or in list), moved to where that pane is
@@ -950,6 +1094,7 @@ function love.draw()
         lights[#lights + 1] = { x = x + ox, y = y + oy, radius = 72, color = { 0.5 * k, 0.42 * k, 0.34 * k } }
       end
     end
+    for _, l in ipairs(q.strays or {}) do if not l.taken then add(l:source(), ox, oy, room:shown(q, l.x, l.y)) end end
     for _, o in ipairs(q.movers) do local l = o:light() add(l, ox, oy, room:shown(q, l.x, l.y)) end
     for _, b in ipairs(q.blades) do local l = b:light() add(l, ox, oy, room:shown(q, l.x, l.y)) end
     local glows = {}
@@ -1002,6 +1147,9 @@ function love.draw()
   love.graphics.setBlendMode("add")
   spit:glow(lighting, wx, wy)
   for _, n in ipairs(seen) do for _, e in ipairs(n.pane.enemies) do if room:shown(n.pane, e.x + e.w / 2, e.y + e.h / 2) > 0 then e:drawGlow(lighting, wx + n.ox, wy + n.oy) end end end
+  love.graphics.setBlendMode("alpha")
+  for _, n in ipairs(seen) do for _, l in ipairs(n.pane.strays or {}) do if not l.taken and room:shown(n.pane, l.x, l.y) > 0 then l:draw(lighting, wx + n.ox, wy + n.oy) end end end
+  love.graphics.setBlendMode("add")
   local open, enough = knotsOpen()
   for _, n in ipairs(seen) do
     local x, y = n.pane.gx * PW, n.pane.gy * PH
@@ -1074,7 +1222,7 @@ function love.draw()
     end
   end)
   love.graphics.pop()
-  if map.fade == 0 then drawCaption() end
+  if map.fade == 0 and not title then drawCaption() end
   if not death then marker:draw(windowWidth, hud:right()) end
   if fadeAlpha > 0 then
     love.graphics.setColor(0.01, 0.02, 0.03, fadeAlpha)
@@ -1084,7 +1232,8 @@ function love.draw()
   -- over the fade, so a lost firefly is seen going out
   local visit
   if reading.visit > 0 then visit = { slot = reading.sign.carving.life, x = reading.x, y = reading.y, k = reading.visit } end
-  hud:draw(death and 1 - death:darkness() or 1, visit)
+  hud:draw(death and 1 - death:darkness() or title and 1 - title.k or 1, visit)
+  if title then title:draw(windowWidth, windowHeight, lighting) end
   if death then death:draw(windowWidth, windowHeight) end
   map:draw(function(sh) return checkpoint and checkpoint.shrine == sh end,
     function(...)
@@ -1102,7 +1251,10 @@ local function back()
 end
 
 -- also when the window is closed, or full screen was changed with the window's own button
-function love.quit() settings:save() end
+function love.quit()
+  settings:save()
+  if not (title and title.open) then remember() end
+end
 
 function love.gamepadpressed(_, button)
   if button == "start" then back() end
@@ -1113,8 +1265,9 @@ function love.keypressed(key)
     back()
   elseif key == "f1" then
     player.showHitbox = not player.showHitbox
-  elseif key == "r" and not settings.open then
-    restart()
+  elseif key == "r" and not settings.open and not title then
+    -- in a game that is kept only back to the last lantern: a slip of the finger must not cost it
+    if not saving then restart() elseif not (map.open or reading.open or leaving or death) then respawn() end
   end
 end
 

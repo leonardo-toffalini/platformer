@@ -138,6 +138,10 @@ function Room.new(path)
   self.abilities, self.next = layout.abilities, layout.next
   self.knots = layout.knots or 0 -- how many knots (6) have to be open before the held doors (5) are
   self.pageNames = layout.pages -- what the pages of the map are called
+  self.clock = layout.clock -- the pane of the guardian who ticks while he sleeps
+  self.regions = {} -- the names of its parts, by pane; a level without any shows the title of each pane
+  for _, r in ipairs(layout.regions or {}) do for id in r[2]:gmatch("%S+") do self.regions[id] = r[1] end end
+  if not layout.regions then for _, def in ipairs(layout.panes) do self.regions[def.id] = def.title ~= "" and def.title or nil end end
   self.treeless = layout.treeless -- the open air has no trees near or overhead
   self.woods = layout.willows -- { from, to }: the rows of panes its willows are painted over, if not the Cradlewood's three
   self.tree = layout.tree and { limbs = BigTree.grow(layout), boughs = layout.tree.boughs, from = layout.tree.from, to = layout.tree.to } -- only to look at
@@ -436,7 +440,7 @@ function Room:build(p)
   p.bladeSpots = Blade.find(cells, Looks[p.look], self.waterY)
 
   -- objects -------------------------------------------------------------------
-  p.spawns, p.signs, p.shrines, p.cradleSpots, p.perches, p.knotSpots = {}, {}, {}, {}, {}, {}
+  p.spawns, p.signs, p.shrines, p.cradleSpots, p.perches, p.knotSpots, p.straySpots = {}, {}, {}, {}, {}, {}, {}
   -- the ceiling above a thing that hangs, on the screen
   local function hangsFrom(c, r)
     while r > 0 and cells[r - 1][c] ~= "#" do r = r - 1 end
@@ -462,6 +466,7 @@ function Room:build(p)
         p.cradleSpots[#p.cradleSpots + 1] = { x = cx, tied = tied and tied * TS * SCALE or nil, rest = r * TS * SCALE,
           top = hangsFrom(c, tied or r), sink = p.sink and p.sink * TS * SCALE }
       elseif ch == "6" then p.knotSpots[#p.knotSpots + 1] = { x = cx, y = (r + 1) * TS * SCALE, top = hangsFrom(c, r) }
+      elseif ch == "$" then p.straySpots[#p.straySpots + 1] = { x = cx, y = (r + 0.5) * TS * SCALE }
       elseif ch == "i" then p.perches[#p.perches + 1] = { x = cx, y = (r + 1) * TS * SCALE - 10 } -- the top of the bough
       elseif ch == "s" then
         p.signs[#p.signs + 1] = { x = cx, y = (r + 1) * TS * SCALE, text = p.signTexts[#p.signs + 1] or "", alpha = 0 }
