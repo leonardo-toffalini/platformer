@@ -15,6 +15,8 @@ How the bosses fight, required and optional, is designed in [concept/bosses](con
 
 ### Running
 Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `love` on PATH) and [just](https://github.com/casey/just); `just run` says how to install LÖVE if it is missing.
+The game is called `froggy` for now. On macOS `just` opens it with `tools/froggy.sh`, which keeps a copy of LÖVE with that name
+and the icon in `~/Library/Caches/froggy`. The name is set there and at the top of `main.lua`.
 - `just run` (or `just run demo`) plays from the start.
 - `just run thorns` starts in a pane, named by its letter or a word of its title. The frog appears at the
   pane's `P` marker, or else on the leftmost ground; R restarts there. `just panes` lists them.
