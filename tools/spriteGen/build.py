@@ -29,6 +29,11 @@ MOBS = {
         out="sprites/enemies/beetle", size=(80, 60), origin=(40, 54),
         layers="legsFar belly wings feelers head eye neck shell spots legsNear",
         tags=[("crawl", 8, 45), ("dazed", 4, 150), ("back", 4, 70), ("raise", 3, 40), ("scrape", 4, 75), ("charge", 6, 45), ("skid", 1, 500)]),
+    # libs/caterpillar.lua moves it on with these, picture by picture
+    "caterpillar": dict(
+        out="sprites/enemies/caterpillar", size=(80, 60), origin=(40, 54), wide=8,
+        layers="thorns body claws head eye pincer",
+        tags=[("inch", 16, 80)]),
     "bombardier": dict(
         out="sprites/enemies/bombardier", size=(336, 360), origin=(256, 216), wide=6, script="bombardier-beetle", **{"with": "critters"},
         layers="jet legsFar pod mouth belly chest shell head feelers legsNear eye",
@@ -400,8 +405,8 @@ MOBS.update(CONCEPTS)
 # for the game, only what the power adds to its picture: the game draws the mob itself
 for name, concept_of, layer in [("snake-husk", "snake-skin", "skin"), ("sky-well", "whirligig-well", "well"), ("moth-dream", "bagling-dream", "dream")]:
     MOBS[name] = dict(MOBS[concept_of], layers=layer, out="sprites/enemies/" + name, gif=None)
-# those of them that are in the game as they are: their sheets are copied to sprites/enemies
-IN_GAME = ["mole-cricket", "water-shrew", "horsefly", "mayfly", "crested-newt", "leech", "whirligig-beetle", "grass-snake",
+# the sheets libs/mob.lua draws from. Those that are concepts are in the game as they are: they are copied to sprites/enemies
+IN_GAME = ["caterpillar", "mole-cricket", "water-shrew", "horsefly", "mayfly", "crested-newt", "leech", "whirligig-beetle", "grass-snake",
     "leech-frog", "newt-partner", "mayfly-day", "beetle-blows", "horsefly-thief", "skater-wave", "snake-husk", "sky-well", "moth-dream"]
 
 def blank(path, w, h, layers, ms, tags, cels=None):

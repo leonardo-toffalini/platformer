@@ -8,6 +8,7 @@ local Voices = {}
 -- by kind (a mob's file; a hazard's or obstacle's letter in the layout): what it starts to do = the sound, or { sound, pitch }
 local SAY = {
   beetle = { raise = "caseOpen", scrape = "scrape", skid = "skid", full = "shieldFull", ["give back"] = "giveBack", tumble = "flung" },
+  caterpillar = { tumble = "flung" },
   fly = { aim = { "whine", 1.7 }, dart = { "dive", 1.6 }, dodge = { "whip", 1.8 }, caught = { "silkRun", 1.4 } },
   horsefly = { whine = "whine", dive = "dive", stuck = "stick", tumble = "flung" },
   leech = { feel = "leechFeel", reach = "leechReach", drink = "drink", full = "leechRoll", ["take shape"] = "shape", hop = { "jump", 0.75 }, sit = { "landSoft", 0.75 },

@@ -287,6 +287,7 @@ local GREEN = { x = { 0.07, 0.12, 0.05 }, g = { 0.45, 0.85, 0.27 }, k = { 0.8, 0
 local WALKS = { beetle = 55, bombardier = 40, cricket = 70, leech = 48, newt = 36, shrew = 190 } -- along its ledge, as fast as it does
 local sin, cos = math.sin, math.cos
 local MOVES = { -- how far off, in pixels; the snake plays dead
+  caterpillar = function(t) return sin(t * 0.25) * 42, 0 end, -- inches about its spot
   fly = function(t) return sin(t * 2.3) * 14 + sin(t * 7.1) * 9, sin(t * 3.7) * 8 + sin(t * 9.3) * 6 end,
   horsefly = function(t) return sin(t * 1.8) * 48, (cos(t * 1.8) - 1) * 14 end, -- circles
   mayfly = function(t) t = t % 9 return 0, t < 5.5 and sin(t * 2) * 3 or t < 7 and (t - 5.5) * 50 or t < 8 and 75 or (9 - t) * 75 end, -- hangs, drifts down, rises

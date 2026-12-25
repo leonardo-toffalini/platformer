@@ -270,6 +270,13 @@ function Panel:build()
   one(self, "charge speed", "You run at 260.", Beetle.T, "chargeSpeed", 80, 600, 10, B)
   one(self, "dazed at a wall", "Seconds, after it ran into one.", Beetle.T, "stunTime", 0.2, 5, 0.1, B)
   one(self, "hits it takes", "For beetles that come from now on.", Beetle.T, "health", 1, 10, 1, B)
+  local Caterpillar = require("libs.caterpillar")
+  local C = "libs/caterpillar.lua"
+  Caterpillar.tempo = 1
+  title(self, "Caterpillar")
+  one(self, "speed", "How fast it inches along.", Caterpillar, "tempo", 0.2, 2.5, 0.05, C)
+  one(self, "how far it goes", "Pixels to each side of its spot. A step is 14.", Caterpillar.T, "range", 0, 300, 14, C)
+  one(self, "hits it takes", "For caterpillars that come from now on.", Caterpillar, "health", 1, 10, 1, C)
   title(self, "Fly")
   one(self, "speed", "How fast it does everything.", Fly, "tempo", 0.2, 2.5, 0.05, F)
   slide(self, "notices you", "Pixels away at which it comes for you. It doesn't go far from its home for that.", { { Fly.T, "aggroRange" } }, 0, 500, 10, F .. ", aggroRange")
