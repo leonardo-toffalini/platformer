@@ -309,6 +309,7 @@ local function loadLevel(level, name)
   room = Room.new("maps/" .. level .. "/layout.lua", editor:layoutOf(level))
   editor:opened(level, room.layout)
   Sound.music(level)
+  if lighting then lighting.haze:enter(room) end -- at the start there is none yet: love.load does it
   room.plain = level == "hollow" -- there the beetles and flies have no powers yet: it is where they are met first
   for _, p in pairs(room.panes) do furnish(p) end
   map = Map.new(room)
@@ -330,6 +331,7 @@ local function loadLevel(level, name)
   -- the plants behind and before the frog, of all the panes now and not as it comes near: that held the game up at the edges of the panes
   for _, p in pairs(room.byId) do
     local function at(c, r) return room:cellAt(p, c, r) or "#" end
+    for dx = -1, 1 do local q = room:neighbour(p, dx, 0) p.moonlit = p.moonlit or q and q.moon ~= nil end -- the moon can be seen from it
     p.veil = Veil.new(p, at)
     p.grove = Grove.new(p, at, function(c, r) return room:areaAt(p, c, r) ~= nil end)
     p.moss = Moss.new(p, at, function(c, r) return room:areaAt(p, c, r) end, function(x, y) return rooted[math.floor(x / 16) .. "," .. math.floor(y / 16)] end)
@@ -452,6 +454,7 @@ function love.load(args)
   elseif args[1] == "intro" or args[1] == "cradlewood" or args[1] == "tangle" or args[1] == "meadow" or args[1] == "reeds" or args[1] == "sparse" or args[1] == "thorntest" or args[1] == "platformtest" then level = table.remove(args, 1) end
   loadLevel(level, args[1])
   lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
+  lighting.haze:enter(room)
   atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)
   player = Player(startAt.x - 13, startAt.y - 28)
   hud = HUD.new(lighting)
@@ -1016,6 +1019,7 @@ function love.update(dt)
   updateCamera(dt)
   marker:update(dt, player, not fall, -math.floor(cam.x), -math.floor(cam.y))
   lighting:update(dt)
+  lighting.haze:update(dt, pane, player, near)
   atmosphere:update(dt, cam.x, cam.y)
   atmosphere.undertow:update(dt, player.x + player.w / 2, player.y + player.h / 2, player:lips())
 end
@@ -1138,6 +1142,7 @@ function love.draw()
   end end
 
   lighting:beginScene()
+  lighting.haze:frame(panel.show.air, pane.gx * PW - wx, pane.gy * PH - wy, seen, lighting.lights, wx, wy, player, pane)
   love.graphics.push()
   love.graphics.translate(wx, wy)
   eachPane(function(n)
@@ -1151,9 +1156,10 @@ function love.draw()
   love.graphics.setColor(1, 1, 1)
   eachPane(function(n) if n.pane.water then atmosphere:drawWater() end end)
   if not editor.open then eachPane(function(n) if cam:shows(n.ox, n.oy, 160) then n.pane.moss:grow() end end) end -- no time left to spread it: it comes into view
-  for _, layer in ipairs(panel.show.behind and { "haze", "trunks", "mist", "far", "branches", "haar", "mid" } or {}) do eachPane(function(n) n.pane.moss:draw(layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end) end
+  for _, layer in ipairs(panel.show.behind and { "haze", "trunks", "mist", "far", "branches", "haar", "mid" } or {}) do lighting.haze:at(layer) eachPane(function(n) n.pane.moss:draw(layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end) end
   local function brush(layer) eachPane(function(n) Brush.draw(n.pane, layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end) end
   if panel.show.behind then brush("back") end
+  lighting.haze:at("under")
   -- the roots that hold the door, behind everything that stands or grows
   love.graphics.push()
   love.graphics.translate(-pane.gx * PW, -pane.gy * PH)
@@ -1172,9 +1178,11 @@ function love.draw()
   eachPane(function(n) for _, sh in ipairs(n.pane.shrines) do sh:draw() end end)
   eachPane(function(n) room:drawCovers(n.pane) n.pane.moss:drawCovers() end)
   atmosphere:drawMotes(0, 0) -- inside the world's transform
+  lighting.haze:at("frog")
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
   eachPane(function(n) n.pane.toys:draw(true) end) -- the reeds nearest to us
+  lighting.haze:at("over")
   if panel.show.front then brush("front") brush("lower") brush("near") end
   if panel.show.leaves then eachPane(function(n)
     local q = n.pane
@@ -1252,7 +1260,7 @@ function love.draw()
       if n.pane.water and (n.pane == pane or not lighting.waterY) then lighting.waterY = room.waterY + n.oy - math.floor(cam.y) end
     end
   end
-  if panel.show.dark then lighting:endScene(wx, wy, lights) else lighting:plainScene() end
+  if panel.show.dark then lighting:endScene(wx, wy, lights) lighting.haze:shine() else lighting:plainScene() end
   lighting:drawGlows(wx, wy)
   local dark = atmosphere.impact:dark()
   if dark > 0 and not death and not fall then -- the final blow to an elite: only it and the frog are lit

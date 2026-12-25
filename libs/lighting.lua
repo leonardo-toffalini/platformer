@@ -1,14 +1,17 @@
 -- Moody 2D lighting: the world is drawn to a canvas, then multiplied by a light map
 -- that starts at a dim ambient colour and has soft coloured lights added to it.
+-- The first level gets beams, fog and mist of its own (libs/haze.lua).
 -- Bright glows are added on top afterwards so flames read as light sources.
+local Haze = require("libs.haze")
 local Lighting = {}
 Lighting.__index = Lighting
 
--- the lights that stand and hang in a level (libs/decor.lua), by their character in the layout. y offsets are screen pixels
+-- the lights that stand and hang in a level (libs/decor.lua), by their character in the layout. y offsets are screen pixels.
+-- air: what they do to the air around them (libs/haze.lua)
 local placeLights = {
   T = { oy = -40, radius = 210, color = { 1.45, 0.95, 0.45 }, flicker = 0.06, glow = 30, glowColor = { 1, 0.72, 0.32 } },
-  L = { oy = -14, radius = 230, color = { 1.25, 0.95, 0.5 }, flicker = 0.05, glow = 30, glowColor = { 1, 0.75, 0.35 } },
-  m = { oy = -14, radius = 120, color = { 0.35, 1.15, 1.05 }, flicker = 0.03, glow = 20, glowColor = { 0.4, 1, 0.9 } },
+  L = { oy = -14, radius = 230, color = { 1.25, 0.95, 0.5 }, flicker = 0.05, glow = 30, glowColor = { 1, 0.75, 0.35 }, air = "halo" },
+  m = { oy = -14, radius = 120, color = { 0.35, 1.15, 1.05 }, flicker = 0.03, glow = 20, glowColor = { 0.4, 1, 0.9 }, air = "spores" },
   -- far cradles among the willows, from the furthest to the nearest
   far1 = { oy = 6, radius = 50, color = { 0.4, 0.24, 0.1 }, flicker = 0.02, glow = 14, glowColor = { 0.6, 0.38, 0.16 } },
   far2 = { oy = 8, radius = 64, color = { 0.55, 0.32, 0.13 }, flicker = 0.02, glow = 20, glowColor = { 0.8, 0.5, 0.2 } },
@@ -92,6 +95,7 @@ function Lighting.new(w, h, ambient)
   self.glowImg = makeGradient(64, 2.4) -- tight glows
   self.lights = {}
   self.time = 0
+  self.haze = Haze.new(w, h)
   return self
 end
 

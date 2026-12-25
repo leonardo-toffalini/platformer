@@ -87,7 +87,7 @@ function Editor:say(text, good) self.note = { text = text, t = good and 3 or 5, 
 
 ---------------------------------------------------------------- opening and closing
 
-local HIDDEN = { "front", "leaves", "shapes", "mist", "hud", "dark", "behind" }
+local HIDDEN = { "front", "leaves", "shapes", "mist", "hud", "dark", "behind", "air" }
 function Editor:toggle()
   local g = self.game
   if self.open then return self:play() end
