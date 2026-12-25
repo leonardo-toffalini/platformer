@@ -1,3 +1,6 @@
+-- before all else: until this runs, the Dock shows LÖVE's own icon. tools/iconGen draws it
+love.window.setIcon(love.image.newImageData("sprites/icon.png"))
+
 local Player = require("libs.player")
 local Input = require("libs.input")
 local Lighting = require("libs.lighting")

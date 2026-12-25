@@ -463,6 +463,8 @@ Everything is pixel art drawn by scripts; run them from the repo root.
   `cradle`. `swamp.js` has the materials they share. [Before and after](concept/places/before-after.png).
 - `love tools/fireflyGen` writes `sprites/hud/firefly.png`, the health fireflies: 4 wing positions, with the lit
   lantern as a separate layer, in two sizes (the small ones leave a dead frog).
+- `love tools/iconGen` writes `sprites/icon.png`, the game's icon in the Dock or taskbar, from the frog's sheet. Run it again when
+  the frog is redrawn.
 - Mobs and health fireflies have the frog's pixel density; `tools/bugKit.lua` holds the drawing helpers the LÖVE
   scripts share. `tools/frogGen`, `flyGen`, `beetleGen` and `tockGen` drew the old look and are no longer used.
 - `tools/shrineGen`, `cradlewoodGen` and `tilesetGen` drew the old look of the places. Don't run the first two: they would
