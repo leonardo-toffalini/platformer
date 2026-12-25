@@ -41,13 +41,13 @@ MOBS = {
         out="sprites/cradlewood/bagling", size=(120, 130), origin=(60, 40),
         layers="bag silk body feelers head eyes arm",
         tags=[("hang", 4, 260), ("drop", 1, 300), ("dazed", 6, 120)]),
-    # the first 73 frames, then the attacks, whose frames the tongue's boxes in sprites/player/frog.lua go by
+    # the first 73 frames, then the attacks, whose frames the tongue's boxes in sprites/player/frog.lua go by, then the flip off a diagonal poke
     "frog": dict(
         out="sprites/player/frog", size=(176, 168), origin=(80, 102), wide=16, rows=2,
         layers="smear armBack legBack body puff legFront eye armFront wrap tongue",
         tags=[("idle", 11, 155), ("run", 16, 31), ("rise", 5, 54), ("apex", 3, 57), ("fall", 8, 42), ("land", 5, 32), ("wall", 4, 60)]
         + [(d, 4, 40) for d in ("dash", "dashUpForward", "dashUp", "dashDownForward", "dashDown")] + [("dead", 1, 500)]
-        + [(kind + " " + d, n, 40) for kind, n in (("swipe", 7), ("poke", 4)) for d in ("forward", "upForward", "up", "downForward", "down")]),
+        + [(kind + " " + d, n, 40) for kind, n in (("swipe", 7), ("poke", 4)) for d in ("forward", "upForward", "up", "downForward", "down")] + [("flip", 8, 37)]),
     "tock": dict(
         out="sprites/enemies/tock", size=(320, 256), origin=(156, 190), rows=4, **{"with": "critters"}, base="stand",
         apart="sleep, back, bent, fly, unfold, swoop, dead, air, claw, turn, up more, up, down, down more", joins=["stand>claw", "claw>crouch", "claw>unfold", "crouch>unfold", "unfold>land", "swoop>unfold", "land>dazed", "toss>dazed", "toll>dazed", "run>dazed", "rear>toll", "back>bent", "bent>dead"],

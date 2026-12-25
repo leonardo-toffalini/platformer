@@ -78,6 +78,13 @@ local T = {
   blockedPush = 240,     -- pushed back this fast by a shield that turned the tongue away
   pogoVel = 640,         -- a downward hit in the air bounces the frog off its target
 
+  -- a poke aimed diagonally down throws the frog along with its tongue; what it hits it flips off, forwards
+  diveSpeed = 420,       -- sideways and down alike; a faster fall stays as fast
+  diveTime = 0.13,       -- ~55 px each way, over when the tongue starts home
+  diveEndSpeed = 340,    -- speed kept sideways after a dive that hit nothing
+  flipCarry = 110,       -- drifts on over what it hit; steering counts at once
+  flipRest = 0.1,        -- the flip lasts this much longer than the cooldown, and the next poke is ready as it ends
+
   -- getting hurt
   hurtKnockX = 300,
   hurtKnockY = 430,
@@ -134,6 +141,8 @@ function Player:new(x, y)
   for _, name in ipairs({ "dash", "dashUpForward", "dashUp", "dashDownForward", "dashDown" }) do
     self.anims[name] = anim(name, { 0.018, 0.025, 0.05, 0.05 }, hold) -- coil, snap straight
   end
+  self.anims.flip = anim("flip", 1) -- its picture is picked by how much of the flip is left
+  self.anims.flip:pause()
   -- tongue attacks in five directions, mirrored for left
   local times = { swipe = { 0.04, 0.04, 0.035, 0.035, 0.06, 0.05, 0.04 }, poke = { 0.02, 0.05, 0.03, 0.02 } }
   for kind, durations in pairs(times) do
@@ -145,8 +154,7 @@ function Player:new(x, y)
         self.attacking = false
         Sound.play(kind .. "Home")
         if kind == "swipe" then self.swipeCooldown = T.swipeCooldown
-        else self.pokeCooldown = self.swallowing and (self.can.gulp and T.gulpCooldown or T.swallowCooldown) or self.can.quick and T.quickCooldown or T.pokeCooldown end
-        self.swallowing = false
+        else self:restTongue() end
       end)
     end
   end
@@ -201,6 +209,8 @@ function Player:respawn()
   self.attackDir = "forward"
   self.attackKind = "poke"
   self.attackBuffer, self.pokeCooldown, self.swipeCooldown = 0, 0, 0
+  self.dive = 0           -- how much is left of a diagonal poke's dive
+  self.flip, self.flipTime, self.flipNext = 0, 1, false -- the same of the flip, how long all of it is, and whether one is due
   self.charge = nil       -- how long attack has been held, nil when it isn't
   self.swipeReady = false -- throat puffed up: letting go swipes
   self.sinceHurt = 0
@@ -439,6 +449,7 @@ function Player:startDash(ix, iy)
   local len = math.sqrt(dx * dx + dy * dy)
   dx, dy = dx / len, dy / len
 
+  self.dive, self.flip = 0, 0
   self.dashDirX, self.dashDirY = dx, dy
   self.dashTimer = T.dashTime
   self.sinceDash = 0
@@ -455,6 +466,7 @@ function Player:startDash(ix, iy)
 end
 
 function Player:endDash()
+  self.dive, self.flip = 0, 0 -- whatever ends a dash ends these too
   if self.dashTimer <= 0 then return end
   self.dashTimer = 0
   self.vx = self.dashDirX * math.max(T.dashEndSpeed, T.runSpeed * math.abs(self.dashDirX))
@@ -472,6 +484,7 @@ function Player:hurt(fromX)
   local away = (self.x + self.w / 2 >= fromX) and 1 or -1
   if self.dashTimer > 0 then self.dashTimer = 0 end
   self.attacking = false
+  self.dive, self.flip = 0, 0
   self.charge, self.swipeReady = nil, false
   self.vx, self.vy = away * T.hurtKnockX, -T.hurtKnockY
   self.facing = -away
@@ -489,6 +502,7 @@ function Player:startAttack(kind, ix, iy)
   self.attacking, self.attackKind, self.swallowing = true, kind, false
   self.swipeId = self.swipeId + 1
   self.attackBuffer = 0
+  self.flip = 0
   local dirY = iy
   if dirY > 0 and self.grounded then dirY = 0 end
   if ix ~= 0 then self.facing = ix end
@@ -500,6 +514,31 @@ function Player:startAttack(kind, ix, iy)
   local a = self.anims[kind .. "_" .. self.attackDir]
   a:gotoFrame(1)
   a:resume()
+  if kind == "poke" and self.attackDir == "downForward" and self.dashTimer <= 0 then self:startDive() end
+end
+
+-- the frog goes after its tongue, diagonally down
+function Player:startDive()
+  self.dive = T.diveTime
+  self.vx, self.vy = self.facing * T.diveSpeed, math.max(self.vy, T.diveSpeed)
+  self.canCutJump = false
+  self.wallJumpLock, self.ghostTimer = 0, 0
+  self:squash(1.2, 0.85)
+end
+
+-- a poke is over: how long until the next
+function Player:restTongue()
+  self.pokeCooldown = self.swallowing and (self.can.gulp and T.gulpCooldown or T.swallowCooldown) or self.can.quick and T.quickCooldown or T.pokeCooldown
+  self.swallowing = false
+end
+
+-- a diagonal poke hit: its tongue snaps home and the frog turns over once, for as long as it can't poke
+function Player:startFlip()
+  self.attacking, self.flipNext = false, false
+  self:restTongue()
+  self.pokeCooldown = self.pokeCooldown + T.flipRest
+  self.flip, self.flipTime = self.pokeCooldown, self.pokeCooldown
+  Sound.play("pokeHome")
 end
 
 -- the tongue connected: refills dash and double jump. A downward hit in the air bounces the frog
@@ -513,6 +552,7 @@ end
 
 -- an attack turned away by a shield: shoved back from it
 function Player:pushBack()
+  self.dive = 0
   self.vx = -self.facing * T.blockedPush
   self.wallJumpLock = T.wallJumpLock
 end
@@ -546,6 +586,11 @@ function Player:tongueHit(x, y, light)
   if down and not self.grounded then
     if self.dashTimer > 0 then self.dashTimer = 0 end
     self.vy = -T.pogoVel
+    if self.attackDir == "downForward" and self.attackKind == "poke" then
+      self.dive = 0
+      self.vx = self.facing * T.flipCarry
+      self.flipNext = true -- once the game moves again: until then the tongue stays on what it hit
+    end
     self.canCutJump = false
     self:squash(0.75, 1.3)
     self:dust(x, y, 6, 160, 80)
@@ -565,7 +610,8 @@ end
 function Player:lips()
   if self.attacking then return self:mouthPosition() end
   local x, y = 18, -25
-  if not self.grounded then if self.vy < -150 then x, y = 13, -39 else x, y = 24, -23 end end
+  if (self.flip or 0) > 0 then x, y = 0, -17
+  elseif not self.grounded then if self.vy < -150 then x, y = 13, -39 else x, y = 24, -23 end end
   return self.x + self.w / 2 + self.facing * x, self.y + self.h + y
 end
 
@@ -666,6 +712,11 @@ function Player:update(solids, dt)
 
   -- tongue attacks: getTongueHitbox() reports their reach; swipeId tells one attack from the next
   self.pokeCooldown = math.max(self.pokeCooldown - dt, 0)
+  self.flip = math.max(self.flip - dt, 0)
+  if self.flipNext then
+    if self.attacking then self:startFlip() end
+    self.flipNext = false
+  end
   self.swipeCooldown = math.max(self.swipeCooldown - dt, 0)
   self.attackBuffer = math.max(self.attackBuffer - dt, 0)
   if pressed("attack") then
@@ -715,6 +766,9 @@ function Player:update(solids, dt)
       })
     end
     if self.dashTimer <= 0 then self.dashTimer = 0.0001 self:endDash() end
+  elseif self.dive > 0 then
+    self.dive = self.dive - dt
+    if self.dive <= 0 then self.dive, self.vx = 0, self.facing * T.diveEndSpeed end
   else
     -- horizontal control
     local target = ix * T.runSpeed
@@ -729,8 +783,8 @@ function Player:update(solids, dt)
       accel = accel * (1 - self.wallJumpLock / T.wallJumpLock)
     end
     self.vx = approach(self.vx, target, accel * dt)
-    -- a tongue attack keeps its side until it ends
-    if ix ~= 0 and self.wallJumpLock <= 0 and not self.attacking then self.facing = ix end
+    -- a tongue attack keeps its side until it ends, and so does a flip
+    if ix ~= 0 and self.wallJumpLock <= 0 and not self.attacking and self.flip <= 0 then self.facing = ix end
 
     -- gravity
     local g = T.gravity
@@ -740,7 +794,7 @@ function Player:update(solids, dt)
 
     local maxFall = (iy > 0) and T.fastFall or T.maxFall
     if self.wallDir ~= 0 and ix == self.wallDir and self.vy > 0 then
-      self.wallSliding = true
+      self.wallSliding, self.flip = true, 0
       Sound.hold("slide", 1)
       maxFall = self.can.grip and T.gripSpeed or T.wallSlideSpeed
       self.facing = self.wallDir
@@ -765,10 +819,12 @@ function Player:update(solids, dt)
   end
   if hitX then
     if self.dashTimer > 0 and self.dashDirY == 0 then self.dashTimer = 0.0001 self:endDash() end
-    self.vx = 0
+    self.vx, self.dive = 0, 0
   end
   if hitY then
     landed = self.vy > 0
+    if landed and self.dive > 0 then self.dive, self.vx = 0, self.facing * T.diveEndSpeed end -- slides on
+    if landed then self.flip = 0 end
     if landed and not wasGrounded then
       local fell = self.y - self.fellFrom
       if fell > 4 then Sound.play(fell < T.landSoft and "landSoft" or fell < T.landHard and "land" or "landHard") end -- less is a log moving under it
@@ -806,6 +862,7 @@ function Player:update(solids, dt)
   if self.attacking then name = self.attackKind .. "_" .. self.attackDir
   elseif self.dashTimer > 0 then name = dashAnim(self.dashDirX, self.dashDirY)
   elseif self.wallSliding then name = "wall"
+  elseif self.flip > 0 then name = "flip"
   elseif not self.grounded and not landed then -- grounded only catches up on the next step
     if self.vy < -120 then name = "rise" elseif self.vy < 120 then name = "apex" else name = "fall" end
   elseif math.abs(self.vx) > 10 then
@@ -821,8 +878,12 @@ function Player:update(solids, dt)
     self.anim = self.anims[name]
     if not self.attacking then
       self.anim:gotoFrame(1)
-      self.anim:resume()
+      if name ~= "flip" then self.anim:resume() end
     end
+  end
+  if name == "flip" then
+    local n = self.art.anims.flip.frames
+    self.anim:gotoFrame(math.min(n, 1 + math.floor(n * (1 - self.flip / self.flipTime))))
   end
   local was = self.anim.position
   self.anim:update(dt * speed)

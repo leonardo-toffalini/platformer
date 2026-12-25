@@ -2,7 +2,7 @@
 -- attacks play: the art follows them, not the other way round
 return {
   cellW = 176, cellH = 168, originX = 80, originY = 105,
-  puff = 8, -- the same frame with a swollen throat (swipe ready) is this many rows further down
+  puff = 9, -- the same frame with a swollen throat (swipe ready) is this many rows further down
   -- frames are numbered left to right, then row by row. Per animation: its first one and how many it has
   anims = {
     idle = { first = 1, frames = 11 },
@@ -18,6 +18,7 @@ return {
     dashDownForward = { first = 65, frames = 4 },
     dashDown = { first = 69, frames = 4 },
     dead = { first = 73, frames = 1 },
+    flip = { first = 129, frames = 8 }, -- once round, forwards, off what a diagonal poke hit
   },
   -- turned about this height, the dead frog lies on its back on the feet line
   deadPivot = -11.5,
@@ -34,7 +35,7 @@ return {
     forward = { first = 109, mouth = { 17, -17 }, boxes = { { 16, -19, 37, 10 }, { 16, -19, 48, 11 }, { 16, -18, 31, 8 }, false } },
     upForward = { first = 113, mouth = { 15, -25 }, boxes = { { 14, -51, 26, 28 }, { 14, -59, 33, 36 }, { 14, -47, 22, 24 }, false } },
     up = { first = 117, mouth = { 11, -32 }, boxes = { { 10, -63, 14, 33 }, { 10, -73, 17, 43 }, { 10, -58, 12, 28 }, false } },
-    downForward = { first = 121, mouth = { 11, -14 }, boxes = { { 10, -16, 29, 37 }, { 10, -16, 37, 48 }, { 10, -16, 24, 31 }, false } },
+    downForward = { first = 121, mouth = { 11, -12 }, boxes = { { 10, -13, 29, 34 }, { 10, -13, 37, 45 }, { 10, -13, 24, 28 }, false } },
     down = { first = 125, mouth = { 1, -8 }, boxes = { { -3, -10, 9, 46 }, { -3, -10, 9, 60 }, { -2, -10, 7, 38 }, false } },
   },
 }

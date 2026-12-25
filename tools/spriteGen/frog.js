@@ -123,6 +123,20 @@ function dive(a) { return function (open) {
   p.legF = leg([-12, -15], [-27, -8], 1, [-1, 0.3], SPREAD); p.legB = leg([-12, -17], [-34, -22], 1, [-1, -0.2], SPREAD);
   p.armF = arm(p.sf, [p.sf[0] + 6, p.sf[1] + 12], 1, [1, 0.6], SPREAD); p.armB = arm(p.sb, [p.sb[0] + 10, p.sb[1] + 10], 1, [1, 0.4], SPREAD);
   return turned(p, a, 0, -16, -4, -10); }; }
+// the diagonal poke: a dart, the frog behind its tongue in one line and its legs straight out. i: the picture of the poke
+function plunge(open, i) {
+  var p = trunk([-11, -14], -0.04, 0, 0.02, { mouth: open, rp: 3.2, rc: 4.9, wind: 1.6 }), far = [34, 41, 41, 32][i || 0], w = [2, 0, 1, 3][i || 0];
+  p.legF = leg([-12, -13], [-12 - far, -11 + w], -1, [-1, 0.12], TRAIL, 9.5); p.legB = leg([-12, -15], [-12 - far + 3, -19 - w], -1, [-1, -0.14], TRAIL, 9.5);
+  p.armF = arm(p.sf, [p.sf[0] - 15, p.sf[1] + 6], -1, [-1, 0.25], TRAIL); p.armB = arm(p.sb, [p.sb[0] - 12, p.sb[1] + 9], -1, [-1, 0.3], TRAIL);
+  return turned(p, PI / 4, 0, -14, -2, -12);
+}
+// the front flip off what it hit: rolled up over its knees and turned by a. k: 0 rolled up .. 1 stretched out
+function flip(a, k) {
+  var p = trunk([-10, -13], -0.35 + 0.3 * k, 0.45 - 0.45 * k, 0.6 - 0.55 * k, { rp: 3.8, rc: 5.2, wind: 1.6 }), fan = toes(-22, 0, 22);
+  p.legF = leg([-10, -12], [-7 - 14 * k, -4 + 5 * k], -1, [1 - 1.4 * k, 0.3 + 0.7 * k], fan, 7); p.legB = leg([-8, -13], [-2 - 10 * k, -4 + 7 * k], -1, [1 - 1.2 * k, 0.2 + 0.8 * k], fan, 7);
+  p.armF = arm(p.sf, [7 + 5 * k, -5], 1, [-0.4 + k, 1], HAND); p.armB = arm(p.sb, [12 + 7 * k, -6 - 2 * k], 1, [-0.2 + k, 1], HAND);
+  return turned(p, a * PI / 180, -1, -14, 0, -3);
+}
 // a swollen tongue from the mouth m: thin at the lips, q.fat thick near its end
 function fatTongue(m, q) {
   var p = new Part(), l = q.l + 8, A = q.a * PI / 180, c = Math.cos(A), s = Math.sin(A); p.keep = true;
@@ -145,7 +159,7 @@ function swipe(q, a, s) { // wind-up, lash out, three sweeping, recoil, snap bac
 }
 function poke(pose, angle) { // a straight jab with a swollen tongue, stopping 64 px from the body's middle whatever the direction
   var m = mouthOf(pose(true)), a = angle * PI / 180, dx = Math.cos(a) * 64 - m[0], dy = -14 + LIFT + Math.sin(a) * 64 - m[1], d = Math.atan2(dy, dx) * 180 / PI, l = Math.sqrt(dx * dx + dy * dy) - 4;
-  var list = [lick(pose(true), d, l * 0.75, 0), lick(pose(true), d, l, 0), lick(pose(true), d, l * 0.6, 3), lick(pose(true), d, 6, 0)];
+  var list = [lick(pose(true, 0), d, l * 0.75, 0), lick(pose(true, 1), d, l, 0), lick(pose(true, 2), d, l * 0.6, 3), lick(pose(true, 3), d, 6, 0)];
   [6, 8.4, 5].forEach(function (w, i) { list[i].lick.fat = w; list[i].lick.bend = [0, 0.9, 2.7][i]; }); return list;
 }
 
@@ -289,7 +303,8 @@ add(swipe([lunge(-0.6, -0.5), lunge(-0.55, -0.65), lunge(-0.42, -0.55), lunge(-0
 add(swipe([lunge(-0.75, -0.7), lunge(-0.8, -1), lunge(-0.75, -0.95), lunge(-0.68, -0.85), lunge(-0.6, -0.75)], [-160, -125, -88, -62], 5));
 add(swipe([dive(0.35), dive(0.55), dive(0.65), dive(0.7), dive(0.75)], [-15, 22, 52, 72], 3));
 add(swipe([dive(0.9), dive(1.1), dive(1.2), dive(1.25), dive(1.3)], [25, 62, 98, 122], 0));
-add(poke(lunge(-0.3, -0.1), 2)); add(poke(lunge(-0.5, -0.6), -45)); add(poke(lunge(-0.75, -1), -68)); add(poke(dive(0.6), 45)); add(poke(dive(1.15), 90));
+add(poke(lunge(-0.3, -0.1), 2)); add(poke(lunge(-0.5, -0.6), -45)); add(poke(lunge(-0.75, -1), -68)); add(poke(plunge, 45)); add(poke(dive(1.15), 90));
+add([flip(80, 0.45), flip(130, 0.1), flip(180, 0), flip(228, 0), flip(272, 0), flip(312, 0.1), flip(342, 0.45), flip(360, 0.85)]);
 
 // each attack frame's tongue, to compare with the boxes in sprites/player/frog.lua: SHOW=1 python3 tools/spriteGen/build.py frog
 var boxes = [];

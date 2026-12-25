@@ -87,6 +87,10 @@ All movement tuning lives in the `T` table at the top of `libs/player.lua`.
   can hop from fly to fly (and off beetles) without touching the ground. Thorns on a wall bounce the frog too, off a
   poke or swipe aimed down and toward them, and push it away from the wall like a wall jump (`Player:kickOff`).
   Ceiling thorns can't be bounced off.
+- Dive: a poke aimed diagonally down in the air also throws the frog that way, legs straight out behind it, about 55 px
+  each way (`diveSpeed`, `diveTime`), and leaves it a little speed. It ends a rise but never slows a fall. Off what it
+  hits the frog turns a front flip, which lasts exactly until it can poke again (the cooldown and `flipRest`, 0.3 s in
+  all), so bouncing over and over on one thing has a rhythm to see. A swipe aimed that way doesn't dive.
 
 ### The Hollow
 The first level, in the crown of a great hollow tree: 53 panes (screens) in `maps/hollow/layout.lua`. The old loop runs from the
