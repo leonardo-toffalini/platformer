@@ -5,33 +5,52 @@ F.begin()
 love.math.noise = function() return 0.5 end
 love.math.random = function(a, b) if b then return math.random(a, b) elseif a then return math.random(a) end return math.random() end
 local Fly = require("libs.fly")
+local Nudge = require("libs.nudge")
 local T, COLS, ROWS = 32, 30, 20
-local panes, solids, spots = {}, {}, {}
+local panes, solids, spots, shelves = {}, {}, {}, {}
 for _, p in ipairs(dofile("maps/hollow/layout.lua").panes) do
   if p.id:match("^V") then
     panes[p.id] = p
+    local X, Y, cells, off = p.gx * COLS * T, p.gy * ROWS * T, {}, Nudge.read(p.nudges)
     for r, row in ipairs(p.rows) do
-      local X, Y = p.gx * COLS * T, (p.gy * ROWS + r - 1) * T
-      for _, kind in ipairs({ "=+", "e+", "#+" }) do
-        local c, last = row:find(kind)
-        while c do
-          solids[#solids + 1] = { x = X + (c - 1) * T, y = Y, w = (last - c + 1) * T, h = kind == "#+" and T or 12, oneway = kind ~= "#+" }
-          c, last = row:find(kind, last + 1)
-        end
-      end
-      for c in row:gmatch("()F") do if p.steady then spots[#spots + 1] = { x = (c - 0.5) * T, y = (r - 0.5) * T, ox = X, oy = p.gy * ROWS * T } end end
+      cells[r - 1] = {}
+      for c = 1, COLS do cells[r - 1][c - 1] = row:sub(c, c) end
+    end
+    local function shelf(c, r, last, dx, dy)
+      solids[#solids + 1] = { x = X + c * T + dx, y = Y + r * T + dy, w = (last - c + 1) * T, h = 12, oneway = true }
+      shelves[#shelves + 1] = solids[#solids]
+    end
+    for _, l in ipairs(Nudge.ledges(cells, off)) do shelf(l.c0, l.r, l.c1, l.dx, l.dy) end
+    for r, row in ipairs(p.rows) do
+      for c, last in row:gmatch("()e+()") do shelf(c - 1, r - 1, last - 2, Nudge.at(cells, off, c - 1, r - 1)) end
+      for c, last in row:gmatch("()#+()") do solids[#solids + 1] = { x = X + (c - 1) * T, y = Y + (r - 1) * T, w = (last - c) * T, h = T } shelves[#shelves + 1] = solids[#solids] end
+      for c in row:gmatch("()F") do if p.steady then
+        local dx, dy = Nudge.at(cells, off, c - 1, r - 1)
+        spots[#spots + 1] = { x = (c - 0.5) * T + dx, y = (r - 0.5) * T + dy, ox = X, oy = Y }
+      end end
     end
   end
 end
 
--- from the edge of the shelf at a to the one at b ({ pane, column, row }, two cells wide), diving on every fly on the way, or on none.
+-- the shelf nearest to a cell of a pane: where it is now, if it was moved a little
+local function nearest(id, c, r)
+  local p, best, least = panes[id], nil, 3 * T
+  local x, y = (p.gx * COLS + c + 1) * T, (p.gy * ROWS + r) * T
+  for _, s in ipairs(shelves) do
+    local d = math.max(s.x + T - x, x - s.x - s.w + T, 0) + math.abs(s.y - y)
+    if d < least then best, least = s, d end
+  end
+  return assert(best, id .. ": the shelf at " .. c .. ", " .. r .. " is gone")
+end
+
+-- from the edge of the shelf at a, after a short run, to the one at b ({ pane, column, row }, about there), diving on every fly on the way, or on none.
 -- Returns whether it got there, and how many flies it stung itself on
 local function cross(a, b, dives)
-  local A, B = panes[a[1]], panes[b[1]]
-  local x, y = (A.gx * COLS + a[2]) * T, (A.gy * ROWS + a[3]) * T
-  local goal, floor = (B.gx * COLS + b[2] + 1) * T, (B.gy * ROWS + b[3]) * T
+  local A, B = nearest(unpack(a)), nearest(unpack(b))
+  local x, y, goal, floor = A.x, A.y, math.min(B.x + B.w / 2, B.x + 2 * T), B.y
   local dir = goal > x and 1 or -1
-  local p = F.frog(dir == 1 and x + 2 * T - 24 or x - 2, y - 28, {})
+  local edge = dir == 1 and x + A.w - 24 or x - 2
+  local p = F.frog(edge - dir * 16, y - 28, {})
   p.grounded = true
   local flies, stings, jumped = {}, 0, nil
   for _, s in ipairs(spots) do if math.abs(s.x + s.ox - x) < 20 * T then
@@ -44,6 +63,7 @@ local function cross(a, b, dives)
   while f.t < 6 do
     F.step(f, function(_, h)
       if f.t < wait then return end
+      if not jumped and (edge - p.x) * dir > 4 then h.x = dir return end
       jumped = jumped or f.t
       local mid, ahead, below = p.x + p.w / 2, nil, nil
       for _, o in ipairs(flies) do if o:isSolidToPlayer() then
@@ -53,7 +73,10 @@ local function cross(a, b, dives)
       local past = (mid - goal) * dir
       h.x = past > 10 and -dir or past < -10 and dir or 0
       h.jump = f.t - jumped < 0.35
-      if dives and ahead and ahead < 75 and below > 8 and below < 85 and math.abs(below - ahead) < 45 and p.vy > -250 then h.y, h.attack = 1, math.floor(f.t * 30) % 2 == 0 end
+      if dives and ahead and ahead < 85 and below > 8 and below < 85 and math.abs(below - ahead) < 70 and p.vy > -250 then h.y, h.attack = 1, math.floor(f.t * 30) % 2 == 0 end
+      if dives and not ahead and p.vy > 300 and past < -60 then -- a last dive carries it a little further than falling
+        h.y, h.attack = 1, math.floor(f.t * 30) % 2 == 0
+      end
     end)
     local tx, ty, tw, th = p:getTongueHitbox()
     for _, o in ipairs(flies) do
@@ -65,7 +88,7 @@ local function cross(a, b, dives)
       p.x, p.y = p.x + o.ox, p.y + o.oy
     end
     if jumped and p.grounded and f.t - jumped > 0.1 or p.y > floor + 400 then
-      return math.abs(p.y + p.h - floor) < 3 and math.abs(p.x + p.w / 2 - goal) < T + p.w / 2, stings
+      return math.abs(p.y + p.h - floor) < 3 and math.abs(p.x + p.w / 2 - goal) < B.w / 2 + p.w / 2, stings
     end
   end
   return false, stings
@@ -75,7 +98,7 @@ for _, g in ipairs({
   { "the first one", { "V2", 14, 10 }, { "V2", 22, 11 } },
   { "to the lookout", { "V6", 18, 11 }, { "V6", 9, 12 } },
   { "two flies", { "V7", 2, 11 }, { "V7", 14, 11 } },
-  { "two more", { "V7", 14, 11 }, { "V7", 27, 12 } },
+  { "one more", { "V7", 14, 11 }, { "V7", 27, 12 } },
   { "before the light", { "V8", 10, 10 }, { "V8", 18, 11 } },
 }) do
   math.randomseed(1)

@@ -45,7 +45,7 @@ return function(path, opts)
       elseif WOOD[ch] or not (wet and r >= layout.water + (p.glass and 1 or 0)) then
         if p.glass and r == layout.water then ch = "#" end -- water that holds
         cells[k], owner[k] = WOOD[ch] and "#" or SHELF[ch] and "=" or (HELD[ch] or ch == "sky" or ch == "6") and ch or ".", p.id
-        if p.steady and ch == "F" then flies[k], flies[k - W] = true, true end
+        if p.steady and ch == "F" then for dx = -1, 1 do flies[k + dx], flies[k - W + dx] = true, true end end -- a dive also takes it from beside it
         if ch == "y" then cradles[#cradles + 1] = k end
         if ch == "O" then for dx = -3, 3 do cells[k + dx] = "=" end end -- the wheel's logs come by
       end
