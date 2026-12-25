@@ -199,11 +199,18 @@ function Panel:build()
   one(self, "vignette", "How dark the corners of the view are.", require("libs.lighting").VIGNETTE, "corner", 0, 1, 0.05, "libs/lighting.lua, VIGNETTE")
   local M = Moss.LAYERS
   for _, l in ipairs({ { "haze", "moss, farthest", "The pale mass furthest back." }, { "far", "moss, far", "The mass before it." }, { "branches", "branches", "The twisted branches." },
-    { "mid", "moss, close behind", "The dark mass right behind the frog." }, { "ground", "moss on the ground", "What covers the ground, walls and undersides." },
-    { "near", "moss in front", "The nearly black swells before the frog." } }) do
+    { "mid", "moss, close behind", "The dark mass right behind the frog." }, { "ground", "moss on the ground", "What covers the ground, walls and undersides." } }) do
     local where = "libs/moss.lua, LAYERS." .. l[1]
     one(self, l[2] .. ": brightness", l[3] .. " 1 is as it was painted.", M[l[1]], "bright", 0, 3, 0.05, where)
     if M[l[1]].lag then times(self, l[2] .. ": slide", "How much it slides against the ground as you move.", { { M[l[1]], "lag" } }, 0, 3, where) end
+  end
+  local B = require("libs.brush").LAYERS
+  for _, l in ipairs({ { "back", "brush, behind", "Plants and stones a little behind the ground." }, { "low", "brush, right behind", "Those right behind the frog." },
+    { "front", "brush, at the feet", "What grows over the edge of the ground, before the frog." }, { "lower", "brush, under that", "The darker plants on the face of the wood." },
+    { "near", "brush, nearest", "The large dark leaves at the edges of a screen." } }) do
+    local where = "libs/brush.lua, LAYERS." .. l[1]
+    one(self, l[2] .. ": brightness", l[3] .. " 1 is as it was painted.", B[l[1]], "bright", 0, 3, 0.05, where)
+    times(self, l[2] .. ": slide", "How much it slides against the ground as you move.", { { B[l[1]], "lag" } }, 0, 3, where)
   end
   times(self, "plants behind: brightness", "The ferns, foxgloves and mushrooms just behind the frog.", channels(Grove.TINT), 0, 2, "libs/grove.lua, TINT")
   times(self, "plants behind: slide", "How much they slide against the ground as you move.", { { Grove.LAG, "behind" } }, 0, 6, "libs/grove.lua, LAG.behind")
@@ -306,7 +313,7 @@ function Panel:build()
   button(self, "one frame on (F4)", "A sixtieth of a second, then it stands still again.", function() self:step() end)
 
   group(self, "Show or hide")
-  for _, s in ipairs({ { "distance", "far background" }, { "behind", "moss and plants behind the frog" }, { "front", "dark moss in front of the frog" }, { "leaves", "dark leaves at the edges" },
+  for _, s in ipairs({ { "distance", "far background" }, { "behind", "moss and plants behind the frog" }, { "front", "plants and stones in front of the frog" }, { "leaves", "dark leaves at the edges" },
     { "shapes", "black shapes in front" }, { "mist", "mist" }, { "hud", "health" }, { "dark", "darkness and light", "Off shows the art as it was painted." } }) do
     switch(self, s[2], s[3], function() return self.show[s[1]] end, function(on) self.show[s[1]] = on end)
   end

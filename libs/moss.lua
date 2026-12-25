@@ -1,10 +1,10 @@
--- The moss of the first level: one thick growth over everything, in layers that give the view its depth. From the furthest: two hazy, pale
--- masses (haze, far), twisted branches (branches), a dark mass close behind the frog (mid), the moss on the ground, walls and undersides
--- themselves (ground), and nearly black swells before them (near). The nearer a layer is, the darker and the faster; only the ground's own
--- top is bright, as that is where the frog walks. Each is laid of hundreds of small pieces (tools/spriteGen/moss.js), one SpriteBatch for
--- each pane, so that it costs one draw a frame. Bare wood means danger: nothing grows round thorns and stakes. Moss over a false wall goes
--- away with it.
+-- The moss of the first level, and the masses of leaves behind it that give the view its depth. From the furthest: two hazy, pale masses
+-- (haze, far), twisted branches (branches), a dark mass close behind the frog (mid), and moss on the ground, walls and undersides themselves
+-- (ground), in patches, with bare wood between. The nearer a layer is, the darker and the faster. Each is laid of hundreds of small pieces
+-- (tools/spriteGen/moss.js), one SpriteBatch for each pane, so that it costs one draw a frame. Nothing grows round thorns and stakes. Moss
+-- over a false wall goes away with it. What grows close around the frog is laid along with it: libs/brush.lua.
 local Thorns = require("libs.thorns")
+local Brush = require("libs.brush")
 
 local Moss = {}
 Moss.__index = Moss
@@ -12,7 +12,7 @@ Moss.__index = Moss
 local CELL, COLS, ROWS = 32, 30, 20
 -- bright: turned by the debug panel, over the colors the pieces are laid in. lag: how far a layer stays behind the eye, as in libs/terrain.lua; below 0 it goes by faster. drift: how many pixels it can be off, at most
 local LAYERS = { haze = { bright = 1, lag = 0.26, drift = 120 }, far = { bright = 1, lag = 0.17, drift = 80 }, branches = { bright = 1, lag = 0.12, drift = 56 },
-  mid = { bright = 1, lag = 0.07, drift = 32 }, ground = { bright = 1 }, near = { bright = 1, lag = -0.22, drift = 80 } }
+  mid = { bright = 1, lag = 0.07, drift = 32 }, ground = { bright = 1 } }
 local CLUMP, TASSEL, FAR, STONE, FARTASSEL, BRANCH = { 0, 8 }, { 8, 4 }, { 12, 4 }, { 16, 2 }, { 18, 2 }, { 20, 4 } -- first frame, how many
 local BARE = { V = true, H = true, j = true, I = true } -- what must stand out, besides thorns
 -- by look: thick: how deep it grows. tall: how high behind. tint: its color. glow: the light in the haze (libs/lighting.lua)
@@ -40,7 +40,7 @@ end
 -- has to leave in sight. rest(): called often on the way, so that the work can be spread over many steps
 function Moss.plan(p, at, hidden, shown, rest)
   rest = rest or function() end
-  local of, out = OF[p.look], { haze = {}, far = {}, branches = {}, mid = {}, ground = {}, near = {} }
+  local of, out = OF[p.look], { haze = {}, far = {}, branches = {}, mid = {}, ground = {} }
   if not of then return out end
   local X, Y = p.gx * COLS * CELL, p.gy * ROWS * CELL
   local solids, bares = {}, {}
@@ -55,12 +55,14 @@ function Moss.plan(p, at, hidden, shown, rest)
   local function solid(c, r) return solids[r][c] end
   local function bare(c, r) return bares[r][c] end
   local function put(layer, kind, x, y, scale, tint, light, blue, seed)
-    if layer ~= "near" and shown and LAYERS[layer] and not LAYERS[layer].lag and shown(x + X, y + Y) then return end
+    if shown and LAYERS[layer] and not LAYERS[layer].lag and shown(x + X, y + Y) then return end
     local h = hash(x + X + seed, y + Y)
     out[layer] = out[layer] or {}
     local list, t = out[layer], of.tint
     list[#list + 1] = { kind[1] + floor(h * kind[2]), x, y, h * 7 % 1 > 0.5 and -scale or scale, scale, t[1] * light * tint[1], t[2] * light * tint[2], t[3] * (light * tint[3] + (blue or 0)), light }
   end
+  -- how much moss there is at a place, 0..1: it comes in patches, with bare wood between
+  local function patch(wx, wy) return max(0, min(1, (noise(wx / 190 + wy / 700, 31) * 0.6 + noise(wy / 170 + wx / 900, 37) * 0.4 - 0.5) / 0.12)) end
   local PLAIN, DUSK = { 1, 1, 1 }, { 0.8, 0.95, 1.1 }
 
   -- on the wood: deep under a top, less down a side, least up from an underside
@@ -88,44 +90,37 @@ function Moss.plan(p, at, hidden, shown, rest)
         local dx, dy = (i + 0.5) * CELL / 3 + (n - 0.5) * 8, (j + 0.5) * CELL / 3 + (n * 13 % 1 - 0.5) * 8
         local x, y = c * CELL + dx, r * CELL + dy
         local wx, wy, light = x + X, y + Y, 0
+        local much = patch(wx, wy)
+        if much > 0 then
         if up then
-          local d = (up * CELL + dy) / ((26 + 58 * noise(wx / 58, 3)) * of.thick)
+          local d = (up * CELL + dy) / ((26 + 58 * noise(wx / 58, 3)) * of.thick * much)
           if d < 1 then light = 0.95 - 0.8 * d end
         end
         local side = min(left and left * CELL + dx or 999, right and right * CELL + CELL - dx or 999)
-        local d = side / ((14 + 30 * noise(wy / 44, floor(wx / 300))) * of.thick)
+        local d = side / ((14 + 30 * noise(wy / 44, floor(wx / 300))) * of.thick * much)
         if d < 1 then light = max(light, 0.56 - 0.42 * d) end
         if down then
-          d = (down * CELL + CELL - dy) / ((12 + 24 * noise(wx / 50, 9)) * of.thick)
+          d = (down * CELL + CELL - dy) / ((12 + 24 * noise(wx / 50, 9)) * of.thick * much)
           if d < 1 then light = max(light, 0.4 - 0.26 * d) end
         end
         if light > 0 then put(layer, CLUMP, x, y + 3, 0.62 + 0.3 * n, light < 0.45 and DUSK or PLAIN, light, 0, 1) end
+        end
       end end
       if up == 0 then -- the lip that the frog walks on
         for i = 0, 2 do
           local x = c * CELL + (i + 0.5) * CELL / 3
           local n = hash(x + X, r + Y)
-          put(layer, CLUMP, x + (n - 0.5) * 6, r * CELL + 7 + n * 3, 0.55 + 0.2 * n, PLAIN, 0.9 + 0.1 * n, 0, 2)
+          if patch(x + X, r * CELL + Y) > 0.25 then put(layer, CLUMP, x + (n - 0.5) * 6, r * CELL + 7 + n * 3, 0.55 + 0.2 * n, PLAIN, 0.9 + 0.1 * n, 0, 2) end
         end
-        if of.thick == 1 and hash(c + X, r + Y + 5) < 0.09 then put(layer, STONE, (c + 0.5) * CELL, r * CELL + 18 + 12 * hash(c, r), 0.9, PLAIN, 0.6, 0, 3) end
+        if of.thick == 1 and patch((c + 0.5) * CELL + X, r * CELL + Y) > 0.5 and hash(c + X, r + Y + 5) < 0.09 then put(layer, STONE, (c + 0.5) * CELL, r * CELL + 18 + 12 * hash(c, r), 0.9, PLAIN, 0.6, 0, 3) end
       end
       if down == 0 then for i = 0, 1 do -- it hangs from the undersides
         local x = (c + (i + 0.5) / 2) * CELL
         local n = noise((x + X) / 70, 21) * 0.75 + hash(x + X, r) * 0.4
-        if n > 0.35 then put(layer, TASSEL, x, (r + 1) * CELL + 14 * n, 0.55 + 0.6 * n, DUSK, 0.5, 0, 4) end
+        if n > 0.35 and patch(x + X, r * CELL + Y) > 0.3 then put(layer, TASSEL, x, (r + 1) * CELL + 14 * n, 0.55 + 0.6 * n, DUSK, 0.5, 0, 4) end
       end end
     end
   end end end
-  -- on the shelves: a thin fringe, so that they don't look like ground
-  for r = 0, ROWS - 1 do for c = 0, COLS - 1 do if at(c, r) == "=" and not bare(c, r - 1) and not bare(c, r + 1) then
-    for i = 0, 1 do
-      local x = (c + (i + 0.5) / 2) * CELL
-      local n = hash(x + X, r + Y + 9)
-      if n > 0.4 then put("ground", TASSEL, x, r * CELL + 26, 0.5 + 0.35 * n, DUSK, 0.55, 0, 5) end
-      put("ground", CLUMP, x, r * CELL + 9, 0.45 + 0.12 * n, PLAIN, 1, 0, 6)
-    end
-  end end end
-
   -- behind: along every floor and ceiling, higher in the corners, never at the end of a ledge
   local function mass(layer, kind, tassel, step, scale, tall, seed, fromLight, toLight, tint)
     for r = -1, ROWS do for i = floor(-CELL / step), floor((COLS + 1) * CELL / step) do
@@ -168,7 +163,7 @@ function Moss.plan(p, at, hidden, shown, rest)
   end
   mass("haze", FAR, FARTASSEL, 30, 1.8, 300, 20, 0.62, 1, { 0.86, 1.04, 1.12 })
   mass("far", FAR, FARTASSEL, 24, 1.35, 165, 40, 0.34, 0.8, { 0.92, 1, 0.86 })
-  if not p.boss then mass("mid", CLUMP, TASSEL, 17, 0.95, 78, 60, 0.2, 0.44, DUSK) end
+  if not p.boss then mass("mid", CLUMP, TASSEL, 17, 0.95, 60, 60, 0.2, 0.44, DUSK) end
 
   -- twisted branches that fork on their way up from the floor, with moss on them
   local function branch(x0, y0, x1, y1, r0, r1, bow, seed, tint, crown)
@@ -209,32 +204,6 @@ function Moss.plan(p, at, hidden, shown, rest)
     end
   end
 
-  -- whether a piece this wide has only wood behind it, wherever it drifts, so that it never covers what the frog can reach
-  local function buried(x, y, half)
-    for r = floor((y - half) / CELL), floor((y + half) / CELL) do
-      for c = max(-5, floor((x - half - LAYERS.near.drift) / CELL)), min(COLS + 4, floor((x + half + LAYERS.near.drift) / CELL)) do
-        if at(c, r) ~= "#" then return false end -- a secret counts as open, so that nothing is in the way once it is found
-      end
-    end
-    return true
-  end
-  -- nearest: swells at the foot and the top of a pane, where thick wood lies behind them, away from its open side
-  for _, way in ipairs({ 1, -1 }) do for i = 0, floor(COLS * CELL / 15) - 1 do
-    local x = (i + 0.5) * 15
-    local c, high = floor(x / CELL), 0
-    for k = 0, 5 do -- how much wood there is over the edge, also where it can drift to
-      local ok = true
-      for q = c - 3, c + 3 do local r = way > 0 and ROWS - 1 - k or k ok = ok and solid(q, r) and not bare(q, r - way) end
-      if not ok then break end
-      high = k + 1
-    end
-    high = min((high - 1) * CELL - 14, 16 + 105 * noise((x + X) / 120, 80 + way + Y / CELL))
-    for k = 0, floor(high / 15) do if high > 8 then
-      local h = hash(i + X, k + way)
-      local px, py, size = x + (h - 0.5) * 12, way > 0 and ROWS * CELL + 6 - k * 15 or k * 15 - 6, 1.05 + 0.4 * h
-      if buried(px, py, 24 * size) then put("near", CLUMP, px, py, size, DUSK, 0.09 + 0.1 * k * 15 / high, 0, 90) end
-    end end
-  end end
   for _, list in pairs(out) do rest(true) for i, v in ipairs(list) do v[10] = i end table.sort(list, function(a, b) if a[9] ~= b[9] then return a[9] < b[9] end return a[10] < b[10] end) end -- the light ones lie on top
   return out
 end
@@ -263,6 +232,7 @@ local function lay(self, rest)
     end
     batches[layer] = b
   end end
+  Brush.lay(batches, Brush.plan(self.pane, self.at, self.hidden, self.shown, rest), rest)
   self.batches = batches
 end
 

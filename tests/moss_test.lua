@@ -19,16 +19,15 @@ for _, def in ipairs(panes) do
     for _, v in ipairs(list) do
       assert(v[1] >= 0 and v[1] < 24, "no frame " .. v[1])
       sum[layer], count[layer] = (sum[layer] or 0) + (v[6] + v[7] + v[8]) / 3, (count[layer] or 0) + 1
-      if layer == "ground" or layer == "near" then
+      if layer == "ground" then
         local c, r = math.floor(v[2] / CELL), math.floor(v[3] / CELL)
-        if layer == "near" then for q = c - 2, c + 2 do assert(at(q, r) == "#", ("%s: a dark swell can cover %d, %d"):format(def.id, q, r)) end end
         assert(not Thorns.is(at(c, r)), ("%s: %s moss on thorns at %d, %d"):format(def.id, layer, c, r))
       end
     end
   end
 end
 local function light(layer) return sum[layer] / count[layer] end
-assert(light("haze") > light("far") and light("far") > light("mid") and light("mid") > light("near"), "nearer has to be darker")
+assert(light("haze") > light("far") and light("far") > light("mid"), "nearer has to be darker")
 assert(count.ground > 10000, "only " .. count.ground .. " pieces on the ground")
 
 -- what grows over a secret is in a list of its own; what has to stay in sight is left free; work done in bits comes to the same
@@ -36,9 +35,6 @@ local def, area = by["1,0"], {}
 local out = plan(def, function(c, r) return r > 10 and c < 6 and area or nil end)
 assert(out[area] and #out[area] > 0, "the secret has no cover")
 assert(#plan(def, nil, function() return true end).ground == 0)
-for _, v in ipairs(Moss.plan({ gx = -1, gy = 2, look = "trunk" }, around(by["-1,2"]), function() return area end).near) do
-  assert(around(by["-1,2"])(math.floor(v[2] / CELL), math.floor(v[3] / CELL)) == "#", "a dark swell would stay before a secret that is found")
-end
 local rests = 0
 assert(#plan(def, nil, nil, function() rests = rests + 1 end).ground == #plan(def).ground and rests > 100)
 for _, list in pairs(Moss.plan({ gx = 1, gy = 0, look = "tops" }, around(def))) do assert(#list == 0, "later levels have none") end

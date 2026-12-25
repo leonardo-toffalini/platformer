@@ -15,6 +15,7 @@ local Toy = require("libs.toy")
 local Veil = require("libs.veil")
 local Grove = require("libs.grove")
 local Moss = require("libs.moss")
+local Brush = require("libs.brush")
 local Decor = require("libs.decor")
 local Obstacle = require("libs.obstacle")
 local Blade = require("libs.blade")
@@ -1029,12 +1030,14 @@ function love.draw()
   eachPane(function(n) if n.pane.water then atmosphere:drawWater() end end)
   eachPane(function(n) if cam:shows(n.ox, n.oy, 160) then n.pane.moss:grow() end end) -- no time left to spread it: it comes into view
   for _, layer in ipairs(panel.show.behind and { "haze", "far", "branches", "mid" } or {}) do eachPane(function(n) n.pane.moss:draw(layer, ex - n.pane.gx * PW) end) end
+  local function brush(layer) eachPane(function(n) Brush.draw(n.pane, layer, ex - n.pane.gx * PW) end) end
+  if panel.show.behind then brush("back") end
   -- the roots that hold the door, behind everything that stands or grows
   love.graphics.push()
   love.graphics.translate(-pane.gx * PW, -pane.gy * PH)
   for _, root in ipairs(room.roots) do root:draw() end
   love.graphics.pop()
-  if panel.show.behind then eachPane(function(n) n.pane.grove:draw(ex - n.pane.gx * PW) end) end
+  if panel.show.behind then eachPane(function(n) n.pane.grove:draw(ex - n.pane.gx * PW) end) brush("low") end
   -- all the plants before any ground, and what lies over it after all of it: they reach into the panes beside theirs
   eachPane(function(n)
     for _, th in ipairs(room.golden) do th:draw(n.pane.gx * PW, n.pane.gy * PH, PW, PH, knotOpen(th.knot)) end
@@ -1062,7 +1065,7 @@ function love.draw()
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
   eachPane(function(n) n.pane.toys:draw(true) end) -- the reeds nearest to us
-  if panel.show.front then eachPane(function(n) n.pane.moss:draw("near", ex - n.pane.gx * PW) end) end
+  if panel.show.front then brush("front") brush("lower") brush("near") end
   if panel.show.leaves then eachPane(function(n)
     local q = n.pane
     q.veil:draw(ex - q.gx * PW, ey - q.gy * PH, n.oy - cam.y, cam.x % 1, cam.y % 1)

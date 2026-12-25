@@ -185,13 +185,16 @@ stand low black hills of fern, roots and mushrooms, and a few hanging boughs (`F
 of them, at three distances (`LAYERS`). They keep off all ground the frog can stand on, and hold still while the camera only glances past
 the pane (`GLANCE`). They are drawn over the light, so that no lamp flickers on them.
 
-Over everything in the Hollow grows moss (`libs/moss.lua`, `tools/spriteGen/moss.js`), in layers that give the view its depth. From the
-furthest: two pale, hazy masses, twisted branches, a dark mass close behind the frog, the moss on the ground, walls and undersides
-themselves, and nearly black swells in front. The nearer a layer is, the darker it is and the faster it goes by (`LAYERS`); only the top
-of the ground is bright, where the frog walks. Hundreds of small pieces make up each layer, but it is one draw for a pane; a pane is laid
-a little every step before it comes into view. Bare wood means danger: nothing grows round thorns. It also leaves the roots of Tock's door
-in sight, and moss over a false wall goes away with the wall. Ferns, foxgloves, saplings and tall mushrooms stand out of it
-(`libs/grove.lua`), except in boss rooms. A faint vignette darkens the edges of the view in every level (`VIGNETTE` in `libs/lighting.lua`).
+The Hollow gets most of its depth from what grows around the frog's own layer. Behind, `libs/moss.lua` (`tools/spriteGen/moss.js`) lays
+two pale, hazy masses of leaves, twisted branches and a dark mass, and moss in patches on the wood itself (`patch`), never everywhere.
+Close around the frog are the five layers of `libs/brush.lua` (`tools/spriteGen/brush.js`): sprigs, grass, ferns, stones, roots, fallen
+branches, mushrooms and vines, in two rows right behind it, one over the edge of the ground at its feet, and two dark ones that frame the
+pane. The nearer a layer is, the darker it is and the faster it goes by (`LAYERS` in both). What is in front reaches no higher than the
+frog's feet, but for a thin sprig here and there, and none of it stands before what hurts, is to be read or used, a secret, or anywhere the
+frog can go. Hundreds of small pieces make up each layer, but it is one draw for a pane, and a shader makes the plants sway; a pane is laid
+a little every step before it comes into view. Moss over a false wall goes away with the wall, and the roots of Tock's door stay in sight.
+Larger ferns, foxgloves, saplings and tall mushrooms stand behind the frog too, and give way to it (`libs/grove.lua`). Boss rooms have
+only what is in front and far behind. A faint vignette darkens the edges of the view in every level (`VIGNETTE` in `libs/lighting.lua`).
 
 What grows, hangs and stands there is `libs/decor.lua`: sprites from `sprites/places`, at the mobs' pixel density. It puts
 them where the layout has them, and adds moss, shoots, leaves over the corners and lichen (in the Cradlewood willow twigs)
