@@ -2,15 +2,19 @@ local Mob = require("libs.mob")
 local cells = require("sprites.enemies.cells")
 
 -- The spiky caterpillar: the first mob anybody meets. It inches back and forth around the spot where it lives, whatever the frog
--- does: no attacks and no wits, it only hurts to touch. One poke is enough for it, and it stays away until its pane comes to life again.
+-- does: no attacks and no wits, it only hurts to touch. One poke is enough for it: it is
+-- pressed flat where it lies and fades away, and it stays away until its pane comes to life again.
 local Caterpillar = Mob:extend()
 Caterpillar.sheet, Caterpillar.first, Caterpillar.health = "caterpillar", "inch", 1
 Caterpillar.respawnTime = false -- not until its pane wakes again; nil would be that of Mob
-Caterpillar.SHOW = { tumble = "inch" }
+Caterpillar.stays = true -- beaten, it stays on the ground (libs/impact.lua)
 
 local T = {
   pictureTime = 0.08, -- each of the 16 pictures of a step: a grub takes its time
   range = 42,         -- how far from its spot it goes, to each side: three steps
+  -- beaten: the blow presses it down by so much of its height, then it sinks to this, lies there for a moment and fades
+  pressed = 0.2, flat = 0.4, wider = 0.12,
+  flatTime = 0.14, lieTime = 0.2, fadeTime = 0.5,
 }
 -- One step (tools/spriteGen/caterpillar.js draws it): its front holds on while it pulls its tail up, then its tail holds on while
 -- its front reaches out. How far each has come at each picture, in pixels, so that what holds on stays where it is on the ground.
@@ -25,6 +29,7 @@ Caterpillar.w, Caterpillar.h = HALF * 2, LOW
 
 function Caterpillar:respawn()
   self.w, self.h = HALF * 2, LOW
+  self.last = nil
   self.mid, self.begun = self.spawnX + HALF, false -- its middle, where it lay flat last; whether it has set out on a step from there
   Mob.respawn(self)
 end
@@ -46,7 +51,15 @@ function Caterpillar:clear(solids, dir)
   return dir * (self.mid - home) + FAR <= T.range and not self:ahead(solids, dir * FAR)
 end
 
+-- beaten: not flung away as the others are
+function Caterpillar:beaten()
+  self.last = self.last or self:picture() -- as it was when it was hit
+  self.state = "gone"
+  self:go("flat")
+end
+
 Caterpillar.DO = {
+  flat = function(self, solids, dt) self:fall(solids, dt) end,
   inch = function(self, solids, dt)
     if not self:fall(solids, dt) then self.since = 0 return end
     local whole = T.pictureTime * #TAIL
@@ -62,9 +75,20 @@ Caterpillar.DO = {
 }
 
 function Caterpillar:draw()
-  if self.state == "tumble" then return Mob.draw(self) end
-  local i = self:picture()
-  self:drawFrame("inch", (i - 0.5) * cells.caterpillar.tags.inch[3], self.mid + self.dir * (OFF + FRONT[i]), self:feet())
+  local i = self.last or self:picture()
+  local time, x, feet = (i - 0.5) * cells.caterpillar.tags.inch[3], self.mid + self.dir * (OFF + FRONT[i]), self:feet()
+  if not self.last then return self:drawFrame("inch", time, x, feet) end
+  local alpha = 1 - math.max(0, self.since - T.flatTime - T.lieTime) / T.fadeTime
+  if alpha <= 0 then return end
+  local k = 1 - (1 - math.min(1, self.since / T.flatTime)) ^ 2 -- quickly at first
+  local down, middle = T.pressed + (T.flat - T.pressed) * k, math.floor(self:middle() + 0.5)
+  love.graphics.push()
+  love.graphics.translate(middle, math.floor(feet + 0.5))
+  love.graphics.scale(1 + T.wider * down / T.flat, 1 - down)
+  love.graphics.setColor(1, 1, 1, alpha)
+  self:drawFrame("inch", time, x - middle, 0)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.pop()
 end
 
 Caterpillar.T = T -- for libs/debugpanel.lua

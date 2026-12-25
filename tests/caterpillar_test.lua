@@ -45,6 +45,8 @@ for _ = 1, 80 do
 end
 
 -- one poke, and it is gone for good while the frog is there
-assert(c:hit(kit.frog(360)) == true and c.state == "tumble" and not kit.hurts(c, kit.frog(c:middle())), "one poke should beat it")
+local x = c:middle()
+assert(c:hit(kit.frog(360)) == true and not c:isAlive() and not kit.hurts(c, kit.frog(c:middle())), "one poke should beat it")
 kit.run(c, 20)
-assert(c.state == "tumble", "it should not come back while the frog is there")
+assert(c:middle() == x and c:feet() == 400, "it should stay where it was hit, not fly off")
+assert(not c:isAlive() and c:hit(kit.frog(360)) == false, "it should not come back while the frog is there")

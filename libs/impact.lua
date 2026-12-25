@@ -126,10 +126,12 @@ local function disc(x, y, r)
 end
 
 -- a creature that was just hit is pressed flat along the blow and trembles while time stands still, then springs back.
--- Not an elite: it is too big for that, and may draw more than its body
+-- Not an elite: it is too big for that, and may draw more than its body. A mob that stays where it is beaten (stays, as in
+-- libs/caterpillar.lua) flattens by itself, and only trembles here
 local function squeeze(h)
   local e, t = h.e, h.t - h.freeze
   if e.elite or t > 0.22 then return end
+  if h.dead and e.stays then if t < 0 then love.graphics.translate(floor(h.t * 60) % 2 == 0 and 2 or -2, 0) end return end
   local s, push = 0.24, 0
   if t < 0 then push = 3 + (floor(h.t * 60) % 2 == 0 and 2 or -2) else s = s * exp(-t * 14) * cos(t * 42) end
   local x, y = e.x + e.w / 2, e.y + (h.dead and e.h / 2 or e.h)

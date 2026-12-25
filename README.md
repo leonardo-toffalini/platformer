@@ -452,7 +452,7 @@ like three for a while: only the real one glows.
 
 Spiky caterpillars (`libs/caterpillar.lua`, `z` in the layouts) are the first mob anybody meets, on the Swept Path. One inches back and
 forth around its spot, three slow steps to each side, and pays no attention to the frog: it has no attacks and only hurts to
-touch. It takes 1 poke, and stays away until its pane comes to life again. While its front holds on it pulls its tail up and its
+touch. It takes 1 poke, which presses it flat where it is until it fades, and it stays away until its pane comes to life again. While its front holds on it pulls its tail up and its
 back arches, then the tail holds on and the front reaches out; what holds on never slides on the ground.
 
 Swamp beetles (`libs/beetle.lua`) crawl back and forth on their ledge, turning at walls and edges.
