@@ -1,5 +1,7 @@
--- before all else: until this runs, the Dock shows LÖVE's own icon. tools/iconGen draws it
+-- before all else: until this runs, the window has LÖVE's own icon. tools/iconGen draws it. On a Mac the name in the Dock is
+-- in tools/froggy.sh
 love.window.setIcon(love.image.newImageData("sprites/icon.png"))
+love.window.setTitle("froggy")
 
 local Player = require("libs.player")
 local Input = require("libs.input")
