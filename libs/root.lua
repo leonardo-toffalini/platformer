@@ -209,8 +209,8 @@ end
 
 -- where the lights go in each of them while it holds, in pixels from the upper left corner of the door
 local WAYS = {
-  { { 74, 3 }, { 54, 5 }, { 22, 11 }, { 8, 30 }, { 34, 45 }, { 56, 59 }, { 35, 76 }, { 11, 87 } },
-  { { 74, 91 }, { 54, 88 }, { 20, 83 }, { 6, 65 }, { 31, 50 }, { 57, 36 }, { 36, 18 }, { 13, 7 } },
+  { { 74, 3 }, { 59, 8 }, { 41, 20 }, { 29, 38 }, { 35, 57 }, { 28, 76 }, { 9, 87 }, { -13, 94 } },
+  { { 74, 91 }, { 57, 87 }, { 43, 74 }, { 47, 54 }, { 33, 35 }, { 13, 23 }, { -1, 6 }, { -11, -8 } },
 }
 
 local Door = {}
@@ -229,6 +229,7 @@ function Door:cutBy(r) if self:cut() == #self.roots then self.last = r end end
 
 -- near: the frog is this far from the door, in pixels, or nil if it can't be seen. Says "creaks" and "falls" as they happen
 function Door:update(dt, near)
+  if near then for _, r in ipairs(self.roots) do if r.cutFor then r.cutFor = math.max(r.cutFor, #r.points * STEP / T.runs) end end end -- whoever is back this soon finds them slack all the way
   if self.t then
     local before = self.t
     self.t = before + dt
