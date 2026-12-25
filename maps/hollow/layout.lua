@@ -29,6 +29,7 @@
 --          Things to play with, which change nothing (libs/toy.lua): 0 reeds the tongue cuts (ground on both sides too, and never behind a
 --          false wall)   1 a seed clock   2 a puffball   3 swept leaves (ground on both sides)   4 a shy fern   ; bells of light, which
 --          answer each other   ! a chime, hung from the ceiling or shelf above (2 cells over the ground, so that a jump reaches it)
+-- nudges: how far things stand off their cell, { column, row, right, down } in screen pixels (libs/nudge.lua). The level editor (F5) writes them.
 -- Panes V: the open crown over the level; W: the hall under it (page 2); Y: behind the hollow trunk. Many have no walls, and a fall
 -- lands in the pane below.
 -- place: how it is painted: "canopy" (the open top of the great tree), "boughs" (down inside its crown) or "trunk"

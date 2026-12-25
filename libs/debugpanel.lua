@@ -304,6 +304,8 @@ function Panel:build()
   end
   self.goGroup = #self.groups + 1
   group(self, "Go to a screen")
+  group(self, "Level editor")
+  button(self, "edit this level (F5)", "Change the wood, the platforms and everything else with the mouse, and try it at once.", function() self:toggle() game.edit() end)
 
   group(self, "Time")
   self.under = nil

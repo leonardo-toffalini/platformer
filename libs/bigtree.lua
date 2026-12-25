@@ -1,6 +1,8 @@
 -- The one great tree a level's open crown hangs in (tree in the layout): its trunk and boughs are given there, and from the nearest
 -- of them a branch grows to every leafy shelf in reach. Only to look at, behind the shelves: nothing of it is solid.
 -- Painted by libs/terrain.lua. Pure Lua, so that tests can use it.
+local Nudge = require("libs.nudge")
+
 local BigTree = {}
 
 local REACH = 17 -- cells: a shelf further than this from any bough belongs to something else
@@ -35,13 +37,20 @@ function BigTree.grow(layout)
     return true
   end
   for _, p in ipairs(layout.panes) do
+    local nudged = Nudge.read(p.nudges)
     if p.place == "canopy" and p.gx * 30 >= tree.from and p.gx * 30 < tree.to then
       for r, row in ipairs(p.rows) do
         for _, kind in ipairs({ "=+", "e+" }) do
           local c, last = row:find(kind)
           while c do
+            local off
+            if nudged then -- another ledge can start right beside this one
+              for k = c, last - 1 do if kind == "=+" and nudged[(r - 1) * 30 + k] then last = k break end end
+              off = nudged[(r - 1) * 30 + c - 1]
+            end
             local half = (last - c + 1) / 2
-            if not branch(p.gx * 30 + c - 1 + half, p.gy * 20 + r - 1, half - 0.4) then bare[#bare + 1] = { p.id, c - 1, r - 1 } end
+            local x, y = p.gx * 30 + c - 1 + half + (off and off[1] / 32 or 0), p.gy * 20 + r - 1 + (off and off[2] / 32 or 0)
+            if not branch(x, y, half - 0.4) then bare[#bare + 1] = { p.id, c - 1, r - 1 } end
             c, last = row:find(kind, last + 1)
           end
         end

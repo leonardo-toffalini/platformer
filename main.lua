@@ -41,6 +41,7 @@ local Looks = require("libs.looks")
 local Platform = require("libs.platform")
 local Camera = require("libs.camera")
 local DebugPanel = require("libs.debugpanel")
+local Editor = require("libs.editor")
 
 local T = {
   frogLight = 100, farLight = 170, -- how far the faint light around the frog reaches; the second with a gift
@@ -68,6 +69,7 @@ local lighting, atmosphere
 local map               -- the map of the panes seen so far
 local settings = Settings.new()
 local panel = DebugPanel.new() -- F2
+local editor = Editor.new()    -- F5
 local hitstop = 0      -- the whole game freezes for a moment when the tongue connects
 local safe             -- last solid ground the frog stood on, for coming back from thorns and water
 local fall             -- falling-into-thorns-or-water sequence: { t = time left, phase = "out"/"in" }; also going to a lantern from the map (to)
@@ -286,25 +288,29 @@ local function restart()
   fall, fadeAlpha, death = nil, 0, nil
 end
 
+-- what is alive in a pane for as long as the level is loaded
+local function furnish(p)
+  for i, sh in ipairs(p.shrines) do p.shrines[i] = Shrine.new(sh.x, sh.y) end
+  p.cradles = {}
+  for i, c in ipairs(p.cradleSpots) do p.cradles[i] = Cradle(c.x, c.tied, c.rest, c.top, c.sink) end
+  p.knots = {}
+  local kept
+  for _, root in ipairs(room.roots) do if root.knot == p.id then kept = root.kept end end
+  for i, k in ipairs(p.knotSpots) do p.knots[i] = Knot(k.x, k.y, k.top, Looks[p.look].kit, kept) end
+  p.lanterns = {}
+  for i, l in ipairs(p.lanternSpots or {}) do
+    p.lanterns[i] = Lantern.new(l.x, l.y, l.top, p.gx * PW + l.x, Looks[p.look].kit)
+    p.lanterns[i].spot = l
+  end
+end
+
 -- reads a level and puts the frog at its start, or in the pane named
 local function loadLevel(level, name)
-  room = Room.new("maps/" .. level .. "/layout.lua")
+  room = Room.new("maps/" .. level .. "/layout.lua", editor:layoutOf(level))
+  editor:opened(level, room.layout)
   Sound.music(level)
   room.plain = level == "hollow" -- there the beetles and flies have no powers yet: it is where they are met first
-  for _, p in pairs(room.panes) do
-    for i, sh in ipairs(p.shrines) do p.shrines[i] = Shrine.new(sh.x, sh.y) end
-    p.cradles = {}
-    for i, c in ipairs(p.cradleSpots) do p.cradles[i] = Cradle(c.x, c.tied, c.rest, c.top, c.sink) end
-    p.knots = {}
-    local kept
-    for _, root in ipairs(room.roots) do if root.knot == p.id then kept = root.kept end end
-    for i, k in ipairs(p.knotSpots) do p.knots[i] = Knot(k.x, k.y, k.top, Looks[p.look].kit, kept) end
-    p.lanterns = {}
-    for i, l in ipairs(p.lanternSpots or {}) do
-      p.lanterns[i] = Lantern.new(l.x, l.y, l.top, p.gx * PW + l.x, Looks[p.look].kit)
-      p.lanterns[i].spot = l
-    end
-  end
+  for _, p in pairs(room.panes) do furnish(p) end
   map = Map.new(room)
   seenPane = {}
   if name and name ~= "" and name ~= "demo" then
@@ -346,6 +352,56 @@ local function goTo(p)
   checkpoint = safe
 end
 
+-- for the editor, while the game stands still: the panes around p, all of them drawn, and the frog left where it is in the world
+local function look(p)
+  local dx, dy = (p.gx - pane.gx) * PW, (p.gy - pane.gy) * PH
+  player:shift(-dx, -dy)
+  cam.x, cam.y, cam.leanX, cam.leanY = cam.x - dx, cam.y - dy, 0, 0
+  local old, live = near, {}
+  pane, near, seen = p, {}, {}
+  for gy = -1, 1 do for gx = -1, 1 do
+    local q = room:neighbour(p, gx, gy)
+    if q then
+      if not q.enemies then wakePane(q) end
+      live[q] = true
+      near[#near + 1] = { pane = q, ox = gx * PW, oy = gy * PH }
+      seen[#seen + 1] = near[#near]
+    end
+  end end
+  for _, n in ipairs(old) do if not live[n.pane] then n.pane.enemies = nil end end
+  atmosphere.water = p.water
+  caption.t = 0
+  lightPanes()
+end
+
+-- for the editor: a pane whose layout was changed, made anew
+local function rework(p)
+  local ok, why = room:rework(p)
+  if not ok then return nil, why end
+  p.keeper = nil
+  furnish(p)
+  if p.enemies then wakePane(p) lightPanes() end
+  return true
+end
+
+-- the game goes on after the editor, with the frog's feet at x, y of a pane. changed: the level isn't the one that was loaded any more
+local function resume(id, x, y, changed)
+  boss, soul, leaving, death, fall, fadeAlpha, hitstop = nil, nil, nil, nil, nil, 0, 0
+  if changed then loadLevel(room.name, not (startPane.start and startAt == startPane.start) and startPane.id or nil) end
+  local p = room.byId[id]
+  enterPane(p)
+  local at = { x = x, y = y }
+  for _, s in ipairs(p.solids) do -- not inside the wood
+    if x + 13 > s.x and x - 13 < s.x + s.w and y > s.y + 1 and y - 28 < s.y + s.h then at = room:spawnIn(p) or at break end
+  end
+  player.vx, player.vy = 0, 0
+  player:placeAt(at.x, at.y)
+  player:restoreHealth()
+  safe = { pane = p, x = at.x, y = at.y }
+  checkpoint = safe
+  caption.t = 0
+end
+
 local LEVELS = { "hollow", "cradlewood", "tangle", "meadow", "reeds", "sparse" } -- in the order they are played; "level 2" is the second
 
 -- what the debug panel can see and do of the game
@@ -359,6 +415,12 @@ local function connectPanel()
       for i = #(abilities or {}), 1, -1 do if abilities[i] == name then table.remove(abilities, i) end end
       if abilities and on then abilities[#abilities + 1] = name end
     end,
+    edit = function() if not death and not fall and not leaving and not map.open and not settings.open then editor:toggle() end end,
+  })
+  editor:connect({
+    panel = panel, cam = cam, player = player, look = look, rework = rework, resume = resume,
+    room = function() return room end, pane = function() return pane end, near = function() return near end,
+    sample = function(rows) local p = room:sample(pane, rows) furnish(p) wakePane(p) return p end,
   })
 end
 
@@ -836,6 +898,7 @@ function love.update(dt)
   if settings.open then Input.update() end -- the game waits while the settings are open
   settings:update(dt)
   if settings.open then return end
+  if editor.open then editor:update(dt) return end -- and while the level is edited
   map:update(dt)
   if map.open then
     -- the game waits while the map is open
@@ -1028,7 +1091,7 @@ function love.draw()
   love.graphics.setScissor()
   love.graphics.setColor(1, 1, 1)
   eachPane(function(n) if n.pane.water then atmosphere:drawWater() end end)
-  eachPane(function(n) if cam:shows(n.ox, n.oy, 160) then n.pane.moss:grow() end end) -- no time left to spread it: it comes into view
+  if not editor.open then eachPane(function(n) if cam:shows(n.ox, n.oy, 160) then n.pane.moss:grow() end end) end -- no time left to spread it: it comes into view
   for _, layer in ipairs(panel.show.behind and { "haze", "far", "branches", "mid" } or {}) do eachPane(function(n) n.pane.moss:draw(layer, ex - n.pane.gx * PW) end) end
   local function brush(layer) eachPane(function(n) Brush.draw(n.pane, layer, ex - n.pane.gx * PW) end) end
   if panel.show.behind then brush("back") end
@@ -1046,8 +1109,11 @@ function love.draw()
     for _, o in ipairs(n.pane.movers) do o:draw() end
     for _, b in ipairs(n.pane.blades) do b:draw() end
   end)
-  eachPane(function(n) room:drawFront(n.pane) end)
-  eachPane(function(n) n.pane.moss:draw("ground") end)
+  if editor.open then eachPane(function(n) editor:drawFront(n.pane) end)
+  else
+    eachPane(function(n) room:drawFront(n.pane) end)
+    eachPane(function(n) n.pane.moss:draw("ground") end)
+  end
   eachPane(function(n)
     local q = n.pane
     Decor.draw(q.decor, "over", nil, q.areas)
@@ -1254,6 +1320,7 @@ function love.draw()
       lighting:glowAt(...)
       love.graphics.setBlendMode("alpha")
     end)
+  editor:draw(near)
   settings:draw(windowWidth, windowHeight)
   love.graphics.setColor(1, 1, 1, 1)
 end
@@ -1264,13 +1331,18 @@ local function back()
 end
 
 -- also when the window is closed, or full screen was changed with the window's own button
-function love.quit() settings:save() panel:save() end
+function love.quit()
+  settings:save() panel:save()
+  return editor:keepsOpen()
+end
 
 function love.gamepadpressed(_, button)
   if button == "start" then back() end
 end
 
 function love.keypressed(key)
+  if key == "f5" then panel.game.edit() return end
+  if editor.open and not settings.open and editor:pressedKey(key) then return end
   if panel:slow() then Input.note(key) end
   if key == "escape" then
     back()
@@ -1287,7 +1359,7 @@ end
 -- how the picture lies in the window: its scale, as large as fits, and its top-left corner, centred
 local function fitted()
   local w, h = love.graphics.getDimensions()
-  w = w - panel:width() -- which is beside it, so that it hides nothing
+  w = w - panel:width() - editor:width() -- which is beside it, so that it hides nothing
   local k = math.min(w / windowWidth, h / windowHeight)
   return k, (w - windowWidth * k) / 2, (h - windowHeight * k) / 2
 end
@@ -1295,10 +1367,12 @@ end
 -- the mouse drags the map and its wheel zooms it; a click on a lit lantern, without dragging, goes there
 local dragged -- how far since the button went down on the map, nil if it didn't
 function love.mousepressed(x, y, button)
+  if editor.open and not settings.open then local k, left, top = fitted() editor:pressed((x - left) / k, (y - top) / k, button, x, y) return end
   if panel:pressed(x, y, button) then return end
   if button == 1 then dragged = map.open and not settings.open and 0 or nil end
 end
 function love.mousemoved(x, y, dx, dy)
+  if editor.open and not settings.open then local k, left, top = fitted() editor:moved((x - left) / k, (y - top) / k, dx / k, dy / k, x, y) return end
   if panel:moved(x, y) then return end
   if not map.open or settings.open then return end
   local k, left, top = fitted()
@@ -1307,6 +1381,7 @@ function love.mousemoved(x, y, dx, dy)
   map:pan(-dx / k, -dy / k)
 end
 function love.mousereleased(x, y, button)
+  if editor.open then editor:released(button) return end
   if panel:released() then return end
   if button ~= 1 then return end
   local clicked = dragged and dragged < 6
@@ -1315,7 +1390,8 @@ function love.mousereleased(x, y, button)
   local k, left, top = fitted()
   if map:point((x - left) / k, (y - top) / k) then goToLantern() end
 end
-function love.wheelmoved(_, y)
+function love.wheelmoved(x, y)
+  if editor.open then editor:wheel(x, y) return end
   if panel:wheel(y) then return end
   if not map.open then return end
   local k, left, top = fitted()
@@ -1338,7 +1414,7 @@ function love.run()
       love.handlers[name](a, b, c, d, e, f)
     end
     -- never try to catch up more than a few steps (window drag, breakpoint)
-    local pace = (settings.open or map.open) and 1 or panel:pace() -- the debug panel's slow motion takes the same steps, only fewer
+    local pace = (settings.open or map.open or editor.open) and 1 or panel:pace() -- the debug panel's slow motion takes the same steps, only fewer
     acc = math.min(acc + love.timer.step() * pace, STEP * 4)
     if panel:takeStep() then acc = STEP end
     local stepped, from = false, love.timer.getTime()
@@ -1359,6 +1435,7 @@ function love.run()
       love.graphics.draw(frame, left, top, 0, k, k)
       panel:timed(between - from, love.timer.getTime() - between)
       panel:draw()
+      editor:drawList()
       love.graphics.present()
     end
     love.timer.sleep(0.001)

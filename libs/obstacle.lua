@@ -5,6 +5,7 @@
 -- open (n, and N on the other beat), a cap that throws it up (M), and a wheel of three logs (O, its hub). They have a collision box and no
 -- hitbox. The chairs (8) and the lamps (9) of the spiders' house hang in twos: one sinks under the frog, its twin rises as far.
 -- The moving ones carry the frog; where it is in the way they wait for it, so nothing is ever crushed.
+local Nudge = require("libs.nudge")
 local Decor = require("libs.decor")
 
 local Obstacle = {}
@@ -40,7 +41,8 @@ local LOG_H = 22 -- the swinging and drifting logs are thinner than a cell
 
 -- the obstacles in a pane's cells: { still = {...}, moving = {...} }, each { ch, frame, x, y, w, h } in screen pixels, and
 -- for the moving ones what they need to know about the room around them. waterY: where the water stands, if there is any
-function Obstacle.find(cells, look, waterY, inTree, openSky)
+-- nudges: how far off its cells each is (libs/nudge.lua)
+function Obstacle.find(cells, look, waterY, inTree, openSky, nudges)
   look = look or {}
   local found = { still = {}, moving = {} }
   local ties = {}
@@ -56,7 +58,8 @@ function Obstacle.find(cells, look, waterY, inTree, openSky)
       while at(c, r + h) == ch do h = h + 1 end
       local frame = SIZES[ch][w .. "x" .. h]
       assert(frame, ("no obstacle %s of %dx%d cells (column %d, row %d)"):format(ch, w, h, c, r))
-      local o = { ch = ch, x = c * CELL, y = r * CELL, w = w * CELL, h = h * CELL,
+      local dx, dy = Nudge.at(cells, nudges, c, r)
+      local o = { ch = ch, x = c * CELL + dx, y = r * CELL + dy, w = w * CELL, h = h * CELL,
         sheet = look.kit and "obstacles-wilds" or "obstacles", cord = Decor.CORDS[look.kit],
         frame = frame + (look.kit and look.kit * 24 - WILD[ch] or look.grey and WILLOW[ch] or 0) }
       local function free(d) -- the cells free to one side, as far as the pane goes
@@ -68,18 +71,18 @@ function Obstacle.find(cells, look, waterY, inTree, openSky)
       end
       if ch == "a" or ch == "p" or ch == "b" then -- hung on vines
         o.h = ch == "p" and CELL or LOG_H
-        o.swing, o.time = math.min(ch == "p" and T.ram or T.swing, free(-1), free(1)), ch == "p" and T.ramTime or T.swingTime
+        o.swing, o.time = math.min(ch == "p" and T.ram or T.swing, free(-1) + dx, free(1) - dx), ch == "p" and T.ramTime or T.swingTime
         local top = r
         while top > 0 and at(c, top - 1) ~= "#" do top = top - 1 end
         o.top, o.fade = top * CELL, loose(c, top)
       elseif ch == "d" then
         o.h, o.y = LOG_H, assert(waterY, "a drifting log needs water") - T.float
-        o.lo, o.hi = o.x - math.min(T.drift, free(-1)), o.x + math.min(T.drift, free(1))
+        o.lo, o.hi = o.x - math.min(T.drift, free(-1) + dx), o.x + math.min(T.drift, free(1) - dx)
       elseif ch == "u" then
         local top, n = r, 0
         while top > 0 and at(c, top - 1) ~= "#" do top = top - 1 end
         while not solid(c, r + h + n) and not solid(c + 1, r + h + n) do n = n + 1 end
-        o.top, o.drop, o.fade = top * CELL, n * CELL, loose(c, top)
+        o.top, o.drop, o.fade = top * CELL, n * CELL - dy, loose(c, top)
       elseif ch == "e" or ch == "n" or ch == "N" then -- its stalk grows from the ground below, or from below the pane
         local n = r + 1
         while n < ROWS and not solid(c, n) and not solid(c + 1, n) do n = n + 1 end

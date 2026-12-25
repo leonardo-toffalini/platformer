@@ -5,6 +5,7 @@
 --   I a horned chestnut: it lets go when something passes below, sticks where it lands, and grows again
 --   E a teasel: a head of spines on a stalk. It only stands there, to be bounced on with a poke from above
 -- All cost what thorns cost. Those that a poke from above bounces off have a bounceBox. The still thorns: libs/thorns.lua.
+local Nudge = require("libs.nudge")
 local Decor = require("libs.decor")
 
 local Blade = {}
@@ -25,13 +26,15 @@ local WILDS = { STAKES = 28, NUT = 36, TEASEL = 41, all = 42 } -- in blades-wild
 local LASH_FRAMES, REAPER_STEP = 9, math.rad(6)
 
 -- the blades in a pane's cells, in screen pixels. waterY: where the water stands, if there is any
-function Blade.find(cells, look, waterY)
+function Blade.find(cells, look, waterY, nudges)
   look = look or {}
   local found = {}
   local function at(c, r) return cells[r] and cells[r][c] end
   for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
     local ch = at(c, r)
     local o = { ch = ch, x = c * CELL + CELL / 2, y = r * CELL + CELL / 2, grey = look.grey, kit = look.kit }
+    local dx, dy = Nudge.at(cells, nudges, c, r) -- how far off its cell it is
+    o.x, o.y = o.x + dx, o.y + dy
     local top, n = r, r + 1 -- the ceiling over it, and what is below it
     while top > 0 and at(c, top - 1) ~= "#" do top = top - 1 end
     while n < ROWS and at(c, n) ~= "#" and not (ch == "I" and at(c, n) == "=") do n = n + 1 end
@@ -40,12 +43,12 @@ function Blade.find(cells, look, waterY)
       local floor = at(c, r + 1) == "#"
       assert(floor or at(c, r - 1) == "#", ("a lash needs a floor or a ceiling (column %d, row %d)"):format(c, r))
       o.up = floor and 1 or -1
-      o.y = floor and (r + 1) * CELL or r * CELL
+      o.y = (floor and (r + 1) * CELL or r * CELL) + dy
     elseif ch == "j" then
       local function free(d) local k = 0 while at(c + d * (k + 1), r) and at(c + d * (k + 1), r) ~= "#" do k = k + 1 end return k * CELL end
-      o.len = (r + 1) * CELL - o.top
-      assert(o.len >= 4 * CELL, ("a reaper needs four cells to hang (column %d, row %d)"):format(c, r))
-      o.angle = math.asin(math.min(T.swing, free(-1) - 20, free(1) - 20, o.len * 0.75) / o.len)
+      o.len = (r + 1) * CELL + dy - o.top
+      assert(o.len - dy >= 4 * CELL, ("a reaper needs four cells to hang (column %d, row %d)"):format(c, r))
+      o.angle = math.asin(math.min(T.swing, free(-1) - 20 + dx, free(1) - 20 - dx, o.len * 0.75) / o.len)
       o.time = 1.4 + o.len / 160
     elseif ch == "V" then
       if at(c - 1, r) == "V" then o = nil

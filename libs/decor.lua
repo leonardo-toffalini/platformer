@@ -4,6 +4,7 @@
 local Thorns = require("libs.thorns")
 local Breeze = require("libs.breeze")
 local Looks = require("libs.looks")
+local Nudge = require("libs.nudge")
 
 local Decor = {}
 
@@ -82,7 +83,8 @@ function Decor.place(p, at)
   local function thorny(c, r) for d = -1, 1 do if (Thorns.is(at(c + d, r) or "") or at(c + d, r) == "V") then return true end end end
   local function eachCell(fn) for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
     on = p.raw and p.raw[r][c] == "7" and r * COLS + c or nil
-    fn(p.cells[r][c], c, r, (c + 0.5) * CELL, (r + 1) * CELL)
+    local dx, dy = Nudge.at(p.cells, p.nudges, c, r)
+    fn(p.cells[r][c], c, r, (c + 0.5) * CELL + dx, (r + 1) * CELL + dy)
   end end on = nil end
 
   if leaf ~= "oak" and (leaf or look.trail) then eachCell(function(ch, c, r, x) -- hanging from the undersides, where there is room; in the oak it is the moss that does (libs/moss.lua)
@@ -120,29 +122,31 @@ function Decor.place(p, at)
   eachCell(function(ch, c, r, x, y)
     if FLORA[ch] then plant(under, ch, c, r, x, y, ch ~= "T" and rnd(c, r, 10) > 0.5) end
   end)
+  local function begins(c, r) return p.nudges ~= nil and p.nudges[r * COLS + c] ~= nil end -- a ledge right beside another
   if look.stalk then for r = 0, ROWS - 1 do for c = 0, COLS - 1 do -- what holds the shelves that hang in the air
-    if p.cells[r][c] == "=" and at(c - 1, r) ~= "=" then
-      local e = c
-      while at(e + 1, r) == "=" do e = e + 1 end
+    if p.cells[r][c] == "=" and (at(c - 1, r) ~= "=" or begins(c, r)) then
+      local e, dx, dy = c, Nudge.at(p.cells, p.nudges, c, r)
+      while at(e + 1, r) == "=" and not begins(e + 1, r) do e = e + 1 end
       if not solid(c - 1, r) and not solid(e + 1, r) then
         local up, k = look.stalk == "silk", r
         local d = up and -1 or 1
         while k + d >= 0 and k + d < ROWS and at(c, k + d) ~= "#" do k = k + d end
         local loose = not solid(c, k + d)
         for i, cc in ipairs(c == e and { c } or { c, math.min(e, COLS - 1) }) do
-          local x = cc * CELL + (c == e and 16 or i == 1 and 20 or 12)
+          local x = cc * CELL + (c == e and 16 or i == 1 and 20 or 12) + dx
           local lean = (rnd(cc, r, 14) - 0.5) * 24
-          local foot, bend = (c + e + 1) * CELL / 2 + (i * 2 - 3) * 4 + (rnd(c, r, 15) - 0.5) * 60, (rnd(cc, r, 16) - 0.5) * 44 -- from one root
-          if up then under[#under + 1] = { vine = { x + lean, k * CELL - 8, x, r * CELL + 4, CORDS[kit], loose and "top" } }
-          else for s = 1, 2 do under[#under + 1] = { vine = { x + s * 2, r * CELL + 4, foot + s * 2, (k + 1) * CELL + 6, STEM[s], loose and "foot", bend } } end end
+          local foot, bend = (c + e + 1) * CELL / 2 + dx + (i * 2 - 3) * 4 + (rnd(c, r, 15) - 0.5) * 60, (rnd(cc, r, 16) - 0.5) * 44 -- from one root
+          if up then under[#under + 1] = { vine = { x + lean, k * CELL - 8, x, r * CELL + 4 + dy, CORDS[kit], loose and "top" } }
+          else for s = 1, 2 do under[#under + 1] = { vine = { x + s * 2, r * CELL + 4 + dy, foot + s * 2, (k + 1) * CELL + 6, STEM[s], loose and "foot", bend } } end end
         end
       end
     end
   end end end
   for r = 0, ROWS - 1 do
     for c = 0, COLS - 1 do if p.cells[r][c] == "=" then
-      local piece = at(c - 1, r) ~= "=" and 0 or at(c + 1, r) ~= "=" and 4 or 1 + math.floor(rnd(c, r, 11) * 3)
-      put(under, "shelf" .. wild, (kit and look.shelf * 5 or SHELF[leaf] or BARE) + piece, c * CELL, r * CELL)
+      local dx, dy = Nudge.at(p.cells, p.nudges, c, r)
+      local piece = (at(c - 1, r) ~= "=" or begins(c, r)) and 0 or (at(c + 1, r) ~= "=" or begins(c + 1, r)) and 4 or 1 + math.floor(rnd(c, r, 11) * 3)
+      put(under, "shelf" .. wild, (kit and look.shelf * 5 or SHELF[leaf] or BARE) + piece, c * CELL + dx, r * CELL + dy)
     end end
   end
   for _, b in ipairs(Thorns.find(function(c, r) return p.cells[r] and p.cells[r][c] end, 0, COLS - 1, 0, ROWS - 1)) do

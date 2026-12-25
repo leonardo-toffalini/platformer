@@ -59,6 +59,7 @@ and the icon in `~/Library/Caches/froggy`. The name is set there and at the top 
 | Show hitboxes | F1 | |
 | Debug panel | F2 | |
 | Pause everything / one frame on | F3 / F4 | |
+| Level editor | F5 | |
 
 The window can be resized or made full screen with its own buttons too; the picture keeps its shape, with black bars
 where the window's is different.
@@ -69,6 +70,18 @@ camera, hit impact, depth and mood, bosses and enemies, and switches for cheats,
 Changed numbers are gold and are kept between runs until they are reset; the small line on each slider is the number in the code.
 "Copy changes" puts them on the clipboard with the file each is in, to be written into the code; a number that is changed there
 drops the panel's. A slider is one line in `Panel:build`.
+
+### Level editor
+F5 opens it on the screen the frog is in (`libs/editor.lua`), and F5 again plays the level as it is now, from where the frog stands; Space plays from
+the mouse. The list beside the picture has everything that can be put in; the right button takes things away. Wood and thorns go on squares of 32
+pixels. Platforms, flies, hanging things and so on go anywhere, by quarter, half or whole squares or a pixel of the art at a time (Q, or Alt while
+dragging); what stands on something goes down to it, anywhere sideways, and a ledge takes along what is on it. J shows how far a running jump goes from
+what the mouse is over. Undo is Cmd or Ctrl + Z.
+- Save (Cmd or Ctrl + S) writes the changed screens into `maps/<level>/layout.lua` and nothing else in it, and keeps the file as it was in `level-backups`
+  in the game's save folder. Until then the changes are only in the running game.
+- In the file, what stands off its square is in the `nudges` of its screen: `{ column, row, right, down }` in pixels, where its letter is in the nearest
+  cell (`libs/nudge.lua`). The level tests count in cells and don't see nudges, so a jump that was made longer needs trying.
+- Not in the editor: new screens, the words of signs, the long roots, golden threads and boughs, and what a story place is built around (its boss, doors, caged lights).
 
 ### Movement
 All movement tuning lives in the `T` table at the top of `libs/player.lua`.

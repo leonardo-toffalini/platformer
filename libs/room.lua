@@ -17,6 +17,8 @@ local Blade = require("libs.blade")
 local Decor = require("libs.decor")
 local Toy = require("libs.toy")
 local Obstacle = require("libs.obstacle")
+local Nudge = require("libs.nudge")
+local Scenery = require("libs.scenery")
 
 local Room = {}
 Room.__index = Room
@@ -41,8 +43,8 @@ local PAINTERS = 4 -- more are no faster: they get in each other's way
 -- queues every pane for the painter threads: nearest s, the pane the frog starts in, first, as the camera shows the
 -- panes around the frog's; then as they come in the layout
 function Room:startPainting(s)
-  self.byId, self.done = {}, love.thread.newChannel()
-  local jobs, list = love.thread.newChannel(), {}
+  self.byId, self.batches, self.jobs = {}, {}, {}
+  local list = {}
   for _, p in pairs(self.panes) do list[#list + 1] = p self.byId[p.id] = p end
   for _, p in pairs(self.fills) do list[#list + 1] = p self.byId[p.id] = p end
   local function dist(p)
@@ -52,6 +54,13 @@ function Room:startPainting(s)
     return d
   end
   table.sort(list, function(a, b) if dist(a) ~= dist(b) then return dist(a) < dist(b) end return a.order < b.order end)
+  self:paint(list)
+end
+
+-- hands panes to painter threads of their own. A pane that is handed over again before it is done takes only the last pictures.
+-- changed: only those that would look different from the last time
+function Room:paint(list, changed)
+  local jobs, batch = love.thread.newChannel(), { done = love.thread.newChannel(), left = 0, shut = {}, of = {} }
   for _, p in ipairs(list) do
     local rows, covered, areas, E = {}, {}, {}, Terrain.EDGE -- covered: the same with what is hidden still wood
     local number = {} -- the areas counted anew in each pane: their ids are not the same every time the game starts
@@ -87,39 +96,57 @@ function Room:startPainting(s)
       local function open(dy) local q = self:neighbour(p, own, dy) return q ~= nil and q.place == "canopy" end
       above[dx + 2], below[dx + 2] = open(-1), open(1)
     end
-    jobs:push({ file = ("scenery/%s/%d,%d"):format(self.name, p.gx, p.gy), above = above, below = below, id = p.id, rows = rows, covered = areas[1] and covered, areas = areas, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.look, moons = moons, tree = self.tree, woods = self.woods, treeless = self.treeless, around = around, tallies = p.tallies })
+    local job = { file = ("scenery/%s/%d,%d"):format(self.name, p.gx, p.gy), above = above, below = below, id = p.id, rows = rows, covered = areas[1] and covered, areas = areas, wx = (p.gx + 50) * COLS * TS, wy = (p.gy + 50) * ROWS * TS, place = p.look, moons = moons, tree = self.tree, woods = self.woods, treeless = self.treeless, around = around, tallies = p.tallies }
+    if not changed or not self.jobs[p.id] or Scenery.key(job) ~= Scenery.key(self.jobs[p.id]) then
+      jobs:push(job)
+      self.jobs[p.id], p.batch, batch.shut[p.id], batch.of[p.id], batch.left = job, batch, p.shut, p.def.rows, batch.left + 1
+    elseif not (p.batch and p.batch.of[p.id]) then p.painted = p.def.rows -- it looks the same with these
+    else p.batch.of[p.id] = p.def.rows end
   end
-  self.threads = {}
-  for i = 1, PAINTERS do
-    self.threads[i] = love.thread.newThread("libs/terrainThread.lua")
-    self.threads[i]:start(jobs, self.done)
+  if batch.left == 0 then return end
+  batch.threads = {}
+  for i = 1, math.min(PAINTERS, batch.left) do
+    batch.threads[i] = love.thread.newThread("libs/terrainThread.lua")
+    batch.threads[i]:start(jobs, batch.done)
   end
+  self.batches[#self.batches + 1] = batch
 end
 
-function Room:take(got)
+function Room:take(got, batch)
+  batch.left = batch.left - 1
   local q = self.byId[got.id]
+  if q.batch ~= batch then return end
+  q.painted, batch.of[got.id] = batch.of[got.id], nil -- painted: the rows it shows
   q.depths, q.frontImg, q.covers = {}, love.graphics.newImage(got.front), {}
   for n, data in pairs(got.depths) do q.depths[n] = data and love.graphics.newImage(data) end
-  for id, data in pairs(got.covers) do q.covers[q.shut[id]] = love.graphics.newImage(data) end
+  for id, data in pairs(got.covers) do q.covers[batch.shut[got.id][id]] = love.graphics.newImage(data) end
 end
 -- takes in one painted pane a frame, so that they never come all at once
 function Room:receive()
-  local got = self.done:pop()
-  if got then self:take(got) end
+  for i, batch in ipairs(self.batches) do
+    local got = batch.done:pop()
+    if got then
+      self:take(got, batch)
+      if batch.left == 0 then table.remove(self.batches, i) end
+      return
+    end
+  end
 end
 -- waits until a pane's pictures are there (only the panes around the start are ever waited for)
 function Room:ready(p)
   while not p.frontImg do
-    local got = self.done:demand(0.25)
-    if got then self:take(got)
+    local batch = p.batch
+    local got = batch.done:demand(0.25)
+    if got then self:take(got, batch)
     else
-      for _, t in ipairs(self.threads) do if t:getError() then error(t:getError()) end end
+      for _, t in ipairs(batch.threads) do if t:getError() then error(t:getError()) end end
     end
   end
 end
 
 local function newPane(def)
   local p = { id = def.id, glass = def.glass, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, look = def.look, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, steady = def.steady, fight = def.fight, mouths = def.mouths, guardian = def.boss or "tock", tally = def.tally, signTexts = def.signs or {} }
+  p.def, p.nudges = def, Nudge.read(def.nudges)
   p.cells, p.raw = {}, {} -- raw: as in the layout
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -134,9 +161,11 @@ local function newPane(def)
   return p
 end
 
-function Room.new(path)
+-- edited: the layout as it was changed in the editor (libs/editor.lua), instead of the one in the file
+function Room.new(path, edited)
   local self = setmetatable({}, Room)
-  local layout = love.filesystem.load(path)()
+  local layout = edited or love.filesystem.load(path)()
+  self.layout = layout
   self.name = path:match("([^/]+)/[^/]*$")
   self.panes = {}
   for _, def in ipairs(layout.panes) do def.look = Looks.of(layout, def) end
@@ -192,6 +221,31 @@ function Room.new(path)
   return self
 end
 
+-- for the editor: a pane made anew from its layout, whose rows or nudges are others now. What its place in the level depends on (hidden places,
+-- corners to look into) waits until the level is loaded again. If it can't be built it stays as it was, and this returns nil and why
+local MADE = { "start", "boss", "arena", "deadLantern", "wayDown", "bossDoor", "tallies" }
+function Room:rework(p)
+  local fresh = newPane(p.def)
+  for k, v in pairs(p) do if fresh[k] == nil then fresh[k] = v end end
+  for _, k in ipairs(MADE) do fresh[k] = nil end
+  local ok, why = pcall(self.build, self, fresh)
+  if not ok then return nil, (tostring(why):gsub("^[^:]*:%d+: ", "")) end
+  for _, k in ipairs(MADE) do p[k] = nil end
+  p.nudges = nil
+  for k, v in pairs(fresh) do p[k] = v end
+  for dy = -1, 1 do for dx = -1, 1 do local q = self:neighbour(p, dx, dy) if q then q.openingsTo = nil end end end
+  return true
+end
+
+-- for the pictures in the editor's list: a pane like p that isn't in the level, with these rows
+function Room:sample(p, rows)
+  local def = { id = "~sample", gx = 1000, gy = 1000, title = "", rows = rows, dry = true, place = p.place, look = p.look, signs = {} }
+  local q = newPane(def)
+  q.order, q.cradles = math.huge, {}
+  self:build(q)
+  return q
+end
+
 -- What the false walls (7) keep from the frog: each of them is an area, and so is each place that only they lead to, in
 -- one pane or over several. Until an area is found it is wood to the camera, the map and the eye (covers); going into
 -- a false wall finds it, the places behind it and their other false walls. p.areas: the area of each cell that is in one
@@ -226,7 +280,7 @@ function Room:findAreas()
   local walls = {}
   for _, p in pairs(self.panes) do for r = 0, ROWS - 1 do for c = 0, COLS - 1 do if p.raw[r][c] == "7" then walls[#walls + 1] = { p, c, r } end end end end
   if not walls[1] then return end
-  flood(start, math.floor(start.start.x / (TS * SCALE)), start.start.y / (TS * SCALE) - 1, open) -- what is in plain sight
+  flood(start, start.start.c, start.start.r, open) -- what is in plain sight
   for _, w in ipairs(walls) do
     if not seen[w[1].id .. ":" .. w[3] * COLS + w[2]] then
       local a = area(w[1], w[2], w[3], function(ch) return ch == "7" end, function(p, c, r) w[#w + 1] = { p, c, r } end)
@@ -364,7 +418,8 @@ end
 -- the room a boss at (c, r) fights in: its floor and side walls, the opening that it shuts, and the middle of the way
 -- out in the ceiling. The opening is on the right above a ledge, on the left level with the floor, or in the ceiling. top: the ceiling over the boss
 function Room:arenaAround(p, c, r)
-  local T, cells = TS * SCALE, p.cells
+  local T, cells = TS * SCALE, {}
+  for q = 0, ROWS - 1 do cells[q] = setmetatable({}, { __index = function(_, k) return p.cells[q][k] or error("The boss's room has to stay closed: it needs its floor and walls.", 0) end }) end
   local f = p.fight
   if f then -- the layout says it
     local function box(d) return d and { x = d[1] * T, y = d[2] * T, w = d[3] * T, h = d[4] * T } end
@@ -429,8 +484,8 @@ function Room:build(p)
     end
   end
   p.doors = mergeRects(cells, function(ch) return ch == "5" end) -- held shut by the knots: solid until those are open (main.lua)
-  for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "=" end, 0, 6)) do
-    local s = Platform(rc.x, rc.y, rc.w, rc.h, { 0, 255, 255 })
+  for _, l in ipairs(Nudge.ledges(cells, p.nudges)) do
+    local s = Platform(l.c0 * TS * SCALE + l.dx, l.r * TS * SCALE + l.dy, (l.c1 - l.c0 + 1) * TS * SCALE, 6 * SCALE, { 0, 255, 255 })
     s.oneway = true
     p.oneways[#p.oneways + 1] = s
   end
@@ -441,12 +496,12 @@ function Room:build(p)
     p.hazards[#p.hazards + 1] = hz
   end
 
-  local obstacles = Obstacle.find(cells, Looks[p.look], self.waterY, self.tree and p.place == "canopy" and p.gx * COLS >= self.tree.from and p.gx * COLS < self.tree.to, self.treeless and p.place == "canopy")
+  local obstacles = Obstacle.find(cells, Looks[p.look], self.waterY, self.tree and p.place == "canopy" and p.gx * COLS >= self.tree.from and p.gx * COLS < self.tree.to, self.treeless and p.place == "canopy", p.nudges)
   p.obstacles, p.moverSpots = obstacles.still, obstacles.moving
   for _, o in ipairs(p.obstacles) do p.solids[#p.solids + 1] = Platform(o.x, o.y, o.w, o.h, { 255, 0, 0 }) end
 
-  p.toySpots = Toy.find(cells)
-  p.bladeSpots = Blade.find(cells, Looks[p.look], self.waterY)
+  p.toySpots = Toy.find(cells, p.nudges)
+  p.bladeSpots = Blade.find(cells, Looks[p.look], self.waterY, p.nudges)
 
   -- objects -------------------------------------------------------------------
   p.spawns, p.signs, p.shrines, p.cradleSpots, p.perches, p.knotSpots = {}, {}, {}, {}, {}, {}
@@ -458,26 +513,27 @@ function Room:build(p)
   for r = 0, ROWS - 1 do
     for c = 0, COLS - 1 do
       local ch = cells[r][c]
-      local cx = (c + 0.5) * TS * SCALE
-      if ch == "P" then p.start = { x = cx, y = (r + 1) * TS * SCALE }
-      elseif STANDS[ch] then p.spawns[#p.spawns + 1] = { type = STANDS[ch], x = cx, y = (r + 1) * TS * SCALE }
-      elseif FLIES[ch] then p.spawns[#p.spawns + 1] = { type = FLIES[ch], x = cx, y = (r + 0.5) * TS * SCALE }
-      elseif ch == "S" then p.shrines[#p.shrines + 1] = { x = cx, y = (r + 1) * TS * SCALE }
+      local dx, dy = Nudge.at(cells, p.nudges, c, r) -- how far off its cell it is
+      local cx = (c + 0.5) * TS * SCALE + dx
+      if ch == "P" then p.start = { x = cx, y = (r + 1) * TS * SCALE + dy, c = c, r = r }
+      elseif STANDS[ch] then p.spawns[#p.spawns + 1] = { type = STANDS[ch], x = cx, y = (r + 1) * TS * SCALE + dy }
+      elseif FLIES[ch] then p.spawns[#p.spawns + 1] = { type = FLIES[ch], x = cx, y = (r + 0.5) * TS * SCALE + dy }
+      elseif ch == "S" then p.shrines[#p.shrines + 1] = { x = cx, y = (r + 1) * TS * SCALE + dy }
       elseif ch == "W" then p.spawns[#p.spawns + 1] = { type = "skater", x = cx, y = self.waterY }
       elseif ch == "@" then -- a ring of them
         local n = require("libs.whirligig").COUNT
         for i = 1, n do p.spawns[#p.spawns + 1] = { type = "whirligig", x = cx, y = self.waterY, top = (i - 1) / n } end
-      elseif ch == "A" then p.spawns[#p.spawns + 1] = { type = "bagling", x = cx, y = r * TS * SCALE + 8, top = hangsFrom(c, r) }
+      elseif ch == "A" then p.spawns[#p.spawns + 1] = { type = "bagling", x = cx, y = r * TS * SCALE + 8 + dy, top = hangsFrom(c, r) }
       elseif ch == "y" then -- where an open cradle hangs; the tied one is above it in the same column
         local up = r - 1
         while up >= 0 and cells[up][c] ~= "Y" and cells[up][c] ~= "#" do up = up - 1 end
         local tied = up >= 0 and cells[up][c] == "Y" and up
-        p.cradleSpots[#p.cradleSpots + 1] = { x = cx, tied = tied and tied * TS * SCALE or nil, rest = r * TS * SCALE,
+        p.cradleSpots[#p.cradleSpots + 1] = { x = cx, tied = tied and tied * TS * SCALE or nil, rest = r * TS * SCALE + dy,
           top = hangsFrom(c, tied or r), sink = p.sink and p.sink * TS * SCALE }
       elseif ch == "6" then p.knotSpots[#p.knotSpots + 1] = { x = cx, y = (r + 1) * TS * SCALE, top = hangsFrom(c, r) }
       elseif ch == "i" then p.perches[#p.perches + 1] = { x = cx, y = (r + 1) * TS * SCALE - 10 } -- the top of the bough
       elseif ch == "s" then
-        p.signs[#p.signs + 1] = { x = cx, y = (r + 1) * TS * SCALE, text = p.signTexts[#p.signs + 1] or "", alpha = 0 }
+        p.signs[#p.signs + 1] = { x = cx, y = (r + 1) * TS * SCALE + dy, text = p.signTexts[#p.signs + 1] or "", alpha = 0 }
         local sign = p.signs[#p.signs]
         if type(sign.text) == "table" then sign.carving = Carving.new(sign.text, sign.x, sign.y) end
       end
@@ -491,7 +547,8 @@ function Room:build(p)
     end
   end
   for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
-    local ch, cx, y = cells[r][c], (c + 0.5) * TS * SCALE, (r + 1) * TS * SCALE
+    local dx, dy = Nudge.at(cells, p.nudges, c, r)
+    local ch, cx, y = cells[r][c], (c + 0.5) * TS * SCALE + dx, (r + 1) * TS * SCALE + dy
     if ch == "T" or ch == "L" or ch == "m" or ch == "c" then p.lights[#p.lights + 1] = { kind = ch, x = cx, y = y }
       if ch == "L" then -- drawn live, swinging (libs/lantern.lua): tied 4 art pixels into the ceiling above
         local top = r
@@ -582,7 +639,9 @@ function Room:spawnIn(p)
     for r = 1, ROWS - 2 do
       local under = p.cells[r + 1][c]
       if free(p.cells[r][c]) and free(p.cells[r - 1][c]) and (under == "#" or under == "=") then
-        return { x = (c + 0.5) * TS * SCALE, y = (r + 1) * TS * SCALE }
+        local dx, dy = 0, 0
+        if under == "=" then dx, dy = Nudge.at(p.cells, p.nudges, c, r + 1) end
+        return { x = (c + 0.5) * TS * SCALE + dx, y = (r + 1) * TS * SCALE + dy }
       end
     end
   end

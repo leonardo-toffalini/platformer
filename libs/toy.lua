@@ -1,4 +1,5 @@
 local Breeze = require("libs.breeze")
+local Nudge = require("libs.nudge")
 local Decor = require("libs.decor")
 local Sound = require("libs.sound")
 
@@ -25,16 +26,18 @@ local function rnd(a, b) return a + (b - a) * love.math.random() end
 
 ---------------------------------------------------------------- finding and making them
 
-function Toy.find(cells)
+-- nudges: how far off its cell each is (libs/nudge.lua)
+function Toy.find(cells, nudges)
   local list = {}
   for r = 0, 19 do for c = 0, 29 do
     local kind = KINDS[cells[r][c]]
     if kind then
-      local s = { kind = kind, x = (c + 0.5) * CELL, y = (r + 1) * CELL }
+      local dx, dy = Nudge.at(cells, nudges, c, r)
+      local s = { kind = kind, x = (c + 0.5) * CELL + dx, y = (r + 1) * CELL + dy }
       if kind == "chime" then -- from the ceiling or the shelf above it
         local up = r - 1
         while up >= 0 and cells[up][c] ~= "#" and cells[up][c] ~= "=" do up = up - 1 end
-        s.top = up * CELL + (cells[up] and cells[up][c] == "=" and 8 or CELL - 4)
+        s.top = up * CELL + (cells[up] and cells[up][c] == "=" and 8 + select(2, Nudge.at(cells, nudges, c, up)) or CELL - 4)
       end
       list[#list + 1] = s
     end
