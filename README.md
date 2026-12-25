@@ -77,6 +77,11 @@ the mouse. The list beside the picture has everything that can be put in; the ri
 pixels. Platforms, flies, hanging things and so on go anywhere, by quarter, half or whole squares or a pixel of the art at a time (Q, or Alt while
 dragging); what stands on something goes down to it, anywhere sideways, and a ledge takes along what is on it. J shows how far a running jump goes from
 what the mouse is over. Undo is Cmd or Ctrl + Z.
+- With nothing chosen in the list (E), walls and floors are dragged like things, a piece at a time by whole squares; the outline shows which piece. What stands
+  on it comes along, plants in the way are covered, and dragging an edge of the picked piece makes it longer or thicker. Shift and drag draws a box, over
+  several screens too, and all that is in it moves together (`Edit:piece` and `Edit:reshape` in `libs/leveledit.lua`).
+- The wheel, - and + zoom out as far as the whole level (0 goes there and back), and everything can be edited from there. From far away each screen is a picture
+  made of it once and again when it changes (`Editor:drawFar`), without its lights and moving air.
 - Save (Cmd or Ctrl + S) writes the changed screens into `maps/<level>/layout.lua` and nothing else in it, and keeps the file as it was in `level-backups`
   in the game's save folder. Until then the changes are only in the running game.
 - In the file, what stands off its square is in the `nudges` of its screen: `{ column, row, right, down }` in pixels, where its letter is in the nearest

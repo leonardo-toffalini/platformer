@@ -18,6 +18,7 @@ local STORY = set("K56XZJqCyY+W@") -- the level is built around these: only in t
 local KEPT = set("sPD")             -- can be moved, not removed
 local FALLS = set("ltMETmorfwgkhBQGRSPsD1234;") -- they stand on something
 local HOLDS = set("#7=lt")          -- and this is what they can stand on
+local SOFT = set("orfwgkhm01234;")  -- plants and the like: wood that is moved over them covers them
 Edit.PAINT = PAINT
 
 local function copyNudges(list)
@@ -262,6 +263,157 @@ function Edit:move(t, def, x, y, w)
     end
     if sign and signIndex(self, def, new) ~= sign then return nil, "It can't go past the other sign: their words would change places." end
     return self:thing(new.def, new.c, new.r)
+  end)
+end
+
+---------------------------------------------------------------- pieces of wood, and boxes
+
+-- An area is a rectangle of the level's cells, { X, Y, W, H, ch }, counted over all the screens. With ch it is a piece of that wood; without, a box
+-- around whatever is in it.
+
+local function where(self, X, Y)
+  local gx, gy = floor(X / COLS), floor(Y / ROWS)
+  local def = self:paneAt(gx, gy)
+  if def then return def, X - gx * COLS, Y - gy * ROWS end
+end
+local function at(self, X, Y)
+  local def, c, r = where(self, X, Y)
+  return def and letter(def, c, r)
+end
+local function within(a, X, Y) return X >= a.X and X < a.X + a.W and Y >= a.Y and Y < a.Y + a.H end
+
+-- the piece of wood a cell belongs to, within its screen: as far as the wood goes on just as wide, or just as high, whichever is smaller. So
+-- a wall ends where it stands on a floor, a shelf where it comes out of a wall, and a floor at the wall on it
+function Edit:piece(def, c, r)
+  local ch = letter(def, c, r)
+  if ch ~= "#" and ch ~= "7" then return nil end
+  local function is(q, k) return letter(def, q, k) == ch end
+  local function span(q, k, dx, dy) -- how many cells of it there are from q, k on, back and forth
+    local a, b = 0, 0
+    while is(q - (a + 1) * dx, k - (a + 1) * dy) do a = a + 1 end
+    while is(q + (b + 1) * dx, k + (b + 1) * dy) do b = b + 1 end
+    return a, b
+  end
+  local function grow(dx, dy) -- along dx, dy; and to the sides of that while it is the same there
+    local a, b = span(c, r, dx, dy)
+    local function same(i)
+      if not is(c + i * dy, r + i * dx) then return false end
+      local a2, b2 = span(c + i * dy, r + i * dx, dx, dy)
+      return a2 == a and b2 == b
+    end
+    local lo, hi = 0, 0
+    while same(lo - 1) do lo = lo - 1 end
+    while same(hi + 1) do hi = hi + 1 end
+    return { X = def.gx * COLS + c - a * dx + lo * dy, Y = def.gy * ROWS + r - a * dy + lo * dx,
+      W = dx * (a + b + 1) + dy * (hi - lo + 1), H = dy * (a + b + 1) + dx * (hi - lo + 1), ch = ch }
+  end
+  local wide, high = grow(1, 0), grow(0, 1)
+  return high.W * high.H < wide.W * wide.H and high or wide
+end
+
+-- Moves an area to X, Y, or gives a piece of wood another size there (W, H; 0 takes the area away). What stands on it comes along, and so do the thorns
+-- on it; what loses its ground falls. Returns the area as it is then
+function Edit:reshape(a, X, Y, W, H)
+  W, H = W or a.W, H or a.H
+  local to, gone = { X = X, Y = Y, W = W, H = H, ch = a.ch }, W == 0 or H == 0
+  local whole = W == a.W and H == a.H
+  assert(whole or gone or a.ch, "a box can't be stretched")
+  local dL, dT, dR, dB = X - a.X, Y - a.Y, X + W - a.X - a.W, Y + H - a.Y - a.H -- how far each side goes
+  return try(self, function()
+    local old, new, moved = {}, {}, {} -- cells that are cleared; { X, Y, letter } that are put; and by number those that no longer hold what is on them
+    local function num(x, y) return (y + 1000) * 10000 + x + 1000 end
+    for y = a.Y, a.Y + a.H - 1 do for x = a.X, a.X + a.W - 1 do
+      local ch = at(self, x, y)
+      if ch and PAINT[ch] and ch ~= "." and (not a.ch or ch == a.ch) then
+        local stays = not whole and not gone and within(to, x, y)
+        if not stays then old[#old + 1] = { x, y } end
+        if whole then new[#new + 1] = { x + dL, y + dT, ch } end
+        if not stays or y == a.Y and dT ~= 0 then moved[num(x, y)] = true end
+      end
+    end end
+    if not whole and not gone then
+      for y = Y, Y + H - 1 do for x = X, X + W - 1 do if not within(a, x, y) then new[#new + 1] = { x, y, a.ch } end end end
+    end
+
+    -- the thorns on its sides
+    local function thorns(x, y, dx, dy, letters, mx, my)
+      if not HOLDS[at(self, x, y) or "."] then return end
+      local keep = not gone and (whole or within(to, x + mx, y + my))
+      x, y = x + dx, y + dy
+      while letters:find(at(self, x, y) or ".", 1, true) and at(self, x, y) ~= "." and not within(a, x, y) do
+        old[#old + 1] = { x, y }
+        if keep then new[#new + 1] = { x + mx, y + my, at(self, x, y) } end
+        x, y = x + dx, y + dy
+      end
+    end
+    local mx, my = whole and dL or 0, whole and dT or 0
+    for x = a.X, a.X + a.W - 1 do thorns(x, a.Y, 0, -1, "^V", mx, dT) thorns(x, a.Y + a.H - 1, 0, 1, "v", mx, dB) end
+    for y = a.Y, a.Y + a.H - 1 do thorns(a.X, y, -1, 0, "<", dL, my) thorns(a.X + a.W - 1, y, 1, 0, ">", dR, my) end
+
+    -- the things in it and on it, and on those
+    local things, taken, panes = {}, {}, {}
+    for gy = floor((a.Y - 1) / ROWS), floor((a.Y + a.H - 1) / ROWS) do for gx = floor(a.X / COLS), floor((a.X + a.W - 1) / COLS) do
+      panes[#panes + 1] = self:paneAt(gx, gy)
+    end end
+    local function take(t, inside)
+      taken[t] = true
+      things[#things + 1] = { t = t, inside = inside }
+      for i = 0, t.w - 1 do for j = 0, t.h - 1 do moved[num(t.def.gx * COLS + t.c + i, t.def.gy * ROWS + t.r + j)] = true end end
+    end
+    if not a.ch then for _, def in ipairs(panes) do for _, t in ipairs(self:things(def)) do
+      local x, y = def.gx * COLS + t.c, def.gy * ROWS + t.r
+      if x < a.X + a.W and x + t.w > a.X and y < a.Y + a.H and y + t.h > a.Y then
+        if STORY[t.ch] then return nil, "The level is built around something in there. Pick a smaller area." end
+        if gone and KEPT[t.ch] then return nil, "The start, a sign or the dead lantern is in there: those can be moved, but not removed." end
+        take(t, true)
+      end
+    end end end
+    local more = true
+    while more do
+      more = false
+      for _, def in ipairs(panes) do for _, t in ipairs(self:things(def)) do if FALLS[t.ch] and not taken[t] then
+        for i = 0, t.w - 1 do
+          if t.r + t.h < ROWS and moved[num(def.gx * COLS + t.c + i, def.gy * ROWS + t.r + t.h)] then take(t) more = true break end
+        end
+      end end end
+    end
+    local signs = {}
+    for _, o in ipairs(things) do if o.t.ch == "s" then signs[#signs + 1] = { o = o, i = signIndex(self, o.t.def, o.t) } end end
+
+    for _, o in ipairs(things) do clear(self, o.t) end
+    for _, p in ipairs(old) do local def, c, r = where(self, p[1], p[2]) put(self, def, c, r, ".") end
+    for _, p in ipairs(new) do
+      local def, c, r = where(self, p[1], p[2])
+      if not def then return nil, "There is no screen there." end
+      local there, wood = letter(def, c, r), p[3] == "#" or p[3] == "7"
+      if SOFT[there] and wood then clear(self, self:thing(def, c, r)) there = "." end
+      if not PAINT[there] then return nil, "Something else is there." end
+      if wood or there ~= "#" and there ~= "7" then put(self, def, c, r, p[3]) end
+    end
+
+    -- ledges first, then from the ground up, as they stand on each other
+    table.sort(things, function(p, q)
+      local s, t = p.t, q.t
+      if (s.ch == "=") ~= (t.ch == "=") then return s.ch == "=" end
+      local y, z = s.def.gy * ROWS + s.r + s.h, t.def.gy * ROWS + t.r + t.h
+      if y ~= z then return y > z end
+      return s.def.gx * COLS + s.c < t.def.gx * COLS + t.c
+    end)
+    for _, o in ipairs(things) do if not (gone and o.inside) then
+      local t = o.t
+      local dx, dy = whole and dL or 0, gone and 0 or dT
+      local gx, gy = floor((t.def.gx * COLS + t.c + dx) / COLS), floor((t.def.gy * ROWS + t.r + dy) / ROWS)
+      local def = self:paneAt(gx, gy)
+      if not def then return nil, "There is no screen there." end
+      if t.ch == "s" and def ~= t.def then return nil, "A sign has to stay in its screen." end
+      local ok, why = place(self, def, t.ch, t.w, t.h, t.x + dx * CELL - (gx - t.def.gx) * COLS * CELL, t.y + dy * CELL - (gy - t.def.gy) * ROWS * CELL)
+      o.new = ok
+      if not ok and not (SOFT[t.ch] and not o.inside) then return nil, o.inside and why or "What stands on it has no room there." end
+    end end
+    for _, s in ipairs(signs) do
+      if signIndex(self, s.o.new.def, s.o.new) ~= s.i then return nil, "It can't go past the other sign: their words would change places." end
+    end
+    return to
   end)
 end
 

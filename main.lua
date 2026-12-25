@@ -388,6 +388,7 @@ end
 local function resume(id, x, y, changed)
   boss, soul, leaving, death, fall, fadeAlpha, hitstop = nil, nil, nil, nil, nil, 0, 0
   if changed then loadLevel(room.name, not (startPane.start and startAt == startPane.start) and startPane.id or nil) end
+  for _, q in pairs(room.panes) do q.enemies = nil end -- those that were only looked at don't stay awake
   local p = room.byId[id]
   enterPane(p)
   local at = { x = x, y = y }
@@ -404,6 +405,8 @@ end
 
 local LEVELS = { "hollow", "cradlewood", "tangle", "meadow", "reeds", "sparse" } -- in the order they are played; "level 2" is the second
 
+local portrait -- below, with the rest of the drawing
+
 -- what the debug panel can see and do of the game
 local function connectPanel()
   panel:connect({
@@ -418,7 +421,7 @@ local function connectPanel()
     edit = function() if not death and not fall and not leaving and not map.open and not settings.open then editor:toggle() end end,
   })
   editor:connect({
-    panel = panel, cam = cam, player = player, look = look, rework = rework, resume = resume,
+    panel = panel, cam = cam, player = player, look = look, rework = rework, resume = resume, portrait = function(p) portrait(p) end,
     room = function() return room end, pane = function() return pane end, near = function() return near end,
     sample = function(rows) local p = room:sample(pane, rows) furnish(p) wakePane(p) return p end,
   })
@@ -1064,7 +1067,63 @@ local function offsetOf(q)
   for _, n in ipairs(seen) do if n.pane == q then return n.ox, n.oy end end
 end
 
+-- what stands behind a pane's ground, and what is over it
+local function drawUnder(q)
+  for _, th in ipairs(room.golden) do th:draw(q.gx * PW, q.gy * PH, PW, PH, knotOpen(th.knot)) end
+  Decor.draw(q.decor, "under", q.solids, q.areas)
+  q.toys:draw()
+  for _, o in ipairs(q.movers) do o:draw() end
+  for _, b in ipairs(q.blades) do b:draw() end
+end
+local function drawOver(q)
+  Decor.draw(q.decor, "over", nil, q.areas)
+  for _, lt in ipairs(q.lanterns or {}) do lt:draw() end
+  for _, sign in ipairs(q.signs) do if sign.carving then sign.carving:draw() end end
+  if q.deadLantern then Shrine.drawDead(q.deadLantern, wakeGlow()) end
+  if q.tally then Kept.tally(unpack(q.tally)) love.graphics.setColor(1, 1, 1) end
+  if room.rootDoor then for _, d in ipairs(q.doors) do room.rootDoor:draw(d) end
+  elseif q.doors[1] and not select(2, knotsOpen()) then for _, d in ipairs(q.doors) do Knot.drawDoor(d) end end
+end
+
+-- for the editor, seen from far away: a pane by itself, with what reaches into it from the panes around it
+function portrait(p)
+  local lg, around = love.graphics, {}
+  for dy = -1, 1 do for dx = -1, 1 do
+    local q = room:neighbour(p, dx, dy)
+    if q then
+      if not q.enemies then wakePane(q) end
+      around[#around + 1] = { pane = q, ox = dx * PW, oy = dy * PH }
+    end
+  end end
+  lg.setColor(Looks[p.look].tint)
+  room:drawDepths(p, p.gx * PW, p.gy * PH)
+  if p.water and room.waterY then
+    lg.setColor(0.05, 0.11, 0.11, 0.92)
+    lg.rectangle("fill", 0, room.waterY, PW, PH - room.waterY)
+  end
+  lg.setColor(1, 1, 1)
+  lg.push()
+  lg.translate(-p.gx * PW, -p.gy * PH)
+  for _, root in ipairs(room.roots) do root:draw() end
+  lg.pop()
+  eachPane(function(n) drawUnder(n.pane) end, around)
+  editor:drawFront(p)
+  eachPane(function(n) drawOver(n.pane) end, around)
+  eachPane(function(n) for _, e in ipairs(n.pane.enemies) do e:draw() end end, around)
+  eachPane(function(n) for _, sh in ipairs(n.pane.shrines) do sh:draw() end end, around)
+  room:drawCovers(p)
+  eachPane(function(n) n.pane.toys:draw(true) end, around)
+  lg.setColor(1, 1, 1)
+end
+
 function love.draw()
+  if editor:far() then
+    room:receive()
+    editor:drawFar()
+    settings:draw(windowWidth, windowHeight)
+    love.graphics.setColor(1, 1, 1, 1)
+    return
+  end
   local sx, sy = player:getShake()
   local jx, jy = atmosphere.impact:jolt()
   sx, sy = math.floor(sx + jx + 0.5), math.floor(sy + jy + 0.5)
@@ -1102,28 +1161,13 @@ function love.draw()
   love.graphics.pop()
   if panel.show.behind then eachPane(function(n) n.pane.grove:draw(ex - n.pane.gx * PW) end) brush("low") end
   -- all the plants before any ground, and what lies over it after all of it: they reach into the panes beside theirs
-  eachPane(function(n)
-    for _, th in ipairs(room.golden) do th:draw(n.pane.gx * PW, n.pane.gy * PH, PW, PH, knotOpen(th.knot)) end
-    Decor.draw(n.pane.decor, "under", n.pane.solids, n.pane.areas)
-    n.pane.toys:draw()
-    for _, o in ipairs(n.pane.movers) do o:draw() end
-    for _, b in ipairs(n.pane.blades) do b:draw() end
-  end)
+  eachPane(function(n) drawUnder(n.pane) end)
   if editor.open then eachPane(function(n) editor:drawFront(n.pane) end)
   else
     eachPane(function(n) room:drawFront(n.pane) end)
     eachPane(function(n) n.pane.moss:draw("ground") end)
   end
-  eachPane(function(n)
-    local q = n.pane
-    Decor.draw(q.decor, "over", nil, q.areas)
-    for _, lt in ipairs(q.lanterns or {}) do lt:draw() end
-    for _, sign in ipairs(q.signs) do if sign.carving then sign.carving:draw() end end
-    if q.deadLantern then Shrine.drawDead(q.deadLantern, wakeGlow()) end
-    if q.tally then Kept.tally(unpack(q.tally)) love.graphics.setColor(1, 1, 1) end
-    if room.rootDoor then for _, d in ipairs(q.doors) do room.rootDoor:draw(d) end
-    elseif q.doors[1] and not select(2, knotsOpen()) then for _, d in ipairs(q.doors) do Knot.drawDoor(d) end end
-  end)
+  eachPane(function(n) drawOver(n.pane) end)
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end)
   eachPane(function(n) for _, sh in ipairs(n.pane.shrines) do sh:draw() end end)
   eachPane(function(n) room:drawCovers(n.pane) n.pane.moss:drawCovers() end)
@@ -1427,12 +1471,23 @@ function love.run()
       local between = love.timer.getTime()
       love.graphics.origin()
       love.graphics.clear(love.graphics.getBackgroundColor())
-      love.graphics.setCanvas(frame)
-      love.graphics.clear(love.graphics.getBackgroundColor())
-      love.draw()
-      love.graphics.setCanvas()
       local k, left, top = fitted() -- the rest stays black
-      love.graphics.draw(frame, left, top, 0, k, k)
+      if editor:far() then -- straight into the window, as sharp as that is
+        editor.k = k
+        love.graphics.push()
+        love.graphics.setScissor(left, top, windowWidth * k, windowHeight * k)
+        love.graphics.translate(left, top)
+        love.graphics.scale(k)
+        love.draw()
+        love.graphics.setScissor()
+        love.graphics.pop()
+      else
+        love.graphics.setCanvas(frame)
+        love.graphics.clear(love.graphics.getBackgroundColor())
+        love.draw()
+        love.graphics.setCanvas()
+        love.graphics.draw(frame, left, top, 0, k, k)
+      end
       panel:timed(between - from, love.timer.getTime() - between)
       panel:draw()
       editor:drawList()
