@@ -15,6 +15,8 @@ How the bosses fight, required and optional, is designed in [concept/bosses](con
 
 ### Running
 Needs [LÖVE](https://love2d.org) 11.5 (`/Applications/love.app` on macOS, or `love` on PATH) and [just](https://github.com/casey/just); `just run` says how to install LÖVE if it is missing.
+The game is called `froggy` for now. On macOS `just` opens it with `tools/froggy.sh`, which keeps a copy of LÖVE with that name
+and the icon in `~/Library/Caches/froggy`. The name is set there and at the top of `main.lua`.
 - `just run` (or `just run demo`) plays from the start.
 - `just run thorns` starts in a pane, named by its letter or a word of its title. The frog appears at the
   pane's `P` marker, or else on the leftmost ground; R restarts there. `just panes` lists them.
@@ -115,11 +117,20 @@ both without walls inside. Seven shrines.
 middle of the V panes, and its boughs reach out to both sides. The trunk and the big boughs are listed in the layout; every leafy
 shelf then gets its own branch from the nearest of them, so a shelf can be moved or added without touching the tree. All of it is
 painted behind the shelves and none of it is solid: the crown stays open, and the frog jumps past the trunk.
-The shelves up there are two cells wide, up to four apart, and two in five are a leaf that folds under the frog; there are
-never more than two folding leaves in a row. Thirteen flies keep watch over them.
+The shelves up there are mostly two cells wide and up to four apart, many of them a leaf that folds under the frog. Where a gap is wider,
+a steady fly hangs over it (`steady` in the pane, `libs/fly.lua`): it leaves the frog alone and glows brighter, and a diagonal poke down
+on it carries the frog across. The long shelves on the boughs below catch a miss, so that a fall costs a pane and not the climb.
+`tests/crown_test.lua` gets the real frog over each of these gaps.
 
 **Two lights hold Tock's door shut** (`knots` in the layout). They hang in root cages in two far corners, and a poke opens a cage for
-good (`libs/knot.lua`). Either can be first:
+good (`libs/knot.lua`). Nothing is said about it, it is shown (`roots` in the layout):
+- **The roots** (`libs/root.lua`): each cage hangs from a long root that runs through the level to the door, with lights going along it. Opened,
+  it goes dark and slack toward the door. There the first hangs limp, and the last stands until the frog walks up to it, and falls.
+- **The two places** (`libs/kept.lua`): the high one is looked after, the low one hasn't been for long. The strokes on the wall are `tally` in the layout.
+- **The freed lights** (`libs/freed.lua`): they go ahead of the frog, wait for it at resting places, and end at the lantern beside the door, which burns
+  brighter for each cage until Tock is beaten.
+
+Either can be first:
 - **The high light** (V8): from D up into the open crown and east over V1, V2 and V3. V6 and V7 are the harder, higher way. Behind V8 the
   next tree goes down to S, and back up again.
 - **The low light** (W7): from T down into the hall. Along the ground is the safe way, the ledges over it (W5, W4, W3) the quick one.
@@ -210,7 +221,7 @@ Eight in the whole level, on purpose: they should feel found, not handed out.
 Small boards in the level; a key floats over one the frog stands by. Interact opens a close-up of its planks, and
 interact, jump, attack or Esc closes it. `libs/carving.lua` draws both, with the words scratched in from its own little
 alphabet (small letters, `.` `,` `'`). A sign in the layout is `{ "words", life = 1, picture = "jump" }`: `life` is how old
-the wood is (1 the oldest) and `picture` the carved hint (`walk`, `jump`, `poke`, `twice`), which shows gamepad buttons if
+the wood is (1 the oldest) and `picture` the carved hint (`walk`, `jump`, `poke`, `bounce`, `over`, `twice`), which shows gamepad buttons if
 one was used last. With `firefly = true`, as on the sign before the first lantern, that life's health firefly comes to look
 at the mark after a second.
 

@@ -13,18 +13,20 @@ everything works is in [README.md](../../README.md). `just run weights` starts i
 | You leave with | **The double jump**, from Tock |
 | Guardian | **Tock, the Doorkeeper** (N) |
 | Optional bosses | Two, both built: Latch (W17, behind W13) before Tock, Rime (Y3) only after him |
-| Size | 53 panes on 2 pages of the map, 7 shrines, 8 signs |
+| Size | 53 panes on 2 pages of the map, 7 shrines, 9 signs |
 
 ## The shape of it
 
 - **The swept way** (A to M) is a loop: down through the crown, round, and back to a door almost under the place you woke. The door is shut.
 - **Two lights hold it**, one far above the level (V8) and one far below (W7), in any order.
-- **The open crown** (V) is one great tree. It is the test of the thin landing: two cells, folding leaves, flies.
+  A root leads from each to the door. Follow it out to find the light, and back to find what it did. The freed lights fly the way back
+  ahead of the frog. If panes on that way change, the points in `roots` have to change too: `tests/roots_test.lua` says when lights fly through wood.
+- **The open crown** (V) is one great tree. It teaches the thin landing and the bounce off a fly, one idea to a pane.
 - **The hall** (W) is what lies under a tree that is kept swept. Everything the broom pushed off the path has fallen here, and it is dark.
   Its middle is the great root (W9): a hill with a light on top. From anywhere in the hall it is the way back up.
 - **The trunk** (O, P) is the reward. The new move, room to use it, and nothing that hurts.
 
-A fall in the crown or in the hall costs time, not health: the pane below catches you. Only thorns, stakes, lashes and creatures hurt.
+A fall in the crown or in the hall costs time, not health: the pane below catches you. Over the crown's wide gaps that is a promise: long boughs lie under them. Only thorns, stakes, lashes and creatures hurt.
 
 ## The map
 
@@ -63,8 +65,6 @@ gy 6                     [W15][W16]
 
 ## Pane by pane
 
-Panes of the crown (V1 to V8) all have the one idea of the tree: thin shelves, leaves that fold, flies in the gaps.
-
 | Pane | Its one idea |
 |---|---|
 | A, B, C, D | Wake; jump; jump over thorns; poke. The tutorial, nothing to add |
@@ -74,6 +74,13 @@ Panes of the crown (V1 to V8) all have the one idea of the tree: thin shelves, l
 | S, T | Rest; the way forks in the dark, on to U or down into the hall |
 | U, K, L, M | Thrown up by a cap; leaves over thorns; a log over the long drop; the shut door |
 | X | The shortcut nobody swept: flowers, a log and a wheel, thorns all the way |
+| V1 | **Thin landings:** two cells and folding leaves, and no fly to mind |
+| V2 | **The first gap too wide to jump,** six cells, with a fly to bounce off, a sign before it and a bough under it |
+| V3 | **Rest.** The lantern, and nothing that bites |
+| V4, V5 | The quiet end, and the lookout behind it |
+| V6 | The hard way: thin leaves, and one bounce to the lookout |
+| V7 | **Bounces in a row:** two flies, a shelf, two flies. A miss lands on the boughs at the top of V2, and shelves by the trunk lead back |
+| V8 | **The test:** thin shelves, a fold, and a fly over the last seven cells before the light. Somebody still looks after it: a leaf over the cage, swept leaves, a full tally |
 | V9, V10, V11 | A meadow over the wall; the next tree; its inside, which nobody tends |
 | W6 | **A broken bough to stand on and look.** Left the ledges, right the stair down. A light in the wood beside the stair |
 | W5 | **Two swinging logs,** a leaf between them |
@@ -86,7 +93,7 @@ Panes of the crown (V1 to V8) all have the one idea of the tree: thin shelves, l
 | W10 | **Over or through** the dry pool |
 | W9 | **The great root.** Climb it, or walk through it if you know how |
 | W8 | **Beetles in a hollow.** Fight, or go over them on leaves |
-| W7 | **The light and the lash.** Leap its bed once it has struck. Rest between its two humps |
+| W7 | **The light nobody comes to any more, and the lash.** The tally stops halfway. Leap its bed once it has struck. Rest between its two humps |
 | W13 | **Do not stand still:** stakes, a lash, stakes, then the door |
 | W14 | **Rollers over splinters,** and a drop behind the traps of W13 |
 | W15 | **Everything that was swept away,** and a sign |
@@ -117,7 +124,7 @@ The mended fence with flowers is always the same trace: whoever swept the path a
 
 ## The signs
 
-Seven are in LORE.md. The eighth is in W15, at the far end of the sweepings:
+Eight are in LORE.md. The ninth is in W15, at the far end of the sweepings:
 
 | The sign | First reading | Second reading |
 |---|---|---|
@@ -131,6 +138,8 @@ How they fight is in [concept/bosses](../../concept/bosses/hollow.md). A shrine 
 ## Numbers to build by
 
 - **Before Tock:** 3 up, a gap of 3 comfortable and 4 the most. **After him:** 5 up and 7 across.
+- **A steady fly** (`steady`) carries the frog over about eight cells, two over ten or eleven. The first hangs three to five cells out and two rows up,
+  the next four further.
 - **Landings are two cells wide** off the swept way. Wider only where one rests, fights or arrives.
 - **Never more than two folding leaves in a row.** They carry 0.55 s.
 - **Night flowers:** open 1.4 s, shut 1.2 s. An `n` and an `N` three cells apart leave about half a second or more to jump.

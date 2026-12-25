@@ -1,5 +1,5 @@
 mac_love := "/Applications/love.app/Contents/MacOS/love"
-love := if path_exists(mac_love) == "true" { mac_love } else { "love" }
+love := if path_exists(mac_love) == "true" { "tools/froggy.sh" } else { "love" } # LÖVE under the game's own name
 
 # list the recipes
 default:

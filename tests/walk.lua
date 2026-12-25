@@ -8,7 +8,8 @@ local SHELF = { ["="] = true, y = true, a = true, e = true, u = true, b = true, 
   W = true, ["*"] = true, ["@"] = true, ["8"] = true, ["9"] = true, ["+"] = true }                                                       -- a skater throws the frog up higher than a jump, a mayfly or a ring of whirligigs nearly as high
 local HELD = { ["|"] = true, ["5"] = true }                                        -- shut, unless the walk says otherwise
 
--- opts.up, opts.across: how far a jump goes; opts.air: how much of it is left once the frog is falling (the double jump). opts.cling: any wall will do to hold on to
+-- opts.up, opts.across: how far a jump goes; opts.air: how much of it is left once the frog is falling (the double jump). opts.cling: any wall will do to hold on to.
+-- opts.bounce: off a steady fly (steady in its pane) the frog can go on: this many cells up again, and all the way across
 return function(path, opts)
   local layout = dofile(path)
   local grid, start, SKY = {}, nil, 5
@@ -30,7 +31,7 @@ return function(path, opts)
   end
   L.at = at
 
-  local cells, owner, cradles = {}, {}, {} -- nil where the frog can't be: thorns, water, past the edge
+  local cells, owner, cradles, flies = {}, {}, {}, {} -- nil where the frog can't be: thorns, water, past the edge
   for _, p in ipairs(layout.panes) do
     local X, Y = p.gx * COLS, p.gy * ROWS
     local wet = layout.water and not p.dry and not grid[p.gx .. "," .. p.gy + 1]
@@ -44,6 +45,7 @@ return function(path, opts)
       elseif WOOD[ch] or not (wet and r >= layout.water + (p.glass and 1 or 0)) then
         if p.glass and r == layout.water then ch = "#" end -- water that holds
         cells[k], owner[k] = WOOD[ch] and "#" or SHELF[ch] and "=" or (HELD[ch] or ch == "sky" or ch == "6") and ch or ".", p.id
+        if p.steady and ch == "F" then flies[k], flies[k - W] = true, true end
         if ch == "y" then cradles[#cradles + 1] = k end
         if ch == "O" then for dx = -3, 3 do cells[k + dx] = "=" end end -- the wheel's logs come by
       end
@@ -73,6 +75,7 @@ return function(path, opts)
         end
         if o.step and k ~= from then return end
       end
+      if flies[k] and opts.bounce then up, across = math.min(up, UP - opts.bounce), 0 end
       for u = 0, up do local a = best[k * 100 + u] if a and a <= across then return end end -- been here with more to spare
       best[k * 100 + up] = across
       queue[#queue + 1] = { k, up, across }

@@ -259,6 +259,17 @@ function Decor.cage(x, y, seed, top, kit)
   Decor.sprite(kit and "hanging-wilds" or "hanging", (kit or 0) * 8 + CAGE + math.floor(Breeze.t * 5 + seed) % 4, x, y)
 end
 
+-- one side (-1 the left, 1 the right) of such a cage, turned about where it hangs: see libs/kept.lua
+local halves = {}
+function Decor.cageHalf(side, x, y, angle)
+  local s = load("hanging")
+  if not halves[side] then
+    local w, h = s.image:getDimensions()
+    halves[side] = love.graphics.newQuad(CAGE * s.w % w + (side > 0 and s.ox or 0), math.floor(CAGE * s.w / w) * s.h, side > 0 and s.w - s.ox or s.ox, s.h, w, h)
+  end
+  love.graphics.draw(s.image, halves[side], math.floor(x + 0.5), math.floor(y + 0.5), angle, 1, 1, side > 0 and 0 or s.ox, s.oy)
+end
+
 local function torn(it, solids)
   for _, s in ipairs(solids) do if s.torn and it.x > s.x and it.x < s.x + s.w and it.y > s.y and it.y <= s.y + s.h then return true end end
 end
