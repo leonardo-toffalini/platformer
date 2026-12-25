@@ -70,6 +70,12 @@ end
 -- another shrine became the checkpoint
 function Shrine:dim() if self.state == "lit" then self.state, self.fill = "dim", nil end end
 
+-- the game starts over: as if the frog had never been there
+function Shrine:reset() self.state, self.fill, self.glow, self.flare = "empty", nil, 0, 0 end
+
+-- the frog has lit it at some time: the map can take it there
+function Shrine:known() return self.state ~= "empty" end
+
 -- resting at the lit lantern again: a pulse of light
 function Shrine:pulse() self.flare = 1 end
 

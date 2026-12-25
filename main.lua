@@ -51,7 +51,7 @@ local map               -- the map of the panes seen so far
 local settings = Settings.new()
 local hitstop = 0      -- the whole game freezes for a moment when the tongue connects
 local safe             -- last solid ground the frog stood on, for coming back from thorns and water
-local fall             -- falling-into-thorns-or-water sequence: { t = time left, phase = "out"/"in" }
+local fall             -- falling-into-thorns-or-water sequence: { t = time left, phase = "out"/"in" }; also going to a lantern from the map (to)
 local fadeAlpha = 0
 local caption = { text = "", t = 0 }
 local seenPane = {}
@@ -219,7 +219,7 @@ local startPane, startAt -- where the game (and R) starts: the P marker, or a pa
 local function restart()
   local p = startPane
   boss, soul, leaving = nil, nil, nil
-  for _, q in pairs(room.panes) do q.keeper = nil for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
+  for _, q in pairs(room.panes) do q.keeper = nil for _, sh in ipairs(q.shrines) do sh:reset() end for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
   map:reset()
   room:hideAreas()
   player:placeAt(startAt.x, startAt.y)
@@ -356,6 +356,7 @@ local function updateFall(dt)
   if fall.phase == "out" then
     fadeAlpha = math.min(1, math.max(0, 1 - (fall.t - 0.1) / 0.3))
     if fall.t <= 0 then
+      if fall.to then safe, atShrine = fall.to, false end -- arriving counts as touching the lantern
       if safe.pane ~= pane then enterPane(safe.pane) end
       player:placeAt(safe.x, safe.y)
       player.invuln = 0.8
@@ -366,6 +367,22 @@ local function updateFall(dt)
     fadeAlpha = math.max(0, fall.t / 0.3)
     if fall.t <= 0 then fall = nil fadeAlpha = 0 end
   end
+end
+
+-- the frog in a guardian's room with its door shut: there is no way out, by the map either
+local function shutIn()
+  for _, n in ipairs(near) do if n.pane.keeper and n.pane.keeper.wall then return true end end
+  return false
+end
+
+-- from the map to the lantern chosen on it: the frog goes up in sparks, it gets dark, and it stands there
+local function goToLantern()
+  local l = map.pick
+  if not l then return end
+  map:toggle()
+  Sound.play("lanternPulse")
+  atmosphere:burst(player.x + player.w / 2, player.y + player.h / 2)
+  fall = { t = 0.45, phase = "out", to = { pane = l.pane, x = l.shrine.x, y = l.shrine.y } }
 end
 
 -- the last knot needed lets the held doors go, near or far; a pane that wakes later finds them open
@@ -713,6 +730,8 @@ function love.update(dt)
     if x ~= 0 or y ~= 0 then map:pan(x * 800 * dt, y * 800 * dt) end
     if zoom ~= 0 then map:zoomBy(math.exp(zoom * 2 * dt)) end
     if Input.pressed("jump") then map:home() end
+    if Input.pressed("nextLantern") then map:nextLantern() end
+    if Input.pressed("attack") then goToLantern() end
     return
   end
   hud:update(dt, player.hp, player.maxHp)
@@ -747,7 +766,7 @@ function love.update(dt)
   updateLeaving(dt)
   if leaving then return end
   Input.update()
-  if Input.pressed("map") and not fall then map:toggle(pane, player.x + player.w / 2, player.y + player.h / 2) return end
+  if Input.pressed("map") and not fall then map:toggle(pane, player.x + player.w / 2, player.y + player.h / 2, shutIn()) return end
   if Input.pressed("interact") and not fall and signInReach() then
     reading.sign, reading.open = signInReach(), true
     Sound.play("carving")
@@ -1125,11 +1144,23 @@ local function fitted()
   return k, (w - windowWidth * k) / 2, (h - windowHeight * k) / 2
 end
 
--- the mouse drags the map and its wheel zooms it
-function love.mousemoved(_, _, dx, dy)
-  if not map.open or not love.mouse.isDown(1) then return end
-  local k = fitted()
+-- the mouse drags the map and its wheel zooms it; a click on a lit lantern, without dragging, goes there
+local dragged -- how far since the button went down on the map, nil if it didn't
+function love.mousepressed(_, _, button) if button == 1 then dragged = map.open and not settings.open and 0 or nil end end
+function love.mousemoved(x, y, dx, dy)
+  if not map.open or settings.open then return end
+  local k, left, top = fitted()
+  if not love.mouse.isDown(1) then map:point((x - left) / k, (y - top) / k) return end
+  if dragged then dragged = dragged + math.abs(dx) + math.abs(dy) end
   map:pan(-dx / k, -dy / k)
+end
+function love.mousereleased(x, y, button)
+  if button ~= 1 then return end
+  local clicked = dragged and dragged < 6
+  dragged = nil
+  if not clicked or not map.open or settings.open then return end
+  local k, left, top = fitted()
+  if map:point((x - left) / k, (y - top) / k) then goToLantern() end
 end
 function love.wheelmoved(_, y)
   if not map.open then return end

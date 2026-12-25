@@ -77,3 +77,30 @@ for _, level in ipairs({ "hollow", "cradlewood", "tangle", "meadow", "reeds", "s
   end
 end
 for kind, did in pairs(moved) do assert(did == (kind ~= "snake"), kind .. (did and " should lie still" or " never moves")) end
+
+-- the lanterns: only those the frog has lit, where it has been; stepped through from left to right, or pointed at
+hollow = Room.new("maps/hollow/layout.lua")
+map = Map.new(hollow)
+local start, posts = hollow:startPane(), {}
+for _, q in pairs(hollow.panes) do for _, sh in ipairs(q.shrines) do
+  sh.known = function(self) return self.lit end
+  posts[#posts + 1] = { pane = q, shrine = sh }
+end end
+map:toggle(start, 480, 320)
+map:nextLantern() assert(#map:lanterns() == 0 and not map.pick, "there is nowhere to go before a lantern is lit")
+map:visit(posts[1].pane) assert(#map:lanterns() == 0, "a lantern the frog has only seen can be gone to")
+for i = 1, 3 do map:visit(posts[i].pane) posts[i].shrine.lit = true end
+assert(#map:lanterns() == 3, "a lit lantern is missing")
+map:nextLantern()
+local first, met = map.pick.shrine, {}
+for _ = 1, 3 do met[map.pick.shrine] = true map:nextLantern() end
+assert(map.pick.shrine == first and met[posts[1].shrine] and met[posts[2].shrine] and met[posts[3].shrine], "the key doesn't go round all of them")
+settle(map)
+local to = map.pick
+local sx, sy = 480 + (to.x - map.x) * map.zoom, 320 + (to.y - map.y) * map.zoom - 12
+assert(sx > 0 and sx < 960 and sy > 0 and sy < 640, "the chosen lantern is off the screen")
+assert(map:point(sx, sy) and map.pick.shrine == to.shrine, "it isn't where it is drawn")
+assert(not map:point(sx + 60, sy) and not map.pick, "it stays chosen when the pointer leaves it")
+map:nextLantern() assert(not map:point(5, 5) and map.pick, "one chosen with the key goes when the pointer moves")
+map:toggle() map:toggle(start, 480, 320, true)
+assert(#map:lanterns() == 0 and not map:point(sx, sy) and not map.pick, "there is a way out of a fight")

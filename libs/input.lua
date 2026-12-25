@@ -15,6 +15,7 @@ local keys = {
   interact = { "e" },
   zoomIn = { "e", "=", "kp+" }, -- the map's
   zoomOut = { "q", "-", "kp-" },
+  nextLantern = { "f" },
 }
 
 local padButtons = {
@@ -30,6 +31,7 @@ local padButtons = {
   interact = { "dpup" },
   zoomIn = { "rightshoulder" },
   zoomOut = { "leftshoulder" },
+  nextLantern = { "x" },
 }
 
 local stickDeadzone = 0.4

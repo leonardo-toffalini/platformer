@@ -9,6 +9,7 @@ local Thorns = require("libs.thorns")
 -- on as a few dots. It carries the Writer's mark. Small red dots are the enemies.
 -- That a level is made of panes is not for the player to know: nothing on it may show their edges or names.
 -- It opens around the frog, and can be dragged and zoomed with the mouse, the keys or the gamepad.
+-- From it the frog can go to any lantern it has lit: point at one or step through them, and choose it.
 -- M, Tab or the gamepad's Back button opens and closes it, and the game waits meanwhile.
 local Map = {}
 Map.__index = Map
@@ -31,7 +32,8 @@ local DEEP = { { 0.68, 0.53, 0.52 }, { 0.63, 0.48, 0.48 }, { 0.57, 0.43, 0.44 } 
 local BARE = { canopy = SKY, trunk = DEEP, heart = DEEP }
 local STAIN = { 0.72, 0.16, 0.24 }  -- the thorns, rubbed with berry
 local FOE = { 1, 0.16, 0.12 }
-local EMPTY, WARM, SHUT = { 0.6, 0.45, 0.3 }, { 1, 0.78, 0.3 }, { 0.2, 0.13, 0.09 }
+local EMPTY, KEPT, WARM, SHUT = { 0.6, 0.45, 0.3 }, { 0.95, 0.66, 0.28 }, { 1, 0.78, 0.3 }, { 0.2, 0.13, 0.09 }
+local REACH = 26             -- screen pixels: how near a lantern the pointer has to be
 
 function Map.new(room)
   local self = setmetatable({ room = room, seen = {}, time = 0, open = false, fade = 0, grid = {} }, Map)
@@ -49,14 +51,14 @@ function Map:visit(p)
 end
 -- something hidden has been found: it is carved again when it is next looked at
 function Map:found() self.board = nil end
-function Map:reset() self.seen, self.board, self.open, self.fade = {}, nil, false, 0 end
+function Map:reset() self.seen, self.board, self.open, self.fade, self.pick = {}, nil, false, 0, nil end
 
--- pane, x, y: where the frog is; the map opens around it
-function Map:toggle(pane, x, y)
+-- pane, x, y: where the frog is; the map opens around it. held: it can't go to a lantern now
+function Map:toggle(pane, x, y, held)
   self.open = not self.open
   Sound.play(self.open and "uiOpen" or "uiClose")
   if not self.open then return end
-  self.pane, self.time = pane, 0
+  self.pane, self.time, self.held, self.pick = pane, 0, held, nil
   self.fx = (pane.gx - self.gx) * PW + math.max(4, math.min(PW - 4, x / (32 / CELL)))
   self.fy = (pane.gy - self.gy) * PH + math.max(4, math.min(PH, y / (32 / CELL)))
   self.x, self.y, self.zoom, self.goal, self.back = self.fx, self.fy, START, START, nil
@@ -83,11 +85,61 @@ function Map:zoomBy(by, sx, sy)
   self.sx, self.sy, self.back = sx or VW / 2, sy or VH / 2, nil
 end
 
+-- the lanterns the frog can go to, from left to right: { pane, shrine, x, y }, x, y: its foot, in art pixels
+function Map:lanterns()
+  local all = {}
+  if self.held then return all end
+  for _, p in pairs(self.grid) do
+    for _, sh in ipairs(self.seen[p.id] and p.shrines or {}) do
+      if sh.known and sh:known() then
+        all[#all + 1] = { pane = p, shrine = sh, x = (p.gx - self.gx) * PW + sh.x / (32 / CELL), y = (p.gy - self.gy) * PH + sh.y / (32 / CELL) }
+      end
+    end
+  end
+  table.sort(all, function(a, b) if a.x ~= b.x then return a.x < b.x end return a.y < b.y end)
+  return all
+end
+
+local function iconSize(z) return z < 1 and 1 or z < 2.8 and 2 or 3 end -- screen pixels per pixel of an icon
+
+-- the pointer is at sx, sy on the screen: chooses the lantern there. Returns whether there is one
+function Map:point(sx, sy)
+  local best, far
+  for _, l in ipairs(self:lanterns()) do
+    local dx = VW / 2 + (l.x - self.x) * self.zoom - sx
+    local dy = VH / 2 + (l.y - self.y) * self.zoom - 4 * iconSize(self.zoom) - sy
+    local d = math.sqrt(dx * dx + dy * dy)
+    if d < REACH and (not far or d < far) then best, far = l, d end
+  end
+  if best then
+    if not self.pick or self.pick.shrine ~= best.shrine then Sound.play("uiMove") end
+    self.pick, self.pointed = best, true
+  elseif self.pointed then self.pick, self.pointed = nil, false end -- one chosen with the keys stays
+  return best ~= nil
+end
+
+-- chooses the next lantern to the right, at first the one nearest the middle of the view, and looks at it
+function Map:nextLantern()
+  local all, at = self:lanterns(), nil
+  if not all[1] then return end
+  for i, l in ipairs(all) do if self.pick and l.shrine == self.pick.shrine then at = i % #all + 1 end end
+  if not at then
+    local far = math.huge
+    for i, l in ipairs(all) do
+      local d = (l.x - self.x) ^ 2 + (l.y - self.y) ^ 2
+      if d < far then at, far = i, d end
+    end
+  end
+  Sound.play("uiMove")
+  self.pick, self.pointed = all[at], false
+  self.goal, self.back = self.zoom, { all[at].x, all[at].y }
+end
+
 -- back to the frog, as it opened
 function Map:home()
   Sound.play("mapLeaf")
   self:zoomBy(START / self.goal)
-  self.back = true
+  self.back = { self.fx, self.fy }
 end
 
 function Map:update(dt)
@@ -100,7 +152,7 @@ function Map:update(dt)
     local move = 1 / old - 1 / self.zoom
     self.x, self.y = self.x + (self.sx - VW / 2) * move, self.y + (self.sy - VH / 2) * move
   end
-  if self.back then self.x, self.y = self.x + (self.fx - self.x) * k, self.y + (self.fy - self.y) * k end
+  if self.back then self.x, self.y = self.x + (self.back[1] - self.x) * k, self.y + (self.back[2] - self.y) * k end
   self:hold()
 end
 
@@ -304,7 +356,7 @@ function Map:draw(isLit, glow)
   lg.setColor(0.94, 0.9, 0.84, a)
   lg.draw(self.board, ox - (SIDE + 2) * z, oy - (TOP + 2) * z, 0, z)
   if a < 0.6 then lg.pop() return end
-  local s = z < 1 and 1 or z < 2.8 and 2 or 3
+  local s = iconSize(z)
   for _, p in pairs(self.grid) do
     if self.seen[p.id] then
       local x0, y0 = ox + (p.gx - self.gx) * PW * z, oy + (p.gy - self.gy) * PH * z
@@ -315,7 +367,9 @@ function Map:draw(isLit, glow)
         local x, y = at(sh)
         local lit = isLit(sh)
         if lit then glow(x, y - 4 * s, 17 * s + 3 * math.sin(self.time * 3), 1, 0.7, 0.25, 0.7) end
-        put(sh, LANTERN, lit and WARM or EMPTY)
+        local kept = not lit and sh.known and sh:known() -- lit before: it still glows a little
+        if kept then glow(x, y - 4 * s, 10 * s, 1, 0.65, 0.2, 0.4) end
+        put(sh, LANTERN, lit and WARM or kept and KEPT or EMPTY)
       end end
       if p.deadLantern then put(p.deadLantern, LANTERN, SHUT) end
       local fought = p.bossDoor or OPTIONAL[p.guardian] and p.boss
@@ -331,11 +385,28 @@ function Map:draw(isLit, glow)
     end
   end
   local beat = 0.5 + 0.5 * math.sin(self.time * 4)
+  if self.pick then -- four corners close around the chosen lantern
+    local x, y = floor(ox + self.pick.x * z), floor(oy + self.pick.y * z) - 4 * s
+    local r = 6 * s + 2 + floor(beat * 2 + 0.5)
+    glow(x, y, 15 * s, 1, 0.75, 0.3, 0.2 + 0.15 * beat)
+    for _, c in ipairs({ { ink, 1 }, { { 1, 0.93, 0.7 }, 0 } }) do
+      lg.setColor(c[1])
+      for i = -1, 1, 2 do for j = -1, 1, 2 do
+        local cx, cy, o = x + i * r, y + j * r, c[2]
+        lg.rectangle("fill", math.min(cx, cx - i * 8) - o, cy - 1 - o, 8 + 2 * o, 2 + 2 * o)
+        lg.rectangle("fill", cx - 1 - o, math.min(cy, cy - j * 8) - o, 2 + 2 * o, 8 + 2 * o)
+      end end
+    end
+  end
   local fx, fy = ox + self.fx * z, oy + self.fy * z
   glow(fx, fy - 3, 28 + 8 * beat, 0.5, 1, 0.3, 0.8)
   icon(fx, fy + 2 * z - (self.time % 1.2 < 0.6 and 0 or 2), FROG, GREEN, 2)
   local keys = Input.pad and "stick: move    LB / RB: zoom    A: back to the frog    Back: close"
     or "drag or arrows: move    wheel or Q / E: zoom    Space: back to the frog    M: close"
+  if self:lanterns()[1] then
+    keys = keys .. (Input.pad and "    X: next lantern" or "    F: next lantern")
+    if self.pick then keys = keys .. (Input.pad and "    Y: go there" or self.pointed and "    click: go there" or "    Enter: go there") end
+  end
   local w = font:getWidth(keys) + 12
   lg.setColor(0.05, 0.04, 0.04, 0.78)
   lg.rectangle("fill", floor((VW - w) / 2), VH - 25, w, 18)
