@@ -453,7 +453,7 @@ function love.load(args)
     table.remove(args, 1) table.remove(args, 1)
   elseif args[1] == "intro" or args[1] == "cradlewood" or args[1] == "tangle" or args[1] == "meadow" or args[1] == "reeds" or args[1] == "sparse" or args[1] == "thorntest" or args[1] == "platformtest" then level = table.remove(args, 1) end
   loadLevel(level, args[1])
-  lighting = Lighting.new(windowWidth, windowHeight, { 0.36, 0.4, 0.52 })
+  lighting = Lighting.new(windowWidth, windowHeight, { 0.234, 0.26, 0.338 })
   lighting.haze:enter(room)
   atmosphere = Atmosphere.new(windowWidth, windowHeight, lighting)
   player = Player(startAt.x - 13, startAt.y - 28)

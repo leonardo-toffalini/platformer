@@ -539,7 +539,7 @@ between the layers, mist on the floors that opens before the frog and heaps up b
 mushrooms. Its shaders work on a picture of half the size, a dot to each pixel of the art, that stays put on the world. `AREAS` gives each
 part of the tree its color and says how much of each it gets: blue under the crown, green in the boughs, dim violet in the hall (`W`). The
 fog is thick and cold around a lantern that was never lit, and clears for good once it is. No mist lies by thorns or in a hidden place.
-How strong each one is stands in `K`, with a slider in the debug panel ("Light and fog"). Beside a moon the furthest moss and trunks are left
+How strong each one is stands in `K`, with a slider in the debug panel ("Light and fog"). The rims are turned off there. Beside a moon the furthest moss and trunks are left
 out (`moonlit`), so that it can be seen. Later levels have none of it yet.
 
 A slow, gusting breeze (`libs/breeze.lua`) moves everything loose together. Hanging lanterns (`libs/lantern.lua`)

@@ -8,7 +8,7 @@ local Haze = {}
 Haze.__index = Haze
 
 -- how strong each part is, 0 for none. The debug panel turns these
-Haze.K = { beams = 1, dapple = 1, halo = 1, edges = 1, fog = 1, mist = 1, colors = 1, spores = 1, lantern = 1 }
+Haze.K = { beams = 0.4, dapple = 0.4, halo = 0.8, edges = 0, fog = 1, mist = 0.3, colors = 0.6, spores = 0.45, lantern = 1 }
 
 -- The parts of the tree. dark, light: the colors its background goes from and to, and by: how far it goes there. fog: the fog's color.
 -- beams: moonlight, also on the ground. mist: on the floors. edges: the moon on the rims of things

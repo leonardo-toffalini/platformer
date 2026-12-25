@@ -35,7 +35,7 @@ local function makeGradient(size, power)
 end
 
 -- the picture is a little darker toward its corners. VIGNETTE: how much, in the very corner, 0..1
-local VIGNETTE = { corner = 0.5 }
+local VIGNETTE = { corner = 0.45 }
 local dim
 function Lighting.vignette(w, h)
   if not dim then
