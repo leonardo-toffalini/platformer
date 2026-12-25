@@ -102,5 +102,8 @@ assert(sx > 0 and sx < 960 and sy > 0 and sy < 640, "the chosen lantern is off t
 assert(map:point(sx, sy) and map.pick.shrine == to.shrine, "it isn't where it is drawn")
 assert(not map:point(sx + 60, sy) and not map.pick, "it stays chosen when the pointer leaves it")
 map:nextLantern() assert(not map:point(5, 5) and map.pick, "one chosen with the key goes when the pointer moves")
+local dead
+for _, q in pairs(hollow.panes) do if q.deadLantern then dead = q end end
+map:visit(dead) assert(#map:lanterns() == 4, "the dead lantern can't be gone to")
 map:toggle() map:toggle(start, 480, 320, true)
 assert(#map:lanterns() == 0 and not map:point(sx, sy) and not map.pick, "there is a way out of a fight")

@@ -220,7 +220,7 @@ One big board for the whole level (`libs/map.lua`), opened with M, Tab or the ga
 | Move | drag | direction keys | left stick / d-pad |
 | Zoom | wheel, towards the pointer | E / Q (or + / -) | right / left bumper |
 | Back to the frog | | jump | A |
-| Choose a lantern the frog has lit | point at it | F, one after another | X |
+| Choose a lantern the frog has lit, or the dead one | point at it | F, one after another | X |
 | Go there | click | tongue | Y |
 
 The furthest zoom shows the whole level. Small red dots are the enemies: where they are now near the frog, where they live
@@ -232,7 +232,8 @@ a trunk. It shows the panes the frog has been in, with shrines (the lit one glow
 the frog. A dotted trail marks a way out that hasn't been taken yet. Restarting clears it.
 
 Every lantern the frog has lit before glows a little, and the frog can go to it from anywhere (`goToLantern` in `main.lua`). It arrives as if it had walked
-there: full health, and that lantern is where it comes back to. Only from a guardian's room with its door shut there is no way out.
+there: full health, and that lantern is where it comes back to. The dead lantern at the start can be gone to as well, though it never lights: it gives no health, and the frog still comes back to the last one lit.
+Only from a guardian's room with its door shut there is no way out.
 
 ### Tock
 The boss of the Hollow (`libs/tock.lua`; every number is in its `T` table). `just tock` starts at his door, skipping the level.

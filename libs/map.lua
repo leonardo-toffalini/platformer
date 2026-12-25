@@ -9,7 +9,7 @@ local Thorns = require("libs.thorns")
 -- on as a few dots. It carries the Writer's mark. Small red dots are the enemies.
 -- That a level is made of panes is not for the player to know: nothing on it may show their edges or names.
 -- It opens around the frog, and can be dragged and zoomed with the mouse, the keys or the gamepad.
--- From it the frog can go to any lantern it has lit: point at one or step through them, and choose it.
+-- From it the frog can go to any lantern it has lit, and to the dead one it woke beside: point at one or step through them, and choose it.
 -- M, Tab or the gamepad's Back button opens and closes it, and the game waits meanwhile.
 local Map = {}
 Map.__index = Map
@@ -90,10 +90,10 @@ function Map:lanterns()
   local all = {}
   if self.held then return all end
   for _, p in pairs(self.grid) do
-    for _, sh in ipairs(self.seen[p.id] and p.shrines or {}) do
-      if sh.known and sh:known() then
-        all[#all + 1] = { pane = p, shrine = sh, x = (p.gx - self.gx) * PW + sh.x / (32 / CELL), y = (p.gy - self.gy) * PH + sh.y / (32 / CELL) }
-      end
+    local function add(sh) all[#all + 1] = { pane = p, shrine = sh, x = (p.gx - self.gx) * PW + sh.x / (32 / CELL), y = (p.gy - self.gy) * PH + sh.y / (32 / CELL) } end
+    if self.seen[p.id] then
+      for _, sh in ipairs(p.shrines) do if sh.known and sh:known() then add(sh) end end
+      if p.deadLantern then add(p.deadLantern) end -- it can never be lit
     end
   end
   table.sort(all, function(a, b) if a.x ~= b.x then return a.x < b.x end return a.y < b.y end)
