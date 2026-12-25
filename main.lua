@@ -38,6 +38,13 @@ local Settings = require("libs.settings")
 local Looks = require("libs.looks")
 local Platform = require("libs.platform")
 local Camera = require("libs.camera")
+local DebugPanel = require("libs.debugpanel")
+
+local T = {
+  frogLight = 100, farLight = 170, -- how far the faint light around the frog reaches; the second with a gift
+  frogGlow = 1,                    -- and how strong it is
+  lean = 0.25,                     -- how much of the way the frog is from the middle of the view the eye goes with it
+}
 
 local scale = 2
 local windowWidth, windowHeight = 960, 640
@@ -58,6 +65,7 @@ cam.leanX, cam.leanY = 0, 0
 local lighting, atmosphere
 local map               -- the map of the panes seen so far
 local settings = Settings.new()
+local panel = DebugPanel.new() -- F2
 local hitstop = 0      -- the whole game freezes for a moment when the tongue connects
 local safe             -- last solid ground the frog stood on, for coming back from thorns and water
 local fall             -- falling-into-thorns-or-water sequence: { t = time left, phase = "out"/"in" }; also going to a lantern from the map (to)
@@ -310,7 +318,38 @@ local function loadLevel(level, name)
   end
 end
 
+-- for the debug panel: the frog at the start of a pane, whatever lies between, and back there if it dies. A guardian there is
+-- as if never met, so the frog loses the move he gives: whoever has it doesn't meet him
+local function goTo(p)
+  local Guardian = p.boss and BOSSES[p.guardian]
+  p.keeper, boss, soul, leaving, death, fall, fadeAlpha, hitstop = nil, nil, nil, nil, nil, nil, 0, 0
+  if Guardian then panel.game.setMove(Guardian.gives, false) end
+  if map.open then map:toggle() end
+  enterPane(p)
+  local at = room:spawnIn(p)
+  player.vx, player.vy = 0, 0
+  player:placeAt(at.x, at.y)
+  player:restoreHealth()
+  safe = { pane = p, x = at.x, y = at.y }
+  checkpoint = safe
+end
+
 local LEVELS = { "hollow", "cradlewood", "tangle", "meadow", "reeds", "sparse" } -- in the order they are played; "level 2" is the second
+
+-- what the debug panel can see and do of the game
+local function connectPanel()
+  panel:connect({
+    player = player, lighting = lighting, atmosphere = atmosphere, T = T, bosses = BOSSES, levels = LEVELS,
+    panes = function() return room.panes end, goTo = goTo,
+    level = function(name) carried = {} loadLevel(name) restart() end,
+    setMove = function(name, on)
+      player.can[name] = on or nil
+      for i = #(abilities or {}), 1, -1 do if abilities[i] == name then table.remove(abilities, i) end end
+      if abilities and on then abilities[#abilities + 1] = name end
+    end,
+  })
+end
+
 -- args: "level" and its number, or "intro" first for the old training room, "cradlewood" for the second level, "tangle" for the third, "meadow", "reeds" and "sparse" for the drafts of the fourth, fifth and sixth, "thorntest" and "platformtest" for the
 -- test rooms, else the Hollow; then the pane to
 -- start in (its id or a word of its title, e.g. "thorns"), or "demo" for the start
@@ -341,6 +380,7 @@ function love.load(args)
   hud = HUD.new(lighting)
   marker = Marker.new(player)
   restart()
+  connectPanel()
   if explored then
     for _, a in ipairs(room.areas) do room:reveal(a, true) end
     for _, p in pairs(room.panes) do map:visit(p) end
@@ -518,7 +558,7 @@ local function combatIn(n)
           atmosphere.undertow:hit(mx + n.ox, my + n.oy, dx, dy, player.facing)
         end
         if killed then player:killed() end
-        local stop = poke and 0.035 or 0.07
+        local stop = atmosphere.impact.STOP[poke and "poke" or "swipe"]
         if (e.hp or e.elite) and what ~= "bounced" then -- a creature, and hurt (libs/impact.lua)
           local dx, dy = at.x + at.w / 2 - player.x - player.w / 2, at.y + at.h / 2 - player.y - player.h / 2
           local d = math.max(1, math.sqrt(dx * dx + dy * dy))
@@ -526,7 +566,7 @@ local function combatIn(n)
           if poke then dx, dy = player:pokeDirection() end
           local heavy, final = killed or what == "heavy", e.elite and (killed or what == "final")
           local again = hitstop <= 0 and frozenBy == player.swipeId -- further along the same poke or swipe
-          if again then stop = 0 end
+          if again or poke then stop = 0 end
           stop = math.max(stop, atmosphere.impact:land(e, q, mx + n.ox, my + n.oy, dx, dy, heavy, again, final))
           frozenBy = player.swipeId
           Sound.play(final and "snuff" or killed and "beaten" or heavy and "smackHard" or "smack", 0.94 + 0.12 * love.math.random())
@@ -592,7 +632,7 @@ local function combat()
   for _, n in ipairs(near) do
     local what, x, y = inPane(n, function() return combatIn(n) end)
     if what == "death" then startDeath() return end
-    if what == "fall" then Sound.play("spiked") startFall(x, y) return end
+    if what == "fall" and not player.unhurt then Sound.play("spiked") startFall(x, y) return end
   end
 end
 
@@ -743,8 +783,6 @@ local function signInReach()
   end
 end
 
-local LEAN = 0.25 -- how much of the way the frog is from the middle of the view the eye goes with it
-
 -- a boss's hall that goes on in the next pane (arenaAround in libs/room.lua), if the frog is in one: where the view stands in it. It moves
 -- only as far as it must to have a wall at its edge when the frog gets there, so as much of the hall as can be is seen
 local HALL = 72 -- so much of the wall is seen
@@ -770,7 +808,7 @@ local function updateCamera(dt)
   seeInView()
   -- the distance also shifts a little with the frog, as the view itself stands still in most panes
   local k = snap and 1 or math.min(1, 6 * dt)
-  cam.leanX, cam.leanY = cam.leanX + ((cx - PW / 2 - cam.x) * LEAN - cam.leanX) * k, cam.leanY + ((cy - PH / 2 - cam.y) * LEAN - cam.leanY) * k
+  cam.leanX, cam.leanY = cam.leanX + ((cx - PW / 2 - cam.x) * T.lean - cam.leanX) * k, cam.leanY + ((cy - PH / 2 - cam.y) * T.lean - cam.leanY) * k
 end
 
 -- where the eye that sees the distance is, in the world
@@ -867,7 +905,7 @@ function love.update(dt)
   room:update(dt)
   updateRoots(dt)
   for _, n in ipairs(near) do
-    inPane(n, function() for _, e in ipairs(n.pane.enemies) do Voices.from(e, player) e:update(n.pane.collision, world, player, n.pane.perches, n.pane.enemies, n.pane.movers) end end)
+    inPane(n, function() for _, e in ipairs(n.pane.enemies) do Voices.from(e, player) e:update(n.pane.collision, world * (e.tempo or 1), player, n.pane.perches, n.pane.enemies, n.pane.movers) end end)
     inPane(n, function() Voices.pane(n.pane, player) end)
   end
   Ambience.update(dt, pane, boss and boss.wall, boss and boss:music())
@@ -972,7 +1010,7 @@ function love.draw()
     -- (less so under open sky, where the haze is the light)
     love.graphics.setColor(Looks[n.pane.look].tint)
     love.graphics.setScissor(n.ox + wx, n.oy + wy, PW, PH)
-    room:drawDepths(n.pane, ex, ey)
+    if panel.show.distance then room:drawDepths(n.pane, ex, ey) end
   end)
   love.graphics.setScissor()
   love.graphics.setColor(1, 1, 1)
@@ -982,7 +1020,7 @@ function love.draw()
   love.graphics.translate(-pane.gx * PW, -pane.gy * PH)
   for _, root in ipairs(room.roots) do root:draw() end
   love.graphics.pop()
-  eachPane(function(n) n.pane.grove:draw("behind", ex - n.pane.gx * PW) end)
+  if panel.show.behind then eachPane(function(n) n.pane.grove:draw("behind", ex - n.pane.gx * PW) end) end
   -- all the plants before any ground, and what lies over it after all of it: they reach into the panes beside theirs
   eachPane(function(n)
     for _, th in ipairs(room.golden) do th:draw(n.pane.gx * PW, n.pane.gy * PH, PW, PH, knotOpen(th.knot)) end
@@ -1009,21 +1047,21 @@ function love.draw()
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
   eachPane(function(n) n.pane.toys:draw(true) end) -- the reeds nearest to us
-  eachPane(function(n) n.pane.grove:draw("front", ex - n.pane.gx * PW) end)
-  eachPane(function(n)
+  if panel.show.front then eachPane(function(n) n.pane.grove:draw("front", ex - n.pane.gx * PW) end) end
+  if panel.show.leaves then eachPane(function(n)
     local q = n.pane
     q.veil:draw(ex - q.gx * PW, ey - q.gy * PH, n.oy - cam.y, cam.x % 1, cam.y % 1)
-  end, near)
+  end, near) end
   love.graphics.pop()
   love.graphics.push()
   love.graphics.translate(sx, sy)
-  atmosphere:drawMist()
+  if panel.show.mist then atmosphere:drawMist() end
   love.graphics.pop()
 
   -- a faint light around the frog keeps it readable in the dark
   local px, py = player.x + player.w / 2, player.y + player.h / 2
   local lights = {
-    { x = px, y = py, radius = (player.can.farsight and 170 or 100) * (death and 1 - death:darkness() or 1), color = { 0.75, 0.72, 0.62 } },
+    { x = px, y = py, radius = (player.can.farsight and T.farLight or T.frogLight) * (death and 1 - death:darkness() or 1), color = { 0.75 * T.frogGlow, 0.72 * T.frogGlow, 0.62 * T.frogGlow } },
   }
   local function add(l, ox, oy, k)
     k = k or 1
@@ -1086,7 +1124,7 @@ function love.draw()
       if n.pane.water and (n.pane == pane or not lighting.waterY) then lighting.waterY = room.waterY + n.oy - math.floor(cam.y) end
     end
   end
-  lighting:endScene(wx, wy, lights)
+  if panel.show.dark then lighting:endScene(wx, wy, lights) else lighting:plainScene() end
   lighting:drawGlows(wx, wy)
   local dark = atmosphere.impact:dark()
   if dark > 0 and not death and not fall then -- the final blow to an elite: only it and the frog are lit
@@ -1147,7 +1185,7 @@ function love.draw()
   Wind.draw(windowWidth, windowHeight, cam.x, cam.y)
   love.graphics.push()
   love.graphics.translate(wx, wy)
-  for i = 1, Veil.LAYERS do -- the furthest of all the panes first
+  for i = 1, panel.show.shapes and Veil.LAYERS or 0 do -- the furthest of all the panes first
     eachPane(function(n) n.pane.veil:drawFront(i, ex - n.pane.gx * PW, ey - n.pane.gy * PH, n.oy - cam.y, cam.x % 1, cam.y % 1) end, near)
   end
   love.graphics.pop()
@@ -1189,7 +1227,7 @@ function love.draw()
   -- over the fade, so a lost firefly is seen going out
   local visit
   if reading.visit > 0 then visit = { slot = reading.sign.carving.life, x = reading.x, y = reading.y, k = reading.visit } end
-  hud:draw(death and 1 - death:darkness() or 1, visit)
+  if panel.show.hud then hud:draw(death and 1 - death:darkness() or 1, visit) end
   if death then death:draw(windowWidth, windowHeight) end
   map:draw(function(sh) return checkpoint and checkpoint.shrine == sh end,
     function(...)
@@ -1207,17 +1245,21 @@ local function back()
 end
 
 -- also when the window is closed, or full screen was changed with the window's own button
-function love.quit() settings:save() end
+function love.quit() settings:save() panel:save() end
 
 function love.gamepadpressed(_, button)
   if button == "start" then back() end
 end
 
 function love.keypressed(key)
+  if panel:slow() then Input.note(key) end
   if key == "escape" then
     back()
   elseif key == "f1" then
     player.showHitbox = not player.showHitbox
+  elseif key == "f2" then panel:toggle()
+  elseif key == "f3" then panel.paused = not panel.paused
+  elseif key == "f4" then panel:step()
   elseif key == "r" and not settings.open then
     restart()
   end
@@ -1226,14 +1268,19 @@ end
 -- how the picture lies in the window: its scale, as large as fits, and its top-left corner, centred
 local function fitted()
   local w, h = love.graphics.getDimensions()
+  w = w - panel:width() -- which is beside it, so that it hides nothing
   local k = math.min(w / windowWidth, h / windowHeight)
   return k, (w - windowWidth * k) / 2, (h - windowHeight * k) / 2
 end
 
 -- the mouse drags the map and its wheel zooms it; a click on a lit lantern, without dragging, goes there
 local dragged -- how far since the button went down on the map, nil if it didn't
-function love.mousepressed(_, _, button) if button == 1 then dragged = map.open and not settings.open and 0 or nil end end
+function love.mousepressed(x, y, button)
+  if panel:pressed(x, y, button) then return end
+  if button == 1 then dragged = map.open and not settings.open and 0 or nil end
+end
 function love.mousemoved(x, y, dx, dy)
+  if panel:moved(x, y) then return end
   if not map.open or settings.open then return end
   local k, left, top = fitted()
   if not love.mouse.isDown(1) then map:point((x - left) / k, (y - top) / k) return end
@@ -1241,6 +1288,7 @@ function love.mousemoved(x, y, dx, dy)
   map:pan(-dx / k, -dy / k)
 end
 function love.mousereleased(x, y, button)
+  if panel:released() then return end
   if button ~= 1 then return end
   local clicked = dragged and dragged < 6
   dragged = nil
@@ -1249,6 +1297,7 @@ function love.mousereleased(x, y, button)
   if map:point((x - left) / k, (y - top) / k) then goToLantern() end
 end
 function love.wheelmoved(_, y)
+  if panel:wheel(y) then return end
   if not map.open then return end
   local k, left, top = fitted()
   map:zoomBy(1.15 ^ y, (love.mouse.getX() - left) / k, (love.mouse.getY() - top) / k)
@@ -1270,14 +1319,17 @@ function love.run()
       love.handlers[name](a, b, c, d, e, f)
     end
     -- never try to catch up more than a few steps (window drag, breakpoint)
-    acc = math.min(acc + love.timer.step(), STEP * 4)
-    local stepped = false
+    local pace = (settings.open or map.open) and 1 or panel:pace() -- the debug panel's slow motion takes the same steps, only fewer
+    acc = math.min(acc + love.timer.step() * pace, STEP * 4)
+    if panel:takeStep() then acc = STEP end
+    local stepped, from = false, love.timer.getTime()
     while acc >= STEP do
       love.update(STEP)
       acc = acc - STEP
       stepped = true
     end
-    if stepped and love.graphics.isActive() then
+    if (stepped or panel:due()) and love.graphics.isActive() then
+      local between = love.timer.getTime()
       love.graphics.origin()
       love.graphics.clear(love.graphics.getBackgroundColor())
       love.graphics.setCanvas(frame)
@@ -1286,6 +1338,8 @@ function love.run()
       love.graphics.setCanvas()
       local k, left, top = fitted() -- the rest stays black
       love.graphics.draw(frame, left, top, 0, k, k)
+      panel:timed(between - from, love.timer.getTime() - between)
+      panel:draw()
       love.graphics.present()
     end
     love.timer.sleep(0.001)

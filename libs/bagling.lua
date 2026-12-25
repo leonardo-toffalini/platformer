@@ -194,4 +194,5 @@ function Bagling:drawDebug()
   love.graphics.setColor(1, 1, 1)
 end
 
+Bagling.T = T -- for libs/debugpanel.lua
 return Bagling

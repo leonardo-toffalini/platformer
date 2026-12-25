@@ -232,6 +232,6 @@ function Veil:drawFront(n, ex, ey, off, fx, fy)
   end end
   love.graphics.setColor(1, 1, 1)
 end
-Veil.LAYERS = #LAYERS
+Veil.LAYERS, Veil.FRONT, Veil.LEAVES = #LAYERS, LAYERS, ROWS_OF
 
 return Veil

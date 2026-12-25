@@ -101,4 +101,5 @@ function Camera:update(dt, frog, openings, held)
   self.y = clamp(self.y, math.min(cy - self.h + e, self.gy), math.max(cy - e, self.gy))
 end
 
+Camera.T = T -- for libs/debugpanel.lua
 return Camera

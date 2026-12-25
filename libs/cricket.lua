@@ -149,4 +149,5 @@ function Cricket:drawGlow(lighting, ox, oy)
   lighting:glowAt(x + ox, y + oy, r, 1, 0.65, 0.2, a)
 end
 
+Cricket.T = T -- for libs/debugpanel.lua
 return Cricket

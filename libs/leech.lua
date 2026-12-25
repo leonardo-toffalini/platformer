@@ -153,4 +153,5 @@ function Leech:drawGlow(lighting, ox, oy)
   lighting:glowAt(self:middle() + ox, self.y + self.h / 2 + oy, 34, 1, 0.85, 0.4, 0.6 * k)
 end
 
+Leech.T = T -- for libs/debugpanel.lua
 return Leech

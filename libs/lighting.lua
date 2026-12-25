@@ -146,6 +146,13 @@ function Lighting:endScene(ox, oy, extra)
   lg.setShader()
 end
 
+-- the scene as it was painted, in full light: to look at the art (libs/debugpanel.lua)
+function Lighting:plainScene()
+  love.graphics.setCanvas(self.target)
+  love.graphics.setColor(1, 1, 1, 1)
+  love.graphics.draw(self.scene)
+end
+
 -- bright halos around the sources themselves; call after endScene
 function Lighting:drawGlows(ox, oy)
   local lg = love.graphics

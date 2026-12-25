@@ -403,4 +403,5 @@ function Fly:drawDebug()
   love.graphics.setColor(1, 1, 1)
 end
 
+Fly.T = T -- for libs/debugpanel.lua
 return Fly

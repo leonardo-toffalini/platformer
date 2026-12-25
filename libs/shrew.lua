@@ -138,4 +138,5 @@ function Shrew:drawGlow(lighting, ox, oy)
   lighting:glowAt(self:middle() + ox, self:feet() - 17 + oy, 20 + 26 * k, 0.5, 1, 0.95, 0.6 * k)
 end
 
+Shrew.T = T -- for libs/debugpanel.lua
 return Shrew

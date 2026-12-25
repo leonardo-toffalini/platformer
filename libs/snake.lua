@@ -188,4 +188,5 @@ function Snake:drawGlow(lighting, ox, oy) -- its marigolds never close, not even
   lighting:glowAt(self.cx + self.dir * (up and 32 or self.mode == "play dead" and 62 or 100) + ox, self.floor - (up and 128 or self.mode == "play dead" and 14 or 76) + oy, 26, 1, 0.75, 0.2, 0.3)
 end
 
+Snake.T = T -- for libs/debugpanel.lua
 return Snake

@@ -143,4 +143,5 @@ function Horsefly:drawGlow(lighting, ox, oy)
   lighting:glowAt(self:middle() + self.dir * 23 + ox, self.y + 14 + oy, 24, 0.5, 1, 0.75, 0.6) -- its eye
 end
 
+Horsefly.T = T -- for libs/debugpanel.lua
 return Horsefly

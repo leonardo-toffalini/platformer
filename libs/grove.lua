@@ -106,5 +106,5 @@ function Grove:draw(layer, ex)
   love.graphics.setColor(1, 1, 1)
 end
 
-Grove.KINDS, Grove.DRIFT = KINDS, DRIFT
+Grove.KINDS, Grove.DRIFT, Grove.LAG, Grove.TINT = KINDS, DRIFT, LAG, TINT
 return Grove

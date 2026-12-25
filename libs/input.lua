@@ -52,8 +52,15 @@ local current, previous = {}, {}
 -- (used for recording demos). nil means real devices.
 Input.override = nil
 
+-- keys that went down since the last step. In slow motion a tap can be over before the next one (Input.note, from main.lua)
+local tapped = {}
+function Input.note(key)
+  for action, list in pairs(keys) do for _, k in ipairs(list) do if k == key then tapped[action] = true end end end
+end
+
 local function rawDown(action)
   if Input.override then return Input.override(action) and true or false end
+  if tapped[action] then Input.pad = false return true end
   if love.keyboard.isDown(unpack(keys[action])) then Input.pad = false return true end
   for _, js in ipairs(love.joystick.getJoysticks()) do
     if js:isGamepad() then
@@ -72,6 +79,7 @@ function Input.update()
     previous[action] = current[action] or false
     current[action] = rawDown(action)
   end
+  tapped = {}
 end
 
 function Input.down(action) return current[action] or false end

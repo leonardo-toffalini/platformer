@@ -240,4 +240,5 @@ function Bombardier:drawGlow(lighting, ox, oy)
   end
 end
 
+Bombardier.T = T -- for libs/debugpanel.lua
 return Bombardier

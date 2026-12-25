@@ -333,4 +333,5 @@ function Beetle:drawDebug()
   love.graphics.setColor(1, 1, 1)
 end
 
+Beetle.T = T -- for libs/debugpanel.lua
 return Beetle

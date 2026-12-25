@@ -57,9 +57,18 @@ and the icon in `~/Library/Caches/froggy`. The name is set there and at the top 
 | Restart the room (full health) | R | |
 | Settings: full screen, main / music / effects volume, quit (the game waits; up / down to choose, jump or tongue to use, left / right for the volumes) | Esc | Start |
 | Show hitboxes | F1 | |
+| Debug panel | F2 | |
+| Pause everything / one frame on | F3 / F4 | |
 
 The window can be resized or made full screen with its own buttons too; the picture keeps its shape, with black bars
 where the window's is different.
+
+### Debug panel
+F2 opens a panel beside the picture (`libs/debugpanel.lua`), used with the mouse while the game goes on: sliders for the attacks, movement,
+camera, hit impact, depth and mood, bosses and enemies, and switches for cheats, going to any screen, slow motion and hiding layers.
+Changed numbers are gold and are kept between runs until they are reset; the small line on each slider is the number in the code.
+"Copy changes" puts them on the clipboard with the file each is in, to be written into the code; a number that is changed there
+drops the panel's. A slider is one line in `Panel:build`.
 
 ### Movement
 All movement tuning lives in the `T` table at the top of `libs/player.lua`.

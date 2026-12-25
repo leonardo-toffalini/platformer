@@ -15,6 +15,7 @@ local WHITE, INK, AMBER, RUST, LIME, MOSS, PALE, HOLLOW = hex("#ffffff"), hex("#
 local WOUND = { freeze = 0.06, slow = 0, kick = 5, drops = 9 }
 local HEAVY = { freeze = 0.11, slow = 0.1, kick = 9, drops = 20 } -- kills, or turns a boss over
 local FINAL = { freeze = 0.13, slow = 0.22, kick = 6, drops = 0, dim = 0.8 }
+local STOP = { poke = 0.035, swipe = 0.07 } -- the least freeze of a hit on anything; a poke that hurts a creature goes by the above
 local AGAIN = 0.03        -- the freeze for the next creature the same attack hits
 local LIGHTEN = 0.22      -- the final blow: the world comes back over this long
 local SWALLOW = 0.26      -- the light on its way to the mouth...
@@ -25,6 +26,8 @@ local SIZE = 640          -- of the canvases: every creature's picture fits, tur
 local shader, scratch     -- made when first needed: tests load this file without graphics
 
 local function random(a, b) return a + (b - a) * love.math.random() end
+
+Impact.WOUND, Impact.HEAVY, Impact.FINAL, Impact.STOP = WOUND, HEAVY, FINAL, STOP
 
 function Impact.new() return setmetatable({ hits = {}, drops = {} }, Impact) end
 function Impact:clear() self.hits, self.drops, self.last = {}, {}, nil end

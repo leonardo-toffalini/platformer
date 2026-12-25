@@ -597,6 +597,7 @@ end
 -- spreads, in art pixels, in its farthest depth and in its nearest. Done as it is drawn, by the graphics chip, so the painted pictures
 -- stay as they are. What is see-through has no color to give, or every edge would get a dark rim
 local BLUR = { far = 0.9, near = 0.55 }
+Room.BLUR = BLUR -- for libs/debugpanel.lua
 local blur
 local function blurShader()
   blur = blur or love.graphics.newShader([[

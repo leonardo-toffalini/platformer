@@ -264,4 +264,5 @@ function Skater:drawDebug()
   love.graphics.setColor(1, 1, 1)
 end
 
+Skater.T = T -- for libs/debugpanel.lua
 return Skater

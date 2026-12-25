@@ -221,6 +221,7 @@ end
 
 -- loses one health; returns true when that was the last
 function Player:loseHealth()
+  if self.unhurt then return false end -- the debug panel's
   self.hp = math.max(self.hp - 1, 0)
   return self.hp == 0
 end
@@ -479,7 +480,7 @@ end
 -- touched an enemy: knocked away from it, briefly stunned, then invulnerable for a while.
 -- Returns true if it hurt (health is taken by the caller)
 function Player:hurt(fromX)
-  if self.invuln > 0 then return false end
+  if self.invuln > 0 or self.unhurt then return false end
   Sound.play("hurt")
   local away = (self.x + self.w / 2 >= fromX) and 1 or -1
   if self.dashTimer > 0 then self.dashTimer = 0 end
@@ -994,4 +995,5 @@ function Player:drawDebug()
   love.graphics.setColor(1, 1, 1)
 end
 
+Player.T = T -- for libs/debugpanel.lua
 return Player

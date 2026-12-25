@@ -111,4 +111,5 @@ function Newt:drawGlow(lighting, ox, oy)
   if self.patch then lighting:glowAt(self.patch.x + ox, self.patch.y - 6 + oy, 46, 0.6, 1, 0.2, 0.3 * math.min(1, self.patch.t)) end
 end
 
+Newt.T = T -- for libs/debugpanel.lua
 return Newt
