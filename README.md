@@ -160,8 +160,9 @@ in `libs/veil.lua` says how much room each letter of a layout needs, and `build.
 (`sprites/places/*-spans.lua`). A new letter for something important has to go into `KEEP`.
 The Hollow goes further, as the standard for the rest: its three styles paint five more depths between the others (the halves in
 `DEPTHS`: clouds, more crowns, mist, moonlight, creepers), and it has three rows of leaves in front instead of one. Nearest of all
-stand great black broken trunks, boughs and hills of fern (`FRONTS` in `libs/veil.lua`, `tools/spriteGen/front.js`), few of them, at
-three distances (`LAYERS`). These do hide the frog for a moment. They are drawn over the light, so that no lamp flickers on them.
+stand low black hills of fern, roots and mushrooms, and a few hanging boughs (`FRONTS` in `libs/veil.lua`, `tools/spriteGen/front.js`), few
+of them, at three distances (`LAYERS`). They keep off all ground the frog can stand on, and hold still while the camera only glances past
+the pane (`GLANCE`). They are drawn over the light, so that no lamp flickers on them.
 
 What grows, hangs and stands there is `libs/decor.lua`: sprites from `sprites/places`, at the mobs' pixel density. It puts
 them where the layout has them, and adds moss, shoots, leaves over the corners and lichen (in the Cradlewood willow twigs)

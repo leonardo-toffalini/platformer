@@ -1,6 +1,6 @@
 // The black shapes right before the eye in the first level (libs/veil.lua): only outlines, drawn black by the game and twice as large.
 // 0-3 stand: a bank of earth that goes on down out of sight, with what grows on it; y = 0 is a little under the ground the frog walks on.
-// 4-6 hang in from the top. 7-8 broken trunks. What stands
+// 4-6 hang in from the top. 7-8 broken trunks, which the game no longer uses. What stands
 // goes on to the foot of its cell, which never comes into view. The kinds in the order of FRONTS in libs/veil.lua.
 var frames = [], TOP = -169, FOOT = 169;
 function curve(x0, y0, x1, y1, bow, r0, r1, n) {
