@@ -126,6 +126,7 @@ on it carries the frog across. The long shelves on the boughs below catch a miss
 good (`libs/knot.lua`). Nothing is said about it, it is shown (`roots` in the layout):
 - **The roots** (`libs/root.lua`): each cage hangs from a long root that runs through the level to the door, with lights going along it. Opened,
   it goes dark and slack toward the door. There the first hangs limp, and the last stands until the frog walks up to it, and falls.
+  The door is a sprite (`tools/spriteGen/doorroots.js`), and the long roots are shaded in the same colors so that the two join.
 - **The two places** (`libs/kept.lua`): the high one is looked after, the low one hasn't been for long. The strokes on the wall are `tally` in the layout.
 - **The freed lights** (`libs/freed.lua`): they go ahead of the frog, wait for it at resting places, and end at the lantern beside the door, which burns
   brighter for each cage until Tock is beaten.
