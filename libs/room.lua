@@ -11,6 +11,7 @@ local Looks = require("libs.looks")
 local Terrain = require("libs.terrain")
 local BigTree = require("libs.bigtree")
 local Thread = require("libs.thread")
+local Root = require("libs.root")
 local Thorns = require("libs.thorns")
 local Blade = require("libs.blade")
 local Decor = require("libs.decor")
@@ -115,7 +116,7 @@ function Room:ready(p)
 end
 
 local function newPane(def)
-  local p = { id = def.id, glass = def.glass, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, look = def.look, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, fight = def.fight, mouths = def.mouths, guardian = def.boss or "tock", signTexts = def.signs or {} }
+  local p = { id = def.id, glass = def.glass, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, look = def.look, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, fight = def.fight, mouths = def.mouths, guardian = def.boss or "tock", tally = def.tally, signTexts = def.signs or {} }
   p.cells, p.raw = {}, {} -- raw: as in the layout
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -176,6 +177,14 @@ function Room.new(path)
       for r = 1, 9 do if p and self:cellAt(p, x % COLS, y % ROWS - r) == "#" then return y - r + 1 end end
     end)
   end
+  self.roots = {} -- what holds the door instead, where the layout has it (libs/root.lua)
+  for i, def in ipairs(layout.roots or {}) do
+    self.roots[i] = Root.new(def, function(x, y)
+      local p = self.panes[key(math.floor(x / COLS), math.floor(y / ROWS))]
+      return p and self:cellAt(p, x % COLS, y % ROWS) ~= "#"
+    end)
+  end
+  self.rootDoor = self.roots[1] and Root.Door.new(self.roots)
   return self
 end
 

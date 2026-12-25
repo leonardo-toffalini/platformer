@@ -1,15 +1,17 @@
 local Object = require("libs.classic")
 local Sound = require("libs.sound")
 local Decor = require("libs.decor")
+local Kept = require("libs.kept")
 
 -- A knot: a cage of roots with lights shut in it, somewhere far from the door it holds. The tongue opens it, once and for good.
--- When enough of them are open (knots, in the layout) the door lets go: see the held doors in main.lua.
+-- When enough of them are open (knots, in the layout) the door lets go: see the held doors in main.lua. Where a root leads from it to the
+-- door (libs/root.lua), it hangs from that root, stays there open and empty, and its lights are libs/freed.lua's.
 local Knot = Object:extend()
 local W, H = 44, 56
 
--- x: its middle; y: its foot; top: what it hangs from; kit: libs/looks.lua
-function Knot:new(x, y, top, kit)
-  self.cx, self.footY, self.top, self.kit = x, y, top, kit
+-- x: its middle; y: its foot; top: what it hangs from; kit: libs/looks.lua; kept: libs/kept.lua, if it hangs from a root
+function Knot:new(x, y, top, kit, kept)
+  self.cx, self.footY, self.top, self.kit, self.kept = x, y, top, kit, kept
   self.x, self.y, self.w, self.h = x - W / 2, y - H - 4, W, H
   self.seed = x * 0.7 + y
   self:reset()
@@ -29,6 +31,12 @@ end
 function Knot:update(_, dt) self.t = self.t + dt end
 
 function Knot:draw()
+  if self.kept then
+    local x, y = self.cx, self.footY - 48
+    if self.open then Kept.opened(x, y, self.t) else Decor.cage(x, y, self.seed) if self.kept == "left" then Kept.moss(x, y) end end
+    Kept.leaf(self.kept, x, y)
+    return
+  end
   if self.open then Decor.vine(self.cx, self.top, self.cx, self.footY - 48, Decor.CORDS[self.kit])
   else Decor.cage(self.cx, self.footY - 48, self.seed, self.top, self.kit) end
 end
@@ -38,7 +46,7 @@ function Knot:addLights(list)
 end
 
 function Knot:drawGlow(lighting, ox, oy)
-  if self.open and self.t > 3 then return end
+  if self.open and (self.kept or self.t > 3) then return end
   for i = 1, 5 do
     local t = self.t * 1.4 + i * 1.7
     local x, y, a = self.cx + math.sin(t) * 9, self.footY - 24 + math.cos(t * 1.3) * 11, 0.6 + 0.3 * math.sin(t * 2)

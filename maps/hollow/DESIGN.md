@@ -19,6 +19,8 @@ everything works is in [README.md](../../README.md). `just run weights` starts i
 
 - **The swept way** (A to M) is a loop: down through the crown, round, and back to a door almost under the place you woke. The door is shut.
 - **Two lights hold it**, one far above the level (V8) and one far below (W7), in any order.
+  A root leads from each to the door. Follow it out to find the light, and back to find what it did. The freed lights fly the way back
+  ahead of the frog. If panes on that way change, the points in `roots` have to change too: `tests/roots_test.lua` says when lights fly through wood.
 - **The open crown** (V) is one great tree. It is the test of the thin landing: two cells, folding leaves, flies.
 - **The hall** (W) is what lies under a tree that is kept swept. Everything the broom pushed off the path has fallen here, and it is dark.
   Its middle is the great root (W9): a hill with a light on top. From anywhere in the hall it is the way back up.
@@ -86,7 +88,8 @@ Panes of the crown (V1 to V8) all have the one idea of the tree: thin shelves, l
 | W10 | **Over or through** the dry pool |
 | W9 | **The great root.** Climb it, or walk through it if you know how |
 | W8 | **Beetles in a hollow.** Fight, or go over them on leaves |
-| W7 | **The light and the lash.** Leap its bed once it has struck. Rest between its two humps |
+| V8 | **The light somebody still looks after:** a leaf over the cage, swept leaves, a full tally |
+| W7 | **The light nobody comes to any more, and the lash.** The tally stops halfway. Leap its bed once it has struck. Rest between its two humps |
 | W13 | **Do not stand still:** stakes, a lash, stakes, then the door |
 | W14 | **Rollers over splinters,** and a drop behind the traps of W13 |
 | W15 | **Everything that was swept away,** and a sign |

@@ -11,6 +11,7 @@ local LANTERN_Y = 40           -- the lantern's middle, below the pivot
 local FILL_FLIES = 9           -- fireflies that fly in when it lights up
 local ORBIT_FLIES = 5          -- fireflies circling a lit lantern
 local DIM = 0.1                -- how much a visited lantern still glows
+local SOUL, SOUL_FLIES = 0.3, 5 -- what each knot's freed lights add to that, and how many of them circle it
 
 local sheet, quads
 local function load()
@@ -30,6 +31,7 @@ function Shrine.new(x, y)
   self.time = love.math.random() * 10
   self.fill = nil  -- while lighting up: the fireflies flying in
   self.glow = 0    -- 0 dark .. 1 fully lit (eases toward the state)
+  self.souls = 0   -- how many knots' lights have come to it (libs/freed.lua)
   self.flare = 0   -- a burst of light when it lights up or heals the frog
   return self
 end
@@ -71,7 +73,10 @@ end
 function Shrine:dim() if self.state == "lit" then self.state, self.fill = "dim", nil end end
 
 -- the game starts over: as if the frog had never been there
-function Shrine:reset() self.state, self.fill, self.glow, self.flare = "empty", nil, 0, 0 end
+function Shrine:reset() self.state, self.fill, self.glow, self.flare, self.souls = "empty", nil, 0, 0, 0 end
+
+-- the lights of a knot have come: it burns brighter for each, also while it isn't the checkpoint
+function Shrine:welcome() self.souls, self.flare = self.souls + 1, 1 end
 
 -- the frog has lit it at some time: the map can take it there
 function Shrine:known() return self.state ~= "empty" end
@@ -83,6 +88,7 @@ function Shrine:update(dt)
   self.time = self.time + dt
   self.flare = math.max(0, self.flare - dt * 1.6)
   local target = (self.state == "lit") and 1 or (self.state == "dim" and DIM or 0)
+  target = target + SOUL * self.souls
   if self.fill then
     -- it lights up as the fireflies arrive
     local arrived = 0
@@ -115,7 +121,7 @@ function Shrine:draw()
   local a = self:swing()
   local base = (self.state == "empty") and "empty" or "dim"
   lg.draw(sheet, quads[CELL[base]], px, py, a, 1, 1, PIVOT_X, PIVOT_Y)
-  local lit = (self.state == "lit" or self.fill) and math.min(1, (self.glow - DIM) / (1 - DIM)) or 0
+  local lit = (self.state == "lit" or self.fill or self.souls > 0) and math.min(1, (self.glow - DIM) / (1 - DIM)) or 0
   if lit > 0 then
     lg.setColor(1, 1, 1, lit)
     lg.draw(sheet, quads[CELL.lit + math.floor(self.time * 6) % 4], px, py, a, 1, 1, PIVOT_X, PIVOT_Y)
@@ -159,6 +165,11 @@ function Shrine:drawGlow(lighting, ox, oy)
       local a = 0.5 + 0.5 * math.sin(self.time * 2.2 + i * 2.1)
       fly(lx + math.cos(t) * r, ly + math.sin(t) * r * 0.7 + 6, a * a)
     end
+  end
+  for i = 1, self.souls * SOUL_FLIES do -- wider, and the other way round
+    local t = -self.time * (0.35 + (i % 5) * 0.05) + i * 2.4
+    local r = 44 + 14 * math.sin(self.time * 0.6 + i * 1.3) + 9 * math.floor((i - 1) / SOUL_FLIES)
+    fly(lx + math.cos(t) * r, ly + math.sin(t) * r * 0.6, 0.7 + 0.3 * math.sin(self.time * 1.7 + i), 3)
   end
   for _, f in ipairs(self.fill or {}) do
     if f.delay <= 0 and f.t < f.time then

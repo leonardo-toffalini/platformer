@@ -231,6 +231,17 @@ someone small used to sit here, and he counted the days since.
 The cages open, the freed souls pass through the shrine, and the first star appears. Tock's soul isn't among them, and
 the game doesn't comment on it. On the way back the fireflies drift into the dead lantern; it glows, and goes out.
 
+### The two lights
+
+Tock caged them to keep them safe, and went to see them. Nobody says so; the places do.
+
+- **The high light** is still looked after: a green leaf tied over the cage against the wind, swept leaves, and a stroke on the wall for every day.
+- **The low light** has the same things, but the leaf has withered, moss has the cage, and the strokes stop in the middle of a row. He can't get down there any more.
+- **The roots** from both cages hold his door. A light set free lets its root go.
+- **Where they go:** to the lantern on his doorstep, which burns brighter for them. They don't rise yet: the first star is for after him.
+
+Opening a cage is right, and it empties a place somebody cared for. In his room are the same strokes.
+
 ### The two who also waited
 
 Optional, and neither explains itself.

@@ -119,7 +119,14 @@ The shelves up there are two cells wide, up to four apart, and two in five are a
 never more than two folding leaves in a row. Thirteen flies keep watch over them.
 
 **Two lights hold Tock's door shut** (`knots` in the layout). They hang in root cages in two far corners, and a poke opens a cage for
-good (`libs/knot.lua`). Either can be first:
+good (`libs/knot.lua`). Nothing is said about it, it is shown (`roots` in the layout):
+- **The roots** (`libs/root.lua`): each cage hangs from a long root that runs through the level to the door, with lights going along it. Opened,
+  it goes dark and slack toward the door. There the first hangs limp, and the last stands until the frog walks up to it, and falls.
+- **The two places** (`libs/kept.lua`): the high one is looked after, the low one hasn't been for long. The strokes on the wall are `tally` in the layout.
+- **The freed lights** (`libs/freed.lua`): they go ahead of the frog, wait for it at resting places, and end at the lantern beside the door, which burns
+  brighter for each cage until Tock is beaten.
+
+Either can be first:
 - **The high light** (V8): from D up into the open crown and east over V1, V2 and V3. V6 and V7 are the harder, higher way. Behind V8 the
   next tree goes down to S, and back up again.
 - **The low light** (W7): from T down into the hall. Along the ground is the safe way, the ledges over it (W5, W4, W3) the quick one.

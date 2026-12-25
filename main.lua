@@ -4,6 +4,7 @@ local Lighting = require("libs.lighting")
 local Atmosphere = require("libs.atmosphere")
 local Cradle = require("libs.cradle")
 local Knot = require("libs.knot")
+local Kept = require("libs.kept")
 local Lantern = require("libs.lantern")
 local Toy = require("libs.toy")
 local Veil = require("libs.veil")
@@ -107,6 +108,12 @@ local function knotsOpen()
   return n, n >= room.knots
 end
 
+-- whether the held doors are still shut. One held by roots stands until its last root has come down
+local function doorsHeld()
+  if room.rootDoor then return room.rootDoor:shut() end
+  return not select(2, knotsOpen())
+end
+
 -- whether the knot in the pane with this id is
 local function knotOpen(id)
   for _, k in ipairs(room.byId[id].knots) do if not k.open then return false end end
@@ -135,7 +142,7 @@ local function wakePane(p)
   end
   for _, e in ipairs(p.enemies) do e.appear = 0 end
   for _, k in ipairs(p.knots or {}) do p.enemies[#p.enemies + 1] = k end
-  if p.doors[1] and not select(2, knotsOpen()) then
+  if p.doors[1] and doorsHeld() then
     for _, d in ipairs(p.doors) do
       local s = Platform(d.x, d.y, d.w, d.h, { 255, 0, 0 })
       s.held = true
@@ -220,6 +227,8 @@ local function restart()
   local p = startPane
   boss, soul, leaving = nil, nil, nil
   for _, q in pairs(room.panes) do q.keeper = nil for _, sh in ipairs(q.shrines) do sh:reset() end for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
+  for _, root in ipairs(room.roots) do root:reset() end
+  if room.rootDoor then room.rootDoor:reset() end
   map:reset()
   room:hideAreas()
   player:placeAt(startAt.x, startAt.y)
@@ -246,7 +255,9 @@ local function loadLevel(level, name)
     p.cradles = {}
     for i, c in ipairs(p.cradleSpots) do p.cradles[i] = Cradle(c.x, c.tied, c.rest, c.top, c.sink) end
     p.knots = {}
-    for i, k in ipairs(p.knotSpots) do p.knots[i] = Knot(k.x, k.y, k.top, Looks[p.look].kit) end
+    local kept
+    for _, root in ipairs(room.roots) do if root.knot == p.id then kept = root.kept end end
+    for i, k in ipairs(p.knotSpots) do p.knots[i] = Knot(k.x, k.y, k.top, Looks[p.look].kit, kept) end
     p.lanterns = {}
     for i, l in ipairs(p.lanternSpots or {}) do
       p.lanterns[i] = Lantern.new(l.x, l.y, l.top, p.gx * PW + l.x, Looks[p.look].kit)
@@ -385,15 +396,47 @@ local function goToLantern()
   fall = { t = 0.45, phase = "out", to = { pane = l.pane, x = l.shrine.x, y = l.shrine.y } }
 end
 
--- the last knot needed lets the held doors go, near or far; a pane that wakes later finds them open
-local function knotOpened()
+local function openDoors()
+  for _, q in ipairs(near) do
+    for i = #q.pane.collision, 1, -1 do if q.pane.collision[i].held then table.remove(q.pane.collision, i) end end
+  end
+end
+
+-- the last knot needed lets the held doors go, near or far; a pane that wakes later finds them open. p: the knot's pane.
+-- Where roots hold the door they show it themselves, and nothing is said
+local function knotOpened(p)
+  if room.rootDoor then
+    for _, root in ipairs(room.roots) do if root.knot == p.id then root:cut() room.rootDoor:cutBy(root) end end
+    Sound.play("farDoor", 1.3)
+    return
+  end
   local n, enough = knotsOpen()
   if n > room.knots then return end
   Sound.play("farDoor", enough and 1 or 1.3)
   caption.text, caption.t = enough and "Far away, a door lets go" or "Far away, a root lets go", 3.5
-  if not enough then return end
-  for _, q in ipairs(near) do
-    for i = #q.pane.collision, 1, -1 do if q.pane.collision[i].held then table.remove(q.pane.collision, i) end end
+  if enough then openDoors() end
+end
+
+-- the roots, the lights that were freed, and the door they held
+local function updateRoots(dt)
+  local door = room.rootDoor
+  if not door then return end
+  local fx, fy = pane.gx * PW + player.x + player.w / 2, pane.gy * PH + player.y + player.h / 2
+  local held = pane.doors[1]
+  for _, root in ipairs(room.roots) do
+    root:update(dt)
+    if root.freed:update(dt, fx, fy, held ~= nil) then
+      for _, q in pairs(room.panes) do if q.doors[1] and q.shrines[1] then q.shrines[1]:welcome() end end
+      if held then Sound.play("lanternPulse") end
+    end
+  end
+  local shut = door:shut()
+  local what = door:update(dt, held and math.max(0, player.x - held.x - held.w))
+  if what == "creaks" then Sound.play("rootsOpen") elseif what == "falls" then Sound.play("farDoor") end
+  if shut and not door:shut() then
+    openDoors()
+    player.shake = math.max(player.shake, 0.2)
+    if held then for i = 0, 2 do atmosphere:burst(held.x + held.w * i / 2, held.y + held.h - 8) end end
   end
 end
 
@@ -457,7 +500,7 @@ local function combatIn(n)
         elseif not poke then atmosphere:hitMark(mx + n.ox, my + n.oy) end
         if what == "bounced" then Sound.play("bounce") end
         hitstop = math.max(hitstop, stop)
-        if e.is and e:is(Knot) then knotOpened() end
+        if e.is and e:is(Knot) then knotOpened(q) end
         if e.solid then q.collision[#q.collision + 1] = e.solid end -- an opened cradle can be stood on
       end
     elseif e:isSolidToPlayer() and not (e.isHarmless and e:isHarmless()) and touches(player, e) then
@@ -590,6 +633,7 @@ local function updateSoul(dt)
       soul = nil
       player.flash = 0.4
       abilities[#abilities + 1] = of.gives
+      if of.gives == "doubleJump" then for _, q in pairs(room.panes) do for _, sh in ipairs(q.shrines) do sh.souls = 0 end end end -- they have gone up: the first star
       player:setAbilities(abilities)
       caption.text, caption.t = of.learn, 5
       of:release()
@@ -800,6 +844,7 @@ function love.update(dt)
     findHidden()
   end
   room:update(dt)
+  updateRoots(dt)
   for _, n in ipairs(near) do
     inPane(n, function() for _, e in ipairs(n.pane.enemies) do Voices.from(e, player) e:update(n.pane.collision, world, player, n.pane.perches, n.pane.enemies, n.pane.movers) end end)
     inPane(n, function() Voices.pane(n.pane, player) end)
@@ -910,6 +955,11 @@ function love.draw()
   love.graphics.setScissor()
   love.graphics.setColor(1, 1, 1)
   eachPane(function(n) if n.pane.water then atmosphere:drawWater() end end)
+  -- the roots that hold the door, behind everything that stands or grows
+  love.graphics.push()
+  love.graphics.translate(-pane.gx * PW, -pane.gy * PH)
+  for _, root in ipairs(room.roots) do root:draw() end
+  love.graphics.pop()
   -- all the plants before any ground, and what lies over it after all of it: they reach into the panes beside theirs
   eachPane(function(n)
     for _, th in ipairs(room.golden) do th:draw(n.pane.gx * PW, n.pane.gy * PH, PW, PH, knotOpen(th.knot)) end
@@ -925,7 +975,9 @@ function love.draw()
     for _, lt in ipairs(q.lanterns or {}) do lt:draw() end
     for _, sign in ipairs(q.signs) do if sign.carving then sign.carving:draw() end end
     if q.deadLantern then Shrine.drawDead(q.deadLantern, wakeGlow()) end
-    if q.doors[1] and not select(2, knotsOpen()) then for _, d in ipairs(q.doors) do Knot.drawDoor(d) end end
+    if q.tally then Kept.tally(unpack(q.tally)) love.graphics.setColor(1, 1, 1) end
+    if room.rootDoor then for _, d in ipairs(q.doors) do room.rootDoor:draw(d) end
+    elseif q.doors[1] and not select(2, knotsOpen()) then for _, d in ipairs(q.doors) do Knot.drawDoor(d) end end
   end)
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end)
   eachPane(function(n) for _, sh in ipairs(n.pane.shrines) do sh:draw() end end)
@@ -992,6 +1044,10 @@ function love.draw()
       end
     end
   end
+  for _, root in ipairs(room.roots) do -- the freed lights light their way
+    local l = root.freed:light()
+    if l then add(l, -pane.gx * PW, -pane.gy * PH) end
+  end
   local sox, soy
   if soul then sox, soy = offsetOf(soul.pane) end
   local soulY = sox and soul.y + soy + math.sin(soul.t * 2) * 5
@@ -1021,13 +1077,19 @@ function love.draw()
   love.graphics.setBlendMode("add")
   spit:glow(lighting, wx, wy)
   for _, n in ipairs(seen) do for _, e in ipairs(n.pane.enemies) do if room:shown(n.pane, e.x + e.w / 2, e.y + e.h / 2) > 0 then e:drawGlow(lighting, wx + n.ox, wy + n.oy) end end end
+  local worldX, worldY = wx - pane.gx * PW, wy - pane.gy * PH
+  for _, root in ipairs(room.roots) do
+    root:drawGlow(lighting.time, lighting, worldX, worldY, windowWidth, windowHeight)
+    root.freed:drawGlow(lighting, worldX, worldY)
+  end
   local open, enough = knotsOpen()
   for _, n in ipairs(seen) do
     local x, y = n.pane.gx * PW, n.pane.gy * PH
     for _, th in ipairs(room.golden) do
       if not knotOpen(th.knot) then th:drawGlow(x, y, PW, PH, lighting.time, lighting, wx + n.ox - x, wy + n.oy - y) end
     end
-    if not enough then for _, d in ipairs(n.pane.doors) do Knot.drawDoorGlow(d, open, lighting, wx + n.ox, wy + n.oy) end end
+    if room.rootDoor then for _, d in ipairs(n.pane.doors) do room.rootDoor:drawGlow(d, lighting.time, lighting, wx + n.ox, wy + n.oy) end
+    elseif not enough then for _, d in ipairs(n.pane.doors) do Knot.drawDoorGlow(d, open, lighting, wx + n.ox, wy + n.oy) end end
   end
   love.graphics.setBlendMode("alpha")
   for _, n in ipairs(seen) do for _, sh in ipairs(n.pane.shrines) do if room:shown(n.pane, sh.x, sh.y - 1) > 0 then sh:drawGlow(lighting, wx + n.ox, wy + n.oy) end end end

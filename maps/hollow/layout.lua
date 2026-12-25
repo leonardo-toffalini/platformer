@@ -35,6 +35,7 @@
 -- (inside the hollow trunk).
 -- openTop = true: with no pane above, the frog can jump off the top of the screen and drop back in.
 -- abilities: what the frog can do when the game is started in that pane directly (just run trunk).
+-- tally: the strokes on the wall of a pane, for Kept.tally in libs/kept.lua: x, y in its pixels, how many bundles across and down, and so on.
 -- enter: the cell (column, row) the frog starts in then, if not the leftmost ground.
 -- The frog has only the single jump (3 tiles up, 4 across) and the poke until Tock's light.
 return {
@@ -55,6 +56,24 @@ return {
     { 124, 7, 136, 2, 167, 11, 1.2, 0.5 }, -- down toward the next tree
   } },
   knots = 2, -- how many knots (6) have to be open before the held doors (5) are
+  -- the two roots that hold it, from the door to the cages (libs/root.lua), how each light's place is kept (libs/kept.lua), and the way the lights take
+  -- once they are free (libs/freed.lua): ahead of the frog to the lantern on the doorstep. In cells of the world, as the tree above
+  roots = {
+    { knot = "V8", kept = "tended",
+      root = { { 32.2, 70.1 }, { 32.4, 65 }, { 34, 64.3 }, { 52.5, 64.4 }, { 54.5, 66.4 }, { 59, 66.4 }, { 61, 64.4 }, { 85, 64.5 }, { 87, 66.4 }, { 90.5, 66 }, { 91.5, 64.4 },
+        { 119, 64.4 }, { 121, 63.4 }, { 129, 63.6 }, { 135, 65.5 }, { 141.5, 68.5 }, { 150, 72.5 }, { 159, 73.4 }, { 171, 73.3 }, { 175.4, 70 }, { 175.5, 44.5 }, { 174, 43.4 },
+        { 160, 43.4 }, { 158.5, 42 }, { 158.4, 37 }, { 153, 36 }, { 152.5, 25.5 }, { 154, 24.5 }, { 161, 24.5 }, { 162.5, 22.5 }, { 162.4, 14 }, { 173, 13 }, { 173.6, 10 },
+        { 173.6, -25 }, { 174.4, -29 }, { 174.6, -32.4 }, { 173, -33 }, { 171.5, -32 }, { 171.5, -30.4 } },
+      flight = { { 171.5, -29.6 }, { 170, -31.5 }, { 166.5, -31 }, { 165.5, -27 }, { 165, -12 }, { 170, -11, wait = true }, { 164, -11 }, { 163, -8 }, { 163.5, -3 }, { 168, 3 },
+        { 170, 11.5, wait = true }, { 164, 12 }, { 164, 24 }, { 160.5, 27 }, { 160, 34, wait = true }, { 160, 43.5 }, { 155, 47.5, wait = true }, { 160, 45.5 }, { 171, 45.5 }, { 174, 49 },
+        { 174, 64 }, { 166, 64.8 }, { 164, 66.5 }, { 165, 69.3, wait = true }, { 173, 69.5 }, { 173.5, 73.5 }, { 165, 74 }, { 156, 74.5, wait = true }, { 146, 73.5 }, { 144, 66 },
+        { 141, 64.2 }, { 136, 64.8 }, { 135, 73.5, wait = true }, { 129, 73.4 }, { 126, 70 }, { 117, 69.5, wait = true }, { 107, 67 }, { 102, 69 }, { 102, 74 }, { 96.5, 74 }, { 96, 69 },
+        { 92, 69.5, wait = true }, { 84, 67.5 }, { 62, 67.5 }, { 55, 69.5, wait = true }, { 50, 70.4 } } },
+    { knot = "W7", kept = "left",
+      root = { { 32.2, 72.85 }, { 53, 72.8 }, { 54.6, 74 }, { 54.5, 82 }, { 53, 83.5 }, { 41, 83.4 }, { 38, 86.6 }, { 34, 83.6 }, { 30, 83.4 }, { 7, 83.4 }, { 4.5, 85 }, { 4.4, 87.5 },
+        { 7, 90.5 }, { 6.6, 95 }, { 5.6, 99 }, { 6.5, 102 }, { 6.5, 104.6 } },
+      flight = { { 6.5, 105.4 }, { 8, 103.4 }, { 18, 102.5 }, { 25.5, 98 }, { 27.5, 90.5, wait = true }, { 40, 89 }, { 52, 88.5 }, { 56, 86.5, wait = true }, { 56, 71.5, wait = true }, { 50, 70.4 } } },
+  },
   pages = { "The Crown", "Under the Bough" },
   abilities = {}, -- what the frog can do at the start, besides jumping and poking
   panes = {
@@ -791,7 +810,7 @@ return {
       },
     },
     { -- The first of the two lights that hold the door
-      id = "V8", gx = 5, gy = -2, title = "The High Light", place = "canopy", openTop = true,
+      id = "V8", gx = 5, gy = -2, title = "The High Light", place = "canopy", openTop = true, tally = { 790, 150, 5, 5 },
       rows = {
         "........................######", -- 0
         "........................######", -- 1
@@ -803,7 +822,7 @@ return {
         "........F...............######", -- 7
         "........................######", -- 8
         "........................######", -- 9
-        "...........ee........61f######", -- 10
+        "...........ee......3.6..######", -- 10
         ".==............==.############", -- 11
         "......ee..........############", -- 12
         "........................######", -- 13
@@ -1166,14 +1185,14 @@ return {
       },
     },
     { -- The second of the two lights that hold the door
-      id = "W7", gx = 0, gy = 5, title = "The Low Light", place = "trunk", page = 2,
+      id = "W7", gx = 0, gy = 5, title = "The Low Light", place = "trunk", page = 2, tally = { 24, 20, 2, 5, 7, true },
       rows = {
         "####......................==..", -- 0
         "####..........................", -- 1
         "####..........................", -- 2
         "####..................==......", -- 3
         "####..........................", -- 4
-        "####.g6..f....................", -- 5
+        "####k.6g.f....................", -- 5
         "#########..........==.........", -- 6
         "#########.....................", -- 7
         "####..............L...........", -- 8
