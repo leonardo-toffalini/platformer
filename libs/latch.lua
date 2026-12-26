@@ -7,7 +7,7 @@ local Figure = require("libs.figure")
 -- in two places at once. The one low on the left is the way in: it falls shut behind the frog. A door
 -- shines before he comes out of it, and the next one while he is still on his way to the last: he goes through several before he rests, so
 -- the fight asks for one answer after another, and to see the next one coming. Before the first break the next door waits until he is past the
--- frog. A thread of light runs from a shining door along the way he will take, so a run can be told from a vault wherever the frog is. What is seen of him is what can be hit,
+-- frog. A drift of light runs from a shining door roughly along the way he will take, so a run can be told from a vault wherever the frog is. What is seen of him is what can be hit,
 -- and what hurts while he attacks (Latch:pieces). Every ring has a lock of its own: break one in the middle, and there are two of him.
 -- The fight is designed in concept/bosses/hollow.md, on the rules all bosses share (libs/boss.lua).
 -- An optional boss: his light makes the frog's pokes come back faster (quickCooldown in libs/player.lua).
@@ -850,20 +850,23 @@ function Latch:drawPieces(pieces, last, how)
   if cx then lg.setScissor(cx, cy, cw, ch) else lg.setScissor() end
 end
 
--- the way he will take, while his door shines: a thread of light that runs out of it, with brighter beads on their way along it
-local BEAD, APART = 12, 8 -- how far apart its lights are, and every how many of them a bright one comes
+-- roughly the way he will take, while his door shines: a faint drift of light out of it. It tells low from high and where he is
+-- bound, but it strays from his path, each time otherwise, so that it doesn't say where to stand to reach him on his way
+local MOTE, STRAY, SCATTER = 24, 55, 26 -- how far apart its lights are, how far the whole of it is off to a side, and each of them
 function Latch:drawThread(r, lighting, ox, oy)
   if not r.pts then return end
-  local since = self.now - r.began
-  local k = math.min(1, since / 0.1) * math.min(1, 1 - (self.now - r.launch) / 0.12) -- it goes out as he comes
+  local since, fx = self.now - r.began, self.fx
+  local k = math.min(1, since / 0.12) * math.min(1, 1 - (self.now - r.launch) / 0.12) -- it goes out as he comes
   if k <= 0 then return end
-  local a, reach = self.arena, r.len * math.min(1, since / 0.15)
-  for i = 0, math.floor(reach / BEAD) do
-    local x, y = Latch.point(r, i * BEAD)
-    if x > a.x0 and x < a.x1 and y > a.top and y < a.floor then
-      local bright = math.max(0, 1 - ((since * 60 - i) % APART) / 3)
-      lighting:glowAt(x + ox, y + oy, 7 + 5 * bright, 1, 0.8, 0.45, k * (0.35 + 0.5 * bright))
-    end
+  if not r.stray then r.stray, r.motes = fx:random(-STRAY, STRAY), {} end
+  local a, reach = self.arena, r.len * math.min(1, since / 0.18)
+  for i = 1, math.floor(reach / MOTE) do
+    local m = r.motes[i]
+    if not m then m = { fx:random(-1, 1), fx:random(-1, 1), fx:random(14, 26), fx:random(0.4, 1) } r.motes[i] = m end
+    local x, y = Latch.point(r, i * MOTE)
+    x = x + r.stray + m[1] * SCATTER
+    y = math.min(a.floor - 12, y + m[2] * SCATTER + 5 * math.sin(self.clock * 3 + i * 1.7))
+    if x > a.x0 and x < a.x1 and y > a.top then lighting:glowAt(x + ox, y + oy, m[3], 1, 0.8, 0.45, 0.42 * k * m[4]) end
   end
 end
 
