@@ -24,7 +24,8 @@ MOBS = {
     "fly": dict(
         out="sprites/enemies/fly", size=(44, 44), origin=(22, 25),
         layers="wingFar legsFar legsNear abdomen thorax head eye wingNear",
-        tags=[("fly", 4, 22), ("aim", 4, 22), ("tired", 4, 22), ("caught", 1, 130), ("dart", 2, 40), ("sit", 2, 400), ("rub", 4, 80), ("wary", 2, 90)]),
+        wide=8, tags=[("fly", 4, 22), ("aim", 16, 22), ("tired", 16, 22), ("caught", 1, 130), ("dart", 4, 20), ("sit", 8, 100), ("rub", 8, 36), ("legs up", 3, 40),
+            ("wary", 4, 50), ("settle", 3, 50)]),
     "beetle": dict(
         out="sprites/enemies/beetle", size=(80, 60), origin=(40, 54),
         layers="legsFar belly wings feelers head eye neck shell spots legsNear",
@@ -49,7 +50,7 @@ MOBS = {
     # how it is tipped and turned: libs/beetle.lua counts these
     "beetle-turns": dict(
         out="sprites/enemies/beetle-turns", size=(80, 80), origin=(40, 54), wide=8, script="beetle",
-        layers="legsFar belly wings feelers head eye neck shell spots legsNear", tags=[("rock", 28, 60), ("tumble", 24, 40)]),
+        layers="legsFar belly wings feelers head eye neck shell spots legsNear", tags=[("rock", 28, 60), ("tumble", 24, 40), ("shield", 7, 17), ("skid", 4, 40)]),
     # the first 73 frames, then the attacks, whose frames the tongue's boxes in sprites/player/frog.lua go by, then the flip off a diagonal poke
     "frog": dict(
         out="sprites/player/frog", size=(176, 168), origin=(80, 102), wide=16, rows=2,
