@@ -17,6 +17,10 @@ What is finished is under [Done](#done), at the end.
 
 ## Combat
 
+- [E3 P5] The current attack feels too monotone, we need a 3 part combo, still
+  the basic attack. We can keep the idea of the slash attack being a special
+  attack the player unlocks later, but the basic attack needs more variation.
+
 - [E5 P3] Boss fights. The rules and every fight are in `concept/bosses`. Built, and
   played by bots in `just test`: the guardians of the Hollow, the Cradlewood, the
   Tangle, the Flagmead and the sparse reeds, and twelve optional bosses.
@@ -68,6 +72,10 @@ What is finished is under [Done](#done), at the end.
   here, an obstacle that is cleared from another pane.
 
 ## Level design
+
+- [E5 P5] I dont like how the player is stuck with the basic movement for so
+  long, the rewards should be a bit different than unlocking movenet, that feels
+  like you are gatekeeping the fun movement part of the game behind bosses.
 
 - [E4 P4] Group panes into sections between lanterns. Each section teaches one
   movement skill and gets harder as it goes, so reaching the next lantern feels
@@ -148,8 +156,6 @@ What is finished is under [Done](#done), at the end.
   In the game now: the cannon follows you, level or two slants up or down, and
   stops just before the shot. It scurries out from under you. To do: playtest
   (`just tangle E7`).
-
-- [EX PY] 
 
 ## Done
 
