@@ -5,7 +5,9 @@ local Smooth = require("libs.smooth")
 
 local Figure = {}
 Figure.__index = Figure
-local JOIN_TIME = 0.1
+local JOIN_TIME, SETTLE = 0.1, 0.1 -- seconds in a join, and until the animation after it has caught up
+-- animations that are the same but for how it leans, or turns round: they are joined to others as the plain one is
+local LIKE = { ["up more"] = "fly", up = "fly", down = "fly", ["down more"] = "fly", back = "flap", forth = "flap", turn = "flap" }
 local loaded = {}
 
 function Figure.load(name)
@@ -20,18 +22,39 @@ function Figure.load(name)
   return s
 end
 
+-- the first picture on the way from one animation to another, or else of the way back
+function Figure:join(from, to)
+  local there, back = self.joins[from .. ">" .. to], self.joins[to .. ">" .. from]
+  if there or back then return there, back end
+  local a, b = self.keys[LIKE[from]] and LIKE[from] or from, self.keys[LIKE[to]] and LIKE[to] or to
+  if a ~= b and (a ~= from or b ~= to) then return self.joins[a .. ">" .. b], self.joins[b .. ">" .. a] end
+end
+
 -- the picture for this key now. who: a table that remembers what it showed before; clock: seconds, that stand still with the game
 function Figure:frame(who, key, clock)
   local whole = math.floor(key + 1e-6)
   local tag = self.byKey[whole]
-  if who.tag ~= tag then who.from, who.tag, who.since = who.tag, tag, clock end
+  if who.tag ~= tag then
+    local was = who.tag and who.tag[1]
+    if who.from and (LIKE[was] or was) == (LIKE[tag[1]] or tag[1]) then who.tag = tag -- the join it is in leads here too
+    else who.from, who.tag, who.since = who.tag, tag, clock end
+  end
   if who.from then
     local i = math.floor((clock - who.since) / JOIN_TIME * self.joined)
-    local there, back = self.joins[who.from[1] .. ">" .. tag[1]], self.joins[tag[1] .. ">" .. who.from[1]]
+    local there, back = self:join(who.from[1], tag[1])
     if i >= 0 and i < self.joined and (there or back) then return there and there + i or back + self.joined - 1 - i end
-    who.from = nil
+    who.from, who.ahead = nil, nil
+    if i >= self.joined and i < 2 * self.joined and (there or back) then -- it went on meanwhile, and the join ends at its first key, or its last on the way back
+      local off = key - tag[2] - (there and 0 or tag[6] and tag[3] - 1 or 0)
+      if not tag[6] then off = (off + tag[3] / 2) % tag[3] - tag[3] / 2 end
+      who.ahead, who.joinedAt = off, clock
+    end
   end
   local at, keys, first, drawn = key - tag[2], tag[3], tag[4], tag[5]
+  if who.ahead then
+    local left = 1 - (clock - who.joinedAt) / SETTLE
+    if left > 0 and left <= 1 then at = at - who.ahead * left else who.ahead = nil end
+  end
   if tag[6] then return first + (keys > 1 and math.floor(math.min(1, math.max(0, at / (keys - 1))) * (drawn - 1) + 0.5) or 0) end
   return first + math.floor(at / keys * drawn + 1e-6) % drawn
 end

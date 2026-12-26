@@ -790,6 +790,22 @@ function Latch.way(angle, flip)
   return math.floor((flip < 0 and math.pi - angle or angle) / (2 * math.pi) * WAYS + 0.5) % WAYS
 end
 
+-- the head of him doesn't jump from one direction to another, as the path does: it swings there, over the top if it can choose. Drawn only
+local SWING = 32 -- radians a second
+function Latch.swing(looks, angle, flip, clock)
+  local dt = clock - (looks.at or -1)
+  if dt < 0 or dt > 0.1 then looks.angle = nil end -- it was out of sight
+  if looks.angle then
+    local off = (angle - looks.angle + math.pi) % (2 * math.pi) - math.pi
+    if math.abs(off) > math.pi - 0.1 then off = math.abs(off) * (math.cos(looks.angle) > 0 and -1 or 1) end
+    local step = math.max(-SWING * dt, math.min(SWING * dt, off))
+    if math.abs(off - step) > math.pi / 2 + 1e-3 then flip = looks.flip end -- mirrored halfway
+    angle = looks.angle + step
+  end
+  looks.at, looks.angle, looks.flip = clock, angle, flip
+  return angle, flip
+end
+
 function Latch:headPose()
   local st, t = self.state, self.t
   if st == "dead" or st == "sleep" or st == "dying" and t > 1.6 then return K.limp end
@@ -826,6 +842,7 @@ function Latch:drawPieces(pieces, last, how)
   -- long animal, and no row of beads
   for _, p in ipairs(pieces) do
     p.y = p.y + math.sin(self.clock * 6 - p.i * 0.7) * ((over or limp) and 0 or 0.8) -- a ripple down his back
+    if p.i == 0 then p.angle, p.flip = Latch.swing(how.looks, p.angle, p.flip, self.clock) end
     p.x, p.y, p.way = math.floor(p.x + 0.5), math.floor(p.y + 0.5), Latch.way(p.angle, p.flip)
     if p.i == 0 then
       local key = how.hot and K.jaws + 2 or how.acts and self:headPose() or limp and K.limp or over and K.dazed + Boss.around(t, 5, 2) or K.calm + Boss.around(self.clock, 4, 2)

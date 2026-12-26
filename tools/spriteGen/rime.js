@@ -140,7 +140,6 @@ function flap(rot, more) { [-0.5, -0.24, 0.12, 0.36, 0.2, -0.2].forEach(function
 flap(0);
 add(mk(two(0.1, 0.9, 0.9), { y: 5, bend: 0.15, eye: 1.1 }), mk(two(-0.42, 0.95, 0.96), { rot: -0.14, y: -1, eye: 1.2, jaw: 0.4, legs: "reach" }), mk(two(-0.62, 0.95, 0.94), { rot: -0.2, y: -3, eye: 1.3, jaw: 0.7, legs: "reach", ant: 0.1 })); // rear
 function dive(z, i) { return { r: { a: -1.05 + 0.1 * z, x: 0.9, y: 0.68 }, l: { a: 0.06 - 0.2 * z + 0.05 * i, x: 0.96, y: 0.66 }, dim: true, rot: 0, bend: 0.85 + 0.5 * z, y: -2, head: [21 + 2 * z, -9 + 11 * z], tilt: 0.25 + 0.3 * z, eye: 1.3, jaw: 0.8, ant: 0.5, legs: "tuck", tail: 0.2 * i, lag: -0.1 }; }
-add(dive(0.3, 0), dive(0.3, 1));
 [0, 1].forEach(function (i) { add(mk(two(0.3 + 0.08 * i, 1.04, 0.42), { bend: 1.35, y: 2, head: [20, -5], tilt: 0.15, eye: 1.3, jaw: 0.4, ant: 0.45, lag: -0.18, tail: 0.15 * i })); }); // glide: flat
 add(mk(two(0.3, 0.88, 0.9), { head: [4, -19], eye: 1, fat: 1.08 }), mk(two(-0.35, 0.98, 0.98), { head: [2, -23], tilt: -0.14, eye: 1.3, lit: 1, y: -4, fat: 1.14 })); // her breath: the eyes on her wings light up
 [0, 1].forEach(function (i) { add(mk(two(-0.1 + 0.07 * i, 1.04, 1.04), { head: [7, -21], eye: 1.4, lit: 1, jaw: 1.3, ant: 0.05 + 0.08 * i, y: -1 })); }); // call
