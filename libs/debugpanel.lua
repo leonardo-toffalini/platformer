@@ -142,6 +142,8 @@ function Panel:build()
   one(self, "lift on an air hit", "The small hop when the tongue hits something in the air.", P, "hitHop", 0, 600, 10, L)
   one(self, "safe after a hit", "Seconds of blinking in which the frog can't be hurt again.", P, "invulnTime", 0.2, 3, 0.05, L)
 
+  one(self, "hits to break a trunk", "Pokes until fallen wood gives way. A swipe counts as two.", require("libs.windfall").T, "hits", 1, 8, 1, "libs/windfall.lua")
+
   group(self, "Movement")
   one(self, "run speed", "Top speed on the ground.", P, "runSpeed", 120, 500, 5, L)
   one(self, "getting going", "How quickly the frog reaches full speed.", P, "runAccel", 400, 6000, 100, L)

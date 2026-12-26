@@ -246,6 +246,11 @@ of it shows what it is about to do first, costs what thorns cost, and ends in th
 - `I` a horned chestnut that drops when the frog passes below, and grows again.
 - `E` a teasel, which only stands there, to be bounced on.
 
+A fallen trunk (`$`, `libs/windfall.lua`, sprites from `tools/spriteGen/windfall.js`) shuts an opening three cells high until the tongue has hit
+it three times, from either side; a swipe counts as two. Every hit breaks pieces off, the last one bursts it, and the way stays open until the
+game is started again. It is dry and splintered and fills its whole opening; felled logs (`l`) can't be broken. So far there is one, in the
+Hollow, between E and X.
+
 What there is to play with in the Hollow is in `libs/toy.lua` (sprites from `tools/spriteGen/toys.js`). It gives nothing, hurts nothing and
 blocks nothing, and is as it was when the frog comes back to the pane:
 - `0` reeds. The tongue cuts each stalk where it hits, and running through bends them.

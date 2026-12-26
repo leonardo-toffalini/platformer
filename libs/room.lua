@@ -16,6 +16,7 @@ local Thorns = require("libs.thorns")
 local Blade = require("libs.blade")
 local Decor = require("libs.decor")
 local Toy = require("libs.toy")
+local Windfall = require("libs.windfall")
 local Obstacle = require("libs.obstacle")
 local Nudge = require("libs.nudge")
 local Scenery = require("libs.scenery")
@@ -529,6 +530,7 @@ function Room:build(p)
   p.obstacles, p.moverSpots = obstacles.still, obstacles.moving
   for _, o in ipairs(p.obstacles) do p.solids[#p.solids + 1] = Platform(o.x, o.y, o.w, o.h, { 255, 0, 0 }) end
 
+  p.windfallSpots = Windfall.find(cells)
   p.toySpots = Toy.find(cells, p.nudges)
   p.bladeSpots = Blade.find(cells, Looks[p.look], self.waterY, p.nudges)
 
@@ -663,7 +665,7 @@ end
 function Room:spawnIn(p)
   if p.start then return p.start end
   if p.enter then return { x = (p.enter[1] + 0.5) * TS * SCALE, y = (p.enter[2] + 1) * TS * SCALE } end
-  local free = function(ch) return ch ~= "#" and not Thorns.is(ch) and ch ~= "=" end
+  local free = function(ch) return ch ~= "#" and ch ~= "$" and not Thorns.is(ch) and ch ~= "=" end
   for c = 0, COLS - 1 do
     for r = 1, ROWS - 2 do
       local under = p.cells[r + 1][c]
