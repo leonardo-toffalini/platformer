@@ -167,9 +167,11 @@ Either can be first:
 A fall in either place costs time, not health: it ends in the pane below. The older hard shortcuts still go only down: C to F, F to I and
 J to K between thorns, and X, moving obstacles over thorns, from E to R.
 
-**Two optional bosses,** both behind false walls (cells that look like wood and let the frog through):
+**Two optional bosses,** the first behind false walls (cells that look like wood and let the frog through):
 - **The other doorkeeper** (W13), past the east end of the hall. Latch, a house centipede with a door that leads nowhere: he comes out of all the others.
-- **Four summers down** (Y3), beside the hollow trunk, so only with the double jump from Tock. Rime, a moth who hung herself up
+- **Four summers down** (Y3), at the end of the warm rooms (Z), so only with the double jump from Tock: gold light spills from their way in, five cells over the
+  ground under the low light (W7), where everybody passes before Tock (`spill` in the layout). From her a wall lets the frog out into the trunk, which can't be opened from there
+  (`shutFrom`). `tests/warm_test.lua` gets the real frog over each of their gaps. Rime, a moth who hung herself up
   to sleep for one winter and is still waiting to be woken, under the amber of four summers.
 
 ![The Hollow, with the ways to both lights, the shortcuts, the false walls and the way back](concept/hollow/1-map.png)

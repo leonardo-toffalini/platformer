@@ -143,6 +143,7 @@ end
 -- a pane coming to life: fresh enemies, its cradles as they were left
 local function wakePane(p)
   p.collision = room:collisionFor(p)
+  for _, s in ipairs(room:bolts(p)) do p.collision[#p.collision + 1] = s end
   p.movers = {}
   for i, o in ipairs(p.moverSpots) do
     p.movers[i] = Obstacle.new(o)
@@ -194,6 +195,9 @@ local function lightPanes()
     if q.moon then
       local l = lighting:addLight({ radius = 210, color = { 0.62, 0.72, 0.8 }, flicker = 0, glow = 80, glowColor = { 0.16, 0.2, 0.22 } }, q.moon[1] * scale + ox, q.moon[2] * scale + oy)
       l.far = { q, 1, l.x, l.y }
+    end
+    if q.spill then
+      lighting:addLight({ radius = 330, color = { 1.7, 0.72, 0.1 }, flicker = 0, glow = 230, glowColor = { 1, 0.5, 0.08 } }, (q.spill[1] + 0.5) * 32 + ox, (q.spill[2] + 0.5) * 32 + oy)
     end
     local placed = {}
     for i, l in ipairs(q.lights) do
@@ -834,6 +838,17 @@ local function findHidden()
         enterPane(pane, true) -- more of the panes around can be seen now
       end
     end
+  end
+  -- one that is hard as wood from its other side gives way as the frog comes up to it from this one
+  local a = room:boltNear(pane, math.floor((player.x + player.w / 2) / 32), math.floor((player.y + player.h / 2) / 32))
+  if a then
+    room:reveal(a)
+    map:found()
+    for _, n in ipairs(near) do
+      for i = #n.pane.collision, 1, -1 do if n.pane.collision[i].bolt == a then table.remove(n.pane.collision, i) end end
+    end
+    enterPane(pane, true)
+    Sound.play("crack")
   end
 end
 

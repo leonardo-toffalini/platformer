@@ -13,7 +13,7 @@ everything works is in [README.md](../../README.md). `just run weights` starts i
 | You leave with | **The double jump**, from Tock |
 | Guardian | **Tock, the Doorkeeper** (N) |
 | Optional bosses | Two, both built: Latch (W17, behind W13) before Tock, Rime (Y3) only after him |
-| Size | 53 panes on 2 pages of the map, 7 shrines, 9 signs |
+| Size | 62 panes on 2 pages of the map, 9 shrines, 9 signs |
 
 ## The shape of it
 
@@ -25,6 +25,8 @@ everything works is in [README.md](../../README.md). `just run weights` starts i
 - **The hall** (W) is what lies under a tree that is kept swept. Everything the broom pushed off the path has fallen here, and it is dark.
   Its middle is the great root (W9): a hill with a light on top. From anywhere in the hall it is the way back up.
 - **The trunk** (O, P) is the reward. The new move, room to use it, and nothing that hurts.
+- **The warm rooms** (Z) are the payoff. Everybody sees gold light spill out of the wall under the low light, five cells up, before they can jump that high.
+  With Tock's light the way back there is easy, and seven rooms made for the double jump lead up to Rime. She lets the frog out into the trunk, by the way out.
 
 A fall in the crown or in the hall costs time, not health: the pane below catches you. Over the crown's wide gaps that is a promise: long boughs lie under them. Only thorns, stakes, lashes and creatures hurt.
 
@@ -43,6 +45,16 @@ gy 5      [W7*][W8 ][W9 ][W10][W11][W12][W13][W17!][W18]
 gy 6                     [W15][W16]
 ```
 
+West of Y and W, the warm rooms:
+
+```
+gx   -3    -2    -1     0
+gy 2 [Z6 ][Z7 ][Y2 ][O  ]
+gy 3 [Z5 ][Y4 ][Y3!][N  ]
+gy 4 [Z4 ][Z3 ]      [W1 ]
+gy 5       [Z2 ][Z1 ][W7*]
+```
+
 `*` is a light, `!` a tied door. The V panes stand over C, D, V9 and V10 (gx 2 to 5). M and W2 are joined by a shaft, and so are L and W3, T and W6.
 
 ## The ways
@@ -59,6 +71,8 @@ gy 6                     [W15][W16]
 | | From the high light: V8 V3 V10 V11 S, or V11 V10 V9 D from S | Middling |
 | **Round the thorns** | W11 W16 W15 W10, and back | Middling, hidden at one end |
 | **From the ground to the ledges** | The three caps, W11 to W5 | Easy to start, tricky to steer |
+| **To Rime** | After Tock: N M W2 W1 W7, then Z1 to Z7 and Y2 | Middling, hardest at its two flies. Shrines in Z4 and Z7 |
+| **Out from Rime** | Y3 Y2 Y1 P | Easy. The wall into P only opens from Y1 |
 | **Out** | N O P A Q | A joy |
 
 `tests/hollow_test.lua` walks all of them.
@@ -98,6 +112,13 @@ gy 6                     [W15][W16]
 | W14 | **Rollers over splinters,** and a drop behind the traps of W13 |
 | W15 | **Everything that was swept away,** and a sign |
 | W16 | **Short hops:** thorns above and below |
+| Z1 | **Two gaps too wide for one jump,** over splinters |
+| Z2 | **A hit gives the double jump back:** thirteen cells, a fly in the middle. A miss lands in the soft pit |
+| Z3 | **No waiting:** two folding leaves, a shelf, one more |
+| Z4 | **Rest.** A lantern and a mended fence |
+| Z5 | **Swinging logs,** each most of a double jump from the last |
+| Z6 | **Thin shelves,** as far apart as it can jump |
+| Z7 | **The test:** a leaf, then a fly, over splinters. The lantern before Rime |
 | Y1 | A log to a hidden ledge, or down |
 | Y2 | **Four floors, four lights,** like four summers. The first is safe, then splinters, more splinters, a lash |
 | W17, W18 | Latch, in a hall full of doors, a little wider than the screen, with tally marks, broom and stool |
@@ -115,7 +136,7 @@ A false wall (`7`) looks like wood and lets the frog through. The tell is always
 | W14 | Beside the first stair in W6, mushrooms on the shelf | A second way to the same door |
 | W9 | Both sides of the great root. The lit room inside can be seen | A mended fence, flowers, and the way straight through |
 | W15, W16 | The right side of the dry pool, behind you as you go west; or under the leaves by the caps in W11 | The sweepings, the sign, the way under the thorns |
-| Y1 | Left wall of the trunk (P) | The way to the four summers |
+| Y1 | Right end of the ledge | The way out into the trunk (P). From P it is hard until then |
 | W1, left | On the weights | A fence and flowers under his floor |
 | Y1, left | On the log | The same fence and flowers |
 | V5 | The far end of the bough | The widest view, and a sign |
@@ -132,7 +153,7 @@ Eight are in LORE.md. The ninth is in W15, at the far end of the sweepings:
 
 ## Optional bosses
 
-How they fight is in [concept/bosses](../../concept/bosses/hollow.md). A shrine stands within two panes of each door (W12, Y1). **W17:** Latch, a house centipede whose door leads nowhere, so that he comes out of all the others: two in each side wall, two in the ceiling, two in the floor. The room before his (W13) has tally marks, broom and stool as in Tock's.
+How they fight is in [concept/bosses](../../concept/bosses/hollow.md). A shrine stands within two panes of each door (W12, Z7). **W17:** Latch, a house centipede whose door leads nowhere, so that he comes out of all the others: two in each side wall, two in the ceiling, two in the floor. The room before his (W13) has tally marks, broom and stool as in Tock's.
 **Y3:** Rime, a moth who hung herself up to sleep for one winter, and wears the amber of the four summers since.
 
 ## Numbers to build by

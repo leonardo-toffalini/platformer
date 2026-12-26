@@ -1,7 +1,8 @@
 -- Walks the Hollow (maps/hollow/layout.lua): both lights that hold Tock's door can be reached, from anywhere and in any order, the door
 -- and what is behind it stay shut until then, and what is kept for the double jump stays out of reach.
 local L = require("tests.walk")("maps/hollow/layout.lua", { up = 3, across = 5, bounce = 2 }) -- a gap of four
-local AFTER = { N = true, O = true, P = true, Q = true, Y1 = true, Y2 = true, Y3 = true, Y4 = true } -- Tock's room, and the way back from it
+local AFTER = { N = true, O = true, P = true, Q = true, Y1 = true, Y2 = true, Y3 = true, Y4 = true,
+  Z1 = true, Z2 = true, Z3 = true, Z4 = true, Z5 = true, Z6 = true, Z7 = true } -- Tock's room, the way back from it, and what the double jump is for
 
 local spots, stood = L.walk(L.start, {})
 local before = L.panesOf(spots)
@@ -10,7 +11,7 @@ for _, p in ipairs(L.layout.panes) do
 end
 -- a long fall drifts further than a jump, and a hit gives a little height
 local wide = L.panesOf((L.walk(L.start, {}, { up = 4, across = 16 })))
-for id in pairs(AFTER) do assert(not wide[id], id .. " can be fallen into") end
+for id in pairs(AFTER) do assert(not wide[id] or id:match("^Z"), id .. " can be fallen into") end -- the ledge over the way into Z keeps a fall out: tests/warm_test.lua
 
 local knots = L.knots(stood)
 assert(#knots == L.layout.knots, "the frog gets to " .. #knots .. " knots")
@@ -35,7 +36,8 @@ L.way("the weights and the clock", "W7 W1 W2 M")
 L.way("ledges to the low light", "T W6 W5 W4 W3 W2 W1 W7")
 L.way("under the thorns", "W11 W16 W15 W10")
 L.way("and back", "W10 W15 W16 W11")
-L.way("four summers down", "P Y1 Y2 Y3 Y4", {}, { up = 5, across = 8 })
+L.way("back down with the double jump", "N M W2 W1 W7", { ["5"] = true }, { up = 5, across = 8 })
+L.way("the warm rooms", "W7 Z1 Z2 Z3 Z4 Z5 Z6 Z7 Y2 Y3 Y4", {}, { up = 5, across = 14 }) -- off the flies: tests/warm_test.lua
 L.way("four summers up", "Y3 Y2 Y1 P", {}, { up = 5, across = 8 })
 L.way("up the trunk", "O P A Q", {}, { up = 5, across = 8 })
 

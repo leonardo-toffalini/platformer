@@ -147,6 +147,7 @@ end
 local function newPane(def)
   local p = { id = def.id, glass = def.glass, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, look = def.look, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, steady = def.steady, fight = def.fight, mouths = def.mouths, guardian = def.boss or "tock", tally = def.tally, signTexts = def.signs or {} }
   p.def, p.nudges = def, Nudge.read(def.nudges)
+  p.shutFrom, p.spill = def.shutFrom, def.spill
   p.cells, p.raw = {}, {} -- raw: as in the layout
   for r = 0, ROWS - 1 do
     local row = def.rows[r + 1]
@@ -413,6 +414,34 @@ local function mergeRects(cells, test, yOff, h)
     }
   end
   return out
+end
+
+-- The false walls of a pane with shutFrom are as hard as wood until they are found, and they are only found from the pane it names, by
+-- coming close. Here is what stands in the way until then: a list of platforms, each with its area
+function Room:bolts(p)
+  local list = {}
+  if not p.shutFrom then return list end
+  for _, rc in ipairs(mergeRects(p.raw, function(ch) return ch == "7" end)) do
+    local a = self:areaAt(p, math.floor(rc.x / (TS * SCALE)), math.floor(rc.y / (TS * SCALE)))
+    if a and not a.found then
+      local s = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 0, 0 })
+      s.bolt = a
+      list[#list + 1] = s
+    end
+  end
+  return list
+end
+
+-- the area of a wall like that close to cell c, r of pane p, on either side, if p is the pane it opens from
+local NEAR = 3
+function Room:boltNear(p, c, r)
+  for d = -NEAR, NEAR do
+    local q, qc, qr = self:locate(p, c + d, r)
+    if q and q.shutFrom == p.id and q.raw[qr] and q.raw[qr][qc] == "7" then
+      local a = self:areaAt(q, qc, qr)
+      if a and not a.found then return a end
+    end
+  end
 end
 
 -- the room a boss at (c, r) fights in: its floor and side walls, the opening that it shuts, and the middle of the way

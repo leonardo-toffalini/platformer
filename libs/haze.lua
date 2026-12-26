@@ -19,10 +19,12 @@ Haze.AREAS = {
   sky = { dark = { 0.02, 0.05, 0.14 }, light = { 0.42, 0.62, 0.95 }, by = 0.45, dim = 0.85, fog = { 0.26, 0.37, 0.52 }, bank = 0.4, beams = 0, halo = 0.3, mist = 0, edges = 1 },
   boughs = { dark = { 0.03, 0.09, 0.02 }, light = { 0.44, 0.7, 0.36 }, by = 0.4, dim = 0.6, fog = { 0.2, 0.36, 0.28 }, bank = 0.7, beams = 0, halo = 0.8, mist = 0, edges = 0.5 },
   hall = { dark = { 0.035, 0.03, 0.075 }, light = { 0.36, 0.36, 0.58 }, by = 0.8, dim = 1, fog = { 0.27, 0.3, 0.44 }, bank = 0.7, beams = 0, halo = 0.4, mist = 1, edges = 0.5 },
+  amber = { dark = { 0.09, 0.035, 0.01 }, light = { 0.86, 0.54, 0.2 }, by = 0.75, dim = 0.8, fog = { 0.46, 0.28, 0.11 }, bank = 0.6, beams = 0, halo = 0.4, mist = 0, edges = 0.3 },
   trunk = { dark = { 0.02, 0.05, 0.08 }, light = { 0.4, 0.55, 0.6 }, by = 0, dim = 0.8, fog = { 0.27, 0.38, 0.42 }, bank = 0.4, beams = 0, halo = 0.4, mist = 0, edges = 0.3 },
 }
 function Haze.areaOf(def)
   if def.id and def.id:match("^W%d") then return "hall" end
+  if def.id and def.id:match("^Z%d") then return "amber" end
   if def.place == "canopy" then return def.id and def.id:match("^V%d") and "sky" or "crown" end
   return def.place == "trunk" and "trunk" or "boughs"
 end
