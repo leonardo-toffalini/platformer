@@ -57,8 +57,10 @@ local T = {
 -- the sheet (tools/spriteGen): 1 art pixel is 1 screen pixel, twice the map's density
 local CELL, BODY_X, BODY_Y = 44, 22, 25 -- the body's middle in its cell
 local BEATS = 4                         -- wing positions, in each of the first three
-local FLY, AIM, TIRED, CAUGHT, DART, SETTLED, RUB, WARY = 1, 5, 9, 13, 14, 16, 18, 22 -- the first frame of each
-local FRAMES = 23
+-- the first frame of each. AIM and TIRED have EASE steps of the four wing positions, further into it with each
+local FLY, AIM, TIRED, CAUGHT, DART, SETTLED, RUB, LEGS, WARY, FOLD = 1, 5, 21, 37, 38, 42, 50, 58, 61, 65
+local FRAMES, WIDE, EASE = 67, 8, 4
+local INTO = 0.12 -- seconds to get into another pose, as it is drawn: what it does doesn't wait for that
 
 local function dist(x, y) return math.sqrt(x * x + y * y) end
 local function between(t) return t[1] + (t[2] - t[1]) * love.math.random() end
@@ -69,7 +71,7 @@ function Fly:new(x, y)
   if not image then
     image = love.graphics.newImage("sprites/enemies/fly.png")
     quads = {}
-    for i = 0, FRAMES - 1 do quads[i + 1] = love.graphics.newQuad(i * CELL, 0, CELL, CELL, image:getDimensions()) end
+    for i = 0, FRAMES - 1 do quads[i + 1] = love.graphics.newQuad(i % WIDE * CELL, math.floor(i / WIDE) * CELL, CELL, CELL, image:getDimensions()) end
   end
   self.w, self.h = 22, 16
   self.homeX, self.homeY = x, y -- centre of its hover area, as placed in Tiled
@@ -87,6 +89,7 @@ function Fly:respawn()
   self.appear = T.appearTime
   self.hp = T.health
   self.many, self.whole = 0, 0
+  self.bow, self.droop, self.sat, self.raised = 0, 0, 0, 0
   self.rested, self.shy, self.bored, self.spot, self.watched = T.noticeTime, 0, 0, nil, nil
   self.patience = love.math.random() * T.flyTime[2] -- so they don't all sit down together
 end
@@ -155,8 +158,19 @@ local function steer(v, target, a, dt)
   return math.max(v - a * dt, target)
 end
 
+-- how far it is into each pose, 0..1: bow, nose down before it darts; droop, hanging tired; sat, its wings folded and its legs on the
+-- bough; raised, its wings up again as it loses its nerve
+function Fly:ease(dt)
+  local function to(v, on, time) return on and math.min(1, v + dt / time) or math.max(0, v - dt / time) end
+  self.bow = self.state == "dart" and 0 or to(self.bow, self.state == "aim", INTO)
+  self.droop = to(self.droop, self.state == "tired", 2 * INTO)
+  self.sat = self.state == "landed" and to(self.sat, true, INTO) or 0
+  self.raised = to(self.raised, self.state == "landed" and self.nerve < 0.6, INTO)
+end
+
 function Fly:update(solids, dt, player, perches)
   self.t = self.t + dt
+  self:ease(dt)
   self.appear = math.max(self.appear - dt, 0)
   local cx, cy = self.x + self.w / 2, self.y + self.h / 2
 
@@ -360,12 +374,20 @@ function Fly:draw()
   if self.state == "caught" then quad, jitter = quads[CAUGHT], 0
   elseif self.state == "landed" then
     -- still, then a bout of rubbing its legs; wings up when it is losing its nerve
-    quad, jitter = quads[SETTLED + math.floor(self.t * 2.5) % 2], 0
-    if self.nerve < 0.6 then quad = quads[WARY + math.floor(self.t * 11) % 2]
-    elseif self.t % 4 > 3 then quad = quads[RUB + math.floor(self.t * 14) % 4] end
-  elseif self.state == "dart" then quad, jitter = quads[DART + math.floor(self.t * 25) % 2], 0
+    quad, jitter = quads[SETTLED + math.floor(self.t * 10) % 8], 0
+    local rub = self.t % 4 - 3 -- the last second of every four
+    if self.sat < 1 then quad = quads[FOLD + math.min(2, math.floor(self.sat * 3))]
+    elseif self.raised >= 1 then quad = quads[WARY + 2 + math.floor(self.t * 11) % 2]
+    elseif self.raised > 0 then quad = quads[WARY + math.floor(self.raised * 3)]
+    elseif rub > 0 then
+      local up = math.min(rub, 1 - rub) / INTO
+      quad = up < 1 and quads[LEGS + math.floor(up * 3)] or quads[RUB + math.floor(self.t * 28) % 8]
+    end
+  elseif self.state == "dart" then quad, jitter = quads[DART + math.floor(self.t * 50) % 4], 0
   else -- fast wing beat
-    local first = self.state == "aim" and AIM or self.state == "tired" and TIRED or FLY
+    local first = FLY
+    if self.bow > 0 then first = AIM + (math.ceil(self.bow * EASE) - 1) * BEATS
+    elseif self.droop > 0 then first = TIRED + (math.ceil(self.droop * EASE) - 1) * BEATS end
     quad = quads[first + math.floor(self.t * 45) % BEATS]
   end
   -- buzzing jitter, drawn only, so the hitbox stays steady

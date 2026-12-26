@@ -55,6 +55,9 @@ local FOOT_X, FOOT_Y = 40, 54 -- the middle of the beetle, on the ground
 local BODY_Y = 40             -- the middle of the body, which it turns over around when it is flung
 -- the sheet of what rocks and tumbles: seven tilts of its dazed body, four pictures each, then once round in the air
 local TURNS_H, TILTS, TILT, OVER, ROUND = 80, 7, 0.055, 28, 24
+-- after those: its shield going up, and nodding as it stops short
+local SHIELD, UP, NOD, NODS = 52, 7, 59, 4
+local LOWER = 0.13            -- seconds that the shield takes to come down again, only as it is drawn: it is soft at once
 
 local SWAY = 0.15             -- seconds per dazed frame
 local SCRAPE = 0.075          -- seconds per frame of scraping its foot
@@ -63,19 +66,17 @@ local STRIDE = 0.05           -- seconds per charging frame
 Beetle.HOLD = { ["give back"] = true }
 local BLOWS = { full = true, ["give back"] = true } -- the modes drawn from the sheet of that power
 
-local image, turns, turnQuads, crawlQuads, raiseQuads, scrapeQuads, chargeQuads, skidQuad
+local image, turns, turnQuads, crawlQuads, scrapeQuads, chargeQuads
 
 function Beetle:new(x, y)
   if not image then
     image = love.graphics.newImage("sprites/enemies/beetle.png")
     local g = anim8.newGrid(CELL_W, CELL_H, image:getWidth(), image:getHeight())
     crawlQuads = g("1-8", 1)
-    raiseQuads = g("17-19", 1)
     scrapeQuads = g("20-23", 1)
     chargeQuads = g("24-29", 1)
-    skidQuad = g(30, 1)[1]
     turns, turnQuads = love.graphics.newImage("sprites/enemies/beetle-turns.png"), {}
-    for i = 0, OVER + ROUND - 1 do turnQuads[i] = love.graphics.newQuad(i % 8 * CELL_W, math.floor(i / 8) * TURNS_H, CELL_W, TURNS_H, turns:getDimensions()) end
+    for i = 0, NOD + NODS - 1 do turnQuads[i] = love.graphics.newQuad(i % 8 * CELL_W, math.floor(i / 8) * TURNS_H, CELL_W, TURNS_H, turns:getDimensions()) end
   end
   self.crawl = anim8.newAnimation(crawlQuads, 0.045)
   self.w, self.h = 30, 20
@@ -96,7 +97,7 @@ function Beetle:respawn()
   -- mode: crawl, turn, raise, scrape, charge, skid
   self.rot = 0
   self.appear = T.appearTime
-  self.daze, self.shove = 0, 0
+  self.daze, self.shove, self.lower = 0, 0, 0
   self.hp = T.health
   self.lit = 0
 end
@@ -232,6 +233,7 @@ end
 function Beetle:update(solids, dt, player, _, others)
   self.appear = math.max(self.appear - dt, 0)
   self.daze = math.max(self.daze - dt, 0)
+  self.lower = math.max(self.lower - dt, 0)
 
   if self.state == "tumble" then
     self:tumble(dt) -- and comes back after a while
@@ -259,7 +261,7 @@ function Beetle:update(solids, dt, player, _, others)
       elseif self.mode == "full" then self.mode, self.timer, self.lit = "give back", T.waveTime, 0
       elseif self.mode == "give back" then self.mode, self.daze, self.wary = "crawl", T.spentTime, T.waryTime
       else
-        self.mode, self.wary = "crawl", T.waryTime
+        self.mode, self.wary, self.lower = "crawl", T.waryTime, LOWER
         if self.turns then self.dir, self.turns = -self.dir, false end
       end
     end
@@ -292,10 +294,11 @@ function Beetle:draw()
   elseif self.daze > 0 then -- rocks on the spot, slower as it recovers
     local rock = math.sin(self.daze * self.daze * 14) * 0.16 * math.min(1, self.daze) * self.dir
     sheet, quad = turns, turnQuads[(math.floor(rock / TILT + 0.5) + (TILTS - 1) / 2) * 4 + math.floor(self.daze / SWAY) % 4]
-  elseif self.mode == "raise" then quad = raiseQuads[math.min(3, 1 + math.floor((1 - self.timer / T.raiseTime) * 3))]
+  elseif self.mode == "raise" then sheet, quad = turns, turnQuads[SHIELD + math.max(0, math.min(UP - 1, math.floor((1 - self.timer / T.raiseTime) * UP)))]
+  elseif self.mode == "crawl" and self.lower > 0 then sheet, quad = turns, turnQuads[SHIELD + math.min(UP - 1, math.floor(self.lower / LOWER * (UP - 2)))]
   elseif self.mode == "scrape" then quad = scrapeQuads[3 - math.floor(self.timer / SCRAPE) % 4 + 1]
   elseif self.mode == "charge" then quad = chargeQuads[5 - math.floor(self.timer / STRIDE) % 6 + 1]
-  elseif self.mode == "skid" then quad = skidQuad end
+  elseif self.mode == "skid" then sheet, quad = turns, turnQuads[NOD + math.min(NODS - 1, math.floor((T.skidTime - self.timer) / 0.05))] end
   local alpha = 1 - self.appear / T.appearTime
   -- blink while fading back in so it reads as "not dangerous yet"
   if self.appear > 0 and math.floor(self.appear * 20) % 2 == 0 then alpha = alpha * 0.4 end
