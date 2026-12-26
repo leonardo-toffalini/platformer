@@ -28,6 +28,7 @@
 --          O the hub of a wheel of three logs (needs 4 cells free on each side and above, 3 below)
 --          6 a knot: a root cage of lights the tongue opens   5 a door of roots, shut until enough knots are open (knots, below)
 --          7 a false wall: wood to look at, but the frog walks through   J a tied door, with nothing behind it
+--          _ the pool in the snail's shop (shop, below): the frog can swim in it, and it does no harm
 --          Things to play with, which change nothing (libs/toy.lua): 0 reeds the tongue cuts (ground on both sides too, and never behind a
 --          false wall)   1 a seed clock   2 a puffball   3 swept leaves (ground on both sides)   4 a shy fern   ; bells of light, which
 --          answer each other   ! a chime, hung from the ceiling or shelf above (2 cells over the ground, so that a jump reaches it)
@@ -38,6 +39,7 @@
 -- (inside the hollow trunk).
 -- shutFrom = "Y1": its false walls (7) are hard as wood until the frog comes up to them from that pane.
 -- spill = { column, row }: gold light falls out of a pane's wall there.
+-- shop = { snail = , tent = , pool = }: the travelling trader stands here, with its tent and its pool (libs/shop.lua).
 -- openTop = true: with no pane above, the frog can jump off the top of the screen and drop back in.
 -- abilities: what the frog can do when the game is started in that pane directly (just run trunk).
 -- tally: the strokes on the wall of a pane, for Kept.tally in libs/kept.lua: x, y in its pixels, how many bundles across and down, and so on.
@@ -413,15 +415,42 @@ return {
         "#########.......==........####", -- 8
         "#########.................####", -- 9
         "#########.mfT.0rg.4B......####", -- 10
-        "#####################..L..####", -- 11
-        ".........############...==####", -- 12
-        "..................uu......####", -- 13
+        "#####################..L......", -- 11
+        ".........############...==....", -- 12
+        "..................uu..........", -- 13
         "............F.i...uu......####", -- 14
         "......................llll####", -- 15
         "..g.T..H....1.........llll####", -- 16
         "##############....############", -- 17
         "##############====############", -- 18
         "##############....############", -- 19
+      },
+    },
+    {
+      id = "SN", gx = 6, gy = 3, title = "The Travelling Trader", place = "boughs", dry = true,
+      shop = { snail = 315, tent = 614, pool = 800 }, -- where they stand, in pixels: libs/shop.lua
+      enter = { 2, 13 },
+      rows = {
+        "##############################", -- 0
+        "##############################", -- 1
+        "#########............#########", -- 2
+        "######..................######", -- 3
+        "####......................####", -- 4
+        "###........................###", -- 5
+        "##..........................##", -- 6
+        "##..........................##", -- 7
+        "##..........................##", -- 8
+        "###.........................##", -- 9
+        "###.........................##", -- 10
+        "............................##", -- 11
+        "............................##", -- 12
+        "............................##", -- 13
+        "#######################____###", -- 14
+        "#######################____###", -- 15
+        "##############################", -- 16
+        "##############################", -- 17
+        "##############################", -- 18
+        "##############################", -- 19
       },
     },
     {

@@ -26,6 +26,13 @@ local T = {
   maxFall = 680,
   fastFall = 900,        -- holding down in the air
 
+  -- under water, in the pool of the snail's shop (libs/shop.lua)
+  swimGravity = 0.3,     -- of the above
+  swimFall = 95,         -- how fast it sinks
+  swimSpeed = 0.6,       -- of runSpeed
+  strokeVel = 330,       -- up, with every jump
+  shallow = 34,          -- its feet no deeper than this: it jumps out as from the ground
+
   -- jumping
   jumpVel = 720,         -- ~110 px full jump
   airJumpVel = 620,      -- double jump
@@ -351,6 +358,7 @@ end
 
 local dustColor = { 0.55, 0.5, 0.38 }
 local dashColor = { 0.55, 0.95, 0.75 }
+local bubbleColor = { 0.7, 0.95, 0.85 }
 local jumpColor = { 0.75, 0.95, 0.65 }
 local hurtColor = { 1, 0.45, 0.35 }
 local hitColor = { 0.95, 1, 0.55 }
@@ -372,6 +380,16 @@ function Player:ring(x, y, count, speed, color)
 end
 
 ---------------------------------------------------------------- actions
+
+-- up through the water, as often as it likes
+function Player:stroke()
+  Sound.play("jump", 0.8)
+  self:endDash()
+  self.vy = -T.strokeVel
+  self.coyote, self.jumpBuffer = 0, 0
+  self.grounded, self.canCutJump = false, false
+  for i = -1, 1 do self:addParticle(self.x + self.w / 2 + i * 7, self.y + self.h - 4, i * 12, -34 - 10 * math.abs(i), 0.5, 2, bubbleColor, 0) end
+end
 
 function Player:groundJump()
   Sound.play("jump")
@@ -727,7 +745,8 @@ function Player:update(solids, dt)
 
   -- jump (also cancels a dash)
   if self.jumpBuffer > 0 then
-    if self.coyote > 0 then self:groundJump()
+    if self.deep and self.deep > T.shallow then self:stroke()
+    elseif self.deep or self.coyote > 0 then self:groundJump()
     elseif self.wallCoyote > 0 then self:wallJump(self.lastWallDir)
     elseif self.can.doubleJump and self.airJumps > 0 and pressed("jump") then self:airJump()
     end
@@ -758,7 +777,7 @@ function Player:update(solids, dt)
     if self.dive <= 0 then self.dive, self.vx = 0, self.facing * T.diveEndSpeed end
   else
     -- horizontal control
-    local target = ix * T.runSpeed
+    local target = ix * T.runSpeed * (self.deep and T.swimSpeed or 1)
     local accel
     if self.grounded then accel = (ix ~= 0) and T.runAccel or T.runDecel
     else accel = (ix ~= 0) and T.airAccel or T.airDecel end
@@ -777,9 +796,11 @@ function Player:update(solids, dt)
     local g = T.gravity
     if self.vy > 0 then g = T.fallGravity
     elseif Input.down("jump") and math.abs(self.vy) < T.apexThreshold then g = g * T.apexMult end
+    if self.deep then g = g * T.swimGravity end
     self.vy = self.vy + g * dt
 
     local maxFall = (iy > 0) and T.fastFall or T.maxFall
+    if self.deep then maxFall = math.max(T.swimFall * (iy > 0 and 1.6 or 1), self.vy - 6000 * dt) end -- the water stops a fall, but not at once
     if self.wallDir ~= 0 and ix == self.wallDir and self.vy > 0 then
       self.wallSliding, self.flip = true, 0
       Sound.hold("slide", 1)

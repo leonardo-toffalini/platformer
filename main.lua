@@ -10,6 +10,7 @@ local Atmosphere = require("libs.atmosphere")
 local Cradle = require("libs.cradle")
 local Knot = require("libs.knot")
 local Windfall = require("libs.windfall")
+local Shop = require("libs.shop")
 local Kept = require("libs.kept")
 local Lantern = require("libs.lantern")
 local Toy = require("libs.toy")
@@ -308,6 +309,7 @@ local function furnish(p)
   for i, k in ipairs(p.knotSpots) do p.knots[i] = Knot(k.x, k.y, k.top, Looks[p.look].kit, kept) end
   p.windfalls = {}
   for i, o in ipairs(p.windfallSpots) do p.windfalls[i] = Windfall(o, Platform(o.x, o.y, o.w, o.h, { 255, 0, 0 })) end
+  p.shop = p.def.shop and (p.shop or Shop.new(p.def.shop, p.raw))
   p.lanterns = {}
   for i, l in ipairs(p.lanternSpots or {}) do
     p.lanterns[i] = Lantern.new(l.x, l.y, l.top, p.gx * PW + l.x, Looks[p.look].kit)
@@ -344,8 +346,10 @@ local function loadLevel(level, name)
     local function at(c, r) return room:cellAt(p, c, r) or "#" end
     for dx = -1, 1 do local q = room:neighbour(p, dx, 0) p.moonlit = p.moonlit or q and q.moon ~= nil end -- the moon can be seen from it
     p.veil = Veil.new(p, at)
-    p.grove = Grove.new(p, at, function(c, r) return room:areaAt(p, c, r) ~= nil end)
-    p.moss = Moss.new(p, at, function(c, r) return room:areaAt(p, c, r) end, function(x, y) return rooted[math.floor(x / 16) .. "," .. math.floor(y / 16)] end)
+    p.grove = Grove.new(p, at, function(c, r) return room:areaAt(p, c, r) ~= nil or p.raw[r] and p.raw[r][c] == "_" end)
+    p.moss = Moss.new(p, at, function(c, r) return room:areaAt(p, c, r) end, function(x, y)
+      return rooted[math.floor(x / 16) .. "," .. math.floor(y / 16)] or p.shop and p.shop:clear(x % PW, y % PH)
+    end)
   end
 end
 
@@ -998,6 +1002,7 @@ function love.update(dt)
     player.shake = math.max(player.shake - dt, 0)
   else
     local wasAbove = player.y + player.h < atmosphere.waterY
+    player.deep = pane.shop and pane.shop:depth(player)
     player:update(solids, dt)
     tearSilk()
     if player.can.spit and player.stun <= 0 and Input.pressed("spit") then spit:throw(player, Input.down("up")) end
@@ -1035,6 +1040,7 @@ function love.update(dt)
     end
     for _, sh in ipairs(n.pane.shrines) do sh:update(dt) end
   end
+  for _, n in ipairs(near) do if n.pane.shop then n.pane.shop:update(dt, n.pane == pane and not fall and not death and player or nil) end end
   Breeze.update(dt)
   for _, n in ipairs(near) do if n.pane.moss:grow(0.001) then break end end -- a little every step, before it comes into view
   for _, n in ipairs(near) do inPane(n, function() -- what only gives way to the frog
@@ -1102,6 +1108,7 @@ end
 
 -- what stands behind a pane's ground, and what is over it
 local function drawUnder(q)
+  if q.shop then q.shop:drawBack() end
   for _, th in ipairs(room.golden) do th:draw(q.gx * PW, q.gy * PH, PW, PH, knotOpen(th.knot)) end
   Decor.draw(q.decor, "under", q.solids, q.areas)
   q.toys:draw()
@@ -1116,6 +1123,7 @@ local function drawOver(q)
   if q.tally then Kept.tally(unpack(q.tally)) love.graphics.setColor(1, 1, 1) end
   if room.rootDoor then for _, d in ipairs(q.doors) do room.rootDoor:draw(d) end
   elseif q.doors[1] and not select(2, knotsOpen()) then for _, d in ipairs(q.doors) do Knot.drawDoor(d) end end
+  if q.shop then q.shop:draw() end
 end
 
 -- for the editor, seen from far away: a pane by itself, with what reaches into it from the panes around it
@@ -1210,7 +1218,7 @@ function love.draw()
   lighting.haze:at("frog")
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
-  eachPane(function(n) n.pane.toys:draw(true) end) -- the reeds nearest to us
+  eachPane(function(n) n.pane.toys:draw(true) if n.pane.shop then n.pane.shop:drawWater() end end) -- the reeds nearest to us
   lighting.haze:at("over")
   if panel.show.front then brush("front") brush("lower") brush("near") end
   if panel.show.leaves then eachPane(function(n)
@@ -1253,6 +1261,11 @@ function love.draw()
     local glows = {}
     q.toys:addLights(glows)
     for _, l in ipairs(glows) do add(l, ox, oy, room:shown(q, l.x, l.y)) end
+    if q.shop then
+      local lamps = {}
+      q.shop:addLights(lamps)
+      for _, l in ipairs(lamps) do add(l, ox, oy) end
+    end
     for _, e in ipairs(q.enemies) do
       local k = room:shown(q, e.x + e.w / 2, e.y + e.h / 2)
       if e.addLights then
@@ -1346,6 +1359,7 @@ function love.draw()
     end
     love.graphics.setBlendMode("alpha")
   end
+  for _, n in ipairs(seen) do if n.pane.shop then n.pane.shop:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
   atmosphere:drawGlowing(wx, wy)
   Wind.draw(windowWidth, windowHeight, cam.x, cam.y)
   love.graphics.push()

@@ -15,6 +15,8 @@ build.py   lists every creature, runs LibreSprite
 <name>.png  the sheet the game loads
 ```
 
+The snail's shop is the exception: `shop/build.py` draws it without LibreSprite, straight from `shop/snail.js` and `shop/glade.js`.
+
 You need Python 3 and [LibreSprite](https://libresprite.github.io) in `/Applications`. If it is somewhere else, change
 `APP` at the top of `build.py`.
 

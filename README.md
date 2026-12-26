@@ -251,6 +251,12 @@ it three times, from either side; a swipe counts as two. Every hit breaks pieces
 game is started again. It is dry and splintered and fills its whole opening; felled logs (`l`) can't be broken. So far there is one, in the
 Hollow, between E and X.
 
+The snail's shop (`shop` in a pane of the layout, `libs/shop.lua`) is a room to rest in, so far in the Hollow, beside T. The snail shows the
+frog its tent when the frog stops there, and says goodbye when it goes. It sells nothing yet. In its pond (`_`) the frog swims: it sinks slowly,
+and every jump is a stroke up (`swimGravity` and what follows it in `libs/player.lua`). Unlike the water at the foot of a level, this does no harm.
+All of it is drawn by `python3 tools/spriteGen/shop/build.py`, about 750 pictures with one byte to a pixel, which `libs/pictures.lua` reads
+on a thread when the frog comes within a pane of them.
+
 What there is to play with in the Hollow is in `libs/toy.lua` (sprites from `tools/spriteGen/toys.js`). It gives nothing, hurts nothing and
 blocks nothing, and is as it was when the frog comes back to the pane:
 - `0` reeds. The tongue cuts each stalk where it hits, and running through bends them.

@@ -17,6 +17,7 @@ local Blade = require("libs.blade")
 local Decor = require("libs.decor")
 local Toy = require("libs.toy")
 local Windfall = require("libs.windfall")
+local Shop = require("libs.shop")
 local Obstacle = require("libs.obstacle")
 local Nudge = require("libs.nudge")
 local Scenery = require("libs.scenery")
@@ -157,7 +158,7 @@ local function newPane(def)
     for c = 0, COLS - 1 do
       local ch = row:sub(c + 1, c + 1)
       p.raw[r][c] = ch
-      p.cells[r][c] = ch == "7" and "#" or ch -- a false wall is wood to everything but the frog
+      p.cells[r][c] = (ch == "7" or ch == "_") and "#" or ch -- a false wall is wood to everything but the frog, and so is a pool
     end
   end
   return p
@@ -499,6 +500,7 @@ function Room:build(p)
   for _, rc in ipairs(mergeRects(p.raw, function(ch) return ch == "#" end)) do
     p.solids[#p.solids + 1] = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 0, 0 })
   end
+  for _, b in ipairs(p.def.shop and Shop.bed(p.raw, p.def.shop.pool) or {}) do p.solids[#p.solids + 1] = Platform(b.x, b.y, b.w, b.h, { 255, 0, 0 }) end
   for _, rc in ipairs(mergeRects(cells, function(ch) return ch == "|" end)) do -- a curtain of threads: shut
     local s = Platform(rc.x, rc.y, rc.w, rc.h, { 255, 0, 0 })
     s.silk, s.bud = self.silk, self.buds -- the dash tears it (main.lua), or a light opens it (libs/spit.lua)

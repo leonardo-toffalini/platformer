@@ -13,7 +13,7 @@ everything works is in [README.md](../../README.md). `just run weights` starts i
 | You leave with | **The double jump**, from Tock |
 | Guardian | **Tock, the Doorkeeper** (N) |
 | Optional bosses | Two, both built: Latch (W17, behind W13) before Tock, Rime (Y3) only after him |
-| Size | 62 panes on 2 pages of the map, 9 shrines, 9 signs |
+| Size | 63 panes on 2 pages of the map, 9 shrines, 9 signs |
 
 ## The shape of it
 
@@ -21,6 +21,9 @@ everything works is in [README.md](../../README.md). `just run weights` starts i
 - **Two lights hold it**, one far above the level (V8) and one far below (W7), in any order.
   A root leads from each to the door. Follow it out to find the light, and back to find what it did. The freed lights fly the way back
   ahead of the frog. If panes on that way change, the points in `roots` have to change too: `tests/roots_test.lua` says when lights fly through wood.
+- **The travelling trader** (SN) is a place to rest just before the hard part: no thorns, no creatures, nothing to jump. Everybody lands before the
+  felled trunk in T, sees the shell behind it, and only has to climb over. An old snail stands there with its bell tent, and a pond to swim in.
+  It will sell things; for now it only greets the frog and says goodbye. There is one in a level, and it is the same snail in every level.
 - **The open crown** (V) is one great tree. It teaches the thin landing and the bounce off a fly, one idea to a pane.
 - **The hall** (W) is what lies under a tree that is kept swept. Everything the broom pushed off the path has fallen here, and it is dark.
   Its middle is the great root (W9): a hill with a light on top. From anywhere in the hall it is the way back up.
@@ -39,7 +42,7 @@ gy-1                   [V4 ][V1 ][V2 ][V3 ]
 gy 0 [Q  ][A  ][B  ][C  ][D  ][V9 ][V10]
 gy 1 [Y1 ][P  ][G  ][F  ][E  ][X  ][V11]
 gy 2 [Y2 ][O  ][H  ][I  ][J  ][R  ][S  ]
-gy 3 [Y3!][N  ][M  ][L  ][K  ][U  ][T  ]     Y4, the other half of Y3's hall, is to its left (gx -2)
+gy 3 [Y3!][N  ][M  ][L  ][K  ][U  ][T  ][SN ] Y4, the other half of Y3's hall, is to its left (gx -2)
 gy 4      [W1 ][W2 ][W3 ][W4 ][W5 ][W6 ][W14]     page 2 from here down
 gy 5      [W7*][W8 ][W9 ][W10][W11][W12][W13][W17!][W18]
 gy 6                     [W15][W16]
@@ -86,6 +89,7 @@ gy 5       [Z2 ][Z1 ][W7*]
 | G, H | Rest, and a stair where a miss costs nothing; the first folding leaves, two in a row over plain ground |
 | I, J, R | A bough that swings through the last leap: go when it has just passed; rollers over the deep step; a flower as the quick way over thorns, a low pillar as the slow one, and a ram at the end |
 | S, T | Rest; the way forks in the dark, on to U or down into the hall |
+| SN | Behind the trunk in T, a dead end on purpose: the travelling trader |
 | U, K, L, M | Thrown up by a cap; one leaf in the middle of ten cells of thorns, under a chestnut; a log that alone gets one over the long drop; the shut door |
 | X | The shortcut nobody swept: a fallen trunk to break open right where one lands in E, then flowers, a log and a wheel, thorns all the way |
 | V1 | **Thin landings:** two cells and folding leaves, and no fly to mind |
