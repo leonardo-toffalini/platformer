@@ -27,7 +27,7 @@ for _, def in ipairs(panes) do
         for c = math.floor((x - k.half * s - drift) / CELL), math.floor((x + k.half * s + drift) / CELL) do
           for q = r, math.floor(y / CELL) - 1 do
             local ch = at(c, q)
-            assert(not Thorns.is(ch) and not ("lsSeubpMnNVHjIEDc67qCX5J="):find(ch, 1, true), ("%s: a %s in front of %s at %d, %d"):format(def.id, v[10], ch, c, q))
+            assert(not Thorns.is(ch) and not ("lszSeubpMnNVHjIEDc67qCX5J="):find(ch, 1, true), ("%s: a %s in front of %s at %d, %d"):format(def.id, v[10], ch, c, q))
           end
         end
         if at(math.floor(x / CELL), math.floor((y - k.high * s + 16) / CELL)) ~= "#" then tall = tall + 1 assert(v[10] == "sprig", def.id .. ": only a sprig may reach over the frog's feet, not a " .. v[10]) end

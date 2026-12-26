@@ -44,7 +44,7 @@ local OF = { canopy = WOOD, boughs = WOOD, trunk = {
 } }
 -- what may stand behind a plant in front: air, other plants, things to play with, and what walks by
 local PLAIN = {}
-for ch in (".gfrwkhTmo0123BzFP"):gmatch(".") do PLAIN[ch] = true end
+for ch in (".gfrwkhTmo0123BFP"):gmatch(".") do PLAIN[ch] = true end
 -- what has to stay easy to make out, so nothing stands right behind it
 local CLEAR = {}
 for ch in ("VHjIEsSDc67qCX5J"):gmatch(".") do CLEAR[ch] = true end
@@ -71,7 +71,9 @@ function Brush.plan(p, at, hidden, shown, rest)
   local function wood(c, r) return at(c, r) == "#" end
   local function known(c, r) return not (hidden and hidden(c, r)) end
   local function air(c, r) local ch = at(c, r) return ch ~= "#" and ch ~= "=" and not Thorns.is(ch) and not CLEAR[ch] and known(c, r) end
-  local function plain(c, r) return PLAIN[at(c, r)] and known(c, r) end
+  -- a caterpillar is low enough to disappear behind a stone, so nothing stands before the ground it inches over
+  local function crawled(c, r) for d = -3, 3 do if at(c + d, r) == "z" then return true end end end
+  local function plain(c, r) return PLAIN[at(c, r)] and known(c, r) and not crawled(c, r) end
   -- whether ok is true of every cell from x0 to x1 and y0 to y1 (pixels)
   local function all(ok, x0, x1, y0, y1)
     for r = floor(y0 / CELL), floor(y1 / CELL) do for c = floor(x0 / CELL), floor(x1 / CELL) do if not ok(c, r) then return false end end end

@@ -126,6 +126,9 @@ gy 5       [Z2 ][Z1 ][W7*]
 | O | **The first big leaps:** four ledges, each one double jump from the last |
 | P | **Play:** left the plain ledges, in the middle the wheel, right two caps and a log |
 
+The caterpillar (`z`) is the easy mob of the level: often in the first part (B, C, E, H), then now and then as a breather (U, V10, W10). It
+always has flat ground to itself, away from flies, beetles and the spots where the frog lands.
+
 ## Hidden places
 
 A false wall (`7`) looks like wood and lets the frog through. The tell is always **light that comes out of the wood**.
