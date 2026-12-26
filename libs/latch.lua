@@ -6,7 +6,8 @@ local Figure = require("libs.figure")
 -- each side wall, two in the ceiling and two in the floor. He goes in at one and pours out of another, and his body follows, so that he can be
 -- in two places at once. The one low on the left is the way in: it falls shut behind the frog. A door
 -- shines before he comes out of it, and the next one while he is still on his way to the last: he goes through several before he rests, so
--- the fight asks for one answer after another, and to see the next one coming. What is seen of him is what can be hit,
+-- the fight asks for one answer after another, and to see the next one coming. Before the first break the next door waits until he is past the
+-- frog. A thread of light runs from a shining door along the way he will take, so a run can be told from a vault wherever the frog is. What is seen of him is what can be hit,
 -- and what hurts while he attacks (Latch:pieces). Every ring has a lock of its own: break one in the middle, and there are two of him.
 -- The fight is designed in concept/bosses/hollow.md, on the rules all bosses share (libs/boss.lua).
 -- An optional boss: his light makes the frog's pokes come back faster (quickCooldown in libs/player.lua).
@@ -28,6 +29,7 @@ local T = {
   every = 3, all = 7, long = 1.8,          -- from the second break on, each so many-th time he goes through all his doors, and lies there longer after it
   warn = 0.5, first = 0.7,                 -- how long a door shines before he comes out, and the first of them
   landing = 0.2,                           -- one along the floor right after another: so much longer, for the frog to come down from the first jump
+  alone = 1,                               -- until so many breaks the next door waits until all of him is past the frog: one question at a time
   hold = 0.3,                              -- and now and then he waits behind it
   canon = 0.65,                            -- two of him: the second sets out this long after the first
   open = 1.15,
@@ -522,7 +524,7 @@ function Latch:thread(dt, player, pace)
         Sound.play("whip", 0.6 + 0.1 * #self.passes)
         local lasts = r.len / r.speed
         if r.fast then lasts = r.fast / r.speed + (r.len - r.fast) / T.after end
-        if self.left >= 0 then self.next = math.max(now, r.launch + (self.other and math.min(lasts, T.canon) or lasts) - T.warn) end
+        if self.left >= 0 and self.breaks >= T.alone then self.next = math.max(now, r.launch + (self.other and math.min(lasts, T.canon) or lasts) - T.warn) end
       end
       local s = Latch.along(r, now - r.launch)
       if s < r.len then
@@ -536,6 +538,7 @@ function Latch:thread(dt, player, pace)
         if math.abs(dx) > 1 then b.dir = dx > 0 and 1 or -1 b.faced = b.dir end
         b:place(x, y) b:push(x, y)
         if r.kind == "skid" and (x - px) * r.side > 60 then b.hot = false end -- past the frog he only brakes
+        if (x - px) * r.side > b.n * GAP + 30 and r.kind ~= "column" and r.kind ~= "cross" then self:followUp(r) end
         if r.ring and not r.landed and s > 60 and y > a.floor - UP - 2 then r.landed = true self:land(0.12, x) end
       elseif not r.into then -- the last: here he lies
         local x, y = Latch.point(r, r.len)
@@ -549,10 +552,17 @@ function Latch:thread(dt, player, pace)
       else -- behind the other door, and the rest of him after his head
         if not b.hidden and b.pass == r then b.hidden, b.lift, b.loop = true, 0, nil b:push(r.into.ix, r.into.iy) end
         if b.pass == r then local l = b.trail[#b.trail] b:push(l.x, l.y + (r.rush or r.fast and T.after or r.speed) / pace * dt) end
+        if s > r.len + b.n * GAP then self:followUp(r) end
         if s > r.len + (b.n + 2) * GAP then if b.pass == r then b.pass, b.hot = nil, false end table.remove(self.passes, i) end
       end
     end
   end
+end
+-- all of him is past the frog on this way: before the first breaks (T.alone) only now does the next door shine
+function Latch:followUp(r)
+  if r.followed then return end
+  r.followed = true
+  if self.breaks < T.alone and self.left >= 0 and not self.next then self.next = self.now end
 end
 -- nothing of his is on its way any more. keep: the doors stay open for what still hangs out of them
 function Latch:still(keep)
@@ -840,6 +850,23 @@ function Latch:drawPieces(pieces, last, how)
   if cx then lg.setScissor(cx, cy, cw, ch) else lg.setScissor() end
 end
 
+-- the way he will take, while his door shines: a thread of light that runs out of it, with brighter beads on their way along it
+local BEAD, APART = 12, 8 -- how far apart its lights are, and every how many of them a bright one comes
+function Latch:drawThread(r, lighting, ox, oy)
+  if not r.pts then return end
+  local since = self.now - r.began
+  local k = math.min(1, since / 0.1) * math.min(1, 1 - (self.now - r.launch) / 0.12) -- it goes out as he comes
+  if k <= 0 then return end
+  local a, reach = self.arena, r.len * math.min(1, since / 0.15)
+  for i = 0, math.floor(reach / BEAD) do
+    local x, y = Latch.point(r, i * BEAD)
+    if x > a.x0 and x < a.x1 and y > a.top and y < a.floor then
+      local bright = math.max(0, 1 - ((since * 60 - i) % APART) / 3)
+      lighting:glowAt(x + ox, y + oy, 7 + 5 * bright, 1, 0.8, 0.45, k * (0.35 + 0.5 * bright))
+    end
+  end
+end
+
 function Latch:drawGlow(lighting, ox, oy)
   local lg, a = love.graphics, self.arena
   for _, d in ipairs(self.doors) do
@@ -858,6 +885,7 @@ function Latch:drawGlow(lighting, ox, oy)
       elseif u < 0.45 then self.fx:play("beam", u / 0.45, x, y, 1, TURN[d.gate.side]) end -- what falls out of an open one
     end
   end
+  for _, r in ipairs(self.passes) do self:drawThread(r, lighting, ox, oy) end
   local function mark(x, u) -- where he will come down
     lg.setLineWidth(2) lg.setColor(1, 0.8, 0.42, 0.2 + 0.7 * u) lg.ellipse("line", x + ox, a.floor + oy, 44 * (1.6 - 0.6 * u), 6) lg.setLineWidth(1) lg.setColor(1, 1, 1)
   end

@@ -48,7 +48,7 @@ two places at once. The fight asks **what comes after this**: he doesn't stop fo
 
 **The weave** is nearly all he does. He leaves by the nearest door, and then goes through the room again and again, out of one door and in at another, and only
 after the last does he lie there. **Four ways through before the last, five after one break, six after two.** He comes out of the trapdoors in the floor too, and goes in at the first low door past the frog. Once all of him is past, he hurries off, so that the next one comes sooner. Never the same way twice in a row.
-The next door shines while he is still on his way to the one before, 0.5 s before he comes out of it (0.7 for the first, and 0.2 longer when two in a row come along the floor), and the door he is going to shows a small cold light. After the first break he sometimes
+**Until the first break one door shines at a time:** the next one waits until all of him is past the frog. After it the next door shines while he is still on his way to the one before, 0.5 s before he comes out of it (0.7 for the first, and 0.2 longer when two in a row come along the floor), and the door he is going to shows a small cold light. **A thread of light runs from the shining door along the way he will take,** so that a run can be told from a vault also when the door he is going to is out of view. After the first break he sometimes
 waits 0.3 s behind the door: it goes on shining until he comes, so it is the light to go by, and no rhythm.
 
 **All his doors:** from the second break on, each third time he goes through seven before the last, and they rattle before it. He lies there for 1.8 s after it.
@@ -60,7 +60,7 @@ There are never more than two. Going for the head alone works as well, and he st
 | Move | Range | Tell | Lasts | Open | Hits | What happens | You answer |
 |---|---|---|---|---|---|---|---|
 | **Run** | any | 0.50 | 0.95 | 0 | 0 | Low door or trapdoor to the next, along the floor at 1450 px/s, all of him | Jump, best of all toward him: standing still there is about 0.2 s to get it right in |
-| **Vault** | any | 0.50 | 1.15 | 0 | 0 | Out of a low door, and over the frog to the high one opposite | **Don't jump.** It starts like a run, but the cold light is high |
+| **Vault** | any | 0.50 | 1.15 | 0 | 0 | Out of a low door, and over the frog to the high one opposite | **Don't jump.** It starts like a run, but the thread of light rises over you |
 | **Leap** | room behind the frog | 0.50 | 1.05 | 0 | 0 | Out of a high door, over the frog, down on a ring behind it | **Don't jump** |
 | **Plunge** | any | 0.50 | 0.95 | 0 | 0 | Out of a high door, down on a ring 270 px **before** the frog, and on along the floor | Jump, toward him. The ring tells it from a leap |
 | **Column** | near a trapdoor | 0.50 | 0.62 | 0 | 0 | From a trapdoor to the one right over or under it | Off the trapdoor, to either side |

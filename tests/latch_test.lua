@@ -144,6 +144,31 @@ for kind, wrong in pairs(WAYS) do for _, breaks in ipairs({ kind == "cross" and 
 end end
 assert(both, "he can be in two places at once: his head out of one door while the end of him still goes in at another")
 
+-- until the first break one door shines at a time, and only once all of him is past the frog; after it the next shines while he is on his way
+for _, breaks in ipairs({ 0, 1 }) do
+  local together = 0
+  for seed = 1, 12 do
+    math.randomseed(seed)
+    local g = awake(400 + 40 * seed, breaks, nil)
+    g.frog.invuln = 1e9
+    local k, last = g.boss, nil
+    k:start("weave")
+    while k.state ~= "open" do
+      step(g, answers)
+      local n = #k.passes
+      local r, q = k.passes[n], k.passes[n - 1]
+      if r and r ~= last and q then
+        local s = k.along(q, k.now - q.launch)
+        local x = k.point(q, s)
+        if s < q.len and (x - g.frog.x - 13) * q.side < k.n * 24 then together = together + 1 end
+      end
+      last = r
+      assert(k.t < 20, "a weave never ends")
+    end
+  end
+  assert((together > 0) == (breaks > 0), ("after %d breaks %d doors shone while he was still coming"):format(breaks, together))
+end
+
 -- the second break makes him faster
 f = room()
 f.boss.met = true
