@@ -281,5 +281,20 @@ assert(Latch.way(0, 1) == 0 and Latch.way(math.pi, -1) == 0, "he walks right, an
 assert(Latch.way(math.pi / 2, 1) == 6 and Latch.way(math.pi / 2, -1) == 6 and Latch.way(-math.pi / 2, 1) == 18, "down, and up")
 assert(Latch.way(-0.01, 1) == 0 and Latch.way(2 * math.pi, 1) == 0, "all the way round is where he began")
 
+-- his head swings from one direction to another in between, and is mirrored halfway
+do
+  local looks, clock, before, frames = {}, 1, 0, 0
+  assert(Latch.swing(looks, 0, 1, clock) == 0, "it starts where he looks")
+  repeat
+    clock, frames = clock + 1 / 60, frames + 1
+    local angle, flip = Latch.swing(looks, math.pi, -1, clock)
+    assert(math.abs(angle - before) < 0.6, "no jumps")
+    assert(flip == (math.abs(angle) < math.pi / 2 - 0.01 and 1 or -1), "mirrored halfway")
+    before = angle
+  until math.abs(math.cos(angle) + 1) < 1e-6 or frames > 20
+  assert(frames < 8, "and is round in no time")
+  assert(Latch.swing(looks, 1, 1, clock + 1) == 1, "out of another door it looks the right way at once")
+end
+
 Latch.pick, Latch.begin = pick, begin
 F.done()

@@ -377,7 +377,7 @@ end
 function Rime:sway(dt)
   self.goX, self.goY = (self.x - self.wasX) / dt, (self.y - self.wasY) / dt
   self.wasX, self.wasY = self.x, self.y
-  self.turn = math.max(-1, math.min(1, self.turn + self.dir * 12 * dt))
+  if not self.shows.from then self.turn = math.max(-1, math.min(1, self.turn + self.dir * 12 * dt)) end -- only drawn; not in the middle of getting into another pose
   local lean = (self.state == "gap" or self.state:sub(-4) == "Tell") and math.max(-0.25, math.min(0.25, self.goX * 0.0009)) or self.state == "swoop" and self.dir * math.max(0, math.min(0.6, self.goY / 700)) or 0
   self.tilt = self.tilt + (lean - self.tilt) * (1 - math.exp(-12 * dt))
 end

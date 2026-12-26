@@ -15,7 +15,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 # with its throat puffed. wide: this many frames across, instead of all of a file's
 # A boss moves: its tags have a fourth number, how many pictures to draw from their keys, over and over, or if below 0 once from the
 # first key to the last. joins: how to get from one animation to another, "from>to" (its last key if it runs once, else its first, to
-# the first of the other); base: every other tag gets one from this one, but those in apart. Its pictures are trimmed, and the .lua beside
+# the first of the other; "from/2>to/1" names other keys, from 0); base: every other tag gets one from this one, but those in apart. Its pictures are trimmed, and the .lua beside
 # it says where everything is (libs/figure.lua reads it); its .ase has only the keys. KEYS=1 draws only those, all in one plain sheet,
 # into the system's folder for temporary files, to look at while drawing
 JOIN = 3 # pictures in a join
@@ -60,11 +60,11 @@ MOBS = {
         + [(kind + " " + d, n, 40) for kind, n in (("swipe", 7), ("poke", 4)) for d in ("forward", "upForward", "up", "downForward", "down")] + [("flip", 8, 37), ("turn over", 12, 42)]),
     "tock": dict(
         out="sprites/enemies/tock", size=(320, 256), origin=(156, 190), rows=4, **{"with": "critters"}, base="stand",
-        apart="sleep, back, bent, fly, unfold, swoop, dead, air, claw, turn, up more, up, down, down more", joins=["stand>claw", "claw>crouch", "claw>unfold", "crouch>unfold", "unfold>land", "swoop>unfold", "land>dazed", "toss>dazed", "toll>dazed", "run>dazed", "rear>toll", "back>bent", "bent>dead"],
+        apart="sleep, back, bent, fly, unfold, swoop, dead, air, claw, turn, up more, up, down, down more", joins=["stand>claw", "claw>crouch", "claw>unfold", "crouch>unfold", "unfold>land", "swoop/0>unfold", "unfold>fly", "unfold>up more", "down>unfold", "fly>swoop", "fly>crouch", "land>dazed", "toss>dazed", "toll>dazed", "run>dazed", "rear>toll", "back>bent", "bent>dead"],
         layers="tock",
         tags=[("stand", 8, 100, 16), ("sleep", 2, 700, 10), ("claw", 4, 110, -10), ("brace", 3, 90, -8), ("run", 8, 45, 16), ("dazed", 4, 200, 12), ("back", 4, 80, 12),
               ("bent", 2, 200, -5), ("fly", 6, 25, 6), ("unfold", 2, 60, -4), ("swoop", 3, 40, -9), ("windup", 3, 60, -8), ("toss", 3, 60, -7), ("crouch", 3, 100, -8), ("land", 2, 120, -6),
-              ("rear", 3, 100, -8), ("toll", 2, 60, -5), ("sorry", 2, 250, 8), ("air", 4, 80, -10), ("dead", 1, 800, 1),
+              ("rear", 3, 100, -8), ("toll", 2, 60, -5), ("sorry", 2, 250, 8), ("air", 4, 80, -18), ("dead", 1, 800, 1),
               ("turn", 3, 40, -6), ("up more", 6, 25, 6), ("up", 6, 25, 6), ("down", 6, 25, 6), ("down more", 6, 25, 6)]),
     "hush": dict(
         out="sprites/enemies/hush", size=(640, 440), origin=(270, 320), **{"with": "critters"}, base="sit", apart="afloat, rise, leap, lash, swipe, bite, let",
@@ -101,9 +101,10 @@ MOBS = {
         tags=[("calm", 2, 250, 16), ("jaws", 3, 120, -10), ("bite", 3, 60, -7), ("dazed", 2, 200, 14), ("limp", 1, 500, 1), ("door", 4, 60, -10),
               ("ring", 192, 50, 192), ("ring limp", 24, 500, 24), ("tail", 96, 300, 96), ("lunging", 24, 100, 24), ("turning", 24, 100, 24), ("falling", 24, 100, 24)]),
     "rime": dict(
-        out="sprites/enemies/rime", size=(330, 330), origin=(165, 210), rows=4, across=6144, **{"with": "critters sheet"}, base="flap", apart="hang, stir, dive, wrap, call, limp, bell, stuck, back, forth, turn, plunge, tumble",
-        layers="moth", joins=["rear>dive", "breath>call", "call>flap", "spread>wrap", "wrap>pant", "dive>pant", "glide>pant", "limp>pant"],
-        tags=[("hang", 2, 700, 12), ("stir", 4, 160, -16), ("flap", 6, 70, 18), ("rear", 3, 90, -10), ("dive", 2, 70, 5), ("glide", 2, 120, 7), ("breath", 2, 200, -9), ("call", 2, 80, 6), ("bell", 2, 90, -8), ("stuck", 2, 160, 10),
+        out="sprites/enemies/rime", size=(330, 330), origin=(165, 210), rows=4, across=8000, **{"with": "critters sheet"}, base="flap", apart="hang, stir, wrap, call, limp, bell, stuck, back, forth, turn, plunge, tumble",
+        layers="moth", joins=["rear>plunge", "plunge/0>pant", "plunge/0>flap", "breath>call", "call>flap", "spread>wrap", "wrap>pant", "wrap>flap", "glide>pant", "limp>pant", "stir>flap",
+            "flap>bell", "bell>flap", "bell>stuck", "stuck>flap", "stuck>tumble", "pant>tumble", "tumble/4>limp", "tumble/4>pant"],
+        tags=[("hang", 2, 700, 12), ("stir", 4, 160, -16), ("flap", 6, 70, 18), ("rear", 3, 90, -10), ("glide", 2, 120, 7), ("breath", 2, 200, -9), ("call", 2, 80, 6), ("bell", 2, 90, -8), ("stuck", 2, 160, 10),
               ("spread", 3, 100, -12), ("wrap", 2, 60, -6), ("pant", 4, 180, 16), ("limp", 2, 500, 10),
               ("back", 6, 70, 18), ("forth", 6, 70, 18), ("turn", 3, 40, -6), ("plunge", 3, 60, -9), ("tumble", 12, 40, 24)]),
     "rime-amber": dict(
@@ -607,7 +608,8 @@ def move(tmp, name, mob, out):
     pairs = [(base, t) for t in keys if base and t != base and t not in mob.get("apart", "").split(", ")] + [tuple(j.split(">")) for j in mob.get("joins", [])]
     joins = []
     for a, b in pairs:
-        joins.append({"a": a, "b": b, "at": count + 1, "to": keys[b][0], "n": JOIN, "from": keys[a][0] + (keys[a][1] - 1 if keys[a][4] else 0)})
+        (a, last), (b, first) = [(t.split("/") + [None])[:2] for t in (a, b)]
+        joins.append({"a": a, "b": b, "at": count + 1, "to": keys[b][0] + int(first or 0), "n": JOIN, "from": keys[a][0] + (int(last) if last else keys[a][1] - 1 if keys[a][4] else 0)})
         count += JOIN
     more = "TAGS = %s, JOINS = %s" % (json.dumps([dict(at=k[0], keys=k[1], n=k[3], once=k[4]) for k in keys.values()]), json.dumps(joins))
     size = max(12, -(-count // PARTS))
