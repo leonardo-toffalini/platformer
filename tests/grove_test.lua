@@ -2,7 +2,7 @@
 local Decor = require("libs.decor")
 local Thorns = require("libs.thorns")
 local Grove = require("libs.grove")
-local FRAMES, CELL = 72, 32 -- as in tools/spriteGen/build.py
+local FRAMES, CELL = 270, 32 -- as in tools/spriteGen/build.py
 local panes, by = dofile("maps/hollow/layout.lua").panes, {}
 for _, def in ipairs(panes) do by[def.gx .. "," .. def.gy] = def end
 local function around(def)
@@ -19,7 +19,7 @@ for _, def in ipairs(panes) do
   behind = behind + #g.behind
   assert(not boss or #g.behind == 0, def.id .. ": a fight needs a clear view")
   for _, it in ipairs(g.behind) do
-    assert(it.frame >= 0 and it.frame % 4 == 0 and it.frame + 3 < FRAMES, "no frame " .. it.frame)
+    assert(it.frame >= 0 and it.frame % 15 == 0 and it.frame + 14 < FRAMES, "no frame " .. it.frame)
     local k, r = Grove.KINDS[it.kind], math.floor(it.y / CELL + 0.5)
     for c = math.floor((it.x - k.half - Grove.DRIFT) / CELL), math.floor((it.x + k.half + Grove.DRIFT) / CELL) do
       local where = ("%s: %s at %d, %d"):format(def.id, it.kind, c, r)

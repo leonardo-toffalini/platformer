@@ -8,20 +8,24 @@ R.amber = ["#4e142c", "#9c301e", "#e06a1e", "#ffa636", "#ffd87a", "#fffbe0"];
 R.wing = ["#4c4878", "#7c80ac", "#a8b4d4", "#8088b4", "#d4e0f0", "#f8fcff"];
 
 // walk: 0..1 through its stride, far: how long it is; tilt: its wing cases swung up; daze: 0..1 through its swaying;
-// kick: 0..1, on its back, legs flailing; rake: 0..1, a front foot scraping
+// rock: how far its body is tipped over its feet, radians, dazed; kick: 0..1, on its back, legs flailing; spin: and how far it has turned over in
+// the air, radians; rake: 0..1, a front foot scraping
 function pose(o) {
   var L = {}, up = o.tilt != null, dazed = o.daze != null, back = o.kick != null, w = o.walk, far = o.far || 5;
   var bob = w == null ? 0 : Math.round(0.5 - 0.5 * Math.cos(w * 4 * PI)), cy = (up ? -6.5 : -8.5) - bob + (dazed ? 1.5 : 0), cx = -4;
-  function part() { return back ? new Part().turn(PI, 0, -13.5) : new Part(); }
+  var spin = o.spin || 0, rock = o.rock || 0;
+  function part(whole) { return back ? new Part().turn(PI + (whole ? 0 : spin), 0, -13.5) : rock ? new Part().turn(rock, 0, -3) : new Part(); }
+  function spun(q) { var c = Math.cos(spin), s = Math.sin(spin), x = q[0], y = q[1] + 13.5; return [x * c - y * s, x * s + y * c - 13.5, q[2]]; }
   function leg(p, hip, out, phase, dim, front) {
     if (back) { // held up and jerking about
-      var j = wave(o.kick + phase + hip * 0.03), h = p.at(hip, cy + 1), n = [h[0] - out * 0.7 + j * 2.5, h[1] - 7], t = [n[0] - out * 0.3 + j * 3.5, n[1] - 5 + Math.abs(j) * 2];
-      p.limb([[h[0], h[1], 2.1], [n[0], n[1], 1.6]], "leg", dim, true); p.limb([[n[0], n[1], 1.4], [t[0], t[1], 0.8]], "leg", dim, true); return;
+      var j = wave(o.kick + phase + hip * 0.03), h = part(true).at(hip, cy + 1), n = [h[0] - out * 0.7 + j * 2.5, h[1] - 7], t = [n[0] - out * 0.3 + j * 3.5, n[1] - 5 + Math.abs(j) * 2];
+      p.limb([[h[0], h[1], 2.1], [n[0], n[1], 1.6]].map(spun), "leg", dim, true); p.limb([[n[0], n[1], 1.4], [t[0], t[1], 0.8]].map(spun), "leg", dim, true); return;
     }
     var g = w == null ? [0, 0] : gait(w + phase, far, 3.4), fx = hip + out * (up ? 1.6 : dazed ? 1.7 : 1) + g[0], fy = g[1];
     if (front && o.rake != null) { var q = gait(o.rake, 5, 5); fx = hip + out + 3 + q[0]; fy = q[1]; }
     var kx = hip + out * (up ? 0.7 : 0.8) + (fx - hip - out) * 0.45, ky = cy + (up ? -0.5 : 1.5) + fy * 0.5;
-    p.limb([[hip, cy + 1, 1.9], [kx, ky, 1.5]], "leg", dim); p.limb([[kx, ky, 1.3], [fx, fy - 1, 0.8]], "leg", dim); p.limb([[fx, fy, 0.7], [fx + 2.4, fy, 0.7]], "leg", dim - 1);
+    var hp = rock ? p.at(hip, cy + 1) : [hip, cy + 1]; kx += (hp[0] - hip) * 0.6; ky += (hp[1] - cy - 1) * 0.6; // the feet stay where they are
+    p.limb([[hp[0], hp[1], 1.9], [kx, ky, 1.5]], "leg", dim, true); p.limb([[kx, ky, 1.3], [fx, fy - 1, 0.8]], "leg", dim, true); p.limb([[fx, fy, 0.7], [fx + 2.4, fy, 0.7]], "leg", dim - 1, true);
   }
   var hips = [[-11, -5], [-2, 0.5], [7, 5]], i;
   var lf = L.legsFar = part(), ln = L.legsNear = part();
@@ -73,4 +77,9 @@ frames.push({ tilt: 0.3 }, { tilt: 0.75, flutter: 2 }, { tilt: 1.12 });
 for (i = 0; i < 4; i++) frames.push({ tilt: 1 + 0.04 * (i % 2), rake: i / 4, jaw: 1 });
 for (i = 0; i < 6; i++) frames.push({ tilt: 1 + 0.05 * wave(i / 3), walk: i / 6, far: 7, flutter: i % 2 * 2, jaw: 1 });
 frames.push({ tilt: 0.9 });
+if (NAME === "beetle-turns") { // libs/beetle.lua: dazed, rocking on its feet: seven tilts for each of its four; then turning over in the air
+  frames = [];
+  for (i = 0; i < 28; i++) frames.push({ daze: (i % 4) / 4, rock: (Math.floor(i / 4) - 3) * 0.055 });
+  for (i = 0; i < 24; i++) frames.push({ kick: (i % 8) / 8, spin: i * PI / 12 });
+}
 draw(frames, pose);

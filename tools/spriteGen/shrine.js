@@ -1,6 +1,6 @@
 // A shrine: the post, with a lamplighter's lantern to hang from it. The origin is the top of the lantern's rope, where the
 // game swings it from; the post's foot is 106 px below and 40 to the left. Frames: the post, then the lantern empty, dim
-// and lit (four: its lights turn).
+// and lit (four: its lights turn), each in the nine ways it hangs as it swings (libs/shrine.lua has the same).
 R.moss = ["#173438", "#2a5a48", "#468456", "#74b064", "#b4dc84", "#ecfab8"];
 function post(L) {
   var p = L.post = new Part(), g = L.plants = new Part(), i, x, y, a = new Part();
@@ -24,7 +24,7 @@ function post(L) {
 }
 function lantern(state, t) { return function (L) {
   var r = L.rope = new Part(), b = L.inside = new Part(), w = L.weave = new Part(), y, i, cy = 40, lit = state === 2; b.keep = w.keep = true;
-  for (y = -3; y < 18; y++) { r.set(y % 4 < 2 ? 0 : 1, y, "reed", 3); r.set(y % 4 < 2 ? 1 : 0, y, "reed", 1); } r.body(0, 0, 3.4, 2.6, 0, "reed", 0); r.ink(true);
+  for (y = -3; y < 18; y++) { r.dot(y % 4 < 2 ? 0 : 1, y, "reed", 3); r.dot(y % 4 < 2 ? 1 : 0, y, "reed", 1); } r.body(0, 0, 3.4, 2.6, 0, "reed", 0); r.ink(true);
   b.body(0, cy, 17, 21.5, 0, state ? "glow" : "bark", 0.04, function (u, v) {
     var d = Math.sqrt(u * u + (v - 0.12) * (v - 0.12) * 1.1);
     if (!state) return d < 0.6 ? 0 : 1;
@@ -34,12 +34,12 @@ function lantern(state, t) { return function (L) {
   if (state) for (i = 0; i < (lit ? 6 : 2); i++) { var a = 2 * PI * (t + i / 6), fx = Math.round(Math.sin(a + i) * 9), fy = cy + 2 + Math.round(Math.cos(a * (i % 2 ? 1 : -1)) * 11); b.dot(fx, fy, "glow", lit ? 5 : 4); b.dot(fx + 1, fy, "glow", lit ? 5 : 3); }
   // willow canes up and down, and rings of reed woven through them
   for (y = -21; y <= 21; y++) { var half = 17.5 * Math.sqrt(1 - Math.pow(y / 22, 2));
-    for (i = -3; i <= 3; i++) { var x = Math.sin(i * 0.43) / Math.sin(1.45) * half; w.set(x, cy + y, "bark", i < 0 ? 4 : i < 2 ? 3 : 2); if (Math.abs(i) < 3) w.set(x + 1, cy + y, "bark", 1); }
-    if ((y + 22) % 7 < 2) for (x = -half; x <= half; x++) { var o = Math.sin((x / half * 3 + Math.floor((y + 22) / 7)) * PI); if (o > -0.6) w.set(x, cy + y + Math.round(2 * (1 - x * x / half / half)) - 1, "reed", ((y + 22) % 7 ? 1 : 3) - (x > half * 0.4 ? 1 : 0)); }
+    for (i = -3; i <= 3; i++) { var x = Math.sin(i * 0.43) / Math.sin(1.45) * half; w.dot(x, cy + y, "bark", i < 0 ? 4 : i < 2 ? 3 : 2); if (Math.abs(i) < 3) w.dot(x + 1, cy + y, "bark", 1); }
+    if ((y + 22) % 7 < 2) for (x = -half; x <= half; x++) { var o = Math.sin((x / half * 3 + Math.floor((y + 22) / 7)) * PI); if (o > -0.6) w.dot(x, cy + y + Math.round(2 * (1 - x * x / half / half)) - 1, "reed", ((y + 22) % 7 ? 1 : 3) - (x > half * 0.4 ? 1 : 0)); }
   }
   w.ink(true);
   var h = new Part(); h.body(0, 19, 9, 4, 0, "bark", 0); h.body(0, 61, 7, 3, 0, "bark", 0); h.limb([[0, 63, 1.4], [0, 70, 0.8], [1, 74, 0.5]], "reed", 0); h.limb([[-2, 63, 1], [-3, 70, 0.5]], "reed", 1); h.ink(true); w.stamp(h);
 }; }
-var frames = [post, lantern(0, 0), lantern(1, 0.1)];
-for (var i = 0; i < 4; i++) frames.push(lantern(2, i / 4));
-draw(frames, function (f) { var L = {}; f(L); return L; });
+var frames = [[post, 0]];
+[lantern(0, 0), lantern(1, 0.1), lantern(2, 0), lantern(2, 0.25), lantern(2, 0.5), lantern(2, 0.75)].forEach(function (f) { for (var i = -4; i <= 4; i++) frames.push([f, i * 0.02]); });
+draw(frames, function (f) { var L = {}; SPUN = f[1]; f[0](L); return L; });

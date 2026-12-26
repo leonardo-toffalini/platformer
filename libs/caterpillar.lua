@@ -1,5 +1,6 @@
 local Mob = require("libs.mob")
 local cells = require("sprites.enemies.cells")
+local Smooth = require("libs.smooth")
 
 -- The spiky caterpillar: the first mob anybody meets. It inches back and forth around the spot where it lives, whatever the frog
 -- does: no attacks and no wits, it only hurts to touch. One poke is enough for it: it is
@@ -84,9 +85,10 @@ function Caterpillar:draw()
   local down, middle = T.pressed + (T.flat - T.pressed) * k, math.floor(self:middle() + 0.5)
   love.graphics.push()
   love.graphics.translate(middle, math.floor(feet + 0.5))
-  love.graphics.scale(1 + T.wider * down / T.flat, 1 - down)
+  local wide, tall = 1 + T.wider * down / T.flat, 1 - down
+  love.graphics.scale(wide, tall)
   love.graphics.setColor(1, 1, 1, alpha)
-  self:drawFrame("inch", time, x - middle, 0)
+  Smooth.draw(self:image(), wide, tall, self.drawFrame, self, "inch", time, x - middle, 0)
   love.graphics.setColor(1, 1, 1)
   love.graphics.pop()
 end

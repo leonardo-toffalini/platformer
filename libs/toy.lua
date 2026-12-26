@@ -12,9 +12,16 @@ local Toy = {}
 Toy.__index = Toy
 
 local KINDS = { ["0"] = "reeds", ["1"] = "clock", ["2"] = "puff", ["3"] = "heap", ["4"] = "fern", [";"] = "bells", ["!"] = "chime" }
-local CELL, W, H, OX, OY, WIDE = 32, 80, 96, 40, 72, 8
-local REED, CLOCK, BARE, PUFF, HEAP, LEAF, FERN, BELLS, BAR, HUSK, SEED = 0, 12, 16, 20, 26, 29, 37, 43, 47, 48, 51
-local TALL = { 74, 60, 56 } -- each kind of reed with its head
+local CELL, W, H, OX, OY, WIDE = 32, 80, 96, 40, 72, 15
+local POSES = #Decor.LEANS -- what stands has so many pictures for each of its states, one for each way it leans
+local REED, CLOCK, BARE, PUFF, HEAP, LEAF, FERN, BELLS, BAR, HUSK, SEED = 0, 45, 60, 75, 88, 91, 99, 279, 384, 389, 434
+local FOLDS = 11 -- the last picture of a shy fern rolling up, from 0
+local TALL, STEM = { 74, 60, 56 }, { 62, 52, 44 } -- each kind of reed with its head, and its stem alone
+-- the pieces that a reed is cut into: from where to where, as a part of its height. The next that comes close is what falls
+local PIECES = { { 0.1, 1 }, { 0.3, 1 }, { 0.5, 1 }, { 0.72, 1 }, { 0.1, 0.7 }, { 0.4, 0.7 }, { 0.1, 0.4 } }
+-- how a chime's twig is tipped and what hangs from it is turned in each of their pictures
+local TIPS = { -0.08, -0.04, 0, 0.04, 0.08 }
+local SWINGS = { -1.3, -0.9, -0.6, -0.42, -0.28, -0.17, -0.08, 0, 0.08, 0.17, 0.28, 0.42, 0.6, 0.9, 1.3 }
 
 local T = {
   gravity = 620, lies = 9, fade = 1.2,    -- what was cut or kicked up: how long it stays, and then goes
@@ -150,8 +157,12 @@ function touched.bells(self, o, _, struck, hard, fell) if struck or hard or fell
 local REACH = { clock = { 9, 48 }, puff = { 13, 22 }, heap = { 24, 16 }, fern = { 28, 30 }, bells = { 18, 38 } } -- half as wide, and how tall
 
 local function cut(self, s, floor, at, dir)
-  local long = s.h - at
-  bit(self, { kind = "reed", reed = s, frame = REED + s.kind * 4, from = at, x = s.x, y = floor - at - long / 2, floor = floor - 3, long = long,
+  local long, tall, piece, off = s.h - at, TALL[s.kind + 1], 1, 9
+  for i, p in ipairs(PIECES) do
+    local d = math.abs(p[1] - at / tall) + math.abs(p[2] - s.h / tall)
+    if d < off then piece, off = i, d end
+  end
+  bit(self, { kind = "reed", reed = s, frame = (s.kind * #PIECES + piece - 1) * 16, from = at, x = s.x, y = floor - at - long / 2, floor = floor - 3, long = long,
     vx = dir * rnd(25, 80), vy = -rnd(60, 130), va = dir * rnd(2.5, 5), a = 0, life = T.lies + rnd(0, 2) })
   if s.h > 40 and s.kind ~= 1 then seeds(self, s.x, floor - s.h + 6, 2, dir) end
   s.h, s.v = at, s.v + dir * 5
@@ -225,46 +236,69 @@ end
 ---------------------------------------------------------------- drawing
 
 local image, quad
--- a frame with its origin at x, y; from, to: only its rows from `from` above the origin down to `to`; kx: how far it leans over
-local function sprite(frame, x, y, o)
-  o = o or {}
+-- a frame with its origin at x, y; from, to: only its rows from `from` above the origin down to `to`
+local function sprite(frame, x, y, flip, from, to)
   if not image then
     image = love.graphics.newImage("sprites/places/toys.png")
     image:setFilter("nearest", "nearest")
     quad = love.graphics.newQuad(0, 0, W, H, image:getDimensions())
   end
-  local y0, y1 = OY - (o.from or OY), OY - (o.to or OY - H)
+  local y0, y1 = OY - (from or OY), OY - (to or OY - H)
   quad:setViewport(frame % WIDE * W, math.floor(frame / WIDE) * H + y0, W, y1 - y0)
-  local f = o.flip and -1 or 1
-  love.graphics.draw(image, quad, math.floor(x + 0.5), math.floor(y + 0.5), o.a or 0, f, 1, OX, o.oy or OY - y0, -(o.push or 0) * f)
+  love.graphics.draw(image, quad, math.floor(x + 0.5), math.floor(y + 0.5), 0, flip and -1 or 1, 1, OX, OY - y0)
+end
+
+-- how far a reed's stem is off to the side at a height h up it, and how high that is, when it leans so far (Decor.LEANS): as reed() in
+-- tools/spriteGen/toys.js draws it
+local function stemAt(kind, h, lean)
+  local breeze = math.max(-1, math.min(1, lean))
+  local bend, x = (lean - breeze) * 0.3 / 80, breeze * 7 * (h / STEM[kind + 1]) ^ 2
+  if bend == 0 then return x, h end
+  local a = bend * h
+  return (1 - math.cos(a)) / bend + x * math.cos(a), math.sin(a) / bend - x * math.sin(a)
 end
 
 local draw = {}
 function draw.reeds(self, o, front)
   for _, s in ipairs(o.stalks) do if s.front == front then
-    local whole = s.h == TALL[s.kind + 1]
-    sprite(REED + s.kind * 4 + (whole and Decor.lean(self.wx + s.x, s.x) or 0), s.x, o.y, { from = whole and OY or s.h, to = front and 0 or -4, push = s.push })
-    if not whole then -- the cut, still wet
+    local pose, lean = Decor.pose(self.wx + s.x, s.x, s.push)
+    local frame, to = REED + s.kind * POSES + pose, front and 0 or -4
+    if s.h == TALL[s.kind + 1] then sprite(frame, s.x, o.y, false, nil, to)
+    else -- the cut, still wet
+      local x, h = stemAt(s.kind, s.h, lean)
+      h = math.floor(h + 0.5)
+      sprite(frame, s.x, o.y, false, h, to)
       love.graphics.setColor(0.98, 0.96, 0.76)
-      love.graphics.rectangle("fill", math.floor(s.x + s.push * s.h + 0.5) - 2, o.y - s.h, 4, 2)
+      love.graphics.rectangle("fill", math.floor(s.x + x + 0.5) - 2, o.y - h, 4, 2)
       love.graphics.setColor(1, 1, 1)
     end
   end end
 end
-function draw.clock(self, o) sprite((o.stage > 0 and BARE or CLOCK) + Decor.lean(self.wx + o.x, o.seed), o.x, o.y, o) end
-function draw.puff(_, o) sprite(PUFF + (o.t < 0.07 and 1 or o.t < 0.4 and 2 or o.t < 3 and 3 or o.t < 4 and 4 or o.t < 4.6 and 5 or 0), o.x, o.y) end
-function draw.heap(_, o) sprite(HEAP + o.stage, o.x, o.y, { flip = o.flip }) end
-function draw.fern(self, o) sprite(FERN + math.floor((o.shut or 0) * 5 + 0.5), o.x, o.y, { push = o.push + 0.05 * Breeze.at(self.wx + o.x) }) end
-function draw.bells(_, o) sprite(BELLS + (o.t < 0.08 and 2 or o.t < 0.2 and 3 or o.t < T.lit and 1 or 0), o.x, o.y, o) end
+function draw.clock(self, o) sprite((o.stage > 0 and BARE or CLOCK) + Decor.pose(self.wx + o.x, o.seed, o.push), o.x, o.y) end
+-- a puffball: pressed, blowing, empty, and filling again
+function draw.puff(_, o)
+  local t = o.t
+  sprite(PUFF + (t < 0.05 and 1 or t < 0.1 and 2 or t < 0.4 and 3 + math.floor((t - 0.1) * 10) or t < 3 and 6 or t < 4.6 and 7 + math.floor((t - 3) / 1.6 * 6) or 0), o.x, o.y)
+end
+function draw.heap(_, o) sprite(HEAP + o.stage, o.x, o.y, o.flip) end
+function draw.fern(self, o)
+  sprite(FERN + math.floor((o.shut or 0) * FOLDS + 0.5) * POSES + Decor.pose(self.wx + o.x, o.seed, o.push), o.x, o.y)
+end
+-- its states in the sheet: asleep, going out, lit, struck, and three in which it springs back
+function draw.bells(self, o)
+  local t = o.t
+  local state = t < 0.08 and 3 or t < 0.29 and 4 + math.floor((t - 0.08) / 0.07) or t < T.lit - 0.3 and 2 or t < T.lit and 1 or 0
+  sprite(BELLS + math.min(6, state) * POSES + Decor.pose(self.wx + o.x, o.seed, o.push), o.x, o.y)
+end
 function draw.chime(_, o)
   local y = o.y - 40
   for d = -1, 1, 2 do Decor.vine(o.x, o.top, o.x + d * 18, y) end
   for i, h in ipairs(o.husks) do
     local x0, x1, y1 = o.x + h.at, o.x + h.at + math.sin(h.a) * h.len, y + math.cos(h.a) * h.len
     Decor.vine(x0, y, x1, y1, { 0.8, 0.76, 0.66 })
-    sprite(HUSK + i - 1, x1, y1, { a = -math.floor(h.a * 8 + 0.5) / 8, to = -24, from = 6 })
+    sprite(HUSK + (i - 1) * #SWINGS + Decor.nearest(SWINGS, -h.a), x1, y1)
   end
-  sprite(BAR, o.x, y, { a = o.push })
+  sprite(BAR + Decor.nearest(TIPS, o.push), o.x, y)
 end
 
 -- front: what stands before the frog
@@ -275,7 +309,7 @@ function Toy:draw(front)
   for _, b in ipairs(self.bits) do
     local k = math.min(1, (b.life - b.t) / T.fade)
     lg.setColor(1, 1, 1, k)
-    if b.kind == "reed" then sprite(b.frame, b.x, b.y, { from = b.from + b.long, to = b.from, oy = b.long / 2, a = math.floor(b.a * 6 + 0.5) / 6 })
+    if b.kind == "reed" then Decor.sprite("cutreeds", b.frame + math.floor(b.a / math.pi * 8 + 0.5) % 16, b.x, b.y)
     elseif b.kind == "leaf" then sprite(b.frame + (b.down and 0 or math.floor(b.t * b.turn) % 4), b.x, b.y)
     elseif b.kind == "seed" then sprite(SEED + math.floor(b.t * b.turn) % 2, b.x, b.y)
     else

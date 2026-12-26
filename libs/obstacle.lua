@@ -24,6 +24,11 @@ local TWINS = { ["8"] = 70, ["9"] = 60 } -- how far they go up and down
 local WILLOW = { l = 8, t = 8, a = 8, u = 8, d = 8, e = 4, p = 7, b = 7, O = 7, n = 0, N = 0, M = 0, ["8"] = 0, ["9"] = 0 }
 -- past the great tree the sheet has 25 frames for each kit of libs/looks.lua, with no gaps: how many the same is further back
 local WILD = { l = 0, t = 0, a = 0, u = 0, d = 0, e = 8, p = 12, b = 12, O = 12, n = 19, N = 19, M = 19, ["8"] = 0, ["9"] = 0 }
+-- What folds, shuts and springs has a sheet of its own in the first two levels, obstacles-moves, with every picture in between: the first of
+-- each there, and how many there are
+local MOVES = { e = { 0, 12 }, n = { 24, 8 }, N = { 24, 8 }, M = { 32, 7 } }
+-- how the cap goes on after it has thrown the frog, for so many seconds: from one picture to the next, 0 pressed flat, 3 at rest, 6 sprung up
+local THROW = { { 0, 2 }, { 0.03, 0 }, { 0.1, 0 }, { 0.15, 6 }, { 0.2, 5.4 }, { 0.27, 2 }, { 0.34, 3.7 }, { 0.42, 3 } }
 local T = {
   swing = 64, swingTime = 3.4,       -- how far to each side, and there and back
   drift = 4 * CELL, driftSpeed = 90, -- how far to each side at most, and the fastest it goes
@@ -213,9 +218,10 @@ function Obstacle:update(dt, player, still, ox, oy)
     return
   elseif ch == "M" then
     self.load = math.max(0, self.load - dt)
+    self.thrown = self.thrown and self.thrown < THROW[#THROW][1] and self.thrown + dt or nil
     if over(s.x) and player.vy >= 0 and math.abs(feet - s.y - oy) < 1 then
       player:spring(T.spring)
-      self.load = 0.2
+      self.load, self.thrown = 0.2, 0
     end
     return
   elseif ch == "b" then
@@ -244,10 +250,38 @@ function Obstacle:update(dt, player, still, ox, oy)
   s.x, s.y, self.t = x, y, self.t + dt
 end
 
+-- Which picture in obstacles-moves it shows. The leaf bends under the frog, folds and spreads again; the flower shuts and opens; the cap springs
+function Obstacle:moves()
+  local ch, many = self.o.ch, MOVES[self.o.ch][2]
+  local at
+  if ch == "e" then
+    local l = self.load
+    local left = T.hold + T.gone - l
+    if l == 0 then at = 0
+    elseif left < 0.36 then at = left < 0.12 and 3 * left / 0.12 or 3 + 8 * (left - 0.12) / 0.24
+    else at = l < T.hold and math.min(3, l / 0.03) or math.min(11, 3 + 8 * (l - T.hold) / 0.14) end
+  elseif ch == "M" then
+    at = 3
+    for i = 2, #THROW do
+      local a, b = THROW[i - 1], THROW[i]
+      if self.thrown and self.thrown >= a[1] and self.thrown < b[1] then at = a[2] + (b[2] - a[2]) * (self.thrown - a[1]) / (b[1] - a[1]) end
+    end
+  else
+    local open, shut = self:beat()
+    if open then at = math.max(0, 3 * (1 - (T.open - open) / 0.12)) -- it carries the frog until it is half shut
+    else at = math.min(7, 3 + shut / 0.03, 7 * (T.shut - shut) / 0.26) end
+  end
+  return math.max(0, math.min(many - 1, math.floor(at + 0.5)))
+end
+
 function Obstacle:draw()
   local o, s, frame = self.o, self.solid, self.o.frame
   local x, y = s.x + s.w / 2, s.y
   if o.tie then return self:drawTwin(x, y) end
+  local sheet, moves = o.sheet, MOVES[o.ch]
+  if moves and sheet == "obstacles" then
+    sheet, frame = "obstacles-moves", moves[1] + (o.ch == "e" and o.frame ~= SIZES.e["2x1"] and moves[2] or 0) + self:moves()
+  else moves = nil end
   if o.ch == "a" or o.ch == "p" or o.ch == "b" then
     local d = o.ch == "b" and 60 or 34
     for i = -d, d, 2 * d do Decor.vine(o.x + o.w / 2 + i, o.top - 8, x + i, y + 4, o.cord, o.fade) end
@@ -260,10 +294,12 @@ function Obstacle:draw()
   elseif o.ch == "n" or o.ch == "N" then
     local open, shut = self:beat()
     y = o.y
-    if open and open > T.open - T.warn then x, frame = x + math.floor(open * 30) % 2, frame + (open > T.open - 0.12 and 1 or 0)
-    elseif shut then frame = frame + (shut > T.shut - 0.15 and 1 or 2) end
+    if open and open > T.open - T.warn then x = x + math.floor(open * 30) % 2 end
+    if moves then -- its picture is found already
+    elseif open then frame = frame + (open > T.open - 0.12 and 1 or 0)
+    else frame = frame + (shut > T.shut - 0.15 and 1 or 2) end
     Decor.vine(x + 2, y + 68, x - 3, o.foot, o.stalk, o.fade)
-  elseif o.ch == "M" then frame = frame + (self.load > 0.08 and 1 or self.load > 0 and 2 or 0) -- pressed, then sprung up
+  elseif o.ch == "M" then frame = moves and frame or frame + (self.load > 0.08 and 1 or self.load > 0 and 2 or 0) -- pressed, then sprung up
   elseif o.ch == "u" then
     local k = self.t % (T.up + T.fall + T.down + T.rise)
     if k > T.up - 0.35 and k < T.up then x = x + math.floor(k * 30) % 2 end -- it shivers before it goes
@@ -273,11 +309,10 @@ function Obstacle:draw()
     Decor.vine(x + 2, y + 68, x - 3, o.foot, o.stalk, o.fade)
     local l = self.load
     local left = T.hold + T.gone - l
-    frame = frame + (l == 0 and 0 or l < T.hold and 1 or (l < T.hold + 0.08 or left < 0.24) and 2 or 3)
+    if not moves then frame = left < 0.12 and l > 0 and frame + 1 or frame + (l == 0 and 0 or l < T.hold and 1 or (l < T.hold + 0.08 or left < 0.24) and 2 or 3) end
     if l > 0 and l < T.hold and left < T.gone + 0.3 then x = x + math.floor(l * 30) % 2 end
-    if left < 0.12 then frame = o.frame + 1 end
   end
-  Decor.sprite(o.sheet, frame, x, y)
+  Decor.sprite(sheet, frame, x, y)
 end
 
 -- the chairs and lamps, from the sheet of the spiders' house (tools/spriteGen/spider-house.js): its cell, its origin, frames across

@@ -7,10 +7,30 @@ function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function wave(t) { return Math.sin(t * 2 * PI); }
 
 // a part: a ramp and a step for each pixel, so that it can be outlined in its own darkest color
-function Part() { this.r = new Array(W * H); this.s = new Int8Array(W * H); this.out = []; this.y0 = H; this.y1 = -1; } // y0, y1: the rows it has pixels in
+function Part() { this.r = new Array(W * H); this.s = new Int8Array(W * H); this.out = []; this.y0 = H; this.y1 = -1; if (SPUN) this.turn(SPUN, 0, 0); } // y0, y1: the rows it has pixels in
+var SPUN = 0; // while this is set every new part is turned by so much around the origin: a whole picture for what swings or tumbles
 // everything drawn after this is turned by a around px, py
 Part.prototype.turn = function (a, px, py) { this.a = a; this.px = px; this.py = py; return this; };
-Part.prototype.at = function (x, y) { if (!this.a) return [x, y]; var c = Math.cos(this.a), s = Math.sin(this.a), dx = x - this.px, dy = y - this.py; return [this.px + dx * c - dy * s, this.py + dx * s + dy * c]; };
+Part.prototype.at = function (x, y) {
+  if (this.a) { var c = Math.cos(this.a), s = Math.sin(this.a), dx = x - this.px, dy = y - this.py; x = this.px + dx * c - dy * s; y = this.py + dx * s + dy * c; }
+  return BEND ? bent(x, y) : [x, y];
+};
+// What gives way: while BEND is set, all that is drawn is bent over to the side, more and more from FOOT on, by that angle (radians, to the
+// right) TALL pixels further. HANG: it hangs down from there. Every leaf and every stretch of a stalk is moved and turned as a whole
+// and then drawn, so that nothing is sheared: that is how anything here should move, never by pushing about pixels that are drawn already
+var BEND = 0, FOOT = 0, TALL = 48, HANG = false;
+function bend(by, tall, hang, foot) { BEND = by; TALL = tall || 48; HANG = !!hang; FOOT = foot || 0; }
+function bent(x, y) {
+  var h = HANG ? y - FOOT : FOOT - y; if (h <= 0) return [x, y];
+  var a = leaning(y), r = TALL / BEND, top = 0, b = a; // an arc of a circle, and straight on past 1.4 times TALL
+  if (h > 1.4 * TALL) top = h - 1.4 * TALL;
+  return [x + r * (1 - Math.cos(b)) + top * Math.sin(b), FOOT + (HANG ? 1 : -1) * (r * Math.sin(b) + top * Math.cos(b))];
+}
+function leaning(y) { return BEND * clamp((HANG ? y - FOOT : FOOT - y) / TALL, 0, 1.4); } // how far over it is at that height
+function turning(y) { return BEND ? (HANG ? -1 : 1) * leaning(y) : 0; } // and what that turns a thing by
+// The poses of a plant (libs/decor.lua picks one, POSES there): how far it leans, 0 upright, 1 in a gust, more when something runs into it
+var LEANS = [-3, -2.2, -1.5, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.5, 2.2, 3];
+function gives(lean, tall, hang) { bend((lean - clamp(lean, -1, 1)) * 0.3, tall, hang); return clamp(lean, -1, 1); } // sets BEND for what the breeze alone doesn't do
 Part.prototype.set = function (x, y, ramp, step) { x = Math.round(x) + OX; y = Math.round(y) + OY; if (x < 0 || y < 0 || x >= W || y >= H) return; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y; this.r[y * W + x] = ramp; this.s[y * W + x] = clamp(Math.round(step), 0, 5); };
 Part.prototype.dot = function (x, y, ramp, step) { var p = this.at(x, y); this.set(p[0], p[1], ramp, step); };
 function light(nx, ny) { // the step a round surface gets: key light from up and left, a little bounce from below
@@ -21,7 +41,7 @@ function light(nx, ny) { // the step a round surface gets: key light from up and
 // a rounded body. egg: > 0 makes the right end narrower. mark(u, v, step, nx, ny): another step, [ramp, step], or null for
 // no pixel; u and v run from -1 to 1 along the body and across it
 Part.prototype.body = function (cx, cy, rx, ry, rot, ramp, egg, mark) {
-  var c0 = this.at(cx, cy), a = (rot || 0) + (this.a || 0), c = Math.cos(a), s = Math.sin(a), m = Math.ceil(Math.max(rx, ry)) + 2;
+  var c0 = this.at(cx, cy), a = (rot || 0) + (this.a || 0) + turning(cy), c = Math.cos(a), s = Math.sin(a), m = Math.ceil(Math.max(rx, ry)) + 2;
   for (var y = Math.floor(c0[1] - m); y <= c0[1] + m; y++) for (var x = Math.floor(c0[0] - m); x <= c0[0] + m; x++) {
     var dx = x - c0[0], dy = y - c0[1], u = (dx * c + dy * s) / rx, v = (-dx * s + dy * c) / (ry * (1 - (egg || 0) * u));
     if (u * u + v * v > 1) continue;
@@ -66,7 +86,7 @@ Part.prototype.line = function (p, ramp, step, fixed) {
 // an insect's wing from its root: a (radians, 0 = right, counterclockwise), its length and half its width. Its steps: 1
 // membrane, 2 lit membrane, 3 veins, 5 the leading edge. flip: the leading edge on the other side
 Part.prototype.wing = function (x, y, a, len, wide, ramp, dim, flip) {
-  var p = this.at(x, y), A = -a + (this.a || 0), c = Math.cos(A), s = Math.sin(A), f = flip ? -1 : 1;
+  var p = this.at(x, y), A = -a + (this.a || 0) + turning(y), c = Math.cos(A), s = Math.sin(A), f = flip ? -1 : 1;
   for (var yy = Math.floor(p[1] - len - 2); yy <= p[1] + len + 2; yy++) for (var xx = Math.floor(p[0] - len - 2); xx <= p[0] + len + 2; xx++) {
     var dx = xx - p[0], dy = yy - p[1], t = (dx * c + dy * s) / len, v = (-dx * s + dy * c) * f;
     if (t < 0 || t > 1) continue;

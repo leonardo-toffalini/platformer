@@ -12,13 +12,20 @@ local CELL, COLS, ROWS = 32, 30, 20
 
 -- the sheets, as in build.py: the size of a cell and its origin
 local SHEETS = {
-  flora = { w = 96, h = 96, ox = 48, oy = 72 }, shelf = { w = 64, h = 56, ox = 16, oy = 10 },
+  flora = { w = 96, h = 96, ox = 48, oy = 72, poses = 15 }, shelf = { w = 64, h = 56, ox = 16, oy = 10 },
   trail = { w = 72, h = 112, ox = 36, oy = 6 }, thorns = { w = 200, h = 200, ox = 100, oy = 100 }, blades = { w = 232, h = 232, ox = 116, oy = 116 },
   hanging = { w = 64, h = 72, ox = 32, oy = 10 }, bough = { w = 152, h = 112, ox = 76, oy = 22 },
   gates = { w = 144, h = 144, ox = 72, oy = 132 }, obstacles = { w = 176, h = 160, ox = 88, oy = 40 },
-  grove = { w = 192, h = 184, ox = 96, oy = 112 }, veil = { w = 112, h = 96, ox = 56, oy = 48 }, front = { w = 240, h = 340, ox = 120, oy = 170 },
+  ["obstacles-moves"] = { w = 176, h = 160, ox = 88, oy = 40 },
+  stakes = { w = 72, h = 88, ox = 36, oy = 64 }, pods = { w = 96, h = 64, ox = 48, oy = 20 }, cagehalves = { w = 128, h = 72, ox = 64, oy = 10 }, cutreeds = { w = 88, h = 88, ox = 44, oy = 44 },
+  grove = { w = 192, h = 184, ox = 96, oy = 112, poses = 15 }, veil = { w = 112, h = 96, ox = 56, oy = 48 }, front = { w = 240, h = 340, ox = 120, oy = 170 },
 }
--- plants: the first of their variants in the sheet (each has four frames, leaning more and more), and how many there are
+-- How far a plant leans in each of its pictures, as in tools/spriteGen/kit.js: 0 upright, 1 in a gust, more when something runs into it,
+-- minus to the left. Each is drawn anew, so nothing is sheared. The sheets without poses have four that lean more and more
+local LEANS = { -3, -2.2, -1.5, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.5, 2.2, 3 }
+local SWINGS = { -0.75, -0.56, -0.4, -0.28, -0.19, -0.13, -0.09, -0.06, -0.03, 0, 0.03, 0.06, 0.09, 0.13, 0.19, 0.28, 0.4, 0.56, 0.75 } -- the same for a pod: its angle
+local SPLIT = 0.06 -- and a half of a cage is so much further open in each picture than in the last
+-- plants: the first of their variants in the sheet, and how many there are
 local FLORA = {
   T = { 0, 2 }, m = { 2, 2 }, o = { 4, 2 }, r = { 6, 2 }, f = { 8, 3 }, w = { 11, 3 }, g = { 14, 3 }, k = { 17, 2 }, h = { 19, 2 },
   edge = { 21, 2 }, cover = { 23, 3 },
@@ -36,6 +43,7 @@ local STEM = { { 0.16, 0.34, 0.24 }, { 0.32, 0.52, 0.32 } } -- what holds a shel
 local SHELF = { oak = 0, willow = 5 }
 local BARE = 10
 
+Decor.LEANS = LEANS
 local function load(name)
   local s = SHEETS[name]
   if not s then -- a sheet of the wilds, laid out in cells like the one it is named after
@@ -50,6 +58,16 @@ local function load(name)
     for i = 0, w / s.w * h / s.h - 1 do s.quads[i] = love.graphics.newQuad(i * s.w % w, math.floor(i * s.w / w) * s.h, s.w, s.h, w, h) end
   end
   return s
+end
+
+-- how many pictures of each plant a sheet has
+function Decor.poses(sheet) return SHEETS[sheet] and SHEETS[sheet].poses or 4 end
+
+-- which of a list of numbers, that go up, comes closest to v: 0 for the first
+function Decor.nearest(list, v)
+  local best = 1
+  for i = 2, #list do if math.abs(list[i] - v) < math.abs(list[best] - v) then best = i end end
+  return best - 1
 end
 
 local function hash(a, b, c)
@@ -77,7 +95,7 @@ function Decor.place(p, at)
   local function rnd(c, r, s) return hash(c + wc, r + wr, s) end
   local function plant(list, kind, c, r, x, y, flip)
     local k = kit and WILD[kind] or leaf == "willow" and WILLOW[kind] or FLORA[kind]
-    put(list, "flora" .. wild, ((kit or 0) * 18 + k[1] + math.floor(rnd(c, r, 1) * k[2])) * 4, x, y, { sway = true, flip = flip })
+    put(list, "flora" .. wild, ((kit or 0) * 18 + k[1] + math.floor(rnd(c, r, 1) * k[2])) * Decor.poses("flora" .. wild), x, y, { sway = true, flip = flip })
   end
   local function solid(c, r) local ch = at(c, r) return ch == nil or ch == "#" end
   local function thorny(c, r) for d = -1, 1 do if (Thorns.is(at(c + d, r) or "") or at(c + d, r) == "V") then return true end end end
@@ -166,9 +184,16 @@ function Decor.place(p, at)
   return { under = under, over = over, wx = p.gx * COLS * CELL }
 end
 
--- how far a plant leans, 0..3: the breeze as it passes, and a flutter of its own
-function Decor.lean(wx, seed)
-  return math.max(0, math.min(3, math.floor((Breeze.at(wx) * 0.8 + 0.12 + 0.14 * math.sin(Breeze.t * 3.1 + seed * 40)) * 4)))
+-- how far the breeze leans a plant as it passes, with a flutter of its own: 0 upright, 1 in a gust
+local function blown(wx, seed) return Breeze.at(wx) * 0.8 + 0.12 + 0.14 * math.sin(Breeze.t * 3.1 + seed * 40) end
+-- the same as one of the four pictures of a sheet without poses, 0..3
+function Decor.lean(wx, seed) return math.max(0, math.min(3, math.floor(blown(wx, seed) * 4))) end
+
+-- which of its 15 pictures a plant shows, 0..14, and how far that one leans. push: how far something pushes it over to the right, as a slope
+function Decor.pose(wx, seed, push, flip)
+  local by = math.max(-0.4, math.min(1.2, blown(wx, seed))) + (push or 0) * 8
+  local i = Decor.nearest(LEANS, flip and -by or by)
+  return i, LEANS[i + 1]
 end
 
 -- a spring pushed toward `to` (o.push, and its speed o.v): what makes a stalk give way, and tremble after
@@ -257,21 +282,19 @@ function Decor.sprite(sheet, frame, x, y, flip, angle, push, size)
 end
 
 -- the lit pod (libs/lantern.lua) and the cage of roots (also libs/tock.lua), hanging from x, y; their lights move with time
-function Decor.pod(x, y, seed, angle, kit) Decor.sprite(kit and "hanging-wilds" or "hanging", (kit or 0) * 8 + POD + math.floor(Breeze.t * 5 + seed) % 4, x, y, false, angle) end
+function Decor.pod(x, y, seed, angle, kit)
+  local light = math.floor(Breeze.t * 5 + seed) % 4
+  if kit then Decor.sprite("hanging-wilds", kit * 8 + POD + light, x, y, false, angle)
+  else Decor.sprite("pods", Decor.nearest(SWINGS, angle) * 4 + light, x, y) end
+end
 function Decor.cage(x, y, seed, top, kit)
   if top then Decor.vine(x, top, x, y, CORDS[kit]) end
   Decor.sprite(kit and "hanging-wilds" or "hanging", (kit or 0) * 8 + CAGE + math.floor(Breeze.t * 5 + seed) % 4, x, y)
 end
 
--- one side (-1 the left, 1 the right) of such a cage, turned about where it hangs: see libs/kept.lua
-local halves = {}
+-- one side (-1 the left, 1 the right) of such a cage, turned outward by angle about where it hangs: see libs/kept.lua
 function Decor.cageHalf(side, x, y, angle)
-  local s = load("hanging")
-  if not halves[side] then
-    local w, h = s.image:getDimensions()
-    halves[side] = love.graphics.newQuad(CAGE * s.w % w + (side > 0 and s.ox or 0), math.floor(CAGE * s.w / w) * s.h, side > 0 and s.w - s.ox or s.ox, s.h, w, h)
-  end
-  love.graphics.draw(s.image, halves[side], math.floor(x + 0.5), math.floor(y + 0.5), angle, 1, 1, side > 0 and 0 or s.ox, s.oy)
+  Decor.sprite("cagehalves", (side > 0 and 16 or 0) + math.max(0, math.min(15, math.floor(angle / SPLIT + 0.5))), x, y)
 end
 
 local function torn(it, solids)
@@ -302,6 +325,8 @@ function Decor.draw(decor, list, solids, areas)
     elseif it.mouth then Decor.mouth(it.mouth[1], it.mouth[2])
     elseif it.vine then Decor.vine(unpack(it.vine))
     elseif it.alive then Decor.cage(it.x, it.y, it.seed, it.top, it.kit)
+    elseif it.sway and Decor.poses(it.sheet) == #LEANS then
+      Decor.sprite(it.sheet, it.frame + Decor.pose(it.x + decor.wx, it.seed, it.push, it.flip), it.x, it.y, it.flip)
     else Decor.sprite(it.sheet, it.frame + (it.sway and Decor.lean(it.x + decor.wx, it.seed) or 0), it.x, it.y, it.flip, 0, it.push and it.push * (it.sheet:find("^trail") and 1 or -1)) end
   end
   love.graphics.setColor(1, 1, 1)

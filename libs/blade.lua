@@ -212,9 +212,13 @@ function Blade:draw()
     sprite((o.grey and GREY or REAPER) + math.min(9, math.floor(math.abs(a) / REAPER_STEP + 0.5)), x, y, a < 0)
   elseif o.ch == "V" then
     local tall = self:height()
-    local frame = self.state == "tremble" and 1 or tall > 34 and 3 or tall > 14 and 2 or 0
+    local shiver = self.state == "tremble"
     for i = 0, o.w - 1 do
-      sprite(STAKES + frame + (i + math.floor(o.x / CELL)) % 2 * 4, o.x + (i + 0.5) * CELL + (self.state == "tremble" and math.floor(self.t * 30 + i) % 2 or 0), o.y)
+      local x, kind = o.x + (i + 0.5) * CELL + (shiver and math.floor(self.t * 30 + i) % 2 or 0), (i + math.floor(o.x / CELL)) % 2
+      if kit then sprite(STAKES + (shiver and 1 or tall > 34 and 3 or tall > 14 and 2 or 0) + kind * 4, x, o.y)
+      else -- a picture for every 3 pixels that they are out, from 14 on
+        Decor.sprite("stakes", math.max(0, math.min(11, math.floor(((shiver and 17 or tall) - 14) / 3 + 0.5))) + kind * 12, x, o.y)
+      end
     end
   elseif o.ch == "I" then
     if self.state == "wait" or self.state == "shiver" or self.state == "grow" then Decor.vine(o.x, o.top - 8, o.x, o.y - 8, cord) end

@@ -16,6 +16,7 @@ R.lilac = ["#2c2850", "#544c84", "#8478b4", "#b4a8dc", "#dcd4f4", "#ffffff"];
 
 // a leaf from its stalk at x, y: a its direction (0 = right, down is positive), a lit half and a shaded one along the rib
 Part.prototype.leaf = function (x, y, a, len, wide, ramp, dim) {
+  if (this.a || BEND) { a += (this.a || 0) + turning(y); var o = this.at(x, y); x = o[0]; y = o[1]; }
   var c = Math.cos(a), s = Math.sin(a), up = c >= 0 ? 1 : -1, m = Math.ceil(len) + 1;
   for (var yy = -m; yy <= m; yy++) for (var xx = -m; xx <= m; xx++) {
     var t = (xx * c + yy * s) / len, v = (-xx * s + yy * c) * up;

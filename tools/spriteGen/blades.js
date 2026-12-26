@@ -5,7 +5,7 @@ R.ember = ["#3a1020", "#6a1a28", "#a42c30", "#d85038", "#f88850", "#ffc880"];
 R.hook = ["#4a3438", "#a88c74", "#e4d2ac", "#f8ecc8", "#fffae8", "#ffffff"];
 R.nut = ["#160e1c", "#2c1c30", "#483046", "#6c4a5c", "#98707c", "#d0a8a8"];
 // a skin: the cane and where its spines sit, how the lash is built, the reaper's wood, the chestnut, the head on a stalk
-var SKINS = NAME === "blades" ? [{ cane: "cane", seat: "ember", woods: ["bark", "grey"], nut: "nut", heads: ["oak", "willow"] }] : [
+var SKINS = NAME !== "blades-wilds" ? [{ cane: "cane", seat: "ember", woods: ["bark", "grey"], nut: "nut", heads: ["oak", "willow"] }] : [
   { cane: "wine", seat: "wine", woods: ["wine"], nut: "wine", heads: ["vine"] },
   { cane: "grass", seat: "grass", leafy: true, woods: ["straws"], nut: "grass", burr: true, heads: ["grass"], thistle: true },
   { cane: "rush", seat: "rush", saw: true, woods: ["reed"], nut: "nut", heads: ["rush"], round: true }], SKIN;
@@ -49,8 +49,8 @@ function reaper(deg, wood) { return function (L) { // a bough torn off along the
   t.ink(); e.ink(); b.ink();
 }; }
 function spine2(p, x, y, a, len) { p.limb([[x, y, 2.4], [x + Math.cos(a) * len, y + Math.sin(a) * len, 0.4]], "hook", 0, true); }
-function stakes(k, v) { return function (L) { // roots with sharpened ends. k: only the tips, trembling, halfway, all the way out
-  var tall = [14, 17, 29, 47][k], w = L.wood = new Part(), e = L.edge = new Part(), g = L.back = new Part();
+function stakes(k, v) { return function (L) { // roots with sharpened ends. k: only the tips, trembling, halfway, all the way out; or how many pixels
+  var tall = k > 3 ? k : [14, 17, 29, 47][k], w = L.wood = new Part(), e = L.edge = new Part(), g = L.back = new Part();
   [[-10, 0.78, -9], [1, 1, 5], [11, 0.66, 8], [-4, 0.56, -13], [7, 0.86, 13]].forEach(function (s, i) {
     if (v) s = [-s[0] + 2, s[1] * (i === 0 ? 1.15 : 1), -s[2]];
     var far = i > 2, p = far ? g : w, top = tall * s[1], n = 20, q = [];
@@ -101,4 +101,8 @@ SKINS.forEach(function (skin) {
   for (k = 0; k < 5; k++) add(nut(k));
   skin.heads.forEach(function (leaf) { add(teasel(leaf)); });
 });
+if (NAME === "stakes") { // those of the first two levels at every height, as they come up and sink (libs/blade.lua)
+  frames = [];
+  [0, 1].forEach(function (v) { for (k = 14; k < 48; k += 3) frames.push([stakes(k, v), SKINS[0]]); });
+}
 draw(frames, function (f) { var L = {}; SKIN = f[1]; f[0](L); return L; });

@@ -107,7 +107,11 @@ function dash(reach, a, w) { // along +x, then turned. reach: 0 coiled .. 1 an a
   p.armF = arm(p.sf, [p.sf[0] - 16, p.sf[1] + 4], -1, [-1, 0.05], TRAIL); p.armB = arm(p.sb, [p.sb[0] - 13, p.sb[1] + 7], -1, [-1, 0.05], TRAIL);
   return turned(p, a, 0, -14);
 }
-function dead() { // limp; the game turns it belly up
+function squashed(p, wide, tall) { // pressed onto its feet, or stretched off them: its joints move, and all is drawn on them as thick as ever
+  p = copy(p); [p.pelvis, p.chest, p.head].concat(p.legF.slice(0, 4), p.legB.slice(0, 4), p.armF.slice(0, 3), p.armB.slice(0, 3)).forEach(function (v) { v[0] *= wide; v[1] *= tall; });
+  p.rp /= Math.sqrt(tall); p.rc /= Math.sqrt(tall); return p;
+}
+function dead() { // limp
   var p = trunk([-13, -9], -0.05, 0.05, 0.1, { blink: 1 });
   p.legF = leg([-13, -8], [-16, 8], -1, [0.5, 1], SPREAD, 6); p.legB = leg([-11, -9], [-24, 4], 1, [-0.4, 1], SPREAD, 6);
   p.armF = arm(p.sf, [5, 6], 1, [-0.2, 1], SPREAD); p.armB = arm(p.sb, [18, 4], -1, [0.5, 1], SPREAD); return p;
@@ -250,6 +254,7 @@ function pose(p) {
   for (var y = -6; y < 7; y++) for (var x = -6; x < 7; x++) {
     var d = Math.sqrt(x * x + y * y), lid = p.blink >= 1 ? 9 : p.blink > 0.3 ? 0 : -9;
     if (d >= 5.9) continue;
+    if (p.lidTurn) { var up = rot(x, y, -p.lidTurn); if (d >= 4.8) eye.set(ex + x, ey + y, "green", up[1] < -1 ? 3 : 1); else eye.set(ex + x, ey + y, "green", Math.abs(up[1] - 2) < 0.6 ? 0 : up[1] < -2 ? 4 : up[1] > 2 ? 2 : 3); continue; }
     if (d >= 4.8) { if (y < -1) eye.set(ex + x, ey + y, "green", x < 2 ? 4 : 3); else if (x + y < 1) eye.set(ex + x, ey + y, "green", 1); continue; } // the lid's fold
     if (y < lid) eye.set(ex + x, ey + y, "green", y === (lid > 5 ? 2 : lid - 1) ? 0 : y < -2 ? 4 : y > 2 ? 2 : 3);
     else if (d >= 3.9) eye.set(ex + x, ey + y, "ink", 0);
@@ -291,10 +296,11 @@ var frames = [], S = [[0.1, 0], [0.5, -0.3], [0.9, -0.5], [0.6, 0.2], [0.3, 0.8]
 function add(list) { list.forEach(function (p, i) { p.flap = i / list.length; frames.push(p); }); }
 add(S.map(function (s) { return sit(s[0], s[1], s[2]); }));
 add(doubled(run, true));
-add(doubled([rise(0, -1.2), rise(0.12, -1.15), rise(0.5, -0.95)]));
+function given(list, much) { return list.map(function (p, i) { var k = much[i] || 0; return k ? squashed(p, 1 + k, 1 - k) : p; }); }
+add(given(doubled([rise(0, -1.2), rise(0.12, -1.15), rise(0.5, -0.95)]), [-0.12, -0.06, -0.02])); // shot off the ground
 add(doubled([tuck(0), tuck(1)]));
 var down = doubled([fall(0.3, 0), fall(0.8, 0), fall(1, 0), fall(1, 1.6)]); add(down.concat([mix(fall(1, 1.6), fall(1, 0), 0.5)])); // opens once, then flutters from the fifth on
-add(doubled([crouch(1.2, 1), crouch(0.8, 0), crouch(0.3, 0)]));
+add(given(doubled([crouch(1.2, 1), crouch(0.8, 0), crouch(0.3, 0)]), [0.1, 0.07, 0.04, 0.02]));
 add(doubled([wall(0), wall(1.2)], true));
 [0, -PI / 4, -PI / 2, PI / 4, PI / 2].forEach(function (a) { add([dash(0, a, 0), dash(0.8, a, 0), dash(1, a, 0), dash(1, a, 1)]); });
 add([dead()]);
@@ -305,6 +311,7 @@ add(swipe([dive(0.35), dive(0.55), dive(0.65), dive(0.7), dive(0.75)], [-15, 22,
 add(swipe([dive(0.9), dive(1.1), dive(1.2), dive(1.25), dive(1.3)], [25, 62, 98, 122], 0));
 add(poke(lunge(-0.3, -0.1), 2)); add(poke(lunge(-0.5, -0.6), -45)); add(poke(lunge(-0.75, -1), -68)); add(poke(plunge, 45)); add(poke(dive(1.15), 90));
 add([flip(80, 0.45), flip(130, 0.1), flip(180, 0), flip(228, 0), flip(272, 0), flip(312, 0.1), flip(342, 0.45), flip(360, 0.85)]);
+for (var turn = 1; turn <= 12; turn++) { var limp = turned(dead(), turn * PI / 12, 0, -8.5); limp.lidTurn = turn * PI / 12; add([limp]); } // dead: turning belly up, to lie on its back on the feet line
 
 // each attack frame's tongue, to compare with the boxes in sprites/player/frog.lua: SHOW=1 python3 tools/spriteGen/build.py frog
 var boxes = [];

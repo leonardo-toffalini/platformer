@@ -46,13 +46,17 @@ MOBS = {
         out="sprites/cradlewood/bagling", size=(120, 130), origin=(60, 40),
         layers="bag silk body feelers head eyes arm",
         tags=[("hang", 4, 260), ("drop", 1, 300), ("dazed", 6, 120)]),
+    # how it is tipped and turned: libs/beetle.lua counts these
+    "beetle-turns": dict(
+        out="sprites/enemies/beetle-turns", size=(80, 80), origin=(40, 54), wide=8, script="beetle",
+        layers="legsFar belly wings feelers head eye neck shell spots legsNear", tags=[("rock", 28, 60), ("tumble", 24, 40)]),
     # the first 73 frames, then the attacks, whose frames the tongue's boxes in sprites/player/frog.lua go by, then the flip off a diagonal poke
     "frog": dict(
         out="sprites/player/frog", size=(176, 168), origin=(80, 102), wide=16, rows=2,
         layers="smear armBack legBack body puff legFront eye armFront wrap tongue",
         tags=[("idle", 11, 155), ("run", 16, 31), ("rise", 5, 54), ("apex", 3, 57), ("fall", 8, 42), ("land", 5, 32), ("wall", 4, 60)]
         + [(d, 4, 40) for d in ("dash", "dashUpForward", "dashUp", "dashDownForward", "dashDown")] + [("dead", 1, 500)]
-        + [(kind + " " + d, n, 40) for kind, n in (("swipe", 7), ("poke", 4)) for d in ("forward", "upForward", "up", "downForward", "down")] + [("flip", 8, 37)]),
+        + [(kind + " " + d, n, 40) for kind, n in (("swipe", 7), ("poke", 4)) for d in ("forward", "upForward", "up", "downForward", "down")] + [("flip", 8, 37), ("turn over", 12, 42)]),
     "tock": dict(
         out="sprites/enemies/tock", size=(320, 256), origin=(156, 190), rows=4, **{"with": "critters"}, base="stand",
         apart="sleep, back, bent, fly, unfold, swoop, dead, air, claw, turn, up more, up, down, down more", joins=["stand>claw", "claw>crouch", "claw>unfold", "crouch>unfold", "unfold>land", "swoop>unfold", "land>dazed", "toss>dazed", "toll>dazed", "run>dazed", "rear>toll", "back>bent", "bent>dead"],
@@ -186,9 +190,9 @@ def each(ms, frames, *names):
     return [(name, frames, ms) for name in names]
 PLACES = {
     "flora": dict(
-        out="sprites/places/flora", size=(96, 96), origin=(48, 72), wide=16,
+        out="sprites/places/flora", size=(96, 96), origin=(48, 72), wide=15,
         layers="back stem leaf bloom",
-        tags=each(120, 4, *("%s %d" % (k, n + 1) for k, count in (
+        tags=each(120, 15, *("%s %d" % (k, n + 1) for k, count in (
             ("lampwort", 2), ("glowcap", 2), ("cap", 2), ("airplant", 2), ("fern", 3), ("flower", 3), ("twigs", 3), ("stub", 2), ("wicker", 2),
             ("edge", 2), ("cover", 3), ("willow fern", 2), ("willow twigs", 3), ("willow edge", 2), ("lichen", 3)) for n in range(count)))),
     "shelf": dict(
@@ -205,11 +209,18 @@ PLACES = {
         out="sprites/places/blades", size=(232, 232), origin=(116, 116), wide=9,
         layers="back wood edge", tags=[("lash", 9, 60), ("lash above", 9, 60), ("reaper", 10, 80), ("grey reaper", 10, 80),
             ("stakes 1", 4, 120), ("stakes 2", 4, 120), ("chestnut", 5, 200), ("teasel", 1, 200), ("willow teasel", 1, 200)]),
+    # the stakes at every height as they come up and sink: libs/blade.lua counts these
+    "stakes": dict(
+        out="sprites/places/stakes", size=(72, 88), origin=(36, 64), wide=12, script="blades", layers="back wood edge", tags=each(40, 12, "stakes 1", "stakes 2")),
     # libs/toy.lua counts these
     "toys": dict(
-        out="sprites/places/toys", size=(80, 96), origin=(40, 72), wide=8, layers="back stem leaf bloom",
-        tags=[("reed 1", 4, 120), ("reed 2", 4, 120), ("reed 3", 4, 120), ("seed clock", 4, 120), ("bare clock", 4, 120), ("puffball", 6, 90), ("heap", 3, 200),
-            ("brown leaf", 4, 90), ("green leaf", 4, 90), ("shy fern", 6, 60), ("bells", 4, 80), ("chime", 4, 200), ("seed", 2, 200)]),
+        out="sprites/places/toys", size=(80, 96), origin=(40, 72), wide=15, layers="back stem leaf bloom",
+        tags=each(120, 15, "reed 1", "reed 2", "reed 3", "seed clock", "bare clock") + [("puffball", 13, 90), ("heap", 3, 200),
+            ("brown leaf", 4, 90), ("green leaf", 4, 90)] + each(60, 15, *("shy fern %d" % n for n in range(1, 13))) + each(80, 15, *("bells %d" % n for n in range(1, 8)))
+            + [("chime", 5, 80)] + each(60, 15, "acorn", "husk", "hollow stem") + [("seed", 2, 200)]),
+    "cutreeds": dict(
+        out="sprites/places/cutreeds", size=(88, 88), origin=(44, 44), wide=16, script="toys", layers="back stem leaf bloom",
+        tags=each(60, 16, *("reed %d piece %d" % (n, k) for n in (1, 2, 3) for k in range(1, 8)))),
     # libs/veil.lua counts these
     "veil": dict(
         out="sprites/places/veil", size=(112, 96), origin=(56, 48), wide=4, layers="back leaf",
@@ -227,14 +238,24 @@ PLACES = {
         out="sprites/places/brush", size=(128, 128), origin=(64, 96), wide=6, layers="back leaf",
         tags=[("sprig", 4, 200), ("broad leaves", 2, 200), ("grass", 3, 200), ("fern", 2, 200), ("mushrooms", 2, 200), ("stone", 2, 200), ("fallen branch", 1, 200),
             ("root", 2, 200), ("heap", 3, 200), ("vine", 3, 200), ("thin roots", 2, 200), ("long leaves", 2, 200), ("bellflowers", 2, 200)]),
+    "brush-sway": dict(
+        out="sprites/places/brush-sway", size=(128, 128), origin=(64, 96), wide=15, script="brush", layers="back leaf",
+        tags=each(120, 15, *("%s %d" % (k, n + 1) for k, count in (("sprig", 4), ("broad leaves", 2), ("grass", 3), ("fern", 2), ("vine", 3), ("thin roots", 2),
+            ("long leaves", 2), ("bellflowers", 2)) for n in range(count))) + [("still", 10, 200)]),
     # libs/grove.lua counts these
     "grove": dict(
-        out="sprites/places/grove", size=(192, 184), origin=(96, 112), wide=8, layers="back leaf bloom",
-        tags=each(120, 4, "bush 1", "bush 2", "ferns 1", "ferns 2", "spires", "sapling", "curtain 1", "curtain 2", "tall caps 1", "tall caps 2",
+        out="sprites/places/grove", size=(192, 184), origin=(96, 112), wide=15, layers="back leaf bloom",
+        tags=each(120, 15, "bush 1", "bush 2", "ferns 1", "ferns 2", "spires", "sapling", "curtain 1", "curtain 2", "tall caps 1", "tall caps 2",
             "mound 1", "mound 2", "sprays 1", "sprays 2", "tuft", "bank", "shrub 1", "shrub 2")),
     "hanging": dict(
         out="sprites/places/hanging", size=(64, 72), origin=(32, 10),
         layers="inside light cage top", tags=each(180, 4, "pod", "cage")),
+    "pods": dict(
+        out="sprites/places/pods", size=(96, 64), origin=(48, 20), wide=4, script="hanging",
+        layers="inside light cage top", tags=each(180, 4, *("swing %d" % n for n in range(-9, 10)))),
+    "cagehalves": dict(
+        out="sprites/places/cagehalves", size=(128, 72), origin=(64, 10), wide=8, script="hanging",
+        layers="inside light cage top", tags=each(60, 16, "left", "right")),
     "bough": dict(
         out="sprites/places/bough", size=(152, 112), origin=(76, 22),
         layers="twig bough leaf", tags=each(200, 3, "snag", "wall")),
@@ -252,9 +273,13 @@ PLACES = {
             "log", "trunk", "stump 1", "stump 2", "stump 3", "swinging", "bole", "drifting"))) + each(120, 4, "leaf", "willow leaf")
         + [(wood + thing, n, 100) for wood in ("", "grey ") for thing, n in (("ram", 1), ("rollers", 4), ("hub", 1), ("wheel log", 1))]
         + [("flower", 3, 300), ("cap", 3, 200)]),
+    # libs/obstacle.lua counts these
+    "obstacles-moves": dict(
+        out="sprites/places/obstacles-moves", size=(176, 160), origin=(88, 40), wide=8, script="obstacles", layers="back wood moss",
+        tags=[("leaf", 12, 40), ("willow leaf", 12, 40), ("flower", 8, 40), ("cap", 7, 40)]),
     "shrine": dict(
-        out="sprites/shrine/lantern", size=(96, 128), origin=(68, 20),
-        layers="post plants rope inside weave", tags=each(200, 1, "post", "empty", "dim") + [("lit", 4, 160)]),
+        out="sprites/shrine/lantern", size=(96, 128), origin=(68, 20), wide=9,
+        layers="post plants rope inside weave", tags=each(200, 1, "post") + each(120, 9, "empty", "dim", "lit 1", "lit 2", "lit 3", "lit 4")),
     "cradle": dict(
         out="sprites/cradlewood/cradle", size=(96, 100), origin=(48, 16),
         layers="inside weave rim knot", tags=each(200, 1, "tied", "open")),

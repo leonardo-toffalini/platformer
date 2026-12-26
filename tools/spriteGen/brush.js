@@ -14,6 +14,7 @@ R.bell = ["#1c1838", "#363064", "#5a529a", "#8880cc", "#b8b0ec", "#e2dcfc"];
 function curve(x, y, len, lean, t) { return [x + lean * t * t, y - len * (t - 0.12 * t * t * Math.min(1, Math.abs(lean) / len) * 3)]; }
 // a leaf with a rib, a light side and a dark one; a: where it points
 function blade(p, x, y, a, len, wide, ramp, dim) {
+  if (BEND) { var q = p.at(x, y); a += turning(y + Math.sin(a) * len / 2); x = q[0]; y = q[1]; } // turned as a whole, by how far over its middle is
   var c = Math.cos(a), s = Math.sin(a), m = Math.ceil(len) + 2, xx, yy;
   for (yy = Math.floor(y - m); yy <= y + m; yy++) for (xx = Math.floor(x - m); xx <= x + m; xx++) {
     var dx = xx - x, dy = yy - y, t = (dx * c + dy * s) / len, v = -dx * s + dy * c;
@@ -116,4 +117,14 @@ var KINDS = {
 };
 var frames = [];
 [["sprig", 4], ["dock", 2], ["grass", 3], ["fern", 2], ["caps", 2], ["stone", 2], ["log", 1], ["root", 2], ["heap", 3], ["vine", 3], ["dangle", 2], ["drape", 2], ["bells", 2]].forEach(function (k) { for (var i = 0; i < k[1]; i++) frames.push([k[0], i]); });
-draw(frames, function (f) { var L = {}; KINDS[f[0]](L, f[1]); return L; });
+var STILL = { caps: 1, stone: 1, log: 1, root: 1, heap: 1 };
+if (NAME === "brush-sway") { // the same as they sway (libs/brush.lua): a row for each that does, 15 ways from left to right, then those that lie still
+  var still = frames.filter(function (f) { return STILL[f[0]]; }), all = [];
+  frames.forEach(function (f) { if (!STILL[f[0]]) for (var i = -7; i <= 7; i++) all.push([f[0], f[1], i / 7]); });
+  frames = all.concat(still);
+}
+draw(frames, function (f) {
+  var L = {}, hangs = f[0] === "vine" || f[0] === "dangle" || f[0] === "drape";
+  bend((f[2] || 0) * 0.2, 80, hangs, hangs ? -84 : 0);
+  KINDS[f[0]](L, f[1]); bend(0); return L;
+});

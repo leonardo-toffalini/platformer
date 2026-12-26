@@ -279,17 +279,14 @@ function Boss:live(dt)
   if math.abs(vx) + math.abs(vy) > 4000 then vx, vy = 0, 0 end -- it was put there
   local speed = math.sqrt(vx * vx + vy * vy)
 
-  -- its body is a spring
-  local want = 0
+  -- its body is a spring. It only gives for a moment: how it stands while it winds up, goes or is down is all drawn
   local length = tell and self.move and self.T[self.move] and self.T[self.move].tell * self:pace()
   if length then
     local k = math.min(1, self.t / length)
-    want = 0.07 * k
     if k < 0.85 and not gone then was.beat = was.beat + dt * (14 + 30 * k) while was.beat > 1 do was.beat = was.beat - 1 fx:inward(self.reach and self:reach() or 60 + math.max(self.w, self.h)) end end
     if not gone and self.t >= length - 0.14 and not was.starred then was.starred = true local ex, ey = self:eye() fx:star(ex, ey, 26) end
-  elseif st == "open" or self.DOWN[st] then want = 0.03 * math.sin(self.clock * 7)
-  elseif attack then want = -0.05 end
-  self.pressV = self.pressV + ((want - self.press) * 460 - 21 * self.pressV) * dt
+  end
+  self.pressV = self.pressV + (-self.press * 460 - 21 * self.pressV) * dt
   self.press = math.max(-0.22, math.min(0.26, self.press + self.pressV * dt))
   self.nudge = self.nudge * math.exp(-16 * dt)
 
@@ -348,6 +345,7 @@ end
 -- shows: what remembers the last picture, if it isn't the boss itself
 function Boss:put(key, x, y, r, sx, sy, ox, oy, row, feet, shows)
   local s = (shows or self.MAGIC) and 0 or self.press
+  if math.abs(s) < 0.012 then s = 0 end -- too little to see, and it is sharper as it was drawn
   sx, sy = (sx or 1) * (1 + s * 0.7), (sy or 1) * (1 - s)
   y = y + (feet or 0) * s
   if not shows then x = x + math.floor(self.nudge + 0.5) end

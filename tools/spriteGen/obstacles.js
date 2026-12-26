@@ -87,11 +87,13 @@ function afloat(L, wood, green) {
   moss(m, -30, -12, 7, green, 2); moss(m, 8, 22, 6, green, 6); m.ink(true); flat(m);
 }
 // the leaf: as wide as two cells, on a stalk from below; k: 0 flat, 1 bent under the weight, 2 hanging, 3 folded
+// v at k, which may be anywhere between two of the pictures 0, 1, 2 and so on: the ones in between are drawn, not only jumped over
+function amid(v, k) { var i = Math.min(Math.floor(k), v.length - 2); return v[i] + (v[i + 1] - v[i]) * (k - i); }
 function bigleaf(L, k, green) {
-  var b = L.wood = new Part(), s = L.back = new Part(), n = L.moss = new Part(), x, w = [32, 31, 21, 9][k], bend = [3, 8, 34, 30][k], j;
+  var b = L.wood = new Part(), s = L.back = new Part(), n = L.moss = new Part(), x, w = Math.round(amid([32, 31, 21, 9], k)), bend = amid([3, 8, 34, 30], k), j, top = amid([0, 2, 0, 0], k), curl = amid([3, 3, 1.7, 1.7], k), deep = amid([8, 8, 12, 12], k);
   s.limb([[0, 5, 2.2], [3, 26, 2], [-2, 48, 1.6], [2, 70, 1.2]], green, 1); [[2, 24, 0.5], [0, 42, 2.5]].forEach(function (q) { s.leaf(q[0], q[1], q[2], 14, 2.8, green, 1); }); s.ink(true);
   for (x = -w; x <= w; x++) {
-    var u = x / w, y0 = (k < 1 ? 0 : k === 1 ? 2 : 0) + bend * Math.pow(Math.abs(u), k > 1 ? 1.7 : 3), thick = (k > 1 ? 12 : 8) * Math.sqrt(1 - u * u) + 1;
+    var u = x / w, y0 = top + bend * Math.pow(Math.abs(u), curl), thick = deep * Math.sqrt(1 - u * u) + 1;
     for (j = 0; j < thick; j++) { var rib = Math.abs((Math.abs(x) + j * 1.6) % 9) < 1.2; b.set(x, y0 + j, green, j < 1 ? 5 : j < 2.5 ? 4 : (j > thick - 2 ? 1 : 3) - (rib ? 1 : 0)); }
   }
   b.ink(true); if (k === 0) flat(b);
@@ -129,9 +131,13 @@ function flower(L, k) { // k: 0 open, flat on top; 1 closing; 2 a bud
     for (i = 0; i < 6; i++) { var p = new Part(), d = i % 2 ? 1 : -1, r = Math.floor(i / 2); p.leaf(d * 3, 9, d > 0 ? 0.05 + r * 0.36 : PI - 0.05 - r * 0.36, 29 - r * 5, 4.4, (L.petal || "lilac"), r === 0 ? 0 : 1); p.ink(true); b.stamp(p); }
     for (x = -32; x < 32; x++) { var e = 1 - Math.abs(x + 0.5) / 32; for (i = 0; i < 2 + e * 5; i++) b.set(x, i, (L.petal || "lilac"), i === 0 ? 5 : i === 1 ? 4 : (Math.abs(x) + i) % 8 === 0 ? 1 : 3); }
     b.ink(true); flat(b); n.body(0, 5, 9, 3.5, 0, "teal", 0, function (u, v) { return u * u + v * v < 0.4 ? 5 : 3; });
+  } else if (k < 1) { // its petals come up from where they lie, the lowest on the outside
+    [0, 1, 2].forEach(function (j) { [-1, 1].forEach(function (d) {
+      var p = new Part(); p.leaf(d * (3 - 1.5 * k), 9 + 5 * k, -PI / 2 + d * amid([[2.34, 0.95], [1.98, 0.55], [1.62, 0.15]][j], k), amid([[21, 24], [25, 22], [29, 20]][j], k), 4.6, (L.petal || "lilac"), amid([[1, 2], [1, 1], [0, 1]][j], k)); p.ink(true); b.stamp(p); }); });
+    n.body(0, 6 + 5 * k, 9 * (1 - k * 0.6), 3.5 * (1 - k * 0.5), 0, "teal", 0, function (u, v) { return u * u + v * v < 0.4 ? 5 : 3; });
   } else {
-    var a = k === 1 ? [0.95, 0.55, 0.15] : [0.24, 0.12, 0.02], len = k === 1 ? 24 : 25;
-    a.forEach(function (q, j) { [-1, 1].forEach(function (d) { var p = new Part(); p.leaf(d * 1.5, 14, -PI / 2 + d * q, len - j * 2, k === 1 ? 4.6 : 4, (L.petal || "lilac"), j === 0 ? 2 : 1); p.ink(true); b.stamp(p); }); });
+    var a = [amid([0.95, 0.24], k - 1), amid([0.55, 0.12], k - 1), amid([0.15, 0.02], k - 1)], len = amid([24, 25], k - 1);
+    a.forEach(function (q, j) { [-1, 1].forEach(function (d) { var p = new Part(); p.leaf(d * 1.5, 14, -PI / 2 + d * q, len - j * 2, amid([4.6, 4], k - 1), (L.petal || "lilac"), j === 0 ? 2 : 1); p.ink(true); b.stamp(p); }); });
     n.leaf(-1, 16, -PI / 2 - 0.5, 10, 2.4, "oak", 0); n.leaf(1, 16, -PI / 2 + 0.5, 10, 2.4, "oak", 1); n.ink(true);
   }
 }
@@ -139,14 +145,16 @@ function flower(L, k) { // k: 0 open, flat on top; 1 closing; 2 a bud
 // hurts is; its dome bulges a little over the top of its box, so that the frog's feet sink in. Under it gold gills shine on a pale stem
 function cap(L, k) {
   var b = L.wood = new Part(), s = L.back = new Part(), n = L.moss = new Part(), x, y;
-  var top = [-7, 5, -13][k], rim = [13, 17, 9][k], w = [34, 38, 31][k], hang = [4, 3, 5][k], stem = [7.5, 9, 6.5][k], h = rim - top;
+  function of(rest, flat, up) { return rest + (give < 0 ? (rest - flat) * give : (up - rest) * give); }
+  var give = k === 1 ? -1 : k === 2 ? 1 : k; // from -1, pressed flat, to 1, sprung up; or anywhere between
+  var top = Math.round(of(-7, 5, -13)), rim = Math.round(of(13, 17, 9)), w = Math.round(of(34, 38, 31)), hang = of(4, 3, 5), stem = of(7.5, 9, 6.5), h = rim - top;
   function edge(u) { return rim + hang * (Math.sqrt(1 - u * u) - 0.35); } // the front of the rim, lowest in the middle
   function dome(u) { return rim - h * Math.pow(1 - Math.pow(Math.abs(u), 2.5), 0.56); }
   // the stem: thick at the foot, with a torn skirt under the gills and rings of warts on the bulb
   var f = new Part(); f.limb([[0, rim, stem], [1, 22, stem + 0.5], [0, 28, 10.5], [0, 30, 10]], "pale", 0);
   for (y = 25; y < 35; y += 4) for (x = -8; x <= 8; x += 4) f.set(x + (y % 2), y + Math.round(1.5 - x * x / 50), "pale", x < 0 ? 5 : 3);
   f.ink(true); s.stamp(f);
-  var sk = new Part(), sy = rim + [7, 4, 9][k];
+  var sk = new Part(), sy = rim + Math.round(of(7, 4, 9));
   for (x = -12; x <= 12; x++) { var fall = 4 + 2 * hash(x >> 1, 4) - x * x / 60; for (y = 0; y < fall; y++) sk.set(x, sy + y + x * x / 48, "pale", (y < 1 ? 5 : y < 3 ? 4 : 3) - (x > 5 ? 1 : 0) - (x % 4 === 0 ? 1 : 0)); }
   sk.ink(true); s.stamp(sk);
   // the gills, seen from a little below
@@ -163,7 +171,7 @@ function cap(L, k) {
   }
   // its warts: smaller and narrower toward the sides, each with its own shade under it
   [[-0.14, 0.32, 7, 3.9], [0.42, 0.4, 5.2, 3.3], [-0.62, 0.52, 5.2, 3.4], [0.12, 0.76, 4.4, 2.6], [-0.34, 0.82, 2.8, 1.9], [0.77, 0.74, 4.2, 2.9], [-0.88, 0.84, 3, 2.2]].forEach(function (q) {
-    var cx = q[0] * w, c0 = dome(q[0]), cy = c0 + (edge(q[0]) - c0) * q[1], rx = q[2] * Math.sqrt(1 - q[0] * q[0] * 0.7), ry = q[3] * [1, 0.68, 1.15][k];
+    var cx = q[0] * w, c0 = dome(q[0]), cy = c0 + (edge(q[0]) - c0) * q[1], rx = q[2] * Math.sqrt(1 - q[0] * q[0] * 0.7), ry = q[3] * of(1, 0.68, 1.15);
     function on(px, py) { var e = px / w; return Math.abs(e) < 1 && py >= dome(e) && py < edge(e) - 1; }
     for (var py = Math.floor(cy - ry - 1); py <= cy + ry + 2; py++) for (var px = Math.floor(cx - rx - 1); px <= cx + rx + 1; px++) {
       if (!on(px + 0.5, py)) continue;
@@ -175,14 +183,14 @@ function cap(L, k) {
   b.ink(true);
   // two small ones at its foot, and grass
   [[-22, 32, 5, -3], [19, 33, 3.8, 3]].forEach(function (q) {
-    var p = new Part(), cy = q[1] - q[2] * 1.5 + (k === 1 ? 1 : 0); p.limb([[q[0], q[1] + 2, 2], [q[0] + q[3], cy, 1.5]], "pale", 0); p.ink(true); n.stamp(p); p = new Part();
+    var p = new Part(), cy = q[1] - q[2] * 1.5 + (give < -0.7 ? 1 : 0); p.limb([[q[0], q[1] + 2, 2], [q[0] + q[3], cy, 1.5]], "pale", 0); p.ink(true); n.stamp(p); p = new Part();
     p.body(q[0] + q[3], cy, q[2], q[2] * 0.85, 0, "toadstool", 0, function (u, v, c) { return v > 0.35 ? null : c + 1; });
     p.set(q[0] + q[3] - 2, cy - 2, "pale", 5); p.set(q[0] + q[3] - 1, cy - 2, "pale", 5); p.set(q[0] + q[3] + 2, cy - 1, "pale", 4); if (q[2] > 4.5) p.set(q[0] + q[3] + 1, cy - 4, "pale", 5);
     p.keep = true; p.ink(true); n.stamp(p);
   });
   var t = new Part(); for (x = 0; x < 8; x++) t.leaf(-17 + x * 4.6 + hash(x, 8) * 3, 35, -PI / 2 + (hash(x, 6) - 0.5) * 1.6, 4 + 6 * hash(x, 2), 1.6, "oak", x % 2); t.ink(true); n.stamp(t);
   // the spores it lets go
-  if (k) for (x = 0; x < 16; x++) { var a = PI * (x + hash(x, 3)) / 16, r = k === 1 ? 1.12 : 1.35 + 0.3 * hash(x, 9), mx = -Math.cos(a) * w * r, my = rim + (k === 1 ? 3 : -2) - Math.sin(a) * (k === 1 ? 5 : 16) * hash(x, 5); if (Math.abs(mx) < w + 1) continue; n.set(mx, my, "glow", 4); if (x % 3) n.set(mx + 1, my, "glow", 3); if (x % 3 === 1) { n.set(mx, my + 1, "glow", 3); n.set(mx + 1, my + 1, "glow", 2); } }
+  if (Math.abs(give) > 0.5) for (x = 0; x < 16; x++) { var a = PI * (x + hash(x, 3)) / 16, r = give < 0 ? 1.12 : 1.35 + 0.3 * hash(x, 9), mx = -Math.cos(a) * w * r, my = rim + (give < 0 ? 3 : -2) - Math.sin(a) * (give < 0 ? 5 : 16) * hash(x, 5); if (Math.abs(mx) < w + 1) continue; n.set(mx, my, "glow", 4); if (x % 3) n.set(mx + 1, my, "glow", 3); if (x % 3 === 1) { n.set(mx, my + 1, "glow", 3); n.set(mx + 1, my + 1, "glow", 2); } }
 }
 var frames = [];
 ["bark", "grey"].forEach(function (w) { [log(96, 32), log(128, 64), stump(32), stump(64), stump(96), hung, bole, afloat].forEach(function (f) { frames.push([f, w, w === "bark" ? "oak" : "willow"]); }); });
@@ -190,3 +198,10 @@ var frames = [];
 ["bark", "grey"].forEach(function (w) { [ram, rollers(0), rollers(1), rollers(2), rollers(3), hub, wheellog].forEach(function (f) { frames.push([f, w, w === "bark" ? "oak" : "willow"]); }); });
 [0, 1, 2].forEach(function (k) { frames.push([flower, k]); }); [0, 1, 2].forEach(function (k) { frames.push([cap, k]); });
 if (NAME === "obstacles") draw(frames, function (f) { var L = {}; f[0](L, f[1], f[2]); return L; });
+if (NAME === "obstacles-moves") { // all the pictures of what folds, shuts and springs in the first two levels: libs/obstacle.lua counts them
+  frames = [];
+  ["oak", "willow"].forEach(function (g) { [0, 0.35, 0.7, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.35, 2.7, 3].forEach(function (k) { frames.push([bigleaf, k, g]); }); });
+  [0, 0.25, 0.5, 0.75, 1, 1.35, 1.7, 2].forEach(function (k) { frames.push([flower, k]); });
+  [1, -0.67, -0.34, 0, 0.34, 0.67, 2].forEach(function (k) { frames.push([cap, k]); }); // pressed, up to sprung
+  draw(frames, function (f) { var L = {}; f[0](L, f[1], f[2]); return L; });
+}

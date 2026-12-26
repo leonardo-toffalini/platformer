@@ -18,9 +18,14 @@ local function load()
   if sheet then return end
   sheet = love.graphics.newImage("sprites/shrine/lantern.png")
   quads = {}
-  for i = 1, 7 do quads[i] = love.graphics.newQuad((i - 1) * CELL_W, 0, CELL_W, CELL_H, sheet:getDimensions()) end
+  for i = 0, 54 do quads[i] = love.graphics.newQuad(i % 9 * CELL_W, math.floor(i / 9) * CELL_H, CELL_W, CELL_H, sheet:getDimensions()) end
 end
-local CELL = { post = 1, empty = 2, dim = 3, lit = 4 } -- lit has 4 frames: its lights turn
+-- the post, then the lantern, nine pictures of each kind: hanging SWING radians further over in each. lit has 4 kinds: its lights turn
+local POST, EMPTY, DIMMED, LIT, SWING = 0, 1, 10, 19, 0.02
+-- one of them, with its rope's top at x, y and turned by a
+local function hang(kind, x, y, a)
+  love.graphics.draw(sheet, quads[kind + math.max(0, math.min(8, math.floor(a / SWING + 4.5)))], x, y, 0, 1, 1, PIVOT_X, PIVOT_Y)
+end
 
 -- x, y: the middle of the shrine's tile and the ground under it
 function Shrine.new(x, y)
@@ -115,16 +120,15 @@ function Shrine:draw()
   local lg = love.graphics
   local ox, oy = self:origin()
   lg.setColor(1, 1, 1)
-  lg.draw(sheet, quads[CELL.post], ox, oy)
+  lg.draw(sheet, quads[POST], ox, oy)
   -- the lantern hangs from the pivot; it blends from its dim to its lit look as it fills
   local px, py = ox + PIVOT_X, oy + PIVOT_Y
   local a = self:swing()
-  local base = (self.state == "empty") and "empty" or "dim"
-  lg.draw(sheet, quads[CELL[base]], px, py, a, 1, 1, PIVOT_X, PIVOT_Y)
+  hang(self.state == "empty" and EMPTY or DIMMED, px, py, a)
   local lit = (self.state == "lit" or self.fill or self.souls > 0) and math.min(1, (self.glow - DIM) / (1 - DIM)) or 0
   if lit > 0 then
     lg.setColor(1, 1, 1, lit)
-    lg.draw(sheet, quads[CELL.lit + math.floor(self.time * 6) % 4], px, py, a, 1, 1, PIVOT_X, PIVOT_Y)
+    hang(LIT + math.floor(self.time * 6) % 4 * 9, px, py, a)
   end
   lg.setColor(1, 1, 1)
 end
@@ -136,10 +140,10 @@ function Shrine.drawDead(at, glow)
   local ox, oy = at.x - CELL_W / 2, at.y - CELL_H
   local px, py = ox + PIVOT_X, oy + PIVOT_Y
   lg.setColor(0.8, 0.85, 0.95)
-  lg.draw(sheet, quads[CELL.post], ox, oy)
-  lg.draw(sheet, quads[CELL.empty], px, py, 0.05, 1, 1, PIVOT_X, PIVOT_Y)
+  lg.draw(sheet, quads[POST], ox, oy)
+  hang(EMPTY, px, py, 0.05)
   lg.setColor(1, 1, 1, math.max(0, glow))
-  lg.draw(sheet, quads[CELL.lit], px, py, 0.05, 1, 1, PIVOT_X, PIVOT_Y)
+  hang(LIT, px, py, 0.05)
   lg.setColor(1, 1, 1)
 end
 

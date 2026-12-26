@@ -1,6 +1,8 @@
 -- Plays the sheets of the bosses (tools/spriteGen/build.py): few keys, and many pictures drawn between them. A boss says which key
 -- it is at, and may be anywhere between two (POUNCE + 0.4); the picture for that is found here, and the join when it goes over into
 -- another animation.
+local Smooth = require("libs.smooth")
+
 local Figure = {}
 Figure.__index = Figure
 local JOIN_TIME = 0.1
@@ -34,15 +36,33 @@ function Figure:frame(who, key, clock)
   return first + math.floor(at / keys * drawn + 1e-6) % drawn
 end
 
--- as love.graphics.draw would draw that picture in its whole cell. row: which of the sheet's sets of pictures, from 0
-function Figure:draw(i, x, y, r, sx, sy, ox, oy, row)
+local function piece(self, i, row)
   local at = (row or 0) * self.count + i
   local j, quad = (at - 1) * 6, self.quads[at]
   if not quad then
     quad = love.graphics.newQuad(self.at[j + 1], self.at[j + 2], self.at[j + 3], self.at[j + 4], self.image:getDimensions())
     self.quads[at] = quad
   end
-  love.graphics.draw(self.image, quad, x, y, r or 0, sx or 1, sy or 1, (ox or self.ox) - self.at[j + 5], (oy or self.oy) - self.at[j + 6])
+  return quad, self.at[j + 5], self.at[j + 6], j
+end
+
+-- as love.graphics.draw would draw that picture in its whole cell. row: which of the sheet's sets of pictures, from 0
+function Figure:draw(i, x, y, r, sx, sy, ox, oy, row)
+  local quad, left, top = piece(self, i, row)
+  sx, sy = sx or 1, sy or 1
+  Smooth.draw(self.image, sx, sy, love.graphics.draw, self.image, quad, x, y, r or 0, sx, sy, (ox or self.ox) - left, (oy or self.oy) - top)
+end
+
+-- that picture upside down, sunk into the floor (y) by so many pixels
+local rest
+function Figure:sunk(i, x, y, by)
+  local _, left, top, j = piece(self, i)
+  local cut = math.max(0, math.floor(by + 0.5) - (top - self.oy)) -- the rows of it below the floor
+  local w, h = self.at[j + 3], self.at[j + 4] - cut
+  if h <= 0 then return end
+  rest = rest or love.graphics.newQuad(0, 0, 1, 1, 1, 1)
+  rest:setViewport(self.at[j + 1], self.at[j + 2] + cut, w, h, self.image:getDimensions())
+  love.graphics.draw(self.image, rest, x, y + math.floor(by + 0.5), 0, 1, -1, self.ox - left, self.oy - top - cut)
 end
 
 return Figure

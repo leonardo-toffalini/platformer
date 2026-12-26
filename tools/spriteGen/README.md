@@ -90,6 +90,11 @@ is a list of them. That keeps the size and colors the same in every frame.
   plays the same.
 - **Weight:** gather before a jump, stretch in the air, squash on landing. Loose things like the reed on the frog's wrist
   drag behind.
+- **Never push finished pixels about.** A sprite that is sheared, turned or scaled in the game, or shifted in strips, breaks into steps
+  and hard edges. Move the numbers instead and draw it again in every position, one picture each; the game then only picks the picture
+  that comes closest. `kit.js` helps: `bend(by, tall, hang)` bends all that is drawn after it, `gives(lean, tall)` does it for each of
+  the 15 `LEANS` of a plant (`Decor.pose` in `libs/decor.lua` picks one), and `SPUN` turns a whole picture, for what swings or tumbles.
+  Only a boss that is hit or lands is squashed for a moment by the game, smoothly (`libs/smooth.lua`).
 - **Eyes** show the mood: a glare before an attack, heavy lids when tired.
 
 ## 5. An example: a pond snail
@@ -192,8 +197,10 @@ the wood, leaf and reed colors and `p.leaf(x, y, angle, length, halfWidth, ramp,
 them with `ink(true)`, and let them start a few pixels under the origin, since the ground is drawn over their roots. The order
 of the frames is written at the top of `decor.lua`, so a new kind goes at the end of its sheet.
 
-`toys` is what the frog can play with; `libs/toy.lua` counts its frames. The game cuts the reeds and turns the pieces itself, so a reed's
-stem has to stand on the origin.
+`toys` is what the frog can play with; `libs/toy.lua` counts its frames. What stands has 15 pictures for each of its states, one for each
+way it leans. The game cuts the reeds itself, so a reed's stem has to stand on the origin; the pieces that fall are in `cutreeds`.
+`brush-sway`, `pods`, `cagehalves`, `stakes`, `obstacles-moves` and `beetle-turns` hold every position of what sways, swings, opens, rises,
+folds or tumbles. They are drawn by the scripts of `brush`, `hanging`, `blades`, `obstacles` and `beetle`.
 `veil` is what passes close before the eye (`libs/veil.lua`). The game draws it nearly black and twice as large: only its shape counts.
 `front` is the same for the great black shapes of the first level, as tall as the view.
 

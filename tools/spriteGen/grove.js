@@ -1,7 +1,7 @@
-// The undergrowth (libs/grove.lua): what stands a little behind the frog's ground, and what grows a little in front of it. Each has four
-// frames, from standing still to leaning in a gust. What stands has its foot on the origin. What is in front (mound, sprays, tuft, bank)
+// The undergrowth (libs/grove.lua): what stands a little behind the frog's ground, and what grows a little in front of it. Each has a
+// frame for each of LEANS (kit.js), from bent far to the left to far to the right. What stands has its foot on the origin. What is in front (mound, sprays, tuft, bank)
 // reaches at most 16 pixels over the origin, so that it never hides more than the frog's feet, and hangs down over the face of the wood.
-// n: which of its variants, s: 0..1, how hard it blows
+// n: which of its variants, s: -1..1, how hard it blows
 function crown(p, cx, cy, rx, ry, n, s, ramp, dim, many) { // a rounded mass of leaves, lit from up and left
   p.body(cx, cy, rx * 0.86, ry * 0.84, 0, ramp, 0, function (u, v, k) { return Math.max(0, Math.min(k, 2) - dim); });
   for (var i = 0; i < many; i++) {
@@ -104,7 +104,7 @@ var KINDS = {
     [[-26, 11], [-17, 7], [14, 12], [25, 8]].forEach(function (c) { m.limb([[c[0], 8, 1.4], [c[0] + s, 5 - c[1], 1.1]], "pale", 1); m.body(c[0] + s, 4 - c[1], 5, 3.4, 0, "rust", 0, function (u, v, k) { return v > 0.35 ? null : k; }); }); m.ink(true);
   }
 };
-// in this order in the sheet, four frames each: libs/grove.lua counts on it
+// in this order in the sheet: libs/grove.lua counts on it
 var LIST = [["bush", 2], ["ferns", 2], ["spires", 1], ["sapling", 1], ["curtain", 2], ["tallcaps", 2], ["mound", 2], ["sprays", 2], ["tuft", 1], ["bank", 1], ["shrub", 2]], frames = [];
-LIST.forEach(function (k) { for (var n = 0; n < k[1]; n++) for (var i = 0; i < 4; i++) frames.push([k[0], n, i / 3]); });
-draw(frames, function (f) { var L = {}; KINDS[f[0]](L, f[1], f[2]); return L; });
+LIST.forEach(function (k) { for (var n = 0; n < k[1]; n++) LEANS.forEach(function (s) { frames.push([k[0], n, s]); }); });
+draw(frames, function (f) { var L = {}; KINDS[f[0]](L, f[1], gives(f[2], 130, f[0] === "curtain")); return L; });

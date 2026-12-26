@@ -199,7 +199,6 @@ function Player:respawn()
   self.wallCoyote, self.wallJumpLock = 0, 0
   self.wallSliding = false
   self.canCutJump = false
-  self.scaleX, self.scaleY = 1, 1
   self.shake = 0
   self.flash = 0
   self.dustTimer = 0
@@ -372,10 +371,6 @@ function Player:ring(x, y, count, speed, color)
   end
 end
 
-function Player:squash(sx, sy)
-  self.scaleX, self.scaleY = sx, sy
-end
-
 ---------------------------------------------------------------- actions
 
 function Player:groundJump()
@@ -391,7 +386,6 @@ function Player:groundJump()
   self.coyote, self.jumpBuffer = 0, 0
   self.grounded = false
   self.canCutJump = true
-  self:squash(0.7, 1.35)
   self:dust(self.x + self.w / 2, self.y + self.h, 6, 160, 60)
 end
 
@@ -403,7 +397,6 @@ function Player:spring(v)
   self.grounded, self.canCutJump = false, false
   self.coyote, self.jumpBuffer = 0, 0
   self.airJumps, self.canDash = T.airJumps, true
-  self:squash(0.7, 1.4)
   self:dust(self.x + self.w / 2, self.y + self.h, 6, 160, 60)
 end
 
@@ -417,7 +410,6 @@ function Player:wallJump(dir)
   self.wallJumpLock = climbing and T.wallJumpLock * 0.7 or T.wallJumpLock
   self.wallCoyote, self.jumpBuffer = 0, 0
   self.canCutJump = true
-  self:squash(0.75, 1.3)
   local wx = dir > 0 and self.x + self.w or self.x
   for _ = 1, 6 do
     self:addParticle(wx, self.y + self.h * (0.3 + love.math.random() * 0.6),
@@ -437,7 +429,6 @@ function Player:airJump()
   self.airJumps = self.airJumps - 1
   self.jumpBuffer = 0
   self.canCutJump = true
-  self:squash(0.75, 1.3)
   self:ring(self.x + self.w / 2, self.y + self.h, 10, 140, jumpColor)
 end
 
@@ -460,7 +451,6 @@ function Player:startDash(ix, iy)
   self.wallJumpLock = 0
   self.vx, self.vy = dx * T.dashSpeed, dy * T.dashSpeed
   if dx ~= 0 then self.facing = sign(dx) end
-  if math.abs(dx) >= math.abs(dy) then self:squash(1.4, 0.7) else self:squash(0.7, 1.4) end
   self.shake = 0.1
   self.ghostTimer = 0
   self:ring(self.x + self.w / 2, self.y + self.h / 2, 8, 120, dashColor)
@@ -492,7 +482,6 @@ function Player:hurt(fromX)
   self.canCutJump = false
   self.stun, self.invuln = self.can.steady and T.steadyStun or T.hurtStun, self.can.warm and T.warmTime or T.invulnTime
   self.shake = 0.14
-  self:squash(0.7, 1.3)
   self:ring(self.x + self.w / 2, self.y + self.h / 2, 10, 160, hurtColor)
   return true
 end
@@ -524,7 +513,6 @@ function Player:startDive()
   self.vx, self.vy = self.facing * T.diveSpeed, math.max(self.vy, T.diveSpeed)
   self.canCutJump = false
   self.wallJumpLock, self.ghostTimer = 0, 0
-  self:squash(1.2, 0.85)
 end
 
 -- a poke is over: how long until the next
@@ -593,7 +581,6 @@ function Player:tongueHit(x, y, light)
       self.flipNext = true -- once the game moves again: until then the tongue stays on what it hit
     end
     self.canCutJump = false
-    self:squash(0.75, 1.3)
     self:dust(x, y, 6, 160, 80)
   elseif not self.grounded and self.vy > -T.hitHop then
     self.vy = -T.hitHop
@@ -639,7 +626,6 @@ end
 -- swallowed something: a happy throat bulge. sound: if it has one of its own
 function Player:gulp(sound)
   Sound.play(sound or "gulp")
-  self:squash(1.15, 0.9)
   local mx, my = self:mouthPosition()
   self:ring(mx, my, 6, 70, hitColor)
 end
@@ -830,9 +816,8 @@ function Player:update(solids, dt)
       local fell = self.y - self.fellFrom
       if fell > 4 then Sound.play(fell < T.landSoft and "landSoft" or fell < T.landHard and "land" or "landHard") end -- less is a log moving under it
       self.fellFrom = self.y -- heard once: this runs again on the next step
-      -- landing: squash harder the faster we fell
+      -- a landing from high up shows, and throws up dust: more the faster it fell
       local k = math.min(fallSpeed / T.maxFall, 1)
-      self:squash(1 + 0.35 * k, 1 - 0.3 * k)
       if k > 0.3 then self.landTimer = T.landTime end
       if k > 0.3 then self:dust(self.x + self.w / 2, self.y + self.h, math.floor(4 + 6 * k), 220, 40) end
     end
@@ -852,11 +837,6 @@ function Player:update(solids, dt)
       self.dustTimer = 0.04
     end
   end
-
-  -- squash & stretch springs back
-  local k = math.min(1, 14 * dt)
-  self.scaleX = self.scaleX + (1 - self.scaleX) * k
-  self.scaleY = self.scaleY + (1 - self.scaleY) * k
 
   -- animation
   local name, speed = "idle", 1
@@ -915,13 +895,11 @@ end
 
 ---------------------------------------------------------------- draw
 
-local STRETCH = 0.45 -- how much of the squash & stretch shows: the poses already do most of the work
-
-function Player:drawFrame(quad, x, y, facing, sx, sy)
-  sx, sy = 1 + (sx - 1) * STRETCH, 1 + (sy - 1) * STRETCH
+-- never scaled or turned: how it stretches off the ground and gives on landing is drawn (tools/spriteGen/frog.js)
+function Player:drawFrame(quad, x, y, facing)
   love.graphics.draw(self.sheet, quad,
     math.floor(x + self.w / 2 + 0.5), math.floor(y + self.h + 0.5), 0,
-    facing * sx, sy, self.art.originX, self.art.originY)
+    facing, 1, self.art.originX, self.art.originY)
 end
 
 -- world-space rectangle covered by the tongue this frame, or nil
@@ -938,7 +916,7 @@ end
 function Player:draw()
   for _, g in ipairs(self.ghosts) do
     love.graphics.setColor(dashColor[1], dashColor[2], dashColor[3], 0.5 * g.life / g.maxLife)
-    self:drawFrame(g.quad, g.x, g.y, g.facing, 1, 1)
+    self:drawFrame(g.quad, g.x, g.y, g.facing)
   end
 
   for _, p in ipairs(self.particles) do
@@ -960,28 +938,22 @@ function Player:draw()
   love.graphics.setColor(1, 1, 1, alpha)
   love.graphics.setShader(self.flankShader)
   self.flankShader:send("spent", self.canDash and 0 or 1)
-  self:drawFrame(quad, self.x, self.y, self.facing, self.scaleX, self.scaleY)
+  self:drawFrame(quad, self.x, self.y, self.facing)
   love.graphics.setShader()
   if self.flash > 0 then
     love.graphics.setBlendMode("add")
     love.graphics.setColor(1, 1, 1, 0.8 * self.flash / 0.12)
-    self:drawFrame(quad, self.x, self.y, self.facing, self.scaleX, self.scaleY)
+    self:drawFrame(quad, self.x, self.y, self.facing)
     love.graphics.setBlendMode("alpha")
   end
   love.graphics.setColor(1, 1, 1)
 end
 
--- dead: a limp frog turned by angle (math.pi = belly up) about its middle, lifted by lift pixels.
--- Until it starts to turn it stays frozen as it was
+-- dead: a limp frog turning over (angle: math.pi = belly up), lifted by lift pixels. Until it starts to turn it stays frozen as it was
 function Player:drawDead(angle, lift)
-  if angle == 0 then
-    self:drawFrame(self.anim.frames[self.anim.position], self.x, self.y, self.facing, self.scaleX, self.scaleY)
-    return
-  end
-  local art = self.art
-  love.graphics.draw(self.sheet, self.anims.dead.frames[1],
-    math.floor(self.x + self.w / 2 + 0.5), math.floor(self.y + self.h + art.deadPivot - lift + 0.5), angle * self.facing,
-    self.facing, 1, art.originX, art.originY + art.deadPivot)
+  if angle == 0 then return self:drawFrame(self.anim.frames[self.anim.position], self.x, self.y, self.facing) end
+  local over = self.anims.dead.frames
+  self:drawFrame(over[math.max(1, math.min(#over, math.floor(angle / math.pi * #over + 0.5)))], self.x, self.y - lift, self.facing)
 end
 
 function Player:drawDebug()

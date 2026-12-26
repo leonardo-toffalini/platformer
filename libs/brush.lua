@@ -2,7 +2,7 @@
 -- Five layers: two just behind the ground the frog walks on (low, back), and three before it. The first (front) grows over the edge of the
 -- ground at the frog's feet, the next (lower) looks out from behind the last (near), which frames the pane close to the eye.
 -- The nearer to the eye, the darker and the faster. They come in clumps, with bare wood between. Pieces from tools/spriteGen/brush.js, one
--- SpriteBatch for each layer of a pane; a shader lets them all sway, so that they cost one draw. Laid along with the moss (libs/moss.lua).
+-- SpriteBatch for each layer of a pane; a shader picks how each is bent by the breeze, so that they cost one draw. Laid along with the moss (libs/moss.lua).
 local Thorns = require("libs.thorns")
 local Breeze = require("libs.breeze")
 local Air = require("libs.air")
@@ -190,25 +190,45 @@ function Brush.plan(p, at, hidden, shown, rest)
 end
 
 local W, H, FOOT, WIDE = 128, 128, 96, 6
-local sheet, soft, quads, sway
+-- Each piece that sways is drawn in this many ways, from bent over to the left to bent over to the right (tools/spriteGen/brush.js): the shader
+-- picks one for each. Only the nearest layer, which is out of focus and has no edges to break, is pushed over as it is
+local POSES, SWAYING = 15, 20 -- so many pieces do, a row of the sheet each; those that lie still come after them
+local BLOWN = ([[
+    // the breeze (libs/breeze.lua) as it is at x
+    float blown(float x) {
+      float g = sin(t * 0.31 - x * 0.0011) * 0.55 + sin(t * 0.83 - x * 0.0027 + 1.7) * 0.3 + sin(t * 1.9 + x * 0.02) * 0.2;
+      return 0.35 + 0.65 * g + gust;
+    }]])
+local sheet, soft, quads, softQuads, sway, push
 local function load()
-  sheet, quads = love.graphics.newImage("sprites/places/brush.png"), {}
+  local lg = love.graphics
+  sheet, quads, softQuads = lg.newImage("sprites/places/brush-sway.png"), {}, {}
   sheet:setFilter("nearest", "nearest")
   soft = Air.soften("sprites/places/brush.png", 4)
   local w, h = sheet:getDimensions()
+  for _, k in pairs(KINDS) do for i = k.first, k.first + k.many - 1 do
+    -- in this sheet those that lie still, frames 11 to 20, come last
+    local cell = i < 11 and i * POSES or i < 21 and SWAYING * POSES + i - 11 or (i - 10) * POSES
+    quads[i] = lg.newQuad(cell % POSES * W, floor(cell / POSES) * H + 1, W, H - 2, w, h)
+  end end
+  local sw, sh = soft:getDimensions()
   -- a pixel less at the top and the foot, so that the shader can tell them apart
-  for i = 0, w / W * h / H - 1 do quads[i] = love.graphics.newQuad(i % WIDE * W, floor(i / WIDE) * H + 1, W, H - 2, w, h) end
-  -- the breeze (libs/breeze.lua) as it is where each piece stands. How it sways is in the alpha of its color
-  sway = love.graphics.newShader(Air.EFFECT, ([[
-    uniform float t, gust, left;
+  for i = 0, sw / W * sh / H - 1 do softQuads[i] = lg.newQuad(i % WIDE * W, floor(i / WIDE) * H + 1, W, H - 2, sw, sh) end
+  sway = lg.newShader(Air.EFFECT, "uniform float t, gust, left;\nattribute vec2 Stands; // where, and 1 or -1 if it is turned around; 0 if it lies still\n" .. BLOWN .. ([[
     vec4 position(mat4 view, vec4 v) {
-      float down = fract(VertexTexCoord.y * %d.0), x = v.x + left, way = VertexColor.a;
+      float pose = floor(clamp(blown(Stands.x + left) * Stands.y / 1.2, -1.0, 1.0) * %d.0 + 0.5);
+      VaryingTexCoord.x += abs(Stands.y) * (pose + %d.0) * %f;
+      return view * v;
+    }]]):format((POSES - 1) / 2, (POSES - 1) / 2, W / w))
+  -- how it sways is in the alpha of its color
+  push = lg.newShader(Air.EFFECT, "uniform float t, gust, left;\n" .. BLOWN .. ([[
+    vec4 position(mat4 view, vec4 v) {
+      float down = fract(VertexTexCoord.y * %d.0), way = VertexColor.a;
       float far = way > 0.9 ? 1.0 - down : way > 0.7 ? down : 0.0;
-      float g = sin(t * 0.31 - x * 0.0011) * 0.55 + sin(t * 0.83 - x * 0.0027 + 1.7) * 0.3 + sin(t * 1.9 + x * 0.02) * 0.2;
-      v.x += far * 7.0 * (0.35 + 0.65 * g + gust);
+      v.x += far * 7.0 * blown(v.x + left);
       VaryingColor.a = ConstantColor.a;
       return view * v;
-    }]]):format(h / H))
+    }]]):format(sh / H))
 end
 
 -- adds its batches to those of a pane
@@ -216,12 +236,16 @@ function Brush.lay(batches, plan, rest)
   if not sheet then load() end
   for layer, list in pairs(plan) do if #list > 0 then
     rest(true)
-    local b = love.graphics.newSpriteBatch(layer == "near" and soft or sheet, #list, "static")
+    local near = layer == "near"
+    local b, stands = love.graphics.newSpriteBatch(near and soft or sheet, #list, "static"), {}
     for _, v in ipairs(list) do
       rest()
-      b:setColor(v[6], v[7], v[8], v[9])
-      b:add(quads[v[1]], floor(v[2] + 0.5), floor(v[3] + 0.5), 0, v[4], v[5], W / 2, v[9] == DOWN and FOOT - 84 - 1 or FOOT - 1)
+      b:setColor(v[6], v[7], v[8], near and v[9] or 1)
+      b:add((near and softQuads or quads)[v[1]], floor(v[2] + 0.5), floor(v[3] + 0.5), 0, v[4], v[5], W / 2, v[9] == DOWN and FOOT - 84 - 1 or FOOT - 1)
+      local stand = { v[2], v[9] == STILL and 0 or v[4] < 0 and -1 or 1 }
+      for _ = 1, 4 do stands[#stands + 1] = stand end -- its corners
     end
+    if not near then b:attachAttribute("Stands", love.graphics.newMesh({ { "Stands", "float", 2 } }, stands, "points", "static")) end
     batches["brush " .. layer] = b
   end end
 end
@@ -230,8 +254,9 @@ end
 function Brush.draw(p, layer, ex, ey)
   local b, l = p.moss.batches and p.moss.batches["brush " .. layer], LAYERS[layer]
   if not b then return end
-  sway:send("t", Breeze.t) sway:send("gust", Breeze.gust) sway:send("left", p.gx * COLS * CELL)
-  Air.begin(p.look, l.fog, sway)
+  local shader = layer == "near" and push or sway
+  shader:send("t", Breeze.t) shader:send("gust", Breeze.gust) shader:send("left", p.gx * COLS * CELL)
+  Air.begin(p.look, l.fog, shader)
   love.graphics.setColor(l.bright, l.bright, l.bright)
   love.graphics.draw(b, Air.slide(l.lag * ex, l.drift), Air.slide(l.lag * ey, l.rise))
   love.graphics.setShader()

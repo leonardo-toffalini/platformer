@@ -78,7 +78,7 @@ function Kept.opened(x, y, t)
   local sway = 0.12 * math.exp(-t * 0.9) * math.sin(t * 5)
   love.graphics.setColor(0.62, 0.6, 0.64)
   Decor.cageHalf(-1, x, y, out + sway)
-  Decor.cageHalf(1, x, y, -out + sway)
+  Decor.cageHalf(1, x, y, out - sway)
   love.graphics.setColor(1, 1, 1)
 end
 

@@ -68,16 +68,22 @@ function Mob:update(solids, dt, player, perches, others, movers)
   self.DO[self.mode](self, solids, dt, player, others, movers)
 end
 
--- one frame of its sheet, or of the one named, with the sheet's origin at x, y
-function Mob:drawFrame(tag, time, x, y, rot, dir, middle, sheet)
-  sheet = sheet or self.state ~= "tumble" and self.SHEETS[self.mode] or self.sheet
-  local c = cells[sheet]
-  local s = sheets[sheet]
+local function open(sheet)
+  local s, c = sheets[sheet], cells[sheet]
   if not s then
     s = { image = love.graphics.newImage("sprites/enemies/" .. sheet .. ".png") }
     s.quad = love.graphics.newQuad(0, 0, c.w, c.h, s.image:getDimensions())
     sheets[sheet] = s
   end
+  return s
+end
+function Mob:image() return open(self.sheet).image end
+
+-- one frame of its sheet, or of the one named, with the sheet's origin at x, y
+function Mob:drawFrame(tag, time, x, y, rot, dir, middle, sheet)
+  sheet = sheet or self.state ~= "tumble" and self.SHEETS[self.mode] or self.sheet
+  local c = cells[sheet]
+  local s = open(sheet)
   local t = c.tags[tag]
   local i = math.floor(time / t[3])
   local f = t[1] - 1 + (self.HOLD[tag] and math.min(i, t[2] - 1) or i % t[2])

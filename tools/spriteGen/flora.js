@@ -1,6 +1,6 @@
 // Everything that grows on the wood: its foot on the origin, its roots a little under it, since the ground is drawn over
-// them. Each has four frames, from standing still to leaning in a gust; libs/decor.lua picks one by the breeze.
-// k: the kind, n: which of its variants, s: 0..1, how hard it blows
+// them. Each has a frame for each of LEANS (kit.js), from bent far to the left to far to the right, all drawn anew; libs/decor.lua picks one
+// by the breeze and by what runs into it. k: the kind, n: which of its variants, s: -1..1, how hard it blows
 var KINDS = {
   lampwort: function (L, n, s) { // a nodding flower with a lamp in it
     var d = n ? -1 : 1, st = L.stem = new Part(), lf = L.leaf = new Part(), b = L.bloom = new Part(), dx = s * 3;
@@ -126,9 +126,9 @@ function caps(L, n, s, ramp, list, glows) { // mushrooms: glowing ones shine fro
     q.keep = true; q.ink(true); b.stamp(q);
   });
 }
-// in this order in the sheet, four frames each: libs/decor.lua counts on it
+// in this order in the sheet: libs/decor.lua counts on it. TALLS: how tall each is, where it isn't about 48; what hangs is below 0
 var LIST = [["lampwort", 2], ["glowcap", 2], ["cap", 2], ["airplant", 2], ["fern", 3, "fern"], ["flower", 3], ["twigs", 3, "oak"], ["stub", 2], ["wicker", 2],
   ["edge", 2, "oak"], ["cover", 3, "oak"], ["fern", 2, "willow"], ["twigs", 3, "willow"], ["edge", 2, "willow"], ["cover", 3, "lichen"]];
-var frames = [];
-LIST.forEach(function (k) { for (var n = 0; n < k[1]; n++) for (var i = 0; i < 4; i++) frames.push([k[0], n, i / 3, k[2]]); });
-draw(frames, function (f) { var L = {}; KINDS[f[0]](L, f[1], f[2], f[3]); return L; });
+var frames = [], TALLS = { fern: 36, flower: 34, glowcap: 30, cap: 30, stub: 110, wicker: 90, edge: -30, cover: 20 };
+LIST.forEach(function (k) { for (var n = 0; n < k[1]; n++) LEANS.forEach(function (s) { frames.push([k[0], n, s, k[2]]); }); });
+draw(frames, function (f) { var L = {}, t = TALLS[f[0]] || 48; KINDS[f[0]](L, f[1], gives(f[2], Math.abs(t), t < 0), f[3]); return L; });

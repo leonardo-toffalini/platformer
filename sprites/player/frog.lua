@@ -2,7 +2,7 @@
 -- attacks play: the art follows them, not the other way round
 return {
   cellW = 176, cellH = 168, originX = 80, originY = 105,
-  puff = 9, -- the same frame with a swollen throat (swipe ready) is this many rows further down
+  puff = 10, -- the same frame with a swollen throat (swipe ready) is this many rows further down
   -- frames are numbered left to right, then row by row. Per animation: its first one and how many it has
   anims = {
     idle = { first = 1, frames = 11 },
@@ -17,11 +17,9 @@ return {
     dashUp = { first = 61, frames = 4 },
     dashDownForward = { first = 65, frames = 4 },
     dashDown = { first = 69, frames = 4 },
-    dead = { first = 73, frames = 1 },
+    dead = { first = 137, frames = 12 }, -- turning over, to lie belly up
     flip = { first = 129, frames = 8 }, -- once round, forwards, off what a diagonal poke hit
   },
-  -- turned about this height, the dead frog lies on its back on the feet line
-  deadPivot = -11.5,
   -- tongue attacks: the first frame, the mouth, and the tongue's box per frame ({ x, y, w, h }, false = none),
   -- in pixels from the feet origin, facing right
   swipe = {

@@ -471,7 +471,7 @@ function Rime:draw()
     if c.stood or c.up then -- a stump in the floor, until she calls it
       local tall = c.up and 1 or 0.4 + (calling and 0.25 * math.min(1, self.t / 0.4) or 0)
       lg.setColor(1, 1, 1, c.stood and math.min(1, (T.stands - c.stood) * 2) or 1)
-      amber:draw(amber.tags[1][5], math.floor(c.x + (calling and c.stood and math.sin(self.t * 90 + c.x) * 1.4 or 0)), math.floor(c.y + T.amberHigh), 0, 1, -tall)
+      amber:sunk(amber.tags[1][5], math.floor(c.x + (calling and c.stood and math.sin(self.t * 90 + c.x) * 1.4 or 0)), math.floor(c.y + T.amberHigh), (1 - tall) * T.amberHigh)
     else
     local shake = c.wait and not c.vy and math.sin(self.t * 90 + c.n) * 1.4 or 0
     for j = c.vy and 3 or 0, 1, -1 do lg.setColor(1, 0.8, 0.4, 0.34 - 0.08 * j) amber:draw(amber.tags[1][5], math.floor(c.x), math.floor(c.y - c.vy * 0.016 * j)) end

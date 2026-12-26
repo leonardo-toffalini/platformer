@@ -10,7 +10,7 @@ local CELL, COLS, ROWS = 32, 30, 20
 local LAG = { behind = 0.05 } -- how far it stays behind the eye, as in libs/terrain.lua
 local DRIFT = 20    -- pixels it can be off its place, at most
 local TINT = { 0.6, 0.68, 0.76 } -- duller than what the frog can use
--- first: its frame in the sheet, by fours. many: its variants. half: how far it reaches to the sides. high: how many cells of air it needs.
+-- first: which plant of the sheet, whose pictures each show it leaning another way. many: its variants. half: how far it reaches to the sides. high: how many cells of air it needs.
 local KINDS = {
   ferns = { first = 2, many = 2, half = 68, high = 3 }, spires = { first = 4, many = 1, half = 46, high = 3 },
   sapling = { first = 5, many = 1, half = 55, high = 4 }, tallcaps = { first = 8, many = 2, half = 63, high = 3 },
@@ -51,7 +51,7 @@ function Grove.new(p, at, hidden)
   end
   local function add(list, kind, c, r, x, y)
     local k = KINDS[kind]
-    list[#list + 1] = { kind = kind, sheet = "grove", sway = true, x = x, y = y, frame = (k.first + math.floor(rnd(c, r, 22) * k.many)) * 4,
+    list[#list + 1] = { kind = kind, sheet = "grove", sway = true, x = x, y = y, frame = (k.first + math.floor(rnd(c, r, 22) * k.many)) * Decor.poses("grove"),
       flip = rnd(c, r, 23) > 0.5, seed = (x + self.x) * 0.013 + y * 0.007 }
   end
   -- goes along row r and puts what fits, the next at least gap cells after it. fits(kind, x)
@@ -83,7 +83,7 @@ function Grove:draw(ex)
   d = math.floor(DRIFT * d / math.sqrt(1 + d * d) + 0.5)
   love.graphics.setColor(TINT)
   for _, it in ipairs(self.behind) do
-    Decor.sprite(it.sheet, it.frame + Decor.lean(it.x + self.x, it.seed), it.x + d, it.y, it.flip, 0, it.push and -it.push * 0.5)
+    Decor.sprite(it.sheet, it.frame + Decor.pose(it.x + self.x, it.seed, (it.push or 0) * 0.5, it.flip), it.x + d, it.y, it.flip)
   end
   love.graphics.setColor(1, 1, 1)
 end
