@@ -105,6 +105,7 @@ var KINDS = {
   }
 };
 // in this order in the sheet: libs/grove.lua counts on it
-var LIST = [["bush", 2], ["ferns", 2], ["spires", 1], ["sapling", 1], ["curtain", 2], ["tallcaps", 2], ["mound", 2], ["sprays", 2], ["tuft", 1], ["bank", 1], ["shrub", 2]], frames = [];
+// only what libs/grove.lua uses, as each has 15 pictures. The other kinds: ["bush", 2], ["curtain", 2], ["mound", 2], ["sprays", 2], ["tuft", 1], ["bank", 1], ["shrub", 2]
+var LIST = [["ferns", 2], ["spires", 1], ["sapling", 1], ["tallcaps", 2]], frames = [];
 LIST.forEach(function (k) { for (var n = 0; n < k[1]; n++) LEANS.forEach(function (s) { frames.push([k[0], n, s]); }); });
 draw(frames, function (f) { var L = {}; KINDS[f[0]](L, f[1], gives(f[2], 130, f[0] === "curtain")); return L; });

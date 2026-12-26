@@ -9,6 +9,7 @@ local Lighting = require("libs.lighting")
 local Atmosphere = require("libs.atmosphere")
 local Cradle = require("libs.cradle")
 local Knot = require("libs.knot")
+local Windfall = require("libs.windfall")
 local Kept = require("libs.kept")
 local Lantern = require("libs.lantern")
 local Toy = require("libs.toy")
@@ -162,6 +163,10 @@ local function wakePane(p)
   end
   for _, e in ipairs(p.enemies) do e.appear = 0 end
   for _, k in ipairs(p.knots or {}) do p.enemies[#p.enemies + 1] = k end
+  for _, f in ipairs(p.windfalls or {}) do
+    p.enemies[#p.enemies + 1] = f
+    if not f.open then p.collision[#p.collision + 1] = f.block end
+  end
   if p.doors[1] and doorsHeld() then
     for _, d in ipairs(p.doors) do
       local s = Platform(d.x, d.y, d.w, d.h, { 255, 0, 0 })
@@ -273,7 +278,7 @@ local startPane, startAt -- where the game (and R) starts: the P marker, or a pa
 local function restart()
   local p = startPane
   boss, soul, leaving = nil, nil, nil
-  for _, q in pairs(room.panes) do q.keeper = nil for _, sh in ipairs(q.shrines) do sh:reset() end for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
+  for _, q in pairs(room.panes) do q.keeper = nil for _, sh in ipairs(q.shrines) do sh:reset() end for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, f in ipairs(q.windfalls) do f:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
   for _, root in ipairs(room.roots) do root:reset() end
   if room.rootDoor then room.rootDoor:reset() end
   map:reset()
@@ -301,6 +306,8 @@ local function furnish(p)
   local kept
   for _, root in ipairs(room.roots) do if root.knot == p.id then kept = root.kept end end
   for i, k in ipairs(p.knotSpots) do p.knots[i] = Knot(k.x, k.y, k.top, Looks[p.look].kit, kept) end
+  p.windfalls = {}
+  for i, o in ipairs(p.windfallSpots) do p.windfalls[i] = Windfall(o, Platform(o.x, o.y, o.w, o.h, { 255, 0, 0 })) end
   p.lanterns = {}
   for i, l in ipairs(p.lanternSpots or {}) do
     p.lanterns[i] = Lantern.new(l.x, l.y, l.top, p.gx * PW + l.x, Looks[p.look].kit)
@@ -630,6 +637,13 @@ local function combatIn(n)
         atmosphere:hitMark((player.facing > 0 and e.x or e.x + e.w) + n.ox, ty + th / 2 + n.oy)
         Sound.play("block")
         player:pushBack()
+      elseif what == "wood" or what == "open" then -- windfall: nothing alive, so no light to drink
+        player:tongueHit(math.max(at.x, math.min(tx + tw / 2, at.x + at.w)), math.max(at.y, math.min(ty + th / 2, at.y + at.h)))
+        hitstop = math.max(hitstop, what == "open" and Windfall.T.burst or Windfall.T.freeze)
+        if what == "open" then
+          player.shake = math.max(player.shake, Windfall.T.quake)
+          for i = #q.collision, 1, -1 do if q.collision[i] == e.block then table.remove(q.collision, i) end end
+        end
       elseif what then
         local poke = player.attackKind == "poke"
         player:tongueHit(at.x + at.w / 2, at.y + at.h / 2, poke)

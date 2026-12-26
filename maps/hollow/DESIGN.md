@@ -87,7 +87,7 @@ gy 5       [Z2 ][Z1 ][W7*]
 | I, J, R | A bough that swings; rollers over the deep step; pillars over thorns, with a ram at the end |
 | S, T | Rest; the way forks in the dark, on to U or down into the hall |
 | U, K, L, M | Thrown up by a cap; leaves over thorns; a log over the long drop; the shut door |
-| X | The shortcut nobody swept: flowers, a log and a wheel, thorns all the way |
+| X | The shortcut nobody swept: a fallen trunk to break open right where one lands in E, then flowers, a log and a wheel, thorns all the way |
 | V1 | **Thin landings:** two cells and folding leaves, and no fly to mind |
 | V2 | **The first gap too wide to jump,** six cells, with a fly to bounce off, a sign before it and a bough under it |
 | V3 | **Rest.** The lantern, and nothing that bites |

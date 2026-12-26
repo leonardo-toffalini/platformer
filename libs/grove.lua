@@ -12,8 +12,8 @@ local DRIFT = 20    -- pixels it can be off its place, at most
 local TINT = { 0.6, 0.68, 0.76 } -- duller than what the frog can use
 -- first: which plant of the sheet, whose pictures each show it leaning another way. many: its variants. half: how far it reaches to the sides. high: how many cells of air it needs.
 local KINDS = {
-  ferns = { first = 2, many = 2, half = 68, high = 3 }, spires = { first = 4, many = 1, half = 46, high = 3 },
-  sapling = { first = 5, many = 1, half = 55, high = 4 }, tallcaps = { first = 8, many = 2, half = 63, high = 3 },
+  ferns = { first = 0, many = 2, half = 68, high = 3 }, spires = { first = 2, many = 1, half = 46, high = 3 },
+  sapling = { first = 3, many = 1, half = 55, high = 4 }, tallcaps = { first = 4, many = 2, half = 63, high = 3 },
 }
 -- what grows where, by look; one named twice comes twice as often. What doesn't fit gives way to the next. gap: cells from one to the next, at least and at most
 local WOOD = { behind = { "ferns", "ferns", "spires", "sapling" }, gap = { 6, 11 } }

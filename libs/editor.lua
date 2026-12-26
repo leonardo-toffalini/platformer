@@ -43,6 +43,7 @@ local GROUPS = {
     { "O", "wheel of logs", "Three logs that go round. Needs 4 squares free to the sides and above, 3 below.", on = "ceiling" },
     { "l", "felled log", "Solid.", 3 }, { "l", "big trunk", "Solid.", 4, 2 },
     { "t", "stump", "Solid.", 1, 1 }, { "t", "tall stump", "Solid.", 1, 2 }, { "t", "taller stump", "Solid.", 1, 3 },
+    { "$", "fallen trunk", "Shuts the way until it is hit three times. For an opening three squares high.", 2, 3 },
     { "d", "drifting log", "Floats on the water, in the column it is put in.", 3, needs = "water" },
   } },
   { "Dangers", {

@@ -2,7 +2,7 @@
 local Decor = require("libs.decor")
 local Thorns = require("libs.thorns")
 local Grove = require("libs.grove")
-local FRAMES, CELL = 270, 32 -- as in tools/spriteGen/build.py
+local FRAMES, CELL = 90, 32 -- as in tools/spriteGen/build.py
 local panes, by = dofile("maps/hollow/layout.lua").panes, {}
 for _, def in ipairs(panes) do by[def.gx .. "," .. def.gy] = def end
 local function around(def)

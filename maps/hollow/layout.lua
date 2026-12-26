@@ -24,6 +24,7 @@
 --          when stepped on   j a hooked bough swinging from the ceiling (the cell it hangs in)   I a chestnut that drops
 --          when something passes below   E a teasel, to bounce on
 --          spikes: what the thorns of a pane are, "splinters" or "cutgrass", if not emberthorn
+--          $ windfall: a fallen trunk that shuts an opening 3 cells high until it has been hit three times (2x3, libs/windfall.lua)
 --          O the hub of a wheel of three logs (needs 4 cells free on each side and above, 3 below)
 --          6 a knot: a root cage of lights the tongue opens   5 a door of roots, shut until enough knots are open (knots, below)
 --          7 a false wall: wood to look at, but the frog walks through   J a tied door, with nothing behind it
@@ -624,9 +625,9 @@ return {
       id = "X", gx = 4, gy = 1, title = "Where Nobody Swept", place = "boughs",
       rows = {
         "##############################", -- 0
-        "............................##", -- 1
-        "............................##", -- 2
-        ".k3r..........L.............##", -- 3
+        "$$..........................##", -- 1
+        "$$..........................##", -- 2
+        "$$.r..........L.............##", -- 3
         "####........................##", -- 4
         "####..nn....................##", -- 5
         "####.......aaa..............##", -- 6

@@ -16,6 +16,7 @@ local SHEETS = {
   trail = { w = 72, h = 112, ox = 36, oy = 6 }, thorns = { w = 200, h = 200, ox = 100, oy = 100 }, blades = { w = 232, h = 232, ox = 116, oy = 116 },
   hanging = { w = 64, h = 72, ox = 32, oy = 10 }, bough = { w = 152, h = 112, ox = 76, oy = 22 },
   gates = { w = 144, h = 144, ox = 72, oy = 132 }, obstacles = { w = 176, h = 160, ox = 88, oy = 40 },
+  windfall = { w = 240, h = 184, ox = 120, oy = 140 },
   ["obstacles-moves"] = { w = 176, h = 160, ox = 88, oy = 40 },
   stakes = { w = 72, h = 88, ox = 36, oy = 64 }, pods = { w = 96, h = 64, ox = 48, oy = 20 }, cagehalves = { w = 128, h = 72, ox = 64, oy = 10 }, cutreeds = { w = 88, h = 88, ox = 44, oy = 44 },
   grove = { w = 192, h = 184, ox = 96, oy = 112, poses = 15 }, veil = { w = 112, h = 96, ox = 56, oy = 48 }, front = { w = 240, h = 340, ox = 120, oy = 170 },
@@ -59,6 +60,7 @@ local function load(name)
   end
   return s
 end
+Decor.load = load -- for what shouldn't wait until it is first seen
 
 -- how many pictures of each plant a sheet has
 function Decor.poses(sheet) return SHEETS[sheet] and SHEETS[sheet].poses or 4 end

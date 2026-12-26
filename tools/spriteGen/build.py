@@ -245,8 +245,7 @@ PLACES = {
     # libs/grove.lua counts these
     "grove": dict(
         out="sprites/places/grove", size=(192, 184), origin=(96, 112), wide=15, layers="back leaf bloom",
-        tags=each(120, 15, "bush 1", "bush 2", "ferns 1", "ferns 2", "spires", "sapling", "curtain 1", "curtain 2", "tall caps 1", "tall caps 2",
-            "mound 1", "mound 2", "sprays 1", "sprays 2", "tuft", "bank", "shrub 1", "shrub 2")),
+        tags=each(120, 15, "ferns 1", "ferns 2", "spires", "sapling", "tall caps 1", "tall caps 2")),
     "hanging": dict(
         out="sprites/places/hanging", size=(64, 72), origin=(32, 10),
         layers="inside light cage top", tags=each(180, 4, "pod", "cage")),
@@ -266,6 +265,10 @@ PLACES = {
     "doorroots": dict(
         out="sprites/places/doorroots", size=(160, 144), origin=(44, 124), wide=5,
         layers="wood", tags=[("held", 1, 200)] + [(last + thing, n, ms) for last in ("low ", "high ") for thing, n, ms in (("alone", 1, 200), ("strains", 3, 90), ("falls", 8, 60))] + each(200, 1, "sprig", "dry sprig")),
+    # libs/windfall.lua counts these
+    "windfall": dict(
+        out="sprites/places/windfall", size=(240, 184), origin=(120, 140), wide=4,
+        layers="wood", tags=each(300, 1, "whole", "hit", "hit twice", "open", "lump 1", "lump 2", "lump 3", "bark 1", "bark 2", "twig 1", "twig 2", "splinter", "leaf")),
     # libs/obstacle.lua counts these
     "obstacles": dict(
         out="sprites/places/obstacles", size=(176, 160), origin=(88, 40), wide=8,
@@ -286,6 +289,8 @@ PLACES = {
 }
 for place in PLACES.values():
     place["with"] = "swamp"
+for name in ("doorroots", "windfall"):
+    PLACES[name]["with"] = "swamp strands"
 # the same for the three levels past the great tree, whose looks are in libs/looks.lua: most sheets hold three kits, one
 # after another, for the Tangle, the Flagmead and the Rushes
 KITS = ("tangle ", "meadow ", "reed ")

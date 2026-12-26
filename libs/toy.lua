@@ -242,6 +242,7 @@ local function sprite(frame, x, y, flip, from, to)
     image = love.graphics.newImage("sprites/places/toys.png")
     image:setFilter("nearest", "nearest")
     quad = love.graphics.newQuad(0, 0, W, H, image:getDimensions())
+    Decor.load("cutreeds") -- now, not in the middle of a swipe
   end
   local y0, y1 = OY - (from or OY), OY - (to or OY - H)
   quad:setViewport(frame % WIDE * W, math.floor(frame / WIDE) * H + y0, W, y1 - y0)

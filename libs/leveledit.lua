@@ -13,10 +13,10 @@ local floor, max, min = math.floor, math.max, math.min
 
 local function set(letters) local t = {} for ch in letters:gmatch(".") do t[ch] = true end return t end
 local PAINT = set("#7|^v<>V.")      -- goes on cell by cell; "." is nothing
-local BIG = set("laeupbnNtdM89")    -- one thing may be several cells
+local BIG = set("laeupbnNtdM89$")    -- one thing may be several cells
 local STORY = set("K56XZJqCyY+W@") -- the level is built around these: only in the file
 local KEPT = set("sPD")             -- can be moved, not removed
-local FALLS = set("ltMETmorfwgkhBQGRSPsD1234;") -- they stand on something
+local FALLS = set("$ltMETmorfwgkhBQGRSPsD1234;") -- they stand on something
 local HOLDS = set("#7=lt")          -- and this is what they can stand on
 local SOFT = set("orfwgkhm01234;")  -- plants and the like: wood that is moved over them covers them
 Edit.PAINT = PAINT
