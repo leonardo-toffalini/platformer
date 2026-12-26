@@ -82,11 +82,11 @@ gy 5       [Z2 ][Z1 ][W7*]
 | Pane | Its one idea |
 |---|---|
 | A, B, C, D | Wake; jump; jump over thorns; poke. The tutorial, nothing to add |
-| E, F | Stakes that wait for a foot; a beetle that takes two knocks |
-| G, H | Rest; a stair of boughs with the first folding leaf |
-| I, J, R | A bough that swings; rollers over the deep step; pillars over thorns, with a ram at the end |
+| E, F | Down over thorns, and a leap onto stakes that wait for a foot; a leap up to a beetle that takes two knocks |
+| G, H | Rest, and a stair where a miss costs nothing; the first folding leaves, two in a row over plain ground |
+| I, J, R | A bough that swings through the last leap: go when it has just passed; rollers over the deep step; a flower as the quick way over thorns, a low pillar as the slow one, and a ram at the end |
 | S, T | Rest; the way forks in the dark, on to U or down into the hall |
-| U, K, L, M | Thrown up by a cap; leaves over thorns; a log over the long drop; the shut door |
+| U, K, L, M | Thrown up by a cap; one leaf in the middle of ten cells of thorns, under a chestnut; a log that alone gets one over the long drop; the shut door |
 | X | The shortcut nobody swept: a fallen trunk to break open right where one lands in E, then flowers, a log and a wheel, thorns all the way |
 | V1 | **Thin landings:** two cells and folding leaves, and no fly to mind |
 | V2 | **The first gap too wide to jump,** six cells, with a fly to bounce off, a sign before it and a bough under it |
@@ -161,7 +161,11 @@ How they fight is in [concept/bosses](../../concept/bosses/hollow.md). A shrine 
 
 ## Numbers to build by
 
-- **Before Tock:** 3 up, a gap of 3 comfortable and 4 the most. **After him:** 5 up and 7 across.
+- **Before Tock:** 3 up, a gap of 4 comfortable and 5 the most. **After him:** 5 up and 7 across.
+- **A leap is as hard as the time there is to press jump in,** counted in frames, 60 to a second: on the level 4 cells leave 16, 4½ leave 12, 5 leave 9, 5½ leave 5.
+  A cell up costs about 4, a cell down gives about 3. The swept way asks for 10 to 13 where it matters, and its first screens leave more.
+  Half cells make the difference, so ledges are nudged, and a one-cell ledge at the edge of wood makes a gap in the wood finer. `tests/path_test.lua` measures them.
+- **No flies over a leap across thorns,** unless they are there to be bounced off. They are met on firm ground.
 - **A steady fly** (`steady`) carries the frog over about eight cells, two over ten or eleven. The first hangs three to five cells out and two rows up,
   the next four further.
 - **Landings are two cells wide** off the swept way. Wider only where one rests, fights or arrives.

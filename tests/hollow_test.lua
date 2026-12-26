@@ -1,6 +1,6 @@
 -- Walks the Hollow (maps/hollow/layout.lua): both lights that hold Tock's door can be reached, from anywhere and in any order, the door
 -- and what is behind it stay shut until then, and what is kept for the double jump stays out of reach.
-local L = require("tests.walk")("maps/hollow/layout.lua", { up = 3, across = 5, bounce = 2 }) -- a gap of four
+local L = require("tests.walk")("maps/hollow/layout.lua", { up = 3, across = 6, bounce = 2 }) -- a gap of five
 local AFTER = { N = true, O = true, P = true, Q = true, Y1 = true, Y2 = true, Y3 = true, Y4 = true,
   Z1 = true, Z2 = true, Z3 = true, Z4 = true, Z5 = true, Z6 = true, Z7 = true } -- Tock's room, the way back from it, and what the double jump is for
 
@@ -46,7 +46,7 @@ local path = os.tmpname()
 local out = assert(io.open(path, "w"))
 for line in io.lines("maps/hollow/layout.lua") do out:write((line:gsub('^%s+"[^"]+", %-%-', function(row) return (row:gsub("7", "#")) end)), "\n") end
 out:close()
-local W = require("tests.walk")(path, { up = 3, across = 5, bounce = 2 })
+local W = require("tests.walk")(path, { up = 3, across = 6, bounce = 2 })
 os.remove(path)
 -- the climb asks for the bounce off a fly: without it neither way gets to the lamp
 local plain = W.panesOf((W.walk(W.start, {})))
