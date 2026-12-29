@@ -45,6 +45,7 @@ local Camera = require("libs.camera")
 local DebugPanel = require("libs.debugpanel")
 local Editor = require("libs.editor")
 local Sketch = require("libs.sketch")
+local Pearls = require("libs.pearls")
 
 local T = {
   frogLight = 100, farLight = 170, -- how far the faint light around the frog reaches; the second with a gift
@@ -73,6 +74,7 @@ local map               -- the map of the panes seen so far
 local settings = Settings.new()
 local panel = DebugPanel.new() -- F2
 local editor = Editor.new()    -- F5
+local purse = Pearls.new(PW, PH) -- the money: how much the frog has, and what lies about
 local hitstop = 0      -- the whole game freezes for a moment when the tongue connects
 local safe             -- last solid ground the frog stood on, for coming back from thorns and water
 local fall             -- falling-into-thorns-or-water sequence: { t = time left, phase = "out"/"in" }; also going to a lantern from the map (to)
@@ -290,7 +292,8 @@ local startPane, startAt -- where the game (and R) starts: the P marker, or a pa
 local function restart()
   local p = startPane
   boss, soul, leaving = nil, nil, nil
-  for _, q in pairs(room.panes) do q.keeper = nil for _, sh in ipairs(q.shrines) do sh:reset() end for _, h in ipairs(q.hoards) do h.taken = nil end for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, f in ipairs(q.windfalls) do f:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
+  purse:clear()
+  for _, q in pairs(room.panes) do q.keeper = nil for _, sh in ipairs(q.shrines) do sh:reset() end for _, h in ipairs(q.hoards) do Pearls.refill(h) end for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, f in ipairs(q.windfalls) do f:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
   for _, root in ipairs(room.roots) do root:reset() end
   if room.rootDoor then room.rootDoor:reset() end
   map:reset()
@@ -805,12 +808,14 @@ local function trackSafeGround()
   safe = { pane = pane, x = player.x + player.w / 2, y = player.y + player.h }
 end
 
--- a pile of money in a sketch is taken by walking into it
-local function checkHoards()
-  if not room.sketch or not Sketch.take(pane, player.x, player.y, player.w, player.h) then return end
-  Sound.play("lanternPulse")
-  local n, all = Sketch.count(room)
-  caption.text, caption.t = ("Money: %d of %d piles"):format(n, all), 2.2
+-- the money: cups the tongue spills, what beaten creatures leave, and what the frog picks up (libs/pearls.lua)
+local function updateMoney(dt)
+  local frog = not fall and not death and player or nil
+  for _, n in ipairs(near) do inPane(n, function()
+    purse:cups(n.pane, dt, frog)
+    if frog then for _, e in ipairs(n.pane.enemies) do if e ~= n.pane.keeper then purse:leave(n.pane, e) end end end
+  end) end
+  purse:update(dt, near, pane, frog)
 end
 
 -- touching a shrine makes it the checkpoint and refills health
@@ -932,12 +937,12 @@ local function updateLeaving(dt)
   leaving = leaving - dt
   fadeAlpha = math.min(1, 1 - leaving / LEAVE)
   if leaving <= 0 then
-    local hp = player.hp
+    local hp, money = player.hp, purse.count
     carried = {}
     for _, a in ipairs(abilities) do if Player.GIFTS[a] then carried[#carried + 1] = a end end
     loadLevel(room.next)
     restart()
-    player.hp = hp
+    player.hp, purse.count = hp, money
     fall, fadeAlpha = { t = 0.3, phase = "in" }, 1
   end
 end
@@ -1083,7 +1088,6 @@ function love.update(dt)
     combat()
     if not death and not fall then
       checkShrines()
-      checkHoards()
       updateSoul(dt)
       trackSafeGround()
     end
@@ -1095,6 +1099,7 @@ function love.update(dt)
     end
     for _, sh in ipairs(n.pane.shrines) do sh:update(dt) end
   end
+  updateMoney(dt)
   for _, n in ipairs(near) do if n.pane.shop then n.pane.shop:update(dt, n.pane == pane and not fall and not death and player or nil) end end
   Breeze.update(dt)
   if not room.sketch then for _, n in ipairs(near) do if n.pane.moss:grow(0.001) then break end end end -- a little every step, before it comes into view
@@ -1176,6 +1181,7 @@ local function drawOver(q)
   for _, sign in ipairs(q.signs) do if sign.carving then sign.carving:draw() end end
   if q.deadLantern then Shrine.drawDead(q.deadLantern, wakeGlow()) end
   if q.tally then Kept.tally(unpack(q.tally)) love.graphics.setColor(1, 1, 1) end
+  Pearls.drawCups(q)
   if room.rootDoor then for _, d in ipairs(q.doors) do room.rootDoor:draw(d) end
   elseif q.doors[1] and not select(2, knotsOpen()) then for _, d in ipairs(q.doors) do Knot.drawDoor(d) end end
   if q.shop then q.shop:draw() end
@@ -1216,7 +1222,7 @@ end
 function drawBoxes(list)
   eachPane(function(n) if not n.pane.enemies then wakePane(n.pane) end Sketch.air() end, list)
   eachPane(function(n) if n.pane.shop then n.pane.shop:drawBack() end end, list)
-  eachPane(function(n) Sketch.draw(n.pane) Sketch.boss(n.pane) Sketch.words(n.pane) n.pane.toys:draw() if n.pane.shop then n.pane.shop:draw() end end, list)
+  eachPane(function(n) Sketch.draw(n.pane) Sketch.boss(n.pane) Sketch.words(n.pane) Pearls.drawCups(n.pane) n.pane.toys:draw() if n.pane.shop then n.pane.shop:draw() end end, list)
   local open, enough = knotsOpen()
   if not enough then eachPane(function(n) Sketch.drawDoors(n.pane.doors, open, room.knots) end, list) end
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end, list)
@@ -1245,6 +1251,7 @@ local function drawSketch(wx, wy)
   love.graphics.push()
   love.graphics.translate(wx, wy)
   drawBoxes(seen)
+  purse:draw(pane)
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
   eachPane(function(n) n.pane.toys:draw(true) if n.pane.shop then n.pane.shop:drawWater() end end)
@@ -1322,6 +1329,7 @@ function love.draw()
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end)
   eachPane(function(n) for _, sh in ipairs(n.pane.shrines) do sh:draw() end end)
   eachPane(function(n) room:drawCovers(n.pane) n.pane.moss:drawCovers() end)
+  purse:draw(pane)
   atmosphere:drawMotes(0, 0) -- inside the world's transform
   lighting.haze:at("frog")
   if death then player:drawDead(death:pose())
@@ -1369,6 +1377,7 @@ function love.draw()
     local glows = {}
     q.toys:addLights(glows)
     for _, l in ipairs(glows) do add(l, ox, oy, room:shown(q, l.x, l.y)) end
+    for _, h in ipairs(q.hoards) do local l = Pearls.light(h) if l then add(l, ox, oy, room:shown(q, h.x, h.y - 1)) end end
     if q.shop then
       local lamps = {}
       q.shop:addLights(lamps)
@@ -1392,6 +1401,7 @@ function love.draw()
       end
     end
   end
+  purse:addLights(lights, pane)
   for _, root in ipairs(room.roots) do -- the freed lights light their way
     local l = root.freed:light()
     if l then add(l, -pane.gx * PW, -pane.gy * PH) end
@@ -1506,7 +1516,7 @@ function drawOverWorld(wx, wy, sx, sy)
   -- over the fade, so a lost firefly is seen going out
   local visit
   if reading.visit > 0 then visit = { slot = reading.sign.carving.life, x = reading.x, y = reading.y, k = reading.visit } end
-  if panel.show.hud then hud:draw(death and 1 - death:darkness() or 1, visit) end
+  if panel.show.hud then hud:draw(death and 1 - death:darkness() or 1, visit) purse:drawCount(death and 1 - death:darkness() or 1) end
   if death then death:draw(windowWidth, windowHeight) end
   map:draw(function(sh) return checkpoint and checkpoint.shrine == sh end,
     function(...)

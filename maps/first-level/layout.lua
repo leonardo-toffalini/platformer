@@ -1,6 +1,6 @@
 -- The new first level in plain shapes, made as a sketch (libs/sketch.lua): `just sketch first-level`. The plan is in DESIGN.md beside this: the
 -- main way, what is off it, and what each screen is for. A screen's id is its row and its
--- column. The letters are the Hollow's (maps/hollow/layout.lua), and ? is a pile of money (only in sketches).
+-- column. The letters are the Hollow's (maps/hollow/layout.lua), and ? is a cup of money.
 -- E is a teasel, which the frog bounces on: the mobs are there to be fought, not to be stepping stones.
 -- `boss = "standin"` is a big grub that keeps the place of a boss nobody has designed yet (libs/standin.lua).
 return {

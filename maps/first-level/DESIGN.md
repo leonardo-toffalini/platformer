@@ -141,7 +141,7 @@ The high way and the deep way can be taken in either order.
 | **7,9 Behind the Wall** (extra) | A hidden room | Money | None | Three piles | Through the wall at the right end of 7,8 |
 | **5,6 One Long Bed, 6,5 Two of Them, 6,6 Run for It** (extra) | The hardest there is, off 5,7 | Two bounces over thorns; two bombardiers; stakes and a cane | None | Seven piles | Left, down, right, and out over 6,7 |
 
-The money (?) is a stand-in and is only drawn in sketches.
+The money (?) is a cup of dew pearls, which the tongue spills (`libs/pearls.lua`). Some side by side are one large cup.
 
 ## Open
 

@@ -20,6 +20,7 @@ local Windfall = require("libs.windfall")
 local Shop = require("libs.shop")
 local Obstacle = require("libs.obstacle")
 local Nudge = require("libs.nudge")
+local Pearls = require("libs.pearls")
 local Scenery = require("libs.scenery")
 
 local Room = {}
@@ -552,7 +553,7 @@ function Room:build(p)
       if ch == "P" then p.start = { x = cx, y = (r + 1) * TS * SCALE + dy, c = c, r = r }
       elseif STANDS[ch] then p.spawns[#p.spawns + 1] = { type = STANDS[ch], x = cx, y = (r + 1) * TS * SCALE + dy }
       elseif FLIES[ch] then p.spawns[#p.spawns + 1] = { type = FLIES[ch], x = cx, y = (r + 0.5) * TS * SCALE + dy }
-      elseif ch == "?" then p.hoards[#p.hoards + 1] = { x = cx, y = (r + 1) * TS * SCALE + dy } -- a pile of money, only in sketches so far (libs/sketch.lua)
+      elseif ch == "?" then Pearls.cupAt(p.hoards, cells, c, r, cx, (r + 1) * TS * SCALE + dy) -- a leaf cup full of money
       elseif ch == "S" then p.shrines[#p.shrines + 1] = { x = cx, y = (r + 1) * TS * SCALE + dy }
       elseif ch == "W" then p.spawns[#p.spawns + 1] = { type = "skater", x = cx, y = self.waterY }
       elseif ch == "@" then -- a ring of them

@@ -2,7 +2,7 @@
 local Forest, Frog, Sound, Voices = require("libs.forestsound"), require("libs.frogsound"), require("libs.sound"), require("libs.voices")
 local played, held, play, hold = {}, {}, Sound.play, Sound.hold
 
-local known = { click = true, poke = true, swipe = true, pokeHome = true, swipeHome = true, landSoft = true, land = true, landHard = true, step = true, jump = true, dash = true }
+local known = { click = true, pearl = true, poke = true, swipe = true, pokeHome = true, swipeHome = true, landSoft = true, land = true, landHard = true, step = true, jump = true, dash = true }
 for name in pairs(Forest) do known[name] = true end
 for kind, all in pairs(Voices.SAY) do for does, s in pairs(all) do
   s = type(s) == "table" and s[1] or s

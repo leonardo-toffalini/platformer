@@ -1,13 +1,12 @@
 -- A sketch is a level made of plain shapes: solid walls, platforms, hazards and enemies, to try how it plays before it gets any art.
 -- `just sketch NAME` makes one, or opens it again, in the level editor (libs/editor.lua). It is a level like the others,
 -- maps/<name>/layout.lua, with `sketch = true` in it: with that line nothing is painted, grown or lit, and without it it is dressed
--- like the rest. Here is what an empty one is, and how its shapes look. The frog and the enemies keep their own pictures, as those show what they are about to do.
+-- like the rest. Here is what an empty one is, and how its shapes look. The frog, the enemies and the money keep their own pictures.
 local Sketch = {}
 
 local CELL, PW, PH = 32, 960, 640
 local AIR, WALL, TOP, LEDGE = { 0.15, 0.16, 0.18 }, { 0.42, 0.44, 0.47 }, { 0.6, 0.62, 0.65 }, { 0.72, 0.74, 0.77 }
 local HURTS = { 0.86, 0.3, 0.27 }
-local GOLD = { 0.98, 0.8, 0.25 }
 local POST, LIT = { 0.5, 0.45, 0.32 }, { 1, 0.8, 0.35 }
 
 local HEAD = [[
@@ -87,7 +86,6 @@ function Sketch.draw(p)
     if sh.state == "lit" then lg.setColor(LIT) end
     lg.rectangle(sh.state == "empty" and "line" or "fill", sh.x - 14, sh.y - 100, 28, 28)
   end
-  for _, h in ipairs(p.hoards or {}) do if not h.taken then Sketch.hoard(h.x, h.y) end end
   lg.setColor(1, 1, 1)
   -- what is only put in by hand, in the file, has no plain shape
   for _, o in ipairs(p.movers or {}) do o:draw() end
@@ -132,30 +130,6 @@ function Sketch.drawDoors(doors, open, all)
     for i = 1, all do lg.circle(i <= open and "fill" or "line", d.x + d.w / 2, d.y + d.h * i / (all + 1), 9) end
   end
   lg.setColor(1, 1, 1)
-end
-
--- A pile of money (?): a stand-in for a reward off the main way, until there is money in the game. It is taken by walking into it
-function Sketch.hoard(x, y, size)
-  local s = size or 9
-  love.graphics.setColor(GOLD)
-  for _, o in ipairs({ { -2, 0 }, { 0, 0 }, { 2, 0 }, { -1, 1.5 }, { 1, 1.5 }, { 0, 3 } }) do
-    local cx, cy = x + o[1] * s * 0.95, y - s - o[2] * s
-    love.graphics.polygon("fill", cx - s * 0.9, cy, cx, cy - s, cx + s * 0.9, cy, cx, cy + s)
-  end
-end
--- takes the piles that the box of the frog touches. True if there was one
-function Sketch.take(p, x, y, w, h)
-  local any = false
-  for _, o in ipairs(p.hoards) do
-    if not o.taken and x < o.x + 26 and x + w > o.x - 26 and y < o.y and y + h > o.y - 44 then o.taken, any = true, true end
-  end
-  return any
-end
--- how many piles are taken, and how many there are
-function Sketch.count(room)
-  local n, all = 0, 0
-  for _, p in pairs(room.panes) do for _, o in ipairs(p.hoards) do all = all + 1 if o.taken then n = n + 1 end end end
-  return n, all
 end
 
 -- the false walls (7) and what only they lead to: wall, until the frog has gone in

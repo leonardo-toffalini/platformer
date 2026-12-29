@@ -192,6 +192,7 @@ function Beetle:hurts(p) return overlaps(p.x, p.y, p.w, p.h, self) or self:inWav
 function Beetle:sweep(others)
   for _, o in ipairs(others or {}) do
     if o ~= self and not o.elite and not (o.isHarmless and o:isHarmless()) and o:isSolidToPlayer() and self:inWave(o) then
+      o.swept = true -- it leaves its money all the same (libs/pearls.lua)
       if o.eaten then o:eaten()
       elseif o.flung then o:flung(self.dir) o.timer = o.respawnTime or T.respawnTime end
     end
