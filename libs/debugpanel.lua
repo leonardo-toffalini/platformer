@@ -217,11 +217,16 @@ function Panel:build()
   local B = require("libs.brush").LAYERS
   for _, l in ipairs({ { "back", "brush, behind", "Plants and stones a little behind the ground." }, { "low", "brush, right behind", "Those right behind the frog." },
     { "front", "brush, at the feet", "What grows over the edge of the ground, before the frog." }, { "lower", "brush, under that", "The darker plants on the face of the wood." },
-    { "near", "brush, nearest", "The large dark leaves at the edges of a screen." } }) do
+    { "near", "brush, nearest", "The large dark leaves that hang into a screen." } }) do
     local where = "libs/brush.lua, LAYERS." .. l[1]
     one(self, l[2] .. ": brightness", l[3] .. " 1 is as it was painted.", B[l[1]], "bright", 0, 3, 0.05, where)
     times(self, l[2] .. ": slide", "How much it slides against the ground as you move. Edges of screens only fit again after a restart.", { { B[l[1]], "lag" } }, 0, 3, where)
   end
+  local Thicket = require("libs.thicket")
+  for _, l in ipairs({ { "deep", "walls, furthest leaves", "The large leaves and roots over the wood." }, { "mid", "walls, darker leaves", "Those before them." }, { "close", "walls, black leaves", "The nearest, out of focus." } }) do
+    times(self, l[2] .. ": brightness", l[3], { { Thicket.LAYERS[l[1]], "bright" } }, 0, 3, "libs/thicket.lua, LAYERS." .. l[1])
+  end
+  one(self, "walls: light in the clearings", "The dim light deep in the walls.", Thicket, "LIGHT", 0, 4, 0.05, "libs/thicket.lua")
   times(self, "plants behind: brightness", "The ferns, foxgloves and mushrooms just behind the frog.", channels(Grove.TINT), 0, 2, "libs/grove.lua, TINT")
   times(self, "plants behind: slide", "How much they slide against the ground as you move.", { { Grove.LAG, "behind" } }, 0, 6, "libs/grove.lua, LAG.behind")
   local colors = {}

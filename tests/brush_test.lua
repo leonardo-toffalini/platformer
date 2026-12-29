@@ -47,7 +47,7 @@ for _, def in ipairs(panes) do
 end
 local function light(layer) return sum[layer] / count[layer] end
 assert(light("front") > light("lower") and light("lower") > light("near"), "nearer has to be darker")
-for layer in pairs(Brush.LAYERS) do assert(count[layer] > 100, "hardly anything in layer " .. layer) end
+for layer in pairs(Brush.LAYERS) do assert((count[layer] or 0) > (layer == "near" and 8 or 100), "hardly anything in layer " .. layer) end
 local n = 0
 for _ in pairs(kinds) do n = n + 1 end
 assert(n >= 8, "only " .. n .. " kinds in front")

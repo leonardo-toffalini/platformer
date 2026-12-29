@@ -5,6 +5,7 @@
 -- over a false wall goes away with it. What grows close around the frog is laid along with it: libs/brush.lua.
 local Thorns = require("libs.thorns")
 local Brush = require("libs.brush")
+local Thicket = require("libs.thicket")
 local Air = require("libs.air")
 
 local Moss = {}
@@ -279,6 +280,7 @@ local function lay(self, rest)
     batches[layer] = b
   end end
   Brush.lay(batches, Brush.plan(self.pane, self.at, self.hidden, self.shown, rest), rest)
+  Thicket.lay(batches, Thicket.plan(self.pane, self.at, self.hidden, self.shown, rest), self.pane.look, rest)
   -- the inside of the wood, and what more of it there is while a secret isn't found
   local at, hidden, secret = self.at, self.hidden, nil
   for r = 0, ROWS - 1 do for c = 0, COLS - 1 do secret = secret or hidden and hidden(c, r) or nil end end

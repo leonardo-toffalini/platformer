@@ -1,6 +1,7 @@
 -- What grows and lies close around the frog in the first level: sprigs, grass, ferns, stones, roots, fallen branches, mushrooms, vines.
 -- Five layers: two just behind the ground the frog walks on (low, back), and three before it. The first (front) grows over the edge of the
--- ground at the frog's feet, the next (lower) looks out from behind the last (near), which frames the pane close to the eye and stands dark before the lit edge of the ground.
+-- ground at the frog's feet, the next (lower) stands dark before the lit edge of the wood, and the last (near) hangs into the view close to
+-- the eye. What covers the rest of the wood is libs/thicket.lua.
 -- The nearer to the eye, the darker and the faster. They come in clumps, with bare wood between. Pieces from tools/spriteGen/brush.js, one
 -- SpriteBatch for each layer of a pane; a shader picks how each is bent by the breeze, so that they cost one draw. Laid along with the moss (libs/moss.lua).
 local Thorns = require("libs.thorns")
@@ -141,41 +142,14 @@ function Brush.plan(p, at, hidden, shown, rest)
     along("front", r, 52, 390, of.cover + 0.14, 1, function(k, s, h) return k.name == "sprig" and k.high * s * 0.55 or 3 + 9 * h end, function(x, half)
       return all(under(ROWS), x - half, x + half, r * CELL, r * CELL + 2 * CELL - 1) and all(plain, x - half, x + half, (r - 1) * CELL, r * CELL - 1)
     end)
-    -- and large, dark ones whose tips stay just under the edge of the ground, before the part of the wood that has light on it: there
-    -- they can be seen to go by faster than it
-    for _, l in ipairs({ { "lower", 44, 1.35, 430 }, { "near", 58, 1.9, 440 } }) do
-      along(l[1], r, l[2], l[4], 0.8, l[3], function(k, s, h) return -LAYERS[l[1]].rise - 2 - 16 * h end, function(x, half)
-        return all(under(ROWS), max(-5 * CELL, x - half), min((COLS + 5) * CELL - 1, x + half), r * CELL, min(ROWS, r + 4) * CELL - 1)
-      end)
-    end
+    -- and dark ones whose tips stay just under the edge of the ground, before the part of the wood that has light on it
+    along("lower", r, 44, 430, 0.8, 1.35, function(k, s, h) return -LAYERS.lower.rise - 2 - 16 * h end, function(x, half)
+      return all(under(ROWS), max(-5 * CELL, x - half), min((COLS + 5) * CELL - 1, x + half), r * CELL, min(ROWS, r + 4) * CELL - 1)
+    end)
   end
 
-  -- nearest: two rows at the foot and the top of the pane, large, the further one looking out over the other. Only where there is wood
-  -- behind them wherever they drift, secrets left out
   local function buried(c, r) return wood(c, r) and known(c, r) end
-  -- every: pixels from one to the next. off: how far in from the edge of the pane it stands. size, more: how large, at least, and by how much more
-  local function frame(layer, way, every, off, size, more, dim, seed)
-    for i = 0, floor(COLS * CELL / every) - 1 do
-      rest()
-      local x = (i + hash(i + X, way + Y, seed)) * every
-      local k, deep = KINDS[pick(way > 0 and of[layer] or of.hang, i + X, way + seed + Y)], 0
-      local half = k.half * (size + more) * (layer == "near" and 0.85 or 1) + LAYERS[layer].drift
-      while deep < 7 do
-        local r = way > 0 and ROWS - 1 - deep or deep
-        if not all(buried, max(-5 * CELL, x - half), min((COLS + 5) * CELL - 1, x + half), r * CELL, r * CELL) then break end
-        deep = deep + 1
-      end
-      local s = min(size + more * hash(i, X + Y, seed + 1), (deep * CELL - 10 - off - LAYERS[layer].rise) / (k.high + 4))
-      if s > 0.75 then put(layer, k.name, x, way > 0 and ROWS * CELL - off or off, s, dim, seed) end
-    end
-  end
-  for _, way in ipairs({ 1, -1 }) do
-    frame("lower", way, 34, way > 0 and 44 or 18, 1.1, 0.5, 0.8, 370)
-    frame("lower", way, 46, way > 0 and 26 or 6, 1, 0.4, 1, 375)
-    frame("near", way, 64, -30, 2.1, 0.6, 1, 411)
-    frame("near", way, 64, -30, 1.5, 0.5, 1, 412)
-  end
-  -- and here and there something large hangs into the open from the wood above, high over all that can be stood on
+  -- nearest: here and there something large hangs into the open from the wood above, high over all that can be stood on
   for r = 0, ROWS - 1 do for i = 0, 5 do
     rest()
     local x = (i + hash(i + X, r + Y, 420)) * 5 * CELL

@@ -238,6 +238,11 @@ PLACES = {
     "moss": dict(
         out="sprites/places/moss", size=(64, 64), origin=(32, 32), wide=5, layers="back leaf",
         tags=[("clump", 8, 200), ("tassel", 4, 200), ("far", 4, 200), ("stone", 2, 200), ("far tassel", 2, 200), ("branch", 4, 200)]),
+    # libs/thicket.lua counts these
+    "thicket": dict(
+        out="sprites/places/thicket", size=(256, 256), origin=(128, 232), wide=6, layers="back mid front",
+        tags=[("great leaves", 3, 200), ("fronds", 2, 200), ("curled ferns", 3, 200), ("roots", 2, 200), ("mound", 2, 200), ("husk", 1, 200), ("shelves", 1, 200),
+            ("ivy", 3, 200), ("hanging roots", 1, 200)]),
     # libs/brush.lua counts these
     "brush": dict(
         out="sprites/places/brush", size=(128, 128), origin=(64, 96), wide=6, layers="back leaf",
