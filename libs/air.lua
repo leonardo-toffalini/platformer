@@ -94,12 +94,11 @@ function Air.puff()
 end
 
 -- how far from the air every half cell of a pane lies, in pixels: a list by [row][column], 0 to 2 * ROWS and COLS, at the corners of the
--- half cells. solid(c, r): whether a cell is wood, also past the edges. pad: how many half cells past them, 8 if not given
+-- half cells. solid(c, r): whether a cell is wood, from -5 on to 4 past the edges
 local HALF = CELL / 2
-function Air.depths(solid, rest, pad)
+function Air.depths(solid, rest)
   local d, far = {}, 999
-  pad = pad or 8
-  local r0, r1, c0, c1 = -pad, 2 * ROWS + pad, -pad, 2 * COLS + pad
+  local r0, r1, c0, c1 = -8, 2 * ROWS + 8, -8, 2 * COLS + 8
   for r = r0, r1 do
     rest()
     d[r] = {}

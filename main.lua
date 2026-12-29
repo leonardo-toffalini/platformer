@@ -1357,10 +1357,9 @@ function love.draw()
   eachPane(function(n) n.pane.toys:draw(true) if n.pane.shop then n.pane.shop:drawWater() end end) -- the reeds nearest to us
   lighting.haze:at("over")
   if panel.show.front then
-    local function panes(draw) eachPane(function(n) draw(n.pane, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end) end
-    Thicket.draw("deep", panes)
+    for _, layer in ipairs({ "glow", "deep" }) do eachPane(function(n) Thicket.draw(n.pane, layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end) end
     brush("front") brush("lower")
-    for _, layer in ipairs({ "mid", "close" }) do Thicket.draw(layer, panes) end
+    for _, layer in ipairs({ "mid", "close" }) do eachPane(function(n) Thicket.draw(n.pane, layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end) end
     brush("near")
   end
   if panel.show.leaves then eachPane(function(n)

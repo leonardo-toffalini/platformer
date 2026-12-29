@@ -248,10 +248,9 @@ only what is in front and far behind.
 `libs/air.lua` puts the air between them: a pale fog before each of the far layers (`fog` in `LAYERS`), mist on the floors, blur on all but what the frog walks among, most on what is
 furthest and on what is nearest, and black for the inside of the wood (`SHADE`), so that only its edge is seen. The nearest layer is large and
 out of focus, and may hang into a room from thick wood, but only high over what can be stood on. The inside of a wall is never
-seen plain: `libs/thicket.lua` (`tools/spriteGen/thicket.js`) lays three frames over it, one inside the other, each
-the shape of the wall further in, larger and darker than the last: a dark mass, roots along its edge, and plants growing out from behind it
-toward the open, one kind to a stretch. In thick wood the frames close round a clearing with a few plants set together in a dim light
-(`LIGHT`). None of it covers any of the open. A faint vignette darkens the edges of the view in every level (`VIGNETTE` in `libs/lighting.lua`).
+seen plain: `libs/thicket.lua` (`tools/spriteGen/thicket.js`) lays great leaves, fronds, curled ferns, roots, husks and ivy over it in three
+layers, the nearer the larger, the darker and the further from the edge, all pointing at the open and none of them covering any of it, with
+a few clearings in a dim light (`LIGHT`). A faint vignette darkens the edges of the view in every level (`VIGNETTE` in `libs/lighting.lua`).
 
 `just grotto` opens a study of those layers, not part of the game: three screens after a screenshot of Silksong's Moss Grotto
 (`maps/grotto`, `libs/grotto.lua`). There every distance is one whole picture, painted from the layout by `tools/spriteGen/grotto.py`: the
