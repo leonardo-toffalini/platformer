@@ -280,7 +280,7 @@ local startPane, startAt -- where the game (and R) starts: the P marker, or a pa
 local function restart()
   local p = startPane
   boss, soul, leaving = nil, nil, nil
-  for _, q in pairs(room.panes) do q.keeper = nil for _, sh in ipairs(q.shrines) do sh:reset() end for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, f in ipairs(q.windfalls) do f:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
+  for _, q in pairs(room.panes) do q.keeper = nil for _, sh in ipairs(q.shrines) do sh:reset() end for _, h in ipairs(q.hoards) do h.taken = nil end for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, f in ipairs(q.windfalls) do f:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
   for _, root in ipairs(room.roots) do root:reset() end
   if room.rootDoor then room.rootDoor:reset() end
   map:reset()
@@ -778,6 +778,14 @@ local function trackSafeGround()
   safe = { pane = pane, x = player.x + player.w / 2, y = player.y + player.h }
 end
 
+-- a pile of money in a sketch is taken by walking into it
+local function checkHoards()
+  if not room.sketch or not Sketch.take(pane, player.x, player.y, player.w, player.h) then return end
+  Sound.play("lanternPulse")
+  local n, all = Sketch.count(room)
+  caption.text, caption.t = ("Money: %d of %d piles"):format(n, all), 2.2
+end
+
 -- touching a shrine makes it the checkpoint and refills health
 local function checkShrines()
   local touching = false
@@ -1047,6 +1055,7 @@ function love.update(dt)
     combat()
     if not death and not fall then
       checkShrines()
+      checkHoards()
       updateSoul(dt)
       trackSafeGround()
     end
@@ -1180,6 +1189,7 @@ function drawBoxes(list)
   eachPane(function(n) if not n.pane.enemies then wakePane(n.pane) end Sketch.air() end, list)
   eachPane(function(n) Sketch.draw(n.pane) end, list)
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end, list)
+  eachPane(function(n) Sketch.drawCovers(n.pane) end, list)
   love.graphics.setColor(1, 1, 1)
 end
 

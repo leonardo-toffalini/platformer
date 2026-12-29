@@ -538,7 +538,7 @@ function Room:build(p)
   p.bladeSpots = Blade.find(cells, Looks[p.look], self.waterY, p.nudges)
 
   -- objects -------------------------------------------------------------------
-  p.spawns, p.signs, p.shrines, p.cradleSpots, p.perches, p.knotSpots = {}, {}, {}, {}, {}, {}
+  p.spawns, p.signs, p.shrines, p.cradleSpots, p.perches, p.knotSpots, p.hoards = {}, {}, {}, {}, {}, {}, {}
   -- the ceiling above a thing that hangs, on the screen
   local function hangsFrom(c, r)
     while r > 0 and cells[r - 1][c] ~= "#" do r = r - 1 end
@@ -552,6 +552,7 @@ function Room:build(p)
       if ch == "P" then p.start = { x = cx, y = (r + 1) * TS * SCALE + dy, c = c, r = r }
       elseif STANDS[ch] then p.spawns[#p.spawns + 1] = { type = STANDS[ch], x = cx, y = (r + 1) * TS * SCALE + dy }
       elseif FLIES[ch] then p.spawns[#p.spawns + 1] = { type = FLIES[ch], x = cx, y = (r + 0.5) * TS * SCALE + dy }
+      elseif ch == "?" then p.hoards[#p.hoards + 1] = { x = cx, y = (r + 1) * TS * SCALE + dy } -- a pile of money, only in sketches so far (libs/sketch.lua)
       elseif ch == "S" then p.shrines[#p.shrines + 1] = { x = cx, y = (r + 1) * TS * SCALE + dy }
       elseif ch == "W" then p.spawns[#p.spawns + 1] = { type = "skater", x = cx, y = self.waterY }
       elseif ch == "@" then -- a ring of them

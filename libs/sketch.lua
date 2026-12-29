@@ -7,6 +7,7 @@ local Sketch = {}
 local CELL, PW, PH = 32, 960, 640
 local AIR, WALL, TOP, LEDGE = { 0.15, 0.16, 0.18 }, { 0.42, 0.44, 0.47 }, { 0.6, 0.62, 0.65 }, { 0.72, 0.74, 0.77 }
 local HURTS = { 0.86, 0.3, 0.27 }
+local GOLD = { 0.98, 0.8, 0.25 }
 local POST, LIT = { 0.5, 0.45, 0.32 }, { 1, 0.8, 0.35 }
 
 local HEAD = [[
@@ -74,7 +75,7 @@ function Sketch.draw(p)
   for _, s in ipairs(p.solids) do lg.rectangle("fill", s.x, s.y, s.w, s.h) end
   lg.setColor(TOP) -- where one can stand
   for r = 1, 19 do for c = 0, 29 do
-    if p.cells[r][c] == "#" and p.cells[r - 1][c] ~= "#" then lg.rectangle("fill", c * CELL, r * CELL, CELL, 4) end
+    if p.cells[r][c] == "#" and p.cells[r - 1][c] ~= "#" and not (p.areas and p.areas[(r - 1) * 30 + c] and p.areas[(r - 1) * 30 + c].k < 1) then lg.rectangle("fill", c * CELL, r * CELL, CELL, 4) end
   end end
   lg.setColor(LEDGE)
   for _, s in ipairs(p.oneways) do lg.rectangle("fill", s.x, s.y, s.w, s.h) end
@@ -86,10 +87,51 @@ function Sketch.draw(p)
     if sh.state == "lit" then lg.setColor(LIT) end
     lg.rectangle(sh.state == "empty" and "line" or "fill", sh.x - 14, sh.y - 100, 28, 28)
   end
+  for _, h in ipairs(p.hoards or {}) do if not h.taken then Sketch.hoard(h.x, h.y) end end
   lg.setColor(1, 1, 1)
   -- what is only put in by hand, in the file, has no plain shape
   for _, o in ipairs(p.movers or {}) do o:draw() end
   for _, b in ipairs(p.blades or {}) do b:draw() end
+  lg.setColor(1, 1, 1)
+end
+
+-- A pile of money (?): a stand-in for a reward off the main way, until there is money in the game. It is taken by walking into it
+function Sketch.hoard(x, y, size)
+  local s = size or 9
+  love.graphics.setColor(GOLD)
+  for _, o in ipairs({ { -2, 0 }, { 0, 0 }, { 2, 0 }, { -1, 1.5 }, { 1, 1.5 }, { 0, 3 } }) do
+    local cx, cy = x + o[1] * s * 0.95, y - s - o[2] * s
+    love.graphics.polygon("fill", cx - s * 0.9, cy, cx, cy - s, cx + s * 0.9, cy, cx, cy + s)
+  end
+end
+-- takes the piles that the box of the frog touches. True if there was one
+function Sketch.take(p, x, y, w, h)
+  local any = false
+  for _, o in ipairs(p.hoards) do
+    if not o.taken and x < o.x + 26 and x + w > o.x - 26 and y < o.y and y + h > o.y - 44 then o.taken, any = true, true end
+  end
+  return any
+end
+-- how many piles are taken, and how many there are
+function Sketch.count(room)
+  local n, all = 0, 0
+  for _, p in pairs(room.panes) do for _, o in ipairs(p.hoards) do all = all + 1 if o.taken then n = n + 1 end end end
+  return n, all
+end
+
+-- the false walls (7) and what only they lead to: wall, until the frog has gone in
+function Sketch.drawCovers(p)
+  if not p.areas then return end
+  local lg = love.graphics
+  for r = 0, 19 do for c = 0, 29 do
+    local a = p.areas[r * 30 + c]
+    if a and a.k < 1 then
+      lg.setColor(WALL[1], WALL[2], WALL[3], 1 - a.k) lg.rectangle("fill", c * CELL, r * CELL, CELL, CELL)
+      if r > 0 and p.cells[r - 1][c] ~= "#" and not p.areas[(r - 1) * 30 + c] then
+        lg.setColor(TOP[1], TOP[2], TOP[3], 1 - a.k) lg.rectangle("fill", c * CELL, r * CELL, CELL, 4)
+      end
+    end
+  end end
   lg.setColor(1, 1, 1)
 end
 

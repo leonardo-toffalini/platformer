@@ -12,9 +12,11 @@ local boss = StandIn(p.boss, {}, p.arena.door, p.arena)
 local solids = {}
 for _, s in ipairs(p.solids) do solids[#solids + 1] = s end
 local a = p.arena
-local f = { frog = F.frog(a.x1 - 60, a.top + 10, {}), boss = boss, solids = solids, t = 0, lost = 0, by = {} }
+local f = { frog = F.frog(a.x1 - 34, a.floor - 28, {}), boss = boss, solids = solids, t = 0, lost = 0, by = {} }
 assert(boss.state == "sleep" and not boss.wall)
-for _ = 1, 120 do F.step(f) end
+for _ = 1, 30 do F.step(f) end
+assert(boss.state == "sleep" and not boss.wall, "it wakes before the frog is in the room")
+for _ = 1, 90 do F.step(f, function(_, h) h.x = f.frog.x > a.x1 - 120 and -1 or 0 end) end
 assert(boss.state == "crawl" and boss.wall and boss.wall2, "the room isn't shut")
 f.frog.unhurt = true
 local swings = 0

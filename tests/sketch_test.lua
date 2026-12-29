@@ -61,3 +61,20 @@ assert(d.id ~= b.id and d.id ~= c.id and save() == 1 and #text > #two)
 assert(text:find("sketch = true", 1, true) and text:find("just sketch cave-1", 1, true), "the rest of the file was lost")
 assert(not pcall(File.rewrite, text, { [d.id] = { rows = d.rows, new = d } }), "a screen was put in twice")
 assert(not pcall(File.rewrite, text, { nowhere = false }), "a screen that isn't there was taken out")
+
+-- what there is to find in a sketch: piles of money, taken by walking into them, and false walls. A teasel stays where it is put, in the air
+do
+  local def = layout.panes[1]
+  assert(step(function() return e:place(def, "E", 1, 1, 300, 210) end))
+  local t = assert(e:hit(def, 310, 220))
+  assert(t.ch == "E" and t.x == 300 and t.y == 210, "the teasel fell to the ground")
+  love.filesystem.load = loadfile
+  local room = require("libs.room").new("maps/first-level/layout.lua")
+  local n, all = Sketch.count(room)
+  assert(n == 0 and all > 5)
+  local pane = room:findPane("H3")
+  local pile = assert(pane.hoards[1])
+  local area = assert(room:areaAt(pane, math.floor(pile.x / 32), math.floor((pile.y - 1) / 32)), "the hidden room isn't hidden")
+  assert(not area.found and not Sketch.take(pane, pile.x + 60, pile.y - 28, 26, 28))
+  assert(Sketch.take(pane, pile.x - 13, pile.y - 28, 26, 28) and Sketch.count(room) == 1 and not Sketch.take(pane, pile.x - 13, pile.y - 28, 26, 28))
+end

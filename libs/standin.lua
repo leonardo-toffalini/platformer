@@ -24,7 +24,8 @@ function StandIn:new(spot, _, door, arena)
 end
 
 function StandIn:reset() self:fresh(self.spot.x - self.w / 2, self.arena.floor - self.h, -1) end
-function StandIn:woken(player) return player.y > self.arena.top + 64 end
+-- once it is well inside, whichever side it came in by: the room shuts behind it
+function StandIn:woken(player) return player.y > self.arena.top + 64 and player.x > self.arena.x0 + 40 and player.x + player.w < self.arena.x1 - 40 end
 function StandIn:fast() return self.hp <= T.health / 2 end
 function StandIn:isSolidToPlayer() return not self.UNHURT[self.state] end
 function StandIn:turnOver() self:go("dying") end

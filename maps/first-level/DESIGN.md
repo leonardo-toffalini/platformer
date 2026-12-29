@@ -1,49 +1,56 @@
 # The first level, designed again
 
-Asked for by Leo on 2026-12-29: every section has a goal and reaches it. A move is shown where it is safe, then used where it matters, then tested. It is in plain
-gray shapes first: `just sketch first-level`, and F5 to play. The Hollow as it was is still the game's first level, and a copy is in `maps/hollow-backup`.
+Asked for by Leo on 2026-12-29: every section has a goal and reaches it. The first version did that in a row, one lesson a screen, and Leo's verdict was that it
+felt like Mario and not like Castlevania. This is the second. It is in plain gray shapes: `just sketch first-level`, and F5 to play. The Hollow as it was is
+still the game's first level, and a copy is in `maps/hollow-backup`.
 
-Each screen builds only on what the ones before it taught. A part ends with a test and a lantern.
+## Rules
 
-## Part 1: jumping
+- **A place, not a row.** The well in the middle is come back to three times, each time able to do more. Every way out of it leads round and back.
+- **See it before you can have it.** What needs a later move is in plain sight: the ledge at the start, the opening across the well, the wall at its bottom.
+- **Mobs are opponents.** One or two at a time, on ground wide enough to step back on, away from landings where one can't. Nothing alive is a stepping stone:
+  bouncing is for teasels (E) and thorns.
+- **Something off the way.** Each stretch has money to find: in the open, behind a fight, behind a harder jump, or in a hidden room.
+- **A lesson, room to breathe, a twist.** Not every screen teaches. A move comes back later in a place that turns it round.
+- **The door before the key.** Nothing is given before the place it opens has been seen, and a move is a key like any other.
+- **Every scene has a plan**: what it is for, what is in it, what is learned, what there is to collect, and how the frog should move through it.
 
-| Screen | What it teaches | How |
+## Doors and keys
+
+| Door | Where it is seen | Key |
 |---|---|---|
-| A Solid Ground | Walking and jumping | Steps of one, two and three cells. Three is as high as a jump goes |
-| B Small Gaps | Jumping across | Gaps of two, three and four over plain ground: a miss costs only the climb out |
-| C Thin Ledges | Platforms are jumped up through | The only way on is up |
-| D Thin Landings | Landing with care | Two cells to land on. A fall costs only the climb |
-| E Thorns | A jump can cost something | Two cells of thorns on flat ground, then pits of three and four |
-| F The Thorn Crossing | **Test** | Narrow landings over one long bed of thorns. Lantern |
+| The wall at the bottom of the well | On the first way down. The way to the pogo opens only from down there | The pogo, in The Shut Way |
+| The ledge with money at the start | On the first screen | The double jump, from the boss |
+| The opening across the well | At the top of the well, before the way down | The double jump, from the boss |
+| The long pit in Across the Well | In the same screen, over plain ground | A bounce gives the second jump back |
 
-## Part 2: the tongue and the pogo
+## The scenes
 
-| Screen | What it teaches | How |
-|---|---|---|
-| G The Shut Way | The tongue | A fallen trunk that only pokes open, then a caterpillar, then a beetle |
-| H The First Bounce | The pogo | A wall five high with one fly before it, over plain ground. Then a gap with one fly |
-| I What Stings Carries | Thorns can be bounced off, too | Lantern. Two beds too wide to jump |
-| J Again and Again | Pogos can be chained | A bed that takes several bounces, then up a wall over two flies |
-| K Never Touch the Ground | **Test** | Two flies, a pillar, then thorns on a pillar. Lantern |
+| Scene | Purpose | In it | Learned | To collect | Flow |
+|---|---|---|---|---|---|
+| **Out of Reach, Two Floors** | Move about, and look around | Steps, gaps, a caterpillar | Jumping. Money lies about for whoever looks | Money at the end of the lower way. More on the ledge, for later | Over the steps, then across the top past the caterpillar, or through below |
+| **The Well** | A place to stop. See where one can't go yet | Thin platforms, a beetle on a shelf, a teasel by a high wall | Thin platforms, a real fight | Money on a high ledge, for later. A hidden room at the bottom | Down to the beetle, down to the lantern, find the wall shut, and up the far side |
+| **Low Roof** (extra) | A twist: do not jump high | Thorns above and below, a beetle | Short hops. A bounce can be a bad idea | Money behind the beetle | In low, fight, and back out the same way |
+| **The Shut Way** | The first bounce, over plain ground | A trunk, a caterpillar, two teasels | The tongue opens things. The pogo | Money over a second bounce, for whoever tries more | Poke through, drop in, bounce up and out |
+| **What Stings Carries** | Bounce where it counts, then fight | Thorns, a beetle | Thorns can be bounced off too | None | Across the thorns onto open ground, fight, drop down the shaft |
+| **Over or Under, Two Floors Again** | Choose: bounces or fights | Above, thorns and a teasel. Below, two beetles and a fly | Bounce after bounce, or fighting while climbing | Money on the lower way | Left along either way, out into the well above the lantern |
+| **Down to the Grub, Big Boss** | The gate of the level | A beetle on a shelf, a fly, a lantern, the stand-in (`libs/standin.lua`) | Fighting between jumps | Money on the far shelf. The double jump | Bounce up the wall that was shut, down past the shelf, rest, fight |
+| **Up Again** | Enjoy the double jump, over plain ground | High steps, a fly | The second jump | Money across a gap, then the ledge from the start | Up and out onto that ledge, and back to the well |
+| **Across the Well** | A bounce gives the jump back | A pit, a teasel, a beetle | Jump, jump, bounce, jump again | A hidden room at the bottom of the pit | Over the pit, and fight where you land |
+| **The Loft** (extra) | A harder climb for whoever wants it | Two teasels | None, it is a test | Two piles | Up through the roof of Across the Well, and back down |
+| **The Long Hall** | The test, over two screens | Thorns, a teasel, two beetles, a fly | None, it is a test | None | Cross, win the fight on landing, up into the next, down the shaft |
+| **Where the Ways Part** | Rest | A lantern | None | None | Go on (not built), or by the ledge back into What Stings Carries |
 
-## Part 3: the second jump
-
-| Screen | What it teaches | How |
-|---|---|---|
-| L Big Boss | Must be beaten to go on | The room shuts. The grub is a stand-in (`libs/standin.lua`) until the boss is designed. It leaves the double jump, and the way out is five cells up, too high for one jump |
-| M Twice as Far | Two jumps reach further | A gap of seven over plain ground, then one over thorns |
-| N The Jump Comes Back | A pogo gives the second jump back | Jump, jump, bounce, jump again. Plain ground first, then thorns with two flies. Lantern after it (N2) |
-| O The Way Home | **Test** | Upward, with everything so far |
-| Q Where the Two Ways Part | Rest | Lantern. The shaft leads back to the start, over the wall that was too high in A |
+The money (?) is a stand-in and is only drawn in sketches.
 
 ## Not built yet
 
-- **Part 4, two ways from Q, in any order.** Each frees one of the two lights that hold Tock's door. The high way tests the pogo and the jump that comes back. The low
-  way tests fighting while jumping. The trader's shop, Latch and Rime are off these ways and can be left out.
-- **Part 5, Tock.** He tests all of it. He no longer gives the double jump, so what his light gives is open.
+- **Two ways from the last lantern, in any order.** Each frees one of the two lights that hold Tock's door.
+- **Tock.** He no longer gives the double jump, so what his light gives is open.
 
 ## Numbers
 
 - One jump: 3 up, 5 across at the most. With the double jump: 5 up, 7 to 8 across comfortably.
-- A pogo lifts the frog nearly 3 cells from where it hits. It gives back the double jump, never the first jump. So the lesson in N needs the double jump.
-- A dive (a poke diagonally down) stretches a leap by a cell or two. The second gap in H can be crossed that way without the fly; the wall before it can't be climbed without it.
+- A pogo lifts the frog nearly 3 cells from where it hits. It gives back the double jump, never the first jump.
+- A dive (a poke diagonally down) stretches a leap by a cell or two. A gap that is meant to be shut has to allow for it: hence the thin platform in the middle of the
+  well is two cells higher than its sides.

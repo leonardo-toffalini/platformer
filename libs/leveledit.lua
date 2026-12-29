@@ -16,7 +16,7 @@ local PAINT = set("#7|^v<>V.")      -- goes on cell by cell; "." is nothing
 local BIG = set("laeupbnNtdM89$")    -- one thing may be several cells
 local STORY = set("K56XZJqCyY+W@") -- the level is built around these: only in the file
 local KEPT = set("sPD")             -- can be moved, not removed
-local FALLS = set("$ltMETmorfwgkhBQGRSPsD1234;") -- they stand on something
+local FALLS = set("$ltMETmorfwgkhBQGRSPsD1234;?") -- they stand on something
 local HOLDS = set("#7=lt")          -- and this is what they can stand on
 local SOFT = set("orfwgkhm01234;")  -- plants and the like: wood that is moved over them covers them
 Edit.PAINT = PAINT
@@ -193,6 +193,7 @@ end
 -- puts a thing with its top left corner at x, y
 local function place(self, def, ch, w, h, x, y)
   local how = Nudge.HOW[ch]
+  if ch == "E" and self.layout.sketch then how = "any" end -- it hangs in the air there (libs/sketch.lua)
   local c, r = floor(x / CELL + 0.5), floor(y / CELL + 0.5)
   local dx, dy = x - c * CELL, y - r * CELL
   if how == "side" and FALLS[ch] then -- down to the ground, or to a ledge, which takes it along
