@@ -27,6 +27,9 @@ local makers = {
   -- the click beetle's snap: a dry crack with a short wooden ring
   click = function() return make(0.14, function(t)
     return rnd() * math.exp(-t * 420) * 0.9 + math.sin(TAU * 1900 * t) * math.exp(-t * 90) * 0.5 + math.sin(TAU * 720 * t) * math.exp(-t * 60) * 0.35 end) end,
+  -- a dew pearl is picked up: a drop into still water
+  pearl = function() return make(0.2, function(t)
+    return math.sin(TAU * (760 * t + 900 * t * t)) * math.exp(-t * 26) * 0.3 + math.sin(TAU * 2280 * t) * math.exp(-t * 60) * 0.06 end) end,
 }
 -- first, last: which of them
 local function samples(b, first, last)

@@ -85,7 +85,7 @@ local SKETCH = {
     { "E", "wall spikes", "Out of the wall behind. They hurt, and can be bounced on with a poke from above, as often as you like." },
   } },
   GROUPS[4],
-  { "To find", { { "?", "pile of money", "A reward for looking around. Walk into it to take it." }, { "7", "false wall", "Looks like wall, but the frog walks through. What only it leads to is hidden." } } },
+  { "To find", { { "?", "cup of dew pearls", "Money, a reward for looking around. The tongue spills it. Some side by side make one large cup." }, { "7", "false wall", "Looks like wall, but the frog walks through. What only it leads to is hidden." } } },
   { "Checkpoint", { { "S", "lantern", "Refills health, and the frog comes back to it when it dies." } } },
 }
 assert(GROUPS[4][1] == "Enemies")

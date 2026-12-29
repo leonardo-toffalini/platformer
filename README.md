@@ -91,8 +91,8 @@ what the mouse is over. Undo is Cmd or Ctrl + Z.
 
 #### Sketches: levels of plain shapes
 `just sketch cave` starts a level called `cave` from nothing, in the editor, or opens it again: gray walls, platforms, red spikes, enemies and lanterns, to try
-how it plays before it has any art (`libs/sketch.lua`). Only the frog and the enemies have their pictures. There are also
-spikes out of the wall behind to bounce on, false walls that hide a room, and piles of money, which are only a stand-in for a reward.
+how it plays before it has any art (`libs/sketch.lua`). Only the frog, the enemies and the money have their pictures. There are also
+spikes out of the wall behind to bounce on, false walls that hide a room, and cups of money (below).
 - A click on "add a screen" beside a screen adds an empty one, and the cross in a screen's corner takes it away; both are there while zoomed out. Undo
   works for them too. Screens are numbered by row and column: 2,3 is in the second row and the third column.
 - With the wall, a drag draws a whole box, over several screens too; the right button drags a box of nothing. The rest is as above.
@@ -102,6 +102,14 @@ spikes out of the wall behind to bounce on, false walls that hide a room, and pi
 - What each screen is for can be written in `maps/cave/goals.lua`, as in `maps/first-level/goals.lua`: a sentence by the screen's number. The editor shows it under
   the screen's name, and from so far away that it has no room there, for the screen under the mouse.
 - It is saved as `maps/cave/layout.lua`, a level like the others with `sketch = true` in it. Without that line it is painted like them.
+
+### Money
+Dew pearls (`libs/pearls.lua`, its numbers in `T`; art in `tools/spriteGen/pearls`). Nothing can be bought with them yet.
+- A creature the frog has beaten leaves some: a caterpillar 1, a fly 2, a beetle 3, a bombardier 6. One that comes back while the frog stays about has nothing more on it, so that
+  waiting for it earns nothing.
+- A leaf cup (`?` in a layout, in painted levels too) holds 10 and spills once, when the tongue hits it. Some `?` side by side make one large cup, with 10 for each.
+- They roll and lie where they fall until the frog comes near. What falls into thorns or water comes to it by itself. What is left two screens behind is gone.
+- The number is under the lights in the corner. The frog keeps its money when it dies, and in the next level; a new game (`R`) starts at 0.
 
 ### Movement
 All movement tuning lives in the `T` table at the top of `libs/player.lua`.
