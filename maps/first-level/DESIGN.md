@@ -121,7 +121,7 @@ The high way and the deep way can be taken in either order.
 | **1,9 High Branches** | Leaves and a fight together | Two leaves, a beetle on an island | None | Money in the drop | Leaf, fight, leaf. A fall costs only the climb |
 | **1,8 The First Light** | A reward, and a view | The first cage of light, a lantern | None | The first light | Open it, look about |
 | **1,7 The Long Fall, 2,7 The Landing** | Down fast | Thorns, a fly, then a beetle and a fly | None | Money on a ledge | Steer the fall, fight, drop into 3,7 |
-| **4,10 Stakes** | A new thing over plain ground | Stakes that come up when stepped on | Keep running | Money | Down, across, down |
+| **4,10 Stakes** | A new thing over plain ground | Stakes that come up when stepped on | Keep running | None | Down, across, down |
 | **5,10 Back and Forth** | The new thing with a fight | Stakes, a beetle, a weevil, two canes | Watch, then go | None | Left above, right below |
 | **6,10 Over the Thorns** | The test of everything | Wall spikes in the middle of a wide gap of thorns | None, it is a test | None | Jump, jump, bounce, jump again |
 | **6,9 A Dry Place** | Rest | A lantern | None | Money | Breathe |
@@ -138,9 +138,9 @@ The high way and the deep way can be taken in either order.
 | **2,12 The Far Nest** (extra) | A fight in the open | A bombardier, a weevil | None | Two piles | In, win, out |
 | **3,11 The Lookout** (extra) | Rest | Nothing to fight | None | Money on a ledge | In and out |
 | **4,11 Keep Running, 5,11 Two Canes** | Stakes in earnest, then a new thing | Stakes, a pit, a fly. A lantern, two canes, a weevil | Canes: watch, then go | None | Run, leap, run. Down, rest, left |
-| **6,11 The Dry Cellar** (extra) | An elite where one can't stand still | A bombardier, stakes | None | Two piles | In, win, out |
+| **6,11 The Dry Cellar** (extra) | An elite where one can't stand still | A bombardier, stakes | None | One pile | In, win, out |
 | **7,8 Under the Pit, 7,7 The Thorn Chimney** | The last stretch before the second light | A cane, stakes, a bombardier, a weevil. Then two wall spikes over thorns | None | None | Right, down, left, and up |
-| **7,9 Behind the Wall** (extra) | A hidden room | Money | None | Three piles | Through the wall at the right end of 7,8 |
+| **7,9 Behind the Wall** (extra) | A hidden room | Money | None | Two piles | Through the wall at the right end of 7,8 |
 | **5,6 One Long Bed, 6,5 The Long Lunge, 6,6 Run for It** (extra) | The hardest there is, off 5,7 | Two bounces over thorns; a nuthatch; stakes and a cane | None | Seven piles | Left, down, right, and out over 6,7 |
 
 The money (?) is a cup of dew pearls, which the tongue spills (`libs/pearls.lua`). Some side by side are one large cup.

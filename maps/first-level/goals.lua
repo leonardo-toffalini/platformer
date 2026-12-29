@@ -66,7 +66,7 @@ return {
   ["6,8"] = "The hardest normal fight: a bombardier, a beetle and a fly.",
   ["6,9"] = "Rest before the hardest fight.",
   ["6,10"] = "Test everything: both jumps and two pogos over a very wide gap.",
-  ["6,11"] = "Extra: a bombardier in a room with stakes, for two piles of money.",
+  ["6,11"] = "Extra: a bombardier in a room with stakes, for one pile of money.",
   ["7,7"] = "The hardest climb of the main way: both jumps and two pogos, up to the second light.",
   ["7,8"] = "Test canes and stakes together, then a bombardier and a weevil below.",
   ["7,9"] = "Rest: a hidden room full of money.",
