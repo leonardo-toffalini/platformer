@@ -11,12 +11,13 @@ local Moss = {}
 Moss.__index = Moss
 
 local CELL, COLS, ROWS = 32, 30, 20
--- bright: turned by the debug panel, over the colors the pieces are laid in. lag: how far a layer stays behind the eye, as in libs/terrain.lua; below 0 it goes by faster. drift: how many pixels it can be off, at most;
--- rise: the same up and down. fog: how much of it lies before the layer (libs/air.lua)
-local LAYERS = { haze = { bright = 1, lag = 0.42, drift = 200, rise = 44, fog = 0.5 }, trunks = { bright = 1, lag = 0.34, drift = 160, rise = 38, fog = 0.44 },
-  mist = { bright = 1, lag = 0.3, drift = 140, rise = 34 }, far = { bright = 1, lag = 0.24, drift = 110, rise = 30, fog = 0.2 },
-  branches = { bright = 1, lag = 0.16, drift = 74, rise = 20, fog = 0.1 }, haar = { bright = 1, lag = 0.14, drift = 64, rise = 18 },
-  mid = { bright = 1, lag = 0.09, drift = 40, rise = 10, fog = 0.03 }, ground = { bright = 1 } }
+-- bright: turned by the debug panel, over the colors the pieces are laid in. lag, up: how far a layer stays behind the eye, to the sides and up and down (Air.depth); below 0 it goes by faster.
+-- fog: how much of it lies before the layer (libs/air.lua)
+local LAYERS = { haze = { bright = 1, lag = 0.42, up = 0.16, fog = 0.5 }, trunks = { bright = 1, lag = 0.35, up = 0.13, fog = 0.44 },
+  mist = { bright = 1, lag = 0.3, up = 0.11 }, far = { bright = 1, lag = 0.25, up = 0.09, fog = 0.14 },
+  branches = { bright = 1, lag = 0.17, up = 0.05, fog = 0.1 }, haar = { bright = 1, lag = 0.14, up = 0.04 },
+  mid = { bright = 1, lag = 0.1, up = 0.025, fog = 0.03 }, ground = { bright = 1 } }
+for _, l in pairs(LAYERS) do if l.lag then Air.depth(l) end end
 local CLUMP, TASSEL, FAR, STONE, FARTASSEL, BRANCH = { 0, 8 }, { 8, 4 }, { 12, 4 }, { 16, 2 }, { 18, 2 }, { 20, 4 } -- first frame, how many
 local BARE = { V = true, H = true, j = true, I = true } -- what must stand out, besides thorns
 -- by look: thick: how deep it grows. tall: how high behind. tint: its color. glow: the light in the haze (libs/lighting.lua)
@@ -150,7 +151,7 @@ function Moss.plan(p, at, hidden, shown, rest)
           if layer == "mid" and (bare(c, r - way) or bare(c - 1, r - way) or bare(c + 1, r - way)) then high = high * 0.25 end
           local base = (way > 0 and r or r + 1) * CELL
           local deep = 1 -- it goes on behind the wood, for when it slides
-          while deep < 2 and solid(c, max(-5, min(ROWS + 4, r + way * deep))) do deep = deep + 1 end
+          while deep < 3 and solid(c, max(-5, min(ROWS + 4, r + way * deep))) do deep = deep + 1 end
           if high > 10 then
             for k = -floor(min(LAYERS[layer].rise, deep * CELL - 20) / step), floor(high / (step * 0.95)) do
               local t = max(0, k * step * 0.95 / high)
@@ -168,7 +169,7 @@ function Moss.plan(p, at, hidden, shown, rest)
     end end
   end
   if not p.moonlit then mass("haze", FAR, FARTASSEL, 30, 1.8, 300, 20, 0.62, 1, { 0.86, 1.04, 1.12 }) end -- which would hide the moon
-  mass("far", FAR, FARTASSEL, 24, 1.35, 165, 40, 0.34, 0.8, { 0.92, 1, 0.86 })
+  mass("far", FAR, FARTASSEL, 24, 1.35, 165, 40, 0.2, 0.52, { 0.88, 1, 0.92 })
   if not p.boss then mass("mid", CLUMP, TASSEL, 17, 0.95, 60, 60, 0.2, 0.44, DUSK) end
 
   -- mist that lies on every floor: before the far masses, and again behind the dark one
@@ -246,31 +247,34 @@ function Moss.plan(p, at, hidden, shown, rest)
   return out
 end
 
-local sheet, soft, quads -- soft: the same picture, smoothed as it is drawn larger, for what is far away
+local sheet, soft, dim, quads -- soft: the same picture, smoothed as it is drawn larger, for what is far away. dim: a little out of focus, for what is just behind
 function Moss.new(p, at, hidden, shown) return setmetatable({ at = at, hidden = hidden, shown = shown, pane = p }, Moss) end
 
 local function load()
   sheet, quads = love.graphics.newImage("sprites/places/moss.png"), {}
   sheet:setFilter("nearest", "nearest")
-  soft = Air.soften("sprites/places/moss.png", 2)
+  soft, dim = Air.soften("sprites/places/moss.png", 2), Air.soften("sprites/places/moss.png", 1.1)
   local w, h = sheet:getDimensions()
   for i = 0, w / 64 * h / 64 - 1 do quads[i] = love.graphics.newQuad(i * 64 % w, floor(i * 64 / w) * 64, 64, 64, w, h) end
 end
 
-local SOFT, MIST = { haze = true, trunks = true, far = true }, { mist = 0.3, haar = 0.2 } -- what is out of focus, and how thick the mist is
+local SOFT, DIM, MIST = { haze = true, trunks = true, far = true }, { branches = true, mid = true }, { mist = 0.3, haar = 0.2 } -- what is out of focus, and how thick the mist is
 local function lay(self, rest)
   local batches = {}
   for layer, list in pairs(Moss.plan(self.pane, self.at, self.hidden, self.shown, rest)) do if #list > 0 then
     rest(true)
-    local b = love.graphics.newSpriteBatch(SOFT[layer] and soft or MIST[layer] and Air.puff() or sheet, #list, "static")
+    local b = love.graphics.newSpriteBatch(SOFT[layer] and soft or DIM[layer] and dim or MIST[layer] and Air.puff() or sheet, #list, "static")
+    local l = LAYERS[layer]
     for _, v in ipairs(list) do
       rest()
+      local x, y, k = v[2], v[3], SOFT[layer] and 1 - l.lag * 0.7 or 1 -- what is far off is smaller, too
+      if l and l.lag then x, y = Air.put(l, x, y) end
       b:setColor(v[6], v[7], v[8], v[11] or 1)
       if MIST[layer] then
         local c = Air.FOG[self.pane.look]
         b:setColor(c[1], c[2], c[3], MIST[layer])
-        b:add(v[2], v[3], 0, v[4], v[5] * 0.36, 32, 32)
-      else b:add(quads[v[1]], floor(v[2] + 0.5), floor(v[3] + 0.5), 0, v[4], v[5], 32, 32) end
+        b:add(x, y, 0, v[4], v[5] * 0.36, 32, 32)
+      else b:add(quads[v[1]], floor(x + 0.5), floor(y + 0.5), 0, v[4] * k, v[5] * k, 32, 32) end
     end
     batches[layer] = b
   end end
@@ -304,17 +308,19 @@ function Moss:grow(budget)
     local ok, err = coroutine.resume(self.work, self, rest)
     if not ok then error(err, 0) end
   until budget or self.batches
-  if self.batches then self.work = nil end
+  if self.batches then self.work, self.born = nil, budget and love.timer.getTime() end
   return true
 end
 
 -- nothing is drawn of one that isn't grown yet. layer: one of LAYERS. ex, ey: how far the eye is from where the pane fills the view
 function Moss:draw(layer, ex, ey)
   local b, l = self.batches and self.batches[layer], LAYERS[layer]
-  if b then
+  if b and (not l.lag or Air.reaches(l, ex, ey)) then
     if l.fog then Air.begin(self.pane.look, l.fog) end
-    love.graphics.setColor(l.bright, l.bright, l.bright)
-    love.graphics.draw(b, l.lag and Air.slide(l.lag * ex, l.drift) or 0, l.rise and Air.slide(l.lag * ey, l.rise) or 0)
+    -- the edge of a pane that has just been laid may already be in view, far off: it comes out of the haze
+    local k = self.born and l.lag and min(1, (love.timer.getTime() - self.born) / 0.7) or 1
+    love.graphics.setColor(l.bright, l.bright, l.bright, k)
+    if l.lag then love.graphics.draw(b, Air.move(l, ex, ey)) else love.graphics.draw(b) end
     love.graphics.setShader()
     love.graphics.setColor(1, 1, 1)
   end

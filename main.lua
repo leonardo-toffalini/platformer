@@ -1301,7 +1301,7 @@ function love.draw()
   love.graphics.setColor(1, 1, 1)
   eachPane(function(n) if n.pane.water then atmosphere:drawWater() end end)
   if not editor.open then eachPane(function(n) if cam:shows(n.ox, n.oy, 160) then n.pane.moss:grow() end end) end -- no time left to spread it: it comes into view
-  for _, layer in ipairs(panel.show.behind and { "haze", "trunks", "mist", "far", "branches", "haar", "mid" } or {}) do lighting.haze:at(layer) eachPane(function(n) n.pane.moss:draw(layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end) end
+  for _, layer in ipairs(panel.show.behind and { "haze", "trunks", "mist", "far", "branches", "haar", "mid" } or {}) do lighting.haze:at(layer) eachPane(function(n) n.pane.moss:draw(layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end, near) end -- those of the panes all around: what is far off is seen from further
   local function brush(layer) eachPane(function(n) Brush.draw(n.pane, layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end) end
   if panel.show.behind then brush("back") end
   lighting.haze:at("under")

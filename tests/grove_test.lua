@@ -37,12 +37,12 @@ local none = Grove.new({ gx = 1, gy = 0, look = "canopy" }, around(def), functio
 assert(#none.behind == 0, "it gives a secret away")
 assert(#Grove.new({ gx = 1, gy = 0, look = "tops" }, around(def)).behind == 0)
 
--- it drifts after the eye, and never far
+-- it stays behind the eye, and never far
 local g, xs, sprite, setColor = Grove.new({ gx = 1, gy = 0, look = "canopy" }, around(def)), {}, Decor.sprite, love.graphics.setColor
 love.graphics.setColor = function() end
 Decor.sprite = function(_, _, x) xs[#xs + 1] = x end
 local function first(ex) xs = {} g:draw(ex) return xs[1] - g.behind[1].x end
-assert(first(300) > 0 and first(0) == 0)
+assert(first(g.behind[1].x - 480 + 200) == 10 and first(g.behind[1].x - 480) == 0) -- in its place in the middle of the view
 for ex = -2000, 2000, 100 do assert(math.abs(first(ex)) <= Grove.DRIFT) end
 Decor.sprite, love.graphics.setColor = sprite, setColor
 print(("undergrowth: %d plants"):format(behind))

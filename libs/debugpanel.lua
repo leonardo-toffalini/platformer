@@ -211,7 +211,7 @@ function Panel:build()
     { "haar", "mist, close", "What lies behind the dark mass." }, { "mid", "moss, close behind", "The dark mass right behind the frog." }, { "ground", "moss on the ground", "What covers the ground, walls and undersides." } }) do
     local where = "libs/moss.lua, LAYERS." .. l[1]
     one(self, l[2] .. ": brightness", l[3] .. " 1 is as it was painted.", M[l[1]], "bright", 0, 3, 0.05, where)
-    if M[l[1]].lag then times(self, l[2] .. ": slide", "How much it slides against the ground as you move.", { { M[l[1]], "lag" } }, 0, 3, where) end
+    if M[l[1]].lag then times(self, l[2] .. ": slide", "How much it slides against the ground as you move. Edges of screens only fit again after a restart.", { { M[l[1]], "lag" } }, 0, 3, where) end
     if M[l[1]].fog then one(self, l[2] .. ": fog", "How much of the pale fog lies before it. More looks further away.", M[l[1]], "fog", 0, 1, 0.01, where) end
   end
   local B = require("libs.brush").LAYERS
@@ -220,7 +220,7 @@ function Panel:build()
     { "near", "brush, nearest", "The large dark leaves at the edges of a screen." } }) do
     local where = "libs/brush.lua, LAYERS." .. l[1]
     one(self, l[2] .. ": brightness", l[3] .. " 1 is as it was painted.", B[l[1]], "bright", 0, 3, 0.05, where)
-    times(self, l[2] .. ": slide", "How much it slides against the ground as you move.", { { B[l[1]], "lag" } }, 0, 3, where)
+    times(self, l[2] .. ": slide", "How much it slides against the ground as you move. Edges of screens only fit again after a restart.", { { B[l[1]], "lag" } }, 0, 3, where)
   end
   times(self, "plants behind: brightness", "The ferns, foxgloves and mushrooms just behind the frog.", channels(Grove.TINT), 0, 2, "libs/grove.lua, TINT")
   times(self, "plants behind: slide", "How much they slide against the ground as you move.", { { Grove.LAG, "behind" } }, 0, 6, "libs/grove.lua, LAG.behind")
