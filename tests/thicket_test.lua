@@ -11,39 +11,66 @@ local function around(def)
 end
 local function plan(def, ...) return Thicket.plan({ gx = def.gx, gy = def.gy, look = def.place }, around(def), ...) end
 
-local count, sum, size = {}, {}, {}
-local bare, deep = 0, 0
+local count, sum, size, roots = {}, {}, {}, 0
+local bare, deep, clearings = 0, 0, 0
 for _, def in ipairs(panes) do
   local at, out = around(def), plan(def)
-  for _, layer in ipairs(Thicket.ORDER) do for _, v in ipairs(out[layer]) do
-    assert(v[1] >= 0 and v[1] < 18, "no frame " .. v[1])
-    count[layer], sum[layer], size[layer] = (count[layer] or 0) + 1, (sum[layer] or 0) + v[8] * Thicket.LAYERS[layer].bright, (size[layer] or 0) + v[5]
-    for r = math.floor(v[12] / CELL), math.floor(v[13] / CELL) do for c = math.floor(v[10] / CELL), math.floor(v[11] / CELL) do
-      assert(at(c, r) == "#", ("%s: a piece of layer %s can cover %d, %d"):format(def.id, layer, c, r))
-    end end
-  end end
-  -- the middle of thick wood has something over it
+  local function wood(x, y) return at(math.floor(x / CELL), math.floor(y / CELL)) == "#" end
+  clearings = clearings + #out.light
+  for _, layer in ipairs(Thicket.ORDER) do
+    local l = Thicket.LAYERS[layer]
+    for _, v in ipairs(out[layer].plants) do
+      assert(v[1] >= 0 and v[1] < 18, "no frame " .. v[1])
+      count[layer], sum[layer], size[layer] = (count[layer] or 0) + 1, (sum[layer] or 0) + v[8] * l.bright, (size[layer] or 0) + v[5]
+      local ux, uy = math.cos(v[12]), math.sin(v[12])
+      for _, q in ipairs({ { 0, 0 }, { 0, 1 }, { 0.6, 0.8 }, { -0.6, 0.8 }, { 0.9, 0.4 }, { -0.9, 0.4 } }) do for _, slid in ipairs({ -l.drift, 0, l.drift }) do
+        local x, y = v[2] + ux * v[11] * q[2] - uy * v[10] * q[1] + slid, v[3] + uy * v[11] * q[2] + ux * v[10] * q[1]
+        assert(wood(x, y), ("%s: a plant of layer %s can cover %d, %d"):format(def.id, layer, x / CELL, y / CELL))
+      end end
+    end
+    for _, v in ipairs(out[layer].roots) do
+      roots = roots + 1
+      for _, d in ipairs({ { -l.drift - v[3], 0 }, { l.drift + v[3], 0 }, { 0, v[3] + l.rise }, { 0, -v[3] - l.rise } }) do
+        assert(wood(v[1] + d[1], v[2] + d[2]), ("%s: a root of layer %s can cover the open at %d, %d"):format(def.id, layer, v[1] / CELL, v[2] / CELL))
+      end
+    end
+  end
+  -- the middle of thick wood is under the mass
   for r = 4, 15 do for c = 6, 23 do
     local thick = true
     for y = -4, 4 do for x = -6, 6 do thick = thick and at(c + x, r + y) == "#" end end
-    if thick then
-      local x, y, covered = (c + 0.5) * CELL, (r + 0.5) * CELL, false
-      for _, layer in ipairs(Thicket.ORDER) do for _, v in ipairs(out[layer]) do covered = covered or x > v[10] and x < v[11] and y > v[12] and y < v[13] end end
-      deep, bare = deep + 1, bare + (covered and 0 or 1)
-    end
+    if thick then deep, bare = deep + 1, bare + (out.deep.field[2 * r + 1][2 * c + 1] > 7 and 0 or 1) end
   end end
 end
 local function mean(t, layer) return t[layer] / count[layer] end
 for i, layer in ipairs(Thicket.ORDER) do
   local last = Thicket.ORDER[i - 1]
   assert(not last or mean(sum, layer) < mean(sum, last) and mean(size, layer) > mean(size, last), layer .. " has to be darker and larger than " .. tostring(last))
-  assert(count[layer] > 100, "hardly any in layer " .. layer)
+  assert(count[layer] > 30, "hardly any in layer " .. layer)
 end
-assert(deep > 200 and bare < deep * 0.02, ("%d of %d places deep in the wood are bare"):format(bare, deep))
+assert(deep > 200 and bare == 0, ("%d of %d places deep in the wood are bare"):format(bare, deep))
+assert(clearings > 20, "only " .. clearings .. " clearings")
+
+-- two panes agree on what lies along their seam
+local seams = 0
+for _, def in ipairs(panes) do
+  local next = by[(def.gx + 1) .. "," .. def.gy]
+  if next then
+    local a, b = plan(def), plan(next)
+    for _, layer in ipairs(Thicket.ORDER) do for r = 0, 40 do
+      local u, v = a[layer].field[r][60], b[layer].field[r][0]
+      if math.max(u, v) > -7 then seams = seams + 1 assert(math.abs(u - v) < 1 or u > 7 and v > 7, ("%s and %s: layer %s breaks off at %d (%.1f, %.1f)"):format(def.id, next.id, layer, r, u, v)) end
+    end end
+  end
+end
+assert(seams > 100)
 
 -- none over a secret or what has to stay in sight; later levels have none
-for _, list in pairs(plan(by["1,0"], function() return {} end)) do assert(#list == 0, "it gives a secret away") end
-local out = plan(by["1,0"], nil, function() return true end)
-for _, layer in ipairs(Thicket.ORDER) do assert(#out[layer] == 0) end
-for _, list in pairs(Thicket.plan({ gx = 1, gy = 0, look = "tops" }, around(by["1,0"]))) do assert(#list == 0) end
-print(("thicket: %d, %d and %d pieces"):format(count.deep, count.mid, count.close))
+local function empty(out, why)
+  assert(#out.light == 0, why)
+  for _, layer in ipairs(Thicket.ORDER) do assert(#out[layer].plants == 0 and #out[layer].roots == 0, why) end
+end
+empty(plan(by["1,0"], function() return {} end), "it gives a secret away")
+empty(plan(by["1,0"], nil, function() return true end), "it covers what has to stay in sight")
+empty(Thicket.plan({ gx = 1, gy = 0, look = "tops" }, around(by["1,0"])), "later levels have none")
+print(("thicket: %d, %d and %d plants, %d pieces of root, %d clearings"):format(count.deep, count.mid, count.close, roots, clearings))
