@@ -292,6 +292,8 @@ local MOVES = { -- how far off, in pixels; the snake plays dead
   horsefly = function(t) return sin(t * 1.8) * 48, (cos(t * 1.8) - 1) * 14 end, -- circles
   mayfly = function(t) t = t % 9 return 0, t < 5.5 and sin(t * 2) * 3 or t < 7 and (t - 5.5) * 50 or t < 8 and 75 or (9 - t) * 75 end, -- hangs, drifts down, rises
   bagling = function(t) return sin(t * 1.5) * 5, 0 end, -- sways on its thread
+  weevil = function(t) return sin(t * 0.4) * 60, 0 end, -- along its ceiling
+  nuthatch = function(t) return 0, sin(t * 0.8) * 40 end, -- up and down its wall
 }
 
 -- there and back between lo and hi, from x on

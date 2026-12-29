@@ -32,13 +32,15 @@ on every way that leads to it. The controls are written on the wall where they a
 | Tongue, pogo | 3,4 | 3,5, 4,5, 6,1 | 1,2: a pogo spike to leave alone |
 | Drop through a platform | 4,5 | 5,5, 5,6 | |
 | The dive (a poke diagonally down in the air) | 5,2 | 5,3 | 1,2: with both jumps, instead of the pogo |
-| The bombardier | 6,2, alone, with a ledge to watch from | 4,7, 2,7 | 7,8, 6,8: with others. 6,11: with stakes. 6,5: two |
+| The bombardier | 6,2, alone, with a ledge to watch from | 2,7 | 7,8, 6,8, 2,12: with others. 6,11: with stakes |
+| The acorn weevil: make it miss, then hit it | 4,7, alone, on wide flat ground | 3,10, too high to poke down | 5,10: with the canes. 7,8, 2,12: with a bombardier |
+| The nuthatch (only off the way) | by the weevil: stuck is when to hit it | 1,6 | 6,5: a wider room |
 | Double jump | 3,1 | 1,3, 5,4 | |
 | A pogo gives the second jump back | 2,4 | 2,5, 2,6 | 6,10, 7,7, 5,6: twice in a row |
 | Folding leaves | 2,10 | 2,11, over thorns | 1,11: as a way up |
 | Caps | 1,10 | 1,9, the only way over the wall | |
 | Stakes | 4,10 | 4,11 | 5,10: with a beetle. 6,6: with a cane |
-| Whipping cane | 5,11 | 5,10, two in a row | 7,8: with stakes |
+| Whipping cane | 5,11 | 5,10, two in a row, with a weevil | 7,8: with stakes |
 
 ## Doors and keys
 
@@ -108,19 +110,19 @@ The high way and the deep way can be taken in either order.
 | **5,5 The Cold Room** (extra) | See a door before its key | A platform in the floor, a beetle, a high wall | One can drop through a platform | Money | Down, fight, find the wall too high, climb back |
 | **5,4 The Frozen Way, 6,4 and 6,3 Rime** (extra) | A boss for coming back | A wide pit, a fly, a lantern | None | Rime's light | Up the wall with the double jump, over the pit, rest, drop in |
 | **3,6 Where the Ways Part, 3,7 The Crossing** | Rest | A lantern | A hole in the roof: something comes back here | Money on a high ledge | Stroll through, look up, go down |
-| **4,7 The Way Down** | A short fight | A caterpillar, a beetle | None | Money behind the caterpillar | Down, left or right |
+| **4,7 The Way Down** | A short fight, and a new enemy | A weevil, alone | Make it miss, then hit it | Money at the left end | Down, left or right |
 | **4,8 Under the Door** | Quiet before the climb | A wall that opens only from behind | None | A hidden room in the floor | A slow walk to the right |
 | **4,9 The Stair** | Climb while something flies at you | A beetle, a fly | Fighting between jumps, with two jumps | None | Clear the floor or run past, and up |
 | **3,9 The Doorstep** | See what the rest of the level is for | The locked door, a sign, a lantern | Two lights, one above and one below | None | Read, rest, go on right |
-| **3,10 Up or Down** | A choice | A caterpillar | None | None | Up to the leaves or down to the stakes |
+| **3,10 Up or Down** | A choice | A weevil, a beetle | None | None | Up to the leaves or down to the stakes |
 | **2,10 Folding Leaves** | A new thing over plain ground | Three leaves that fold | Don't stand still | None | Leaf, ledge, leaf, leaf, out |
-| **2,9 The Nest** (extra) | A fight for its own sake | A beetle, a caterpillar, a fly | None | Two piles | In, win, out |
+| **2,9 The Nest** (extra) | A fight for its own sake | Two beetles, a caterpillar, a weevil | None | Two piles | In, win, out |
 | **1,10 Springing Caps** | A new thing over plain ground | Two caps, a fly | They throw higher than one can jump | Money over the second cap | Cap, second jump, left |
 | **1,9 High Branches** | Leaves and a fight together | Two leaves, a beetle on an island | None | Money in the drop | Leaf, fight, leaf. A fall costs only the climb |
 | **1,8 The First Light** | A reward, and a view | The first cage of light, a lantern | None | The first light | Open it, look about |
 | **1,7 The Long Fall, 2,7 The Landing** | Down fast | Thorns, a fly, then a beetle and a fly | None | Money on a ledge | Steer the fall, fight, drop into 3,7 |
 | **4,10 Stakes** | A new thing over plain ground | Stakes that come up when stepped on | Keep running | Money | Down, across, down |
-| **5,10 Back and Forth** | The new thing with a fight | Stakes, a beetle, a cane that whips over | Watch, then go | None | Left above, right below |
+| **5,10 Back and Forth** | The new thing with a fight | Stakes, a beetle, a weevil, two canes | Watch, then go | None | Left above, right below |
 | **6,10 Over the Thorns** | The test of everything | Wall spikes in the middle of a wide gap of thorns | None, it is a test | None | Jump, jump, bounce, jump again |
 | **6,9 A Dry Place** | Rest | A lantern | None | Money | Breathe |
 | **6,8 The Pit** | The hardest fight that isn't a boss | Two beetles, a fly, three ledges | Use the ledges to get away | None | Win or slip past |
@@ -131,15 +133,15 @@ The high way and the deep way can be taken in either order.
 | **6,2 The First Bombardier** | Meet the elite | A bombardier, two ledges | Its back turns the tongue away; it is open after a shot | Money behind it | Watch from above, fight, out on the left |
 | **6,1 Up the Shaft, 5,1 Heads Down** | A climb, then its opposite | Wall spikes over thorns, a fly. Then spikes overhead, a beetle | None | Money | Bounce up, then hop low, up to the lantern |
 | **1,3, 1,2, 1,1** (extra) | For who remembers the hole over the well | Wall spikes, thorns, a caterpillar, a beetle, flies | Not every spike is to be bounced on | Four piles | Up, across to the left, and down to the start |
-| **1,5 The High Hall, 1,6 The Hoard** (extra) | A harder branch of 1,4 | A long bed of thorns, a bombardier, a fly | None | Three piles | Over the thorns, fight, back below and down into 2,5 |
+| **1,5 The High Hall, 1,6 The Hoard** (extra) | A harder branch of 1,4 | A long bed of thorns, a nuthatch | None | Three piles | Over the thorns, fight, back below and down into 2,5 |
 | **2,11 Leaves over Thorns, 1,11 The Leaf Shaft** | The leaves in earnest | Leaves, a wall spike, flies | None | Money by the lantern | Across, up, over the wall |
-| **2,12 The Far Nest** (extra) | A fight in the open | A bombardier, a fly | None | Two piles | In, win, out |
+| **2,12 The Far Nest** (extra) | A fight in the open | A bombardier, a weevil | None | Two piles | In, win, out |
 | **3,11 The Lookout** (extra) | Rest | Nothing to fight | None | Money on a ledge | In and out |
-| **4,11 Keep Running, 5,11 Two Canes** | Stakes in earnest, then a new thing | Stakes, a pit, a fly. A lantern, two canes | Canes: watch, then go | None | Run, leap, run. Down, rest, left |
+| **4,11 Keep Running, 5,11 Two Canes** | Stakes in earnest, then a new thing | Stakes, a pit, a fly. A lantern, two canes, a weevil | Canes: watch, then go | None | Run, leap, run. Down, rest, left |
 | **6,11 The Dry Cellar** (extra) | An elite where one can't stand still | A bombardier, stakes | None | Two piles | In, win, out |
-| **7,8 Under the Pit, 7,7 The Thorn Chimney** | The last stretch before the second light | A cane, stakes, a bombardier. Then two wall spikes over thorns | None | None | Right, down, left, and up |
+| **7,8 Under the Pit, 7,7 The Thorn Chimney** | The last stretch before the second light | A cane, stakes, a bombardier, a weevil. Then two wall spikes over thorns | None | None | Right, down, left, and up |
 | **7,9 Behind the Wall** (extra) | A hidden room | Money | None | Three piles | Through the wall at the right end of 7,8 |
-| **5,6 One Long Bed, 6,5 Two of Them, 6,6 Run for It** (extra) | The hardest there is, off 5,7 | Two bounces over thorns; two bombardiers; stakes and a cane | None | Seven piles | Left, down, right, and out over 6,7 |
+| **5,6 One Long Bed, 6,5 The Long Lunge, 6,6 Run for It** (extra) | The hardest there is, off 5,7 | Two bounces over thorns; a nuthatch; stakes and a cane | None | Seven piles | Left, down, right, and out over 6,7 |
 
 The money (?) is a cup of dew pearls, which the tongue spills (`libs/pearls.lua`). Some side by side are one large cup.
 

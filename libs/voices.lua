@@ -23,6 +23,8 @@ local SAY = {
   bombardier = { turn = "turnTail", aim = "boil", fire = "jet", spent = "steam", tumble = "flung" },
   cricket = { lamp = "lampUp", leap = "earthOut", ridge = "earthIn", tumble = "flung" },
   bagling = { shiver = "silk", drop = "silkRun", dazed = "bagLand", climb = { "silk", 0.8 }, gone = "flung" },
+  weevil = { warn = { "shiver", 1.3 }, drop = { "whip", 0.8 }, stuck = "nutLand", free = { "creak", 1.6 }, knocked = { "silkRun", 1.2 }, daze = "bagLand", tumble = "flung" },
+  nuthatch = { lunge = "dive", stuck = "stick", fly = "leafFold", hop = { "leafFold", 1.4 }, tumble = "flung" },
   dream = { gather = "dreamGather", fade = "dreamFade" },
   cradle = { sinks = "creak" },
   hush = { wake = "hushWake", lashTell = "hushTell", swipeTell = "hushTell", leapTell = { "hushTell", 0.85 }, bellowTell = "swell", swallow = "inhale", let = "letGo" },

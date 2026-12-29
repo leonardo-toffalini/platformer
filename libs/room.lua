@@ -35,7 +35,7 @@ Room.paneW, Room.paneH = PW, PH
 
 -- the mobs by their letter: each is the name of its file in libs. Those that stand on the ground, and those in the air
 local STANDS = { B = "beetle", z = "caterpillar", Q = "bombardier", G = "cricket", R = "shrew", ["%"] = "newt", ["~"] = "leech", ["&"] = "snake" }
-local FLIES = { F = "fly", U = "horsefly", ["*"] = "mayfly" }
+local FLIES = { F = "fly", U = "horsefly", ["*"] = "mayfly", ["/"] = "nuthatch" }
 
 local function key(gx, gy) return gx .. "," .. gy end
 
@@ -560,6 +560,7 @@ function Room:build(p)
         local n = require("libs.whirligig").COUNT
         for i = 1, n do p.spawns[#p.spawns + 1] = { type = "whirligig", x = cx, y = self.waterY, top = (i - 1) / n } end
       elseif ch == "A" then p.spawns[#p.spawns + 1] = { type = "bagling", x = cx, y = r * TS * SCALE + 8 + dy, top = hangsFrom(c, r) }
+      elseif ch == ":" then p.spawns[#p.spawns + 1] = { type = "weevil", x = cx, y = (r + 0.5) * TS * SCALE + dy, top = hangsFrom(c, r) } -- it walks on that ceiling
       elseif ch == "y" then -- where an open cradle hangs; the tied one is above it in the same column
         local up = r - 1
         while up >= 0 and cells[up][c] ~= "Y" and cells[up][c] ~= "#" do up = up - 1 end

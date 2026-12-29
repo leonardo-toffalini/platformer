@@ -107,7 +107,7 @@ spikes out of the wall behind to bounce on, false walls that hide a room, and cu
 Dew pearls (`libs/pearls.lua`, its numbers in `T`; art in `tools/spriteGen/pearls`). They are spent at the snail's shop.
 - The shop (`libs/stall.lua`): by the tent, interact (`E`, or up on the gamepad) opens a carved board like the map, and closes it; the snail then says goodbye.
   `GOODS` lists what it sells. A first version: the map of the level costs 30 and is kept until a new game, but buying it doesn't change anything yet.
-- A creature the frog has beaten leaves some: a caterpillar 1, a fly 2, a beetle 3, a bombardier 6. One that comes back while the frog stays about has nothing more on it, so that
+- A creature the frog has beaten leaves some: a caterpillar 1, a fly 2, an acorn weevil 2, a beetle 3, a bombardier 6, a nuthatch 15. One that comes back while the frog stays about has nothing more on it, so that
   waiting for it earns nothing.
 - A leaf cup (`?` in a layout, in painted levels too) holds 10 and spills once, when the tongue hits it. Some `?` side by side make one large cup, with 10 for each.
 - They roll and lie where they fall until the frog comes near. What falls into thorns or water comes to it by itself. What is left two screens behind is gone.
@@ -525,6 +525,8 @@ The mobs below share a base, `libs/mob.lua`: health, being flung, coming back, a
 
 | Mob | Where (letter in the layouts) | What it does | When to hit it |
 |---|---|---|---|
+| Acorn weevil (`weevil.lua`) | First level (`:`, under a ceiling) | Walks upside down on the ceiling. With the frog near below it stops and wiggles (the warning), then drops straight down. Missed, it stays on the ground, a slow walker | While its snout is stuck in the ground. Or poke it off the ceiling: it lies on its back, harmless; 2 health |
+| Nuthatch (`nuthatch.lua`) | First level (`/`, beside a wall), an elite, only two | Climbs a wall to a little above the frog, taps twice (the warning; its aim is fixed at the second) and lunges in a straight line. From half its health on it also raps a seed loose from the ceiling over the frog | While its beak is stuck. On the wall one hit counts, then it hops up out of reach; 6 health. Stays away until its pane comes to life again |
 | Mole cricket (`cricket.lua`) | Tangle, Flagmead (`G`) | Swims after the frog's steps with its cap and lamp out of the soil like a fin, stops as its lamp shines up (the warning), leaps in an arc to where the frog is heading and dives back in, mostly twice | In the air; run under it or jump aside. Roots are safe; 3 health |
 | Water shrew (`shrew.lua`) | Tangle, Rushes (`R`) | Never stops: sniffs and rushes past, biting; next it is sucked into its snail shell, which whirls off in hops and turns back for the frog. Hit while it runs, it hides in there at once | Dizzy, when it falls out of the shell, or while it eats a fly it was led to: harmless both times. A poke sends the shell the other way; 3 health |
 | Horsefly (`horsefly.lua`) | Flagmead (`U`) | Sees only what moves: whines, then dives at where the frog is heading. What it stings stops: the frog loses its dash, a swinging log or leaf hangs still to stand on, and the fly dives faster | Stand still until it is close, or once its thorn is stuck. A poke gives back all it took; so does waiting 9 seconds |

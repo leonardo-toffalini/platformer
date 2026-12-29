@@ -9,7 +9,7 @@ Pearls.__index = Pearls
 
 local T = {
   cup = 10,                       -- in a cup; a large one has that many for every ? it is made of
-  worth = { caterpillar = 1, fly = 2, beetle = 3, bombardier = 6 }, other = 3, -- what a creature leaves
+  worth = { caterpillar = 1, fly = 2, weevil = 2, beetle = 3, bombardier = 6, nuthatch = 15 }, other = 3, -- what a creature leaves
   gravity = 1000, bounce = 0.45, roll = 130, -- roll: how fast it slows down on the ground
   still = 0.45,                   -- this long after it came out it can't be picked up, so that it is seen
   reach = 62, take = 18,          -- this near it comes to the frog, and is picked up

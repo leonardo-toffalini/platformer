@@ -57,6 +57,7 @@ local GROUPS = {
   } },
   { "Enemies", {
     { "z", "caterpillar", "Inches back and forth here. Only hurts to touch." }, { "B", "beetle", "Stands on the ground or a ledge." }, { "F", "fly", "Hovers here.", on = "ceiling" },
+    { ":", "acorn weevil", "Walks on the ceiling over it and drops when the frog comes near. No art yet.", on = "ceiling" }, { "/", "nuthatch", "Rare and tough. Hangs on the nearest wall and lunges across the room. No art yet.", on = "left" },
     { "Q", "bombardier", "From a later level." }, { "G", "cricket", "From a later level." }, { "R", "shrew", "From a later level." },
     { "U", "horsefly", "From a later level.", on = "ceiling" }, { "*", "mayfly", "From a later level.", on = "ceiling" }, { "A", "bagling", "From a later level.", on = "ceiling" },
   } },
@@ -1013,7 +1014,7 @@ local function picture(self, it)
   local g, lg = self.game, love.graphics
   local ch, w, h = it[1], it[4] or 1, it[5] or 1
   local hangs, rows = it.on == "ceiling", {}
-  local c0, r0 = 13, hangs and 9 or 14 - h
+  local c0, r0 = 13, ch == ":" and 5 or hangs and 9 or 14 - h
   for r = 0, ROWS - 1 do
     local row = {}
     for c = 0, COLS - 1 do
@@ -1035,7 +1036,7 @@ local function picture(self, it)
   if self:sketching() then
     local p = g.sample(rows)
     Sketch.draw(p)
-    for _, e in ipairs(p.enemies) do e.appear = 0 if ch == "*" then e.mode, e.since = "hang", 1 end lg.setColor(1, 1, 1) e:draw() end
+    for _, e in ipairs(p.enemies) do e.appear = 0 if ch == "*" then e.mode, e.since = "hang", 1 elseif ch == "/" then e.mode = "climb" end lg.setColor(1, 1, 1) e:draw() end
   elseif ch == "#" or ch == "7" then
     lg.setColor(0.36, 0.25, 0.22) lg.rectangle("fill", cx - 24, cy - 24, 48, 48)
     lg.setColor(0.5, 0.36, 0.3) lg.rectangle("fill", cx - 24, cy - 24, 48, 6)
@@ -1049,7 +1050,7 @@ local function picture(self, it)
       for _, b in ipairs(p.blades) do if ch == "j" then b.t = 0 end b:draw() end
       for _, l in ipairs(p.lanterns) do l:draw() end
       for _, s in ipairs(p.shrines) do s:draw() end
-      for _, e in ipairs(p.enemies) do e.appear = 0 if ch == "*" then e.mode, e.since = "hang", 1 end lg.setColor(1, 1, 1) e:draw() end
+      for _, e in ipairs(p.enemies) do e.appear = 0 if ch == "*" then e.mode, e.since = "hang", 1 elseif ch == "/" then e.mode = "climb" end lg.setColor(1, 1, 1) e:draw() end
       p.toys:draw(true)
     end)
     if not ok then it.failed = why end
