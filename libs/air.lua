@@ -8,10 +8,26 @@ Air.FOG = { canopy = { 0.36, 0.66, 0.5 }, boughs = { 0.32, 0.64, 0.54 }, trunk =
 -- how black the inside of the wood gets, and between which depths (pixels from the air) it gets there
 Air.SHADE = { dark = 0.94, from = 20, to = 92 }
 
--- how far something d pixels off is drawn, that may be at most far off: it slows down toward that
-function Air.slide(d, far)
-  d = d / far
-  return math.floor(far * d / math.sqrt(1 + d * d) + 0.5)
+-- Every layer stands at one distance from the eye, as before a real camera: the whole of it goes by at one speed, whatever the frog does and
+-- in whichever pane. lag is that distance: at 0 it goes with the ground, at 0.4 it does 0.6 of the way, at -0.4 it does 1.4. up: the same up and
+-- down. So a layer is drawn together (or spread out) toward the middle of its pane, just enough that it goes on into the next one without a
+-- step. Works out how far off its place a piece can be while it is in view: drift to the sides, rise up and down
+function Air.depth(l)
+  local lag, up = math.abs(l.lag), math.abs(l.up)
+  l.drift = math.ceil(COLS * CELL / 2 * lag / (l.lag > 0 and 1 - lag or 1 + lag))
+  l.rise = math.ceil(ROWS * CELL / 2 * up / (l.up > 0 and 1 - up or 1 + up))
+  return l
+end
+-- where in the layer something stands that belongs to x, y of the pane. What is before the frog keeps its height, to frame the view
+function Air.put(l, x, y)
+  local mx, my = COLS * CELL / 2, ROWS * CELL / 2
+  return mx + (1 - l.lag) * (x - mx), l.up > 0 and my + (1 - l.up) * (y - my) or y
+end
+-- how far the layer is moved. ex, ey: how far the eye is from where the pane fills the view
+function Air.move(l, ex, ey) return math.floor(l.lag * ex + 0.5), math.floor(l.up * ey + 0.5) end
+-- whether any of a pane's part of the layer can be in view
+function Air.reaches(l, ex, ey)
+  return math.abs(ex) * (1 - l.lag) < COLS * CELL / 2 * (2 - l.lag) + 200 and math.abs(ey) * (1 - l.up) < ROWS * CELL / 2 * (2 - l.up) + 200
 end
 
 -- the picture at path, blurred once and for all. reach: how far, in its own pixels

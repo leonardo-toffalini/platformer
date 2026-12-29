@@ -8,7 +8,7 @@ Grove.__index = Grove
 
 local CELL, COLS, ROWS = 32, 30, 20
 local LAG = { behind = 0.05 } -- how far it stays behind the eye, as in libs/terrain.lua
-local DRIFT = 20    -- pixels it can be off its place, at most
+local DRIFT = 26    -- pixels it can be off its place while it is in view (Air.depth in libs/air.lua)
 local TINT = { 0.6, 0.68, 0.76 } -- duller than what the frog can use
 -- first: which plant of the sheet, whose pictures each show it leaning another way. many: its variants. half: how far it reaches to the sides. high: how many cells of air it needs.
 local KINDS = {
@@ -79,11 +79,9 @@ function Grove:update(dt, player) Decor.update({ under = self.behind, over = {} 
 
 -- ex: how far the eye is from where the pane fills the view
 function Grove:draw(ex)
-  local d = LAG.behind * ex / DRIFT
-  d = math.floor(DRIFT * d / math.sqrt(1 + d * d) + 0.5)
   love.graphics.setColor(TINT)
   for _, it in ipairs(self.behind) do
-    Decor.sprite(it.sheet, it.frame + Decor.pose(it.x + self.x, it.seed, (it.push or 0) * 0.5, it.flip), it.x + d, it.y, it.flip)
+    Decor.sprite(it.sheet, it.frame + Decor.pose(it.x + self.x, it.seed, (it.push or 0) * 0.5, it.flip), it.x + math.max(-DRIFT, math.min(DRIFT, math.floor(LAG.behind * (ex + COLS * CELL / 2 - it.x) + 0.5))), it.y, it.flip)
   end
   love.graphics.setColor(1, 1, 1)
 end
