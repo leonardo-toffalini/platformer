@@ -2,3 +2,5 @@
 assets/*
 # written by tools/soundGen/score.lua, 75 MB each
 concept/music/*
+# written by tools/soundGen/forest.lua and frog.lua, to listen to
+concept/sound/*
