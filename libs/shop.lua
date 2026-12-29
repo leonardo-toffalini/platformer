@@ -1,7 +1,7 @@
 local Pictures = require("libs.pictures")
 local Sound = require("libs.sound")
 
--- The room of the travelling trader: an old snail, the bell tent it sells from, and a pond to swim in. It sells nothing yet. A pane has one
+-- The room of the travelling trader: an old snail, the bell tent it sells from, and a pond to swim in. What it sells: libs/stall.lua. A pane has one
 -- if its layout says so: shop = { snail = , tent = , pool = }, where they stand, in pixels from the left. The pool is dug where the layout has "_".
 -- Everything in it is drawn picture by picture (tools/spriteGen/shop), going round in 64 of them.
 local Shop = {}
@@ -11,6 +11,7 @@ local T = {
   near = 120,     -- pixels from the tent: here the snail shows the frog what it has
   linger = 0.25,  -- seconds, and it has to stay that long
   leave = 70,     -- so far off and on the way out, the snail says goodbye
+  serve = 95,     -- so near the tent, the frog can see what is for sale
   forget = 12,    -- seconds after a goodbye until it greets the frog again
 }
 local CELL, ROUND = 32, 64
@@ -63,7 +64,7 @@ end
 function Shop.new(def, raw)
   local ground
   for r = 19, 0, -1 do for c = 0, 29 do if raw[r][c] == "_" then ground = r * CELL end end end
-  return setmetatable({ snail = def.snail, tent = def.tent, pool = def.pool, y = ground, t = 0, doing = "idle", f = 0, close = 0, since = 99, rings = {}, spray = {} }, Shop)
+  return setmetatable({ snail = def.snail, tent = def.tent, pool = def.pool, y = ground, t = 0, doing = "idle", f = 0, close = 0, key = 0, since = 99, rings = {}, spray = {} }, Shop)
 end
 
 -- the pictures of a round that lie between how it rests in it and the start of a gesture: four from each eighth
@@ -89,14 +90,24 @@ end
 function Shop:meet(dt, frog)
   self.since = self.since + dt
   local x = frog and frog.x + frog.w / 2
+  if not x or math.abs(x - self.tent) >= T.near then self.served = false end
+  self.key = math.max(0, math.min(1, self.key + (frog and self:serves(frog) and 5 or -5) * dt))
   self.close = x and math.abs(x - self.tent) < T.near and self.close + dt or 0
   if not self.met then
-    if self.close > T.linger and self.since > T.forget then self.met, self.wants = true, "open" end
+    if not self.served and self.close > T.linger and self.since > T.forget then self.met, self.wants = true, "open" end
   elseif self.doing == "idle" and not self.wants and (not x or x < self.tent - T.leave and frog.vx < 0) then
     self.met, self.since = false, 0
     if x then self.wants = "bye" end
   end
 end
+
+-- whether the frog stands where it is served
+function Shop:serves(frog)
+  local feet = frog.y + frog.h
+  return math.abs(frog.x + frog.w / 2 - self.tent) < T.serve and feet > self.y - 40 and feet < self.y + 6
+end
+-- the frog has looked at what there is and turns away: a goodbye, and no new greeting before it has been away
+function Shop:farewell() self.met, self.served, self.since, self.wants = false, true, 0, "bye" end
 
 function Shop:update(dt, frog)
   pictures = pictures or Pictures.new("sprites/shop")

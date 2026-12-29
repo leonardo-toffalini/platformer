@@ -42,6 +42,11 @@ local GLYPHS = {
   u = { 2, "#..#", "#..#", "#..#", "#..#", ".###" }, v = { 2, "#...#", "#...#", ".#.#.", ".#.#.", "..#.." },
   w = { 2, "#...#", "#...#", "#.#.#", "#.#.#", ".#.#." }, x = { 2, "#..#", "#..#", ".##.", "#..#", "#..#" },
   y = { 2, "#..#", "#..#", "#..#", ".###", "...#", "...#", "###." }, z = { 2, "####", "..#.", ".#..", "#...", "####" },
+  ["0"] = { 0, ".##.", "#..#", "#..#", "#..#", "#..#", "#..#", ".##." }, ["1"] = { 0, ".#", "##", ".#", ".#", ".#", ".#", ".#" },
+  ["2"] = { 0, ".##.", "#..#", "...#", "..#.", ".#..", "#...", "####" }, ["3"] = { 0, "###.", "...#", "...#", ".##.", "...#", "...#", "###." },
+  ["4"] = { 0, "#..#", "#..#", "#..#", "####", "...#", "...#", "...#" }, ["5"] = { 0, "####", "#...", "###.", "...#", "...#", "...#", "###." },
+  ["6"] = { 0, ".##.", "#...", "#...", "###.", "#..#", "#..#", ".##." }, ["7"] = { 0, "####", "...#", "...#", "..#.", "..#.", ".#..", ".#.." },
+  ["8"] = { 0, ".##.", "#..#", "#..#", ".##.", "#..#", "#..#", ".##." }, ["9"] = { 0, ".##.", "#..#", "#..#", ".###", "...#", "...#", ".##." },
   ["."] = { 6, "#" }, [","] = { 6, ".#", "#." }, ["'"] = { 0, "#", "#" },
 }
 local SPACE, LINE, MARGIN = 4, 12, 7
@@ -313,9 +318,9 @@ function Carving:draw()
   love.graphics.draw(self.small, floor(self.x / S) * S - 13 * S, self.y - 26 * S, 0, S, S)
 end
 
--- the button that opens it, over the board. a: how visible
+-- the interact button as a small key, its middle at x and its top at y. a: how visible
 local prompts = {}
-function Carving:drawPrompt(a, time)
+function Carving.drawKey(x, y, a, time)
   local sym = Input.pad and "up" or "e"
   if not prompts[sym] then
     local img = love.image.newImageData(14, 14)
@@ -330,9 +335,11 @@ function Carving:drawPrompt(a, time)
   end
   local p = prompts[sym]
   love.graphics.setColor(1, 1, 1, a)
-  love.graphics.draw(p.image, floor(self.x - p.w * S / 2), floor(self.y - 26 * S - 34 + math.sin(time * 3) * 2 + 0.5), 0, S, S)
+  love.graphics.draw(p.image, floor(x - p.w * S / 2), floor(y + math.sin(time * 3) * 2 + 0.5), 0, S, S)
   love.graphics.setColor(1, 1, 1)
 end
+-- the button that opens it, over the board
+function Carving:drawPrompt(a, time) Carving.drawKey(self.x, self.y - 26 * S - 34, a, time) end
 
 -- the close-up, in the middle of the screen. k: 0..1, how far it has come up
 function Carving:drawClose(k, width, height)

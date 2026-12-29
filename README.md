@@ -104,7 +104,9 @@ spikes out of the wall behind to bounce on, false walls that hide a room, and cu
 - It is saved as `maps/cave/layout.lua`, a level like the others with `sketch = true` in it. Without that line it is painted like them.
 
 ### Money
-Dew pearls (`libs/pearls.lua`, its numbers in `T`; art in `tools/spriteGen/pearls`). Nothing can be bought with them yet.
+Dew pearls (`libs/pearls.lua`, its numbers in `T`; art in `tools/spriteGen/pearls`). They are spent at the snail's shop.
+- The shop (`libs/stall.lua`): by the tent, interact (`E`, or up on the gamepad) opens a carved board like the map, and closes it; the snail then says goodbye.
+  `GOODS` lists what it sells. A first version: the map of the level costs 30 and is kept until a new game, but buying it doesn't change anything yet.
 - A creature the frog has beaten leaves some: a caterpillar 1, a fly 2, a beetle 3, a bombardier 6. One that comes back while the frog stays about has nothing more on it, so that
   waiting for it earns nothing.
 - A leaf cup (`?` in a layout, in painted levels too) holds 10 and spills once, when the tongue hits it. Some `?` side by side make one large cup, with 10 for each.

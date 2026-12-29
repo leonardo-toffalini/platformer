@@ -2,7 +2,7 @@ local Sound = require("libs.sound")
 
 -- The money: dew pearls. A beaten creature leaves some, and leaf cups hold more (? in a layout; some side by side make one large cup): the
 -- tongue tips a cup, once, and they spill. They fall, roll and wobble, and the frog picks them up by coming near. How many it has is
--- under its lights in the corner; it keeps them when it dies. Nothing can be bought yet.
+-- under its lights in the corner; it keeps them when it dies. It buys things at the snail's shop (libs/stall.lua).
 -- A pearl is in the coordinates of the whole level, as it may roll from one pane into the next.
 local Pearls = {}
 Pearls.__index = Pearls

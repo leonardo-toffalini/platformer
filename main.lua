@@ -83,6 +83,8 @@ local caption = { text = "", t = 0 }
 local seenPane = {}
 local font, captionFont
 local hud
+local Carving = require("libs.carving")
+local stall = require("libs.stall").new() -- what the snail sells: the game waits while it is open
 local reading = { open = false, k = 0, t = 0, visit = 0 } -- the close-up of a carved sign: the game waits while it is open
 local marker           -- points at the frog while it is above the screen
 local death            -- the death sequence while it plays, else nil
@@ -293,6 +295,7 @@ local function restart()
   local p = startPane
   boss, soul, leaving = nil, nil, nil
   purse:clear()
+  stall:reset()
   for _, q in pairs(room.panes) do q.keeper = nil for _, sh in ipairs(q.shrines) do sh:reset() end for _, h in ipairs(q.hoards) do Pearls.refill(h) end for _, c in ipairs(q.cradles) do c:reset() end for _, k in ipairs(q.knots) do k:reset() end for _, f in ipairs(q.windfalls) do f:reset() end for _, s in ipairs(q.solids) do s.torn = nil end end
   for _, root in ipairs(room.roots) do root:reset() end
   if room.rootDoor then room.rootDoor:reset() end
@@ -375,6 +378,7 @@ local function goTo(p)
   p.keeper, boss, soul, leaving, death, fall, fadeAlpha, hitstop = nil, nil, nil, nil, nil, nil, 0, 0
   if Guardian then panel.game.setMove(Guardian.gives, false) end
   if map.open then map:toggle() end
+  stall.open = false
   enterPane(p)
   local at = room:spawnIn(p)
   player.vx, player.vy = 0, 0
@@ -458,7 +462,7 @@ local function connectPanel()
       for i = #(abilities or {}), 1, -1 do if abilities[i] == name then table.remove(abilities, i) end end
       if abilities and on then abilities[#abilities + 1] = name end
     end,
-    edit = function() if not death and not fall and not leaving and not map.open and not settings.open then editor:toggle() end end,
+    edit = function() if not death and not fall and not leaving and not map.open and not stall.open and not settings.open then editor:toggle() end end,
   })
   editor:connect({
     panel = panel, cam = cam, player = player, look = look, rework = rework, resume = resume, portrait = function(p) portrait(p) end, boxes = function(list) drawBoxes(list) end, remake = remake,
@@ -1009,6 +1013,15 @@ function love.update(dt)
     if Input.pressed("attack") then goToLantern() end
     return
   end
+  stall:update(dt)
+  if stall.open then
+    Input.update()
+    if Input.pressed("interact") then stall:shut(pane.shop)
+    elseif Input.pressed("attack") or Input.pressed("jump") then stall:buy(purse)
+    elseif Input.pressed("left") then stall:choose(-1)
+    elseif Input.pressed("right") then stall:choose(1) end
+    return
+  end
   hud:update(dt, player.hp, player.maxHp)
   reading.k = math.max(0, math.min(1, reading.k + (reading.open and 6 or -8) * dt)) -- the close-up comes up or goes away
   -- at one sign, the firefly of the life that carved it leaves the row to look at the mark
@@ -1047,6 +1060,7 @@ function love.update(dt)
     Sound.play("carving")
     return
   end
+  if Input.pressed("interact") and not fall and pane.shop and pane.shop:serves(player) then stall:toggle() return end
   local world = Mayfly.pace(dt) -- slower for a moment after a mayfly has spent its day; the frog is not
   if not fall then -- first, so that the frog moves on from where they carried it
     local still = gatherSolids(true)
@@ -1505,6 +1519,7 @@ function drawOverWorld(wx, wy, sx, sy)
       if sign.carving and sign.alpha > 0 then sign.carving:drawPrompt(sign.alpha * (1 - reading.k), lighting.time) end
     end
   end)
+  if pane.shop and pane.shop.key > 0 then Carving.drawKey(pane.shop.tent, pane.shop.y - 262, pane.shop.key * (1 - stall.fade), lighting.time) end
   love.graphics.pop()
   if map.fade == 0 then drawCaption() end
   if not death then marker:draw(windowWidth, hud:right()) end
@@ -1516,14 +1531,15 @@ function drawOverWorld(wx, wy, sx, sy)
   -- over the fade, so a lost firefly is seen going out
   local visit
   if reading.visit > 0 then visit = { slot = reading.sign.carving.life, x = reading.x, y = reading.y, k = reading.visit } end
-  if panel.show.hud then hud:draw(death and 1 - death:darkness() or 1, visit) purse:drawCount(death and 1 - death:darkness() or 1) end
+  if panel.show.hud then local k = (death and 1 - death:darkness() or 1) * (1 - stall.fade) hud:draw(k, visit) purse:drawCount(k) end
   if death then death:draw(windowWidth, windowHeight) end
-  map:draw(function(sh) return checkpoint and checkpoint.shrine == sh end,
-    function(...)
-      love.graphics.setBlendMode("add")
-      lighting:glowAt(...)
-      love.graphics.setBlendMode("alpha")
-    end)
+  local function glow(...)
+    love.graphics.setBlendMode("add")
+    lighting:glowAt(...)
+    love.graphics.setBlendMode("alpha")
+  end
+  map:draw(function(sh) return checkpoint and checkpoint.shrine == sh end, glow)
+  stall:draw(room, purse, glow, windowWidth, windowHeight)
   editor:draw(near)
   settings:draw(windowWidth, windowHeight)
   love.graphics.setColor(1, 1, 1, 1)
@@ -1531,7 +1547,7 @@ end
 
 -- closes what is open, else opens the settings
 local function back()
-  if map.open then map:toggle() elseif reading.open then reading.open = false Sound.play("uiClose") else settings:toggle() end
+  if map.open then map:toggle() elseif stall.open then stall:shut(pane.shop) elseif reading.open then reading.open = false Sound.play("uiClose") else settings:toggle() end
 end
 
 -- also when the window is closed, or full screen was changed with the window's own button
@@ -1618,7 +1634,7 @@ function love.run()
       love.handlers[name](a, b, c, d, e, f)
     end
     -- never try to catch up more than a few steps (window drag, breakpoint)
-    local pace = (settings.open or map.open or editor.open) and 1 or panel:pace() -- the debug panel's slow motion takes the same steps, only fewer
+    local pace = (settings.open or map.open or stall.open or editor.open) and 1 or panel:pace() -- the debug panel's slow motion takes the same steps, only fewer
     acc = math.min(acc + love.timer.step() * pace, STEP * 4)
     if panel:takeStep() then acc = STEP end
     local stepped, from = false, love.timer.getTime()
