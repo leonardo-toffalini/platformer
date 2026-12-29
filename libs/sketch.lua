@@ -24,7 +24,7 @@ function Sketch.blank(name)
   local rows = {}
   for r = 0, 19 do rows[r + 1] = (r > 15 and "#" or "."):rep(30) end
   rows[16] = "...P.........................."
-  local screen = require("libs.layoutfile").screen({ id = "A", gx = 0, gy = 0, place = "boughs", rows = rows })
+  local screen = require("libs.layoutfile").screen({ id = "1,1", gx = 0, gy = 0, place = "boughs", rows = rows })
   return HEAD:format(name) .. table.concat(screen, "\n") .. "\n  },\n}\n"
 end
 

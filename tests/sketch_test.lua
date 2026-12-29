@@ -25,6 +25,7 @@ assert(b.id ~= a.id and c.id ~= b.id and e:paneAt(1, 1) == c)
 assert(e:undo() and not e:paneAt(1, 1) and #layout.panes == 2 and e:redo() and e:paneAt(1, 1) == c)
 assert(not step(function() return e:removePane(a) end), "the screen with the start was taken away")
 
+assert(a.id == "1,1" and b.id == "1,2" and c.id == "2,2", "the screens aren't numbered by row and column")
 -- a box of wall over two screens; what stands there is left alone, and a box of nothing takes it along, but not the start
 assert(e:place(a, "B", 1, 1, 27 * 32, 300))
 step(function() return e:fill(25, 12, 10, 6, "#") end)
@@ -72,7 +73,7 @@ do
   local room = require("libs.room").new("maps/first-level/layout.lua")
   local n, all = Sketch.count(room)
   assert(n == 0 and all > 5)
-  local pane = room:findPane("H3")
+  local pane = room:findPane("4,3")
   local pile = assert(pane.hoards[1])
   local area = assert(room:areaAt(pane, math.floor(pile.x / 32), math.floor((pile.y - 1) / 32)), "the hidden room isn't hidden")
   assert(not area.found and not Sketch.take(pane, pile.x + 60, pile.y - 28, 26, 28))

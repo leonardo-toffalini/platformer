@@ -94,7 +94,7 @@ what the mouse is over. Undo is Cmd or Ctrl + Z.
 how it plays before it has any art (`libs/sketch.lua`). Only the frog and the enemies have their pictures. There are also
 teasels to bounce on, false walls that hide a room, and piles of money, which are only a stand-in for a reward.
 - A click on "add a screen" beside a screen adds an empty one, and the cross in a screen's corner takes it away; both are there while zoomed out. Undo
-  works for them too.
+  works for them too. Screens are numbered by row and column: 2,3 is in the second row and the third column.
 - With the wall, a drag draws a whole box, over several screens too; the right button drags a box of nothing. The rest is as above.
 - `R` while playing goes back to the start. F2 has switches for the frog's moves; those it always has in the level are in `abilities` in the file.
 - `boss = "standin"` on a screen, with a `K` in it, is a big grub that keeps a boss's place until that is designed (`libs/standin.lua`). `maps/first-level` has one.

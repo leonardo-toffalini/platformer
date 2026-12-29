@@ -442,14 +442,22 @@ function Edit:canAdd(gx, gy)
   return not self:paneAt(gx, gy) and (self:paneAt(gx - 1, gy) or self:paneAt(gx + 1, gy) or self:paneAt(gx, gy - 1) or self:paneAt(gx, gy + 1)) ~= nil
 end
 
+-- the number of a screen at gx, gy, "row,column", counted on from those that have one; nil if none has
+local function numberAt(self, gx, gy)
+  for _, def in ipairs(self.layout.panes) do
+    local row, column = def.id:match("^(-?%d+),(-?%d+)$")
+    if row then return ("%d,%d"):format(row + gy - def.gy, column + gx - def.gx) end
+  end
+end
+
 function Edit:addPane(gx, gy)
   if not self:canAdd(gx, gy) then return nil, "A new screen has to be beside another." end
-  local id, n = nil, 0
+  local id, n = numberAt(self, gx, gy), 0
   self.used = self.used or {} -- no name twice, also not that of one that was taken away: undo may bring it back
-  repeat
+  while not id or self.byId[id] or not id:find(",") and (self.saved[id] or self.used[id]) do
     id = string.char(65 + n % 26) .. (n >= 26 and floor(n / 26) or "")
     n = n + 1
-  until not self.byId[id] and not self.saved[id] and not self.used[id]
+  end
   self.used[id] = true
   local list, rows = { unpack(self.layout.panes) }, {}
   for r = 1, ROWS do rows[r] = ("."):rep(COLS) end

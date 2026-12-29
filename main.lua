@@ -263,7 +263,7 @@ local function enterPane(p, seamless)
   reading.open, reading.k, reading.visit = false, 0, 0
   if p.title ~= "" and not seenPane[p.id] then -- no title: the other half of a hall
     seenPane[p.id] = true
-    caption.text, caption.t = p.title, 2.6
+    caption.text, caption.t = (room.sketch and p.id:find(",") and p.id .. "  " or "") .. p.title, 2.6
   end
 end
 

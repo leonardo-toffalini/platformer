@@ -1,13 +1,14 @@
 -- The new first level in plain shapes, made as a sketch (libs/sketch.lua): `just sketch first-level`. The plan is in DESIGN.md beside this: the
--- main way, what is off it, and what each screen is for. The letters are the Hollow's (maps/hollow/layout.lua), and ? is a pile of money
--- (only in sketches). E is a teasel, which the frog bounces on: the mobs are there to be fought, not to be stepping stones.
+-- main way, what is off it, and what each screen is for. A screen's id is its row and its
+-- column. The letters are the Hollow's (maps/hollow/layout.lua), and ? is a pile of money (only in sketches).
+-- E is a teasel, which the frog bounces on: the mobs are there to be fought, not to be stepping stones.
 -- `boss = "standin"` is a big grub that keeps the place of a boss nobody has designed yet (libs/standin.lua).
 return {
   sketch = true, -- take this line out and it is painted like the other levels
   abilities = {}, -- the moves the frog has at the start, besides jumping and poking
   panes = {
     { -- The start. Money and a way out on a ledge that one jump does not reach: it comes back here with the double jump
-      id = "A", gx = 0, gy = 0, title = "Out of Reach", place = "boughs",
+      id = "2,1", gx = 0, gy = 0, title = "Out of Reach", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -32,7 +33,7 @@ return {
       },
     },
     { -- Jumping: over the top past the first caterpillar, or through below, where there is money
-      id = "B", gx = 1, gy = 0, title = "Two Floors", place = "boughs",
+      id = "2,2", gx = 1, gy = 0, title = "Two Floors", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -57,7 +58,7 @@ return {
       },
     },
     { -- A place to stop and look: down the well, and at an opening across it that is too far for now
-      id = "H1", gx = 2, gy = 0, title = "The Well, Top", place = "boughs",
+      id = "2,3", gx = 2, gy = 0, title = "The Well, Top", place = "boughs",
       rows = {
         "##############################", -- 0
         "######..................######", -- 1
@@ -82,7 +83,7 @@ return {
       },
     },
     { -- The first beetle, on a shelf with room to fight it. The way out on the right opens only from below, after the shut wall has been seen
-      id = "H2", gx = 2, gy = 1, title = "The Well, Middle", place = "boughs",
+      id = "3,3", gx = 2, gy = 1, title = "The Well, Middle", place = "boughs",
       rows = {
         "######====..............######", -- 0
         "######..................######", -- 1
@@ -107,7 +108,7 @@ return {
       },
     },
     { -- Lantern. A wall too high to jump, with a teasel before it: locked until the pogo is learned. A hidden room under it
-      id = "H3", gx = 2, gy = 2, title = "The Well, Bottom", place = "boughs",
+      id = "4,3", gx = 2, gy = 2, title = "The Well, Bottom", place = "boughs",
       rows = {
         "########................######", -- 0
         "########......................", -- 1
@@ -132,7 +133,7 @@ return {
       },
     },
     { -- Off the main way. Thorns above and below: hop low, and leave the bouncing. A beetle guards the money
-      id = "W1", gx = 1, gy = 1, title = "Low Roof", place = "boughs",
+      id = "3,2", gx = 1, gy = 1, title = "Low Roof", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -157,7 +158,7 @@ return {
       },
     },
     { -- The tongue opens a trunk, then the first bounce over plain ground. A second one, for who wants it, to money in plain sight
-      id = "E1", gx = 3, gy = 1, title = "The Shut Way", place = "boughs",
+      id = "3,4", gx = 3, gy = 1, title = "The Shut Way", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -182,7 +183,7 @@ return {
       },
     },
     { -- Thorns can be bounced off too, then a beetle on open ground
-      id = "E2", gx = 4, gy = 1, title = "What Stings Carries", place = "boughs",
+      id = "3,5", gx = 4, gy = 1, title = "What Stings Carries", place = "boughs",
       rows = {
         "##############################", -- 0
         "###########################...", -- 1
@@ -207,7 +208,7 @@ return {
       },
     },
     { -- Over: bounce after bounce along the thorns. Under: a fight and money. Both go on
-      id = "E3", gx = 4, gy = 2, title = "Over or Under", place = "boughs",
+      id = "4,5", gx = 4, gy = 2, title = "Over or Under", place = "boughs",
       rows = {
         "...........................###", -- 0
         "...........................###", -- 1
@@ -232,7 +233,7 @@ return {
       },
     },
     { -- Over: a last bounce. Under: a beetle and a fly, then a climb. Both come out in the well
-      id = "E4", gx = 3, gy = 2, title = "Two Floors Again", place = "boughs",
+      id = "4,4", gx = 3, gy = 2, title = "Two Floors Again", place = "boughs",
       rows = {
         "#########.....................", -- 0
         "..............................", -- 1
@@ -257,7 +258,7 @@ return {
       },
     },
     { -- A fight on a shelf in the middle of the jumps, then the lantern before the boss
-      id = "W2", gx = 1, gy = 2, title = "Down to the Grub", place = "boughs",
+      id = "4,2", gx = 1, gy = 2, title = "Down to the Grub", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -282,7 +283,7 @@ return {
       },
     },
     { -- A stand-in for a boss that has to be beaten. It leaves the double jump, and the way out is too high without it
-      id = "L", gx = 0, gy = 2, title = "Big Boss", place = "boughs", boss = "standin", fight = { 7, 26, 5, 16, door = { 27, 12, 1, 4 }, other = { 3, 4, 4, 1 } },
+      id = "4,1", gx = 0, gy = 2, title = "Big Boss", place = "boughs", boss = "standin", fight = { 7, 26, 5, 16, door = { 27, 12, 1, 4 }, other = { 3, 4, 4, 1 } },
       rows = {
         "###....#######################", -- 0
         "###..==#######################", -- 1
@@ -307,7 +308,7 @@ return {
       },
     },
     { -- The double jump, over plain ground, and up to the ledge at the start
-      id = "U", gx = 0, gy = 1, title = "Up Again", place = "boughs",
+      id = "3,1", gx = 0, gy = 1, title = "Up Again", place = "boughs",
       rows = {
         "##..==########################", -- 0
         "##....########################", -- 1
@@ -332,7 +333,7 @@ return {
       },
     },
     { -- The opening seen at the top of the well. A bounce gives the second jump back: first over a pit with a hidden room in it
-      id = "N", gx = 3, gy = 0, title = "Across the Well", place = "boughs",
+      id = "2,4", gx = 3, gy = 0, title = "Across the Well", place = "boughs",
       rows = {
         "####################....######", -- 0
         "####################....######", -- 1
@@ -357,7 +358,7 @@ return {
       },
     },
     { -- Off the main way, and harder: up over two teasels to two piles of money
-      id = "T", gx = 3, gy = -1, title = "The Loft", place = "boughs",
+      id = "1,4", gx = 3, gy = -1, title = "The Loft", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -382,7 +383,7 @@ return {
       },
     },
     { -- The test, over two screens: cross with all of it, and win a fight where you land
-      id = "K1", gx = 4, gy = 0, title = "The Long Hall", place = "boughs",
+      id = "2,5", gx = 4, gy = 0, title = "The Long Hall", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -407,7 +408,7 @@ return {
       },
     },
     { -- Up into a beetle, then down the shaft
-      id = "K2", gx = 5, gy = 0, title = "The Long Hall, Far End", place = "boughs",
+      id = "2,6", gx = 5, gy = 0, title = "The Long Hall, Far End", place = "boughs",
       rows = {
         "##############################", -- 0
         "##############################", -- 1
@@ -432,7 +433,7 @@ return {
       },
     },
     { -- Lantern. A ledge leads back into What Stings Carries, and so to the well
-      id = "Q", gx = 5, gy = 1, title = "Where the Ways Part", place = "boughs",
+      id = "3,6", gx = 5, gy = 1, title = "Where the Ways Part", place = "boughs",
       rows = {
         "######################.....###", -- 0
         "......################.....###", -- 1

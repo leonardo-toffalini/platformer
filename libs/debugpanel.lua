@@ -356,6 +356,12 @@ function Panel:places()
     if not list[1] then return end
     g.rows[#g.rows + 1] = { kind = "title", label = name }
     table.sort(list, function(a, b)
+      local ar, ac = a.id:match("^(-?%d+),(-?%d+)$")
+      local br, bc = b.id:match("^(-?%d+),(-?%d+)$")
+      if ar and br then -- the screens of a sketch: by row and column
+        if ar ~= br then return tonumber(ar) < tonumber(br) end
+        return tonumber(ac) < tonumber(bc)
+      end
       local al, an, bl, bn = a.id:match("%a+") or "", tonumber(a.id:match("%d+")) or 0, b.id:match("%a+") or "", tonumber(b.id:match("%d+")) or 0
       if al ~= bl then return al < bl end
       if an ~= bn then return an < bn end
