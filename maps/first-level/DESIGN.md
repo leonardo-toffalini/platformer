@@ -31,6 +31,9 @@ Screens are numbered by row and column, both from 1 at the top left: 4,3 is the 
 | The wall in 5,5 The Cold Room | Through a platform in the floor of 4,5, before the first boss | The double jump. It leads to Rime |
 | Tock's door | At 3,9 The Doorstep, which has to be passed to reach either light | The two lights, in 1,8 and 6,7 |
 
+**The bosses are not in it for now** (Leo, 2026-12-29). Their four rooms, 4,1, 6,4, 5,8 and 3,8, say who will be there, and give what beating them gives as soon
+as the frog comes in.
+
 ## The pace
 
 | Stretch | Pace |
@@ -69,7 +72,7 @@ The high way and the deep way can be taken in either order.
 | **3,4 The Shut Way** | The first bounce, over plain ground | A trunk, a caterpillar, two wall spikes | The tongue opens things. The pogo | Money over a second bounce, for whoever tries more | Poke through, drop in, bounce up and out |
 | **3,5 What Stings Carries** | Bounce where it counts, then fight | Thorns, a beetle | Thorns can be bounced off too | None | Across the thorns onto open ground, fight, drop down the shaft |
 | **4,5 Over or Under, 4,4 Two Floors Again** | Choose: bounces or fights | Above, thorns and wall spikes. Below, two beetles and a fly | Bounce after bounce, or fighting while climbing | Money on the lower way | Left along either way, out into the well above the lantern |
-| **4,2 Down to the Grub, 4,1 Big Boss** | The gate of the level | A beetle on a shelf, a fly, a lantern, the stand-in (`libs/standin.lua`) | Fighting between jumps | Money on the far shelf. The double jump | Bounce up the wall that was shut, down past the shelf, rest, fight |
+| **4,2 Down to the Grub, 4,1 Big Boss** | The gate of the level | A beetle on a shelf, a fly, a lantern, the room of a boss not designed yet | Fighting between jumps | Money on the far shelf. The double jump | Bounce up the wall that was shut, down past the shelf, rest, fight |
 | **3,1 Up Again** | Enjoy the double jump, over plain ground | High steps, a fly | The second jump | Money across a gap, then the ledge from the start | Up and out onto that ledge, and back to the well |
 | **2,4 Across the Well** | A bounce gives the jump back | A pit, wall spikes, a beetle | Jump, jump, bounce, jump again | A hidden room at the bottom of the pit | Over the pit, and fight where you land |
 | **1,4 The Loft** (extra) | A harder climb for whoever wants it | Two wall spikes | None, it is a test | Two piles | Up through the roof of 2,4 Across the Well, and back down |
@@ -102,7 +105,7 @@ The money (?) is a stand-in and is only drawn in sketches.
 
 ## Open
 
-- **What Tock's light gives.** He used to give the double jump, which now comes earlier. Here he always stands in his room, and his light only says that it isn't decided
+- **What Tock's light gives.** He used to give the double jump, which now comes earlier. For now his room only says that it isn't decided
   (`reward` on his pane).
 - **How long it takes.** 20 to 30 minutes is an estimate, not a measurement.
 

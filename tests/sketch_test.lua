@@ -93,3 +93,15 @@ do
   assert(bosses.tock.reward and not bosses.latch.reward and not bosses.rime.reward)
   assert(shops == 1 and doors > 0 and knots == room.knots and room.knots == 2, "the locked door can't be opened")
 end
+
+-- every screen of the first level says what it is for, and nothing else does
+do
+  local room = require("libs.room").new("maps/first-level/layout.lua")
+  local goals = dofile("maps/first-level/goals.lua")
+  local there = {}
+  for _, p in pairs(room.panes) do
+    there[p.id] = true
+    assert(goals[p.id] and #goals[p.id] > 10, p.id .. " has no goal")
+  end
+  for id in pairs(goals) do assert(there[id], id .. " has a goal but isn't there") end
+end

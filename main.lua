@@ -177,7 +177,7 @@ local function wakePane(p)
     end
   end
   local Guardian = p.boss and BOSSES[p.guardian]
-  if Guardian and (p.reward or not player.can[Guardian.gives]) then -- whoever has its light has already met it, unless it leaves something else here
+  if Guardian and not room.sketch and not player.can[Guardian.gives] then -- whoever has its light has already met it. In a sketch it is only words
     p.keeper = p.keeper or Guardian(p.boss, p.cages, p.arena.door, p.arena)
     if not p.keeper:isDead() then p.keeper:reset() end
   end
@@ -264,6 +264,16 @@ local function enterPane(p, seamless)
   if p.title ~= "" and not seenPane[p.id] then -- no title: the other half of a hall
     seenPane[p.id] = true
     caption.text, caption.t = (room.sketch and p.id:find(",") and p.id .. "  " or "") .. p.title, 2.6
+  end
+  -- a boss of a sketch: whoever comes into its room has what beating it gives. p.reward: words in place of what isn't decided yet
+  local Guardian = room.sketch and p.boss and BOSSES[p.guardian]
+  if Guardian and (p.reward or not player.can[Guardian.gives]) then
+    if not p.reward then
+      abilities = abilities or {}
+      abilities[#abilities + 1] = Guardian.gives
+      player:setAbilities(abilities)
+    end
+    caption.text, caption.t = p.reward or Guardian.learn, 5
   end
 end
 
@@ -360,7 +370,7 @@ end
 local function goTo(p)
   local Guardian = p.boss and BOSSES[p.guardian]
   p.keeper, boss, soul, leaving, death, fall, fadeAlpha, hitstop = nil, nil, nil, nil, nil, nil, 0, 0
-  if Guardian and not p.reward then panel.game.setMove(Guardian.gives, false) end
+  if Guardian then panel.game.setMove(Guardian.gives, false) end
   if map.open then map:toggle() end
   enterPane(p)
   local at = room:spawnIn(p)
@@ -830,13 +840,13 @@ local function updateSoul(dt)
     if soul.t > 1.2 and ox and overlaps(player.x, player.y, player.w, player.h, { x = soul.x + ox - 22, y = soul.y + oy - 22, w = 44, h = 80 }) then
       atmosphere:burst(soul.x + ox, soul.y + oy)
       player:gulp("soul")
-      local of, other = soul.of, soul.pane.reward -- other: words in place of what isn't decided yet (sketches)
+      local of = soul.of
       soul = nil
       player.flash = 0.4
-      if not other then abilities[#abilities + 1] = of.gives end
-      if of.gives == "doubleJump" and not other then for _, q in pairs(room.panes) do for _, sh in ipairs(q.shrines) do sh.souls = 0 end end end -- they have gone up: the first star
+      abilities[#abilities + 1] = of.gives
+      if of.gives == "doubleJump" then for _, q in pairs(room.panes) do for _, sh in ipairs(q.shrines) do sh.souls = 0 end end end -- they have gone up: the first star
       player:setAbilities(abilities)
-      caption.text, caption.t = other or of.learn, 5
+      caption.text, caption.t = of.learn, 5
       of:release()
     end
   end
@@ -1188,7 +1198,7 @@ end
 function drawBoxes(list)
   eachPane(function(n) if not n.pane.enemies then wakePane(n.pane) end Sketch.air() end, list)
   eachPane(function(n) if n.pane.shop then n.pane.shop:drawBack() end end, list)
-  eachPane(function(n) Sketch.draw(n.pane) n.pane.toys:draw() if n.pane.shop then n.pane.shop:draw() end end, list)
+  eachPane(function(n) Sketch.draw(n.pane) Sketch.boss(n.pane) n.pane.toys:draw() if n.pane.shop then n.pane.shop:draw() end end, list)
   local open, enough = knotsOpen()
   if not enough then eachPane(function(n) Sketch.drawDoors(n.pane.doors, open, room.knots) end, list) end
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end, list)

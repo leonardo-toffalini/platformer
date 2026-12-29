@@ -103,6 +103,8 @@ function Editor:opened(level, layout, text)
   if not self.levels[level] then
     self.levels[level] = Edit.new(level, layout)
     self.levels[level].text = text
+    local goals = love.filesystem.load("maps/" .. level .. "/goals.lua") -- what each screen is for, if the level says
+    self.levels[level].goals = goals and goals() or {}
   end
   self.edit = self.levels[level]
 end
@@ -813,6 +815,41 @@ end
 
 local LABEL = { P = "start", K = "boss", X = "way down", Z = "way down", ["5"] = "door", ["6"] = "caged light", C = "his cage", J = "tied door", D = "dead lantern", ["*"] = "mayfly" }
 
+-- What a screen is for, on it, under its name: goals.lua beside the layout. Seen from so far away that it would cover the screen, it is shown
+-- by itself for the one under the mouse
+local LINE, MOST = 15, 0.42 -- so much of a screen at most
+function Editor:drawGoal(n, text)
+  local goal, z, lg = self.edit.goals[n.pane.def.id], self.z, love.graphics
+  if not goal then return end
+  local wide = math.min(420, PW * z - 16)
+  local _, lines = self.small:getWrap(goal, math.max(40, wide))
+  if #lines * LINE + 22 > PH * z * MOST then self.farGoals = true return end
+  local w = 0
+  for _, l in ipairs(lines) do w = math.max(w, self.small:getWidth(l)) end
+  lg.setColor(0, 0, 0, 0.72) lg.rectangle("fill", 5 / z, 22 / z, (w + 8) / z, (#lines * LINE + 4) / z, 3 / z, 3 / z)
+  lg.setColor(PALE)
+  for i, l in ipairs(lines) do text(l, 9 / z, (24 + (i - 1) * LINE) / z) end
+end
+function Editor:drawGoalAtMouse(near)
+  local m, z, lg = self.mouse, self.z, love.graphics
+  if not self.farGoals or not m or self.drag or m.wx and m.wx >= lg.getWidth() - WIDE then return end
+  local x, y = m.x / z + self.game.cam.x, m.y / z + self.game.cam.y
+  for _, n in ipairs(near) do
+    local goal = x >= n.ox and x < n.ox + PW and y >= n.oy and y < n.oy + PH and self.edit.goals[n.pane.def.id]
+    if goal then
+      local head = n.pane.def.id .. "  " .. n.pane.title
+      local _, lines = self.small:getWrap(goal, 300)
+      table.insert(lines, 1, head)
+      local w = 0
+      for _, l in ipairs(lines) do w = math.max(w, self.small:getWidth(l)) end
+      local bx, by, h = math.max(4, math.min(m.x + 16, PW - w - 20)), m.y + 18, #lines * LINE + 10
+      if by + h > PH then by = m.y - h - 8 end
+      lg.setColor(0, 0, 0, 0.9) lg.rectangle("fill", bx, by, w + 16, h, 4, 4)
+      for i, l in ipairs(lines) do lg.setColor(i == 1 and GOLD or PALE) lg.print(l, bx + 8, by + 5 + (i - 1) * LINE) end
+    end
+  end
+end
+
 -- where screens can be added, beside those of list, and the corners that take one away
 function Editor:drawSpots(list, text)
   local lg, z, m = love.graphics, self.z, self.mouse
@@ -849,6 +886,7 @@ function Editor:draw(near)
   local function text(s, x, y) lg.print(s, x, y, 0, 1 / z) end -- as large as ever
   local function at(def) return (def.gx - g.pane().gx) * PW, (def.gy - g.pane().gy) * PH end
   lg.setLineWidth(1 / z)
+  self.farGoals = false
   if self:sketching() then self:drawSpots(near, text) end
   for _, n in ipairs(near) do
     lg.push()
@@ -860,6 +898,7 @@ function Editor:draw(near)
     end
     lg.setColor(GOLD[1], GOLD[2], GOLD[3], 0.5) lg.rectangle("line", 0.5, 0.5, PW - 1, PH - 1)
     text(z > 0.25 and n.pane.def.id .. "  " .. n.pane.title or n.pane.def.id, 8 / z, 6 / z)
+    self:drawGoal(n, text)
     if self:sketching() and self:far() then
       local s, x = CROSS / z, PW - CROSS / z
       lg.setColor(0, 0, 0, 0.5) lg.rectangle("fill", x, 0, s, s)
@@ -955,6 +994,7 @@ function Editor:draw(near)
     end
   end
   lg.pop()
+  self:drawGoalAtMouse(near)
   local note = self.drag and self.drag.why and { text = self.drag.why, t = 1 } or self.note
   if note then
     local wide, lines = self.small:getWrap(note.text, 640)

@@ -95,6 +95,21 @@ function Sketch.draw(p)
   lg.setColor(1, 1, 1)
 end
 
+-- where a boss will be: words on the wall behind, in the middle of its room or of what this pane has of it
+local font
+function Sketch.boss(p)
+  if not p.boss then return end
+  local lg, a, was = love.graphics, p.arena, love.graphics.getFont()
+  font = font or lg.newFont(30)
+  local name = p.guardian == "standin" and "BIG BOSS" or p.guardian:upper()
+  local x0, x1 = math.max(0, a.x0), math.min(PW, a.x1)
+  lg.setFont(font)
+  lg.setColor(0.95, 0.9, 0.75)
+  lg.printf("Here you encounter\n" .. name, x0, a.floor - 210, x1 - x0, "center")
+  lg.setFont(was)
+  lg.setColor(1, 1, 1)
+end
+
 -- the doors that the cages of light hold: shut, with a lamp for every cage, lit once that one is open
 function Sketch.drawDoors(doors, open, all)
   local lg = love.graphics
