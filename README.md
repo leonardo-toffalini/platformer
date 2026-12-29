@@ -256,7 +256,7 @@ of it shows what it is about to do first, costs what thorns cost, and ends in th
 - `j` a reaper, a broken bough that swings from the ceiling. A poke from above bounces off it.
 - `V` stakes that come up half a second after the frog steps on them: running across works, stopping doesn't.
 - `I` a horned chestnut that drops when the frog passes below, and grows again.
-- `E` a teasel, which only stands there, to be bounced on.
+- `E` a teasel, which only stands there, to be bounced on. In the first level it is a thick stem with roots, put together from the pieces of `tools/spriteGen/teasel.js`.
 
 A fallen trunk (`$`, `libs/windfall.lua`, sprites from `tools/spriteGen/windfall.js`) shuts an opening three cells high until the tongue has hit
 it three times, from either side; a swipe counts as two. Every hit breaks pieces off, the last one bursts it, and the way stays open until the

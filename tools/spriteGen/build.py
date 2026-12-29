@@ -214,6 +214,9 @@ PLACES = {
     # the stakes at every height as they come up and sink: libs/blade.lua counts these
     "stakes": dict(
         out="sprites/places/stakes", size=(72, 88), origin=(36, 64), wide=12, script="blades", layers="back wood edge", tags=each(40, 12, "stakes 1", "stakes 2")),
+    # the teasel of the first level, in pieces: libs/blade.lua counts these
+    "teasel": dict(
+        out="sprites/places/teasel", size=(96, 112), origin=(48, 56), wide=5, layers="spines stem collar head", tags=[("head", 9, 40), ("stem", 4, 200), ("foot", 2, 200)]),
     # libs/toy.lua counts these
     "toys": dict(
         out="sprites/places/toys", size=(80, 96), origin=(40, 72), wide=15, layers="back stem leaf bloom",
