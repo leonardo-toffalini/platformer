@@ -7,7 +7,7 @@ local StandIn = require("libs.standin")
 local room = require("libs.room").new("maps/first-level/layout.lua")
 local p = room:findPane("4,1")
 assert(p.guardian == "standin" and p.boss, "there is no boss in the room of the first level's boss")
-for _, q in pairs(room.panes) do assert(q == p or not q.boss) end
+for _, q in pairs(room.panes) do assert(q == p or not q.boss or q.guardian ~= "standin") end
 local boss = StandIn(p.boss, {}, p.arena.door, p.arena)
 local solids = {}
 for _, s in ipairs(p.solids) do solids[#solids + 1] = s end

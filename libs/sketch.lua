@@ -95,6 +95,17 @@ function Sketch.draw(p)
   lg.setColor(1, 1, 1)
 end
 
+-- the doors that the cages of light hold: shut, with a lamp for every cage, lit once that one is open
+function Sketch.drawDoors(doors, open, all)
+  local lg = love.graphics
+  for _, d in ipairs(doors) do
+    lg.setColor(POST) lg.rectangle("fill", d.x, d.y, d.w, d.h)
+    lg.setColor(LIT)
+    for i = 1, all do lg.circle(i <= open and "fill" or "line", d.x + d.w / 2, d.y + d.h * i / (all + 1), 9) end
+  end
+  lg.setColor(1, 1, 1)
+end
+
 -- A pile of money (?): a stand-in for a reward off the main way, until there is money in the game. It is taken by walking into it
 function Sketch.hoard(x, y, size)
   local s = size or 9

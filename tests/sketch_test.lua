@@ -79,3 +79,17 @@ do
   assert(not area.found and not Sketch.take(pane, pile.x + 60, pile.y - 28, 26, 28))
   assert(Sketch.take(pane, pile.x - 13, pile.y - 28, 26, 28) and Sketch.count(room) == 1 and not Sketch.take(pane, pile.x - 13, pile.y - 28, 26, 28))
 end
+
+-- the first level has its places: the shop, the four bosses, the door with a light on either way round, and it can be seen before both
+do
+  local room = require("libs.room").new("maps/first-level/layout.lua")
+  local bosses, knots, doors, shops, titles = {}, 0, 0, 0, {}
+  for _, p in pairs(room.panes) do
+    assert(p.id == (p.gy + 2) .. "," .. (p.gx + 1), p.id .. " isn't numbered by its place")
+    if p.boss then bosses[p.guardian] = p end
+    knots, doors, shops = knots + #p.knotSpots, doors + #p.doors, shops + (p.def.shop and 1 or 0)
+  end
+  for _, name in ipairs({ "standin", "tock", "latch", "rime" }) do assert(bosses[name] and bosses[name].arena.door, "there is no room for " .. name) end
+  assert(bosses.tock.reward and not bosses.latch.reward and not bosses.rime.reward)
+  assert(shops == 1 and doors > 0 and knots == room.knots and room.knots == 2, "the locked door can't be opened")
+end

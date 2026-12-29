@@ -148,7 +148,7 @@ function Room:ready(p)
 end
 
 local function newPane(def)
-  local p = { id = def.id, glass = def.glass, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, look = def.look, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, steady = def.steady, fight = def.fight, mouths = def.mouths, guardian = def.boss or "tock", tally = def.tally, signTexts = def.signs or {} }
+  local p = { id = def.id, glass = def.glass, gx = def.gx, gy = def.gy, title = def.title, openTop = def.openTop, place = def.place, look = def.look, abilities = def.abilities, moon = def.moon, enter = def.enter, dry = def.dry, sink = def.sink, wind = def.wind, hum = def.hum or 0, page = def.page or 1, spikes = def.spikes, steady = def.steady, fight = def.fight, mouths = def.mouths, guardian = def.boss or "tock", tally = def.tally, reward = def.reward, signTexts = def.signs or {} }
   p.def, p.nudges = def, Nudge.read(def.nudges)
   p.shutFrom, p.spill = def.shutFrom, def.spill
   p.cells, p.raw = {}, {} -- raw: as in the layout

@@ -177,7 +177,7 @@ local function wakePane(p)
     end
   end
   local Guardian = p.boss and BOSSES[p.guardian]
-  if Guardian and not player.can[Guardian.gives] then -- whoever has its light has already met it
+  if Guardian and (p.reward or not player.can[Guardian.gives]) then -- whoever has its light has already met it, unless it leaves something else here
     p.keeper = p.keeper or Guardian(p.boss, p.cages, p.arena.door, p.arena)
     if not p.keeper:isDead() then p.keeper:reset() end
   end
@@ -360,7 +360,7 @@ end
 local function goTo(p)
   local Guardian = p.boss and BOSSES[p.guardian]
   p.keeper, boss, soul, leaving, death, fall, fadeAlpha, hitstop = nil, nil, nil, nil, nil, nil, 0, 0
-  if Guardian then panel.game.setMove(Guardian.gives, false) end
+  if Guardian and not p.reward then panel.game.setMove(Guardian.gives, false) end
   if map.open then map:toggle() end
   enterPane(p)
   local at = room:spawnIn(p)
@@ -830,13 +830,13 @@ local function updateSoul(dt)
     if soul.t > 1.2 and ox and overlaps(player.x, player.y, player.w, player.h, { x = soul.x + ox - 22, y = soul.y + oy - 22, w = 44, h = 80 }) then
       atmosphere:burst(soul.x + ox, soul.y + oy)
       player:gulp("soul")
-      local of = soul.of
+      local of, other = soul.of, soul.pane.reward -- other: words in place of what isn't decided yet (sketches)
       soul = nil
       player.flash = 0.4
-      abilities[#abilities + 1] = of.gives
-      if of.gives == "doubleJump" then for _, q in pairs(room.panes) do for _, sh in ipairs(q.shrines) do sh.souls = 0 end end end -- they have gone up: the first star
+      if not other then abilities[#abilities + 1] = of.gives end
+      if of.gives == "doubleJump" and not other then for _, q in pairs(room.panes) do for _, sh in ipairs(q.shrines) do sh.souls = 0 end end end -- they have gone up: the first star
       player:setAbilities(abilities)
-      caption.text, caption.t = of.learn, 5
+      caption.text, caption.t = other or of.learn, 5
       of:release()
     end
   end
@@ -1187,7 +1187,10 @@ end
 -- a sketch: the panes of list as plain shapes, and what is alive in them
 function drawBoxes(list)
   eachPane(function(n) if not n.pane.enemies then wakePane(n.pane) end Sketch.air() end, list)
-  eachPane(function(n) Sketch.draw(n.pane) end, list)
+  eachPane(function(n) if n.pane.shop then n.pane.shop:drawBack() end end, list)
+  eachPane(function(n) Sketch.draw(n.pane) n.pane.toys:draw() if n.pane.shop then n.pane.shop:draw() end end, list)
+  local open, enough = knotsOpen()
+  if not enough then eachPane(function(n) Sketch.drawDoors(n.pane.doors, open, room.knots) end, list) end
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end, list)
   eachPane(function(n) Sketch.drawCovers(n.pane) end, list)
   love.graphics.setColor(1, 1, 1)
@@ -1216,8 +1219,10 @@ local function drawSketch(wx, wy)
   drawBoxes(seen)
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
+  eachPane(function(n) n.pane.toys:draw(true) if n.pane.shop then n.pane.shop:drawWater() end end)
   love.graphics.pop()
   love.graphics.setBlendMode("add")
+  for _, n in ipairs(seen) do if n.pane.shop then n.pane.shop:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
   spit:glow(lighting, wx, wy)
   for _, n in ipairs(seen) do for _, e in ipairs(n.pane.enemies) do e:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
   love.graphics.setBlendMode("alpha")
