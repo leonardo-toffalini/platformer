@@ -522,6 +522,22 @@ local function touches(p, e)
   return overlaps(p.x, p.y, p.w, p.h, e)
 end
 
+-- whether anything that hurts is at a place the frog falls through, in the coordinates of the pane it is in (Player:aboutToLand).
+-- A little room all round: what hurts moves too. In a boss's fight anything may come, so there it always is
+local function danger(x, y, w, h)
+  if atmosphere.water and y + h > atmosphere.waterY then return true end
+  x, y, w, h = x - 12, y - 12, w + 24, h + 24
+  for _, n in ipairs(near) do
+    local q, px, py = n.pane, x - n.ox, y - n.oy
+    for _, hz in ipairs(q.hazards) do if overlaps(px, py, w, h, hz) then return true end end
+    for _, b in ipairs(q.blades) do if overlaps(px, py, w, h, b:reach()) then return true end end
+    for _, e in ipairs(q.enemies) do
+      if e:isSolidToPlayer() and not (e.isHarmless and e:isHarmless()) and (e == boss or not e.x or not e.w or overlaps(px, py, w, h, e)) then return true end
+    end
+  end
+  return false
+end
+
 -- out of health: the frog lies where it died; fallen into the water, it floats on the surface
 local function startDeath()
   deaths = deaths + 1
@@ -1039,6 +1055,7 @@ function love.update(dt)
   else
     local wasAbove = player.y + player.h < atmosphere.waterY
     player.deep = pane.shop and pane.shop:depth(player)
+    player.danger = danger
     player:update(solids, dt)
     tearSilk()
     if player.can.spit and player.stun <= 0 and Input.pressed("spit") then spit:throw(player, Input.down("up")) end

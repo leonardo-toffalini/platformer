@@ -14,7 +14,8 @@ local T = {
   runAccel = 2600,       -- ground, holding a direction
   runDecel = 3400,       -- ground, no input
   airAccel = 1900,
-  airDecel = 900,
+  airDecel = 1800,       -- in the air, no input: stops a run or jump soon, to land where one wants
+  driftDecel = 900,      -- the same for speed it was given (a wall jump, a dash, a dive, a flip, a hurt), until it is steered or lands
   turnMult = 1.8,        -- extra accel when reversing direction
   overspeedDecel = 500,  -- bleeds off speed above runSpeed (after dash-jumps)
 
@@ -23,6 +24,7 @@ local T = {
   fallGravity = 3600,    -- while falling: snappier arcs
   apexThreshold = 70,    -- |vy| below this counts as the top of the jump
   apexMult = 0.5,        -- gravity multiplier at the apex while jump is held
+  apexSteer = 1.5,       -- airAccel multiplier there: a last correction before coming down. No faster than runSpeed
   maxFall = 680,
   fastFall = 900,        -- holding down in the air
 
@@ -40,6 +42,7 @@ local T = {
   jumpCut = 0.45,        -- vy multiplier when jump is released early
   coyoteTime = 0.1,      -- jump still allowed this long after leaving a ledge
   jumpBuffer = 0.12,     -- jump pressed this early before landing still counts
+  landSave = 0.08,       -- with a double jump left: pressed this early it waits for the landing, and the double jump is kept
 
   -- walls
   wallSlideSpeed = 150,
@@ -197,6 +200,8 @@ function Player:respawn()
   self.facing = 1
   self.grounded = true
   self.coyote, self.jumpBuffer = 0, 0
+  self.jumpWaits = false -- a press that waits for the landing (landSave)
+  self.drifting = false  -- carried by speed it was given, not by running (driftDecel)
   self.airJumps = T.airJumps
   self.canDash = true
   self.dashTimer, self.dashCooldown = 0, 0
@@ -284,6 +289,23 @@ end
 function Player:clingAt(solids, x)
   for _, s in ipairs(solids) do
     if not s.oneway and not s.slick and overlaps(x, self.y, self.w, self.h, s) then return true end
+  end
+  return false
+end
+
+-- whether it comes down on something within so many seconds, going on as it does. Not if anything that hurts is in the way: then a
+-- jump can't wait. self.danger(x, y, w, h), if the game gives one, tells that
+function Player:aboutToLand(solids, seconds)
+  if self.vy <= 0 or self.dashTimer > 0 then return false end
+  local x, y, vy, dt = self.x, self.y, self.vy, 1 / 120
+  for _ = 1, math.floor(seconds / dt + 0.5) do
+    vy = math.min(vy + T.fallGravity * dt, math.max(T.maxFall, self.vy))
+    local nx, ny = x + self.vx * dt, y + vy * dt
+    if self:solidAt(solids, nx, y) then nx = x end -- a wall beside it is no ground
+    if self.danger and self.danger(nx, ny, self.w, self.h) then return false end
+    local ground = self:solidAt(solids, nx, ny)
+    if ground then return true end
+    x, y = nx, ny
   end
   return false
 end
@@ -426,6 +448,7 @@ function Player:wallJump(dir)
   self.vy = -T.wallJumpVel
   self.facing = -dir
   self.wallJumpLock = climbing and T.wallJumpLock * 0.7 or T.wallJumpLock
+  self.drifting = true
   self.wallCoyote, self.jumpBuffer = 0, 0
   self.canCutJump = true
   local wx = dir > 0 and self.x + self.w or self.x
@@ -479,6 +502,7 @@ function Player:endDash()
   if self.dashTimer <= 0 then return end
   self.dashTimer = 0
   self.vx = self.dashDirX * math.max(T.dashEndSpeed, T.runSpeed * math.abs(self.dashDirX))
+  self.drifting = true
   self.vy = self.dashDirY * T.dashEndSpeed
   if self.vy < 0 then self.vy = self.vy * 0.8 end
 end
@@ -496,6 +520,7 @@ function Player:hurt(fromX)
   self.dive, self.flip = 0, 0
   self.charge, self.swipeReady = nil, false
   self.vx, self.vy = away * T.hurtKnockX, -T.hurtKnockY
+  self.drifting = true
   self.facing = -away
   self.canCutJump = false
   self.stun, self.invuln = self.can.steady and T.steadyStun or T.hurtStun, self.can.warm and T.warmTime or T.invulnTime
@@ -529,6 +554,7 @@ end
 function Player:startDive()
   self.dive = T.diveTime
   self.vx, self.vy = self.facing * T.diveSpeed, math.max(self.vy, T.diveSpeed)
+  self.drifting = true
   self.canCutJump = false
   self.wallJumpLock, self.ghostTimer = 0, 0
 end
@@ -555,6 +581,7 @@ end
 function Player:kickOff(dir)
   self.vx = dir * T.wallJumpX
   self.wallJumpLock = T.wallJumpLock
+  self.drifting = true
 end
 
 -- an attack turned away by a shield: shoved back from it
@@ -562,6 +589,7 @@ function Player:pushBack()
   self.dive = 0
   self.vx = -self.facing * T.blockedPush
   self.wallJumpLock = T.wallJumpLock
+  self.drifting = true
 end
 
 -- the attack under way finished off a mob: a poke swallows it, and the next poke waits longer
@@ -596,6 +624,7 @@ function Player:tongueHit(x, y, light)
     if self.attackDir == "downForward" and self.attackKind == "poke" then
       self.dive = 0
       self.vx = self.facing * T.flipCarry
+      self.drifting = true
       self.flipNext = true -- once the game moves again: until then the tongue stays on what it hit
     end
     self.canCutJump = false
@@ -748,7 +777,13 @@ function Player:update(solids, dt)
     if self.deep and self.deep > T.shallow then self:stroke()
     elseif self.deep or self.coyote > 0 then self:groundJump()
     elseif self.wallCoyote > 0 then self:wallJump(self.lastWallDir)
-    elseif self.can.doubleJump and self.airJumps > 0 and pressed("jump") then self:airJump()
+    elseif self.can.doubleJump and self.airJumps > 0 then
+      if pressed("jump") then self.jumpWaits = true
+      elseif self.vy <= 0 or self.dashTimer > 0 then self.jumpWaits = false end -- something else came of it: a pogo, a hurt, a dash
+      if self.jumpWaits and (iy > 0 or not self:aboutToLand(solids, math.min(T.landSave, self.jumpBuffer))) then
+        self.jumpWaits = false
+        self:airJump()
+      end
     end
   end
 
@@ -780,7 +815,11 @@ function Player:update(solids, dt)
     local target = ix * T.runSpeed * (self.deep and T.swimSpeed or 1)
     local accel
     if self.grounded then accel = (ix ~= 0) and T.runAccel or T.runDecel
-    else accel = (ix ~= 0) and T.airAccel or T.airDecel end
+    elseif ix ~= 0 then
+      accel = T.airAccel
+      if Input.down("jump") and math.abs(self.vy) < T.apexThreshold then accel = accel * T.apexSteer end
+    else accel = self.drifting and T.driftDecel or T.airDecel end
+    if self.grounded or ix ~= 0 and self.wallJumpLock <= 0 then self.drifting = false end
     if ix ~= 0 and self.vx ~= 0 and sign(self.vx) ~= ix then accel = accel * T.turnMult end
     if math.abs(self.vx) > T.runSpeed and (ix == sign(self.vx) or not self.grounded) then
       accel = T.overspeedDecel
