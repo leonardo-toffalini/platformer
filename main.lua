@@ -44,6 +44,7 @@ local Platform = require("libs.platform")
 local Camera = require("libs.camera")
 local DebugPanel = require("libs.debugpanel")
 local Editor = require("libs.editor")
+local Sketch = require("libs.sketch")
 
 local T = {
   frogLight = 100, farLight = 170, -- how far the faint light around the frog reaches; the second with a gift
@@ -322,8 +323,7 @@ local function loadLevel(level, name)
   room = Room.new("maps/" .. level .. "/layout.lua", editor:layoutOf(level))
   editor:opened(level, room.layout)
   Sound.music(level)
-  if lighting then lighting.haze:enter(room) end -- at the start there is none yet: love.load does it
-  room.plain = level == "hollow" -- there the beetles and flies have no powers yet: it is where they are met first
+  room.plain = level == "hollow" or room.sketch -- there the beetles and flies have no powers yet: it is where they are met first
   for _, p in pairs(room.panes) do furnish(p) end
   map = Map.new(room)
   seenPane = {}
@@ -336,6 +336,8 @@ local function loadLevel(level, name)
     startAt = startPane.start
   end
   room:startPainting(startPane)
+  if lighting then lighting.haze:enter(room) end -- at the start there is none yet: love.load does it
+  if room.sketch then return end -- nothing grows in it
   local rooted = {} -- where the roots that hold the door run, 16 pixels to a place, and a place around them
   for _, root in ipairs(room.roots) do for i = 1, #root.points, 6 do
     local x, y = math.floor(root.points[i].x / 16), math.floor(root.points[i].y / 16)
@@ -404,7 +406,7 @@ end
 -- the game goes on after the editor, with the frog's feet at x, y of a pane. changed: the level isn't the one that was loaded any more
 local function resume(id, x, y, changed)
   boss, soul, leaving, death, fall, fadeAlpha, hitstop = nil, nil, nil, nil, nil, 0, 0
-  if changed then loadLevel(room.name, not (startPane.start and startAt == startPane.start) and startPane.id or nil) end
+  if changed then loadLevel(room.name, not room.sketch and not (startPane.start and startAt == startPane.start) and startPane.id or nil) end
   for _, q in pairs(room.panes) do q.enemies = nil end -- those that were only looked at don't stay awake
   local p = room.byId[id]
   enterPane(p)
@@ -420,9 +422,16 @@ local function resume(id, x, y, changed)
   caption.t = 0
 end
 
+-- for the editor: the level made anew after a screen was added to a sketch or taken away, with the view where it is
+local function remake()
+  local was = pane.id
+  loadLevel(room.name)
+  look(room.byId[was] or startPane)
+end
+
 local LEVELS = { "hollow", "cradlewood", "tangle", "meadow", "reeds", "sparse" } -- in the order they are played; "level 2" is the second
 
-local portrait -- below, with the rest of the drawing
+local portrait, drawBoxes -- below, with the rest of the drawing
 
 -- what the debug panel can see and do of the game
 local function connectPanel()
@@ -438,7 +447,7 @@ local function connectPanel()
     edit = function() if not death and not fall and not leaving and not map.open and not settings.open then editor:toggle() end end,
   })
   editor:connect({
-    panel = panel, cam = cam, player = player, look = look, rework = rework, resume = resume, portrait = function(p) portrait(p) end,
+    panel = panel, cam = cam, player = player, look = look, rework = rework, resume = resume, portrait = function(p) portrait(p) end, boxes = function(list) drawBoxes(list) end, remake = remake,
     room = function() return room end, pane = function() return pane end, near = function() return near end,
     sample = function(rows) local p = room:sample(pane, rows) furnish(p) wakePane(p) return p end,
   })
@@ -446,7 +455,7 @@ end
 
 -- args: "level" and its number, or "intro" first for the old training room, "cradlewood" for the second level, "tangle" for the third, "meadow", "reeds" and "sparse" for the drafts of the fourth, fifth and sixth, "thorntest" and "platformtest" for the
 -- test rooms, else the Hollow; then the pane to
--- start in (its id or a word of its title, e.g. "thorns"), or "demo" for the start
+-- start in (its id or a word of its title, e.g. "thorns"), or "demo" for the start. "sketch" and a name: a level of plain shapes, opened in the editor
 function love.load(args)
   love.graphics.setDefaultFilter("nearest", "nearest")
   love.window.setMode(windowWidth, windowHeight, { resizable = true, minwidth = windowWidth / 2, minheight = windowHeight / 2 })
@@ -459,7 +468,14 @@ function love.load(args)
   args = args or {}
   local explored = args[1] == "map" and table.remove(args, 1) -- "map" before all else: opens on the map, with everything found
   local level = "hollow"
-  if args[1] == "level" then
+  local sketch = args[1] == "sketch"
+  if sketch then
+    level = args[2]
+    local layout, text = Sketch.open(level)
+    if not layout then print(text) os.exit(1) end
+    editor:opened(level, layout, text)
+    table.remove(args, 1) table.remove(args, 1)
+  elseif args[1] == "level" then
     level = LEVELS[tonumber(args[2])]
     if not level then
       print(("No such level (%s): they go from 1 to %d."):format(args[2] or "no number given", #LEVELS))
@@ -476,6 +492,7 @@ function love.load(args)
   marker = Marker.new(player)
   restart()
   connectPanel()
+  if sketch then editor:toggle() editor:whole() end
   if explored then
     for _, a in ipairs(room.areas) do room:reveal(a, true) end
     for _, p in pairs(room.panes) do map:visit(p) end
@@ -1042,12 +1059,12 @@ function love.update(dt)
   end
   for _, n in ipairs(near) do if n.pane.shop then n.pane.shop:update(dt, n.pane == pane and not fall and not death and player or nil) end end
   Breeze.update(dt)
-  for _, n in ipairs(near) do if n.pane.moss:grow(0.001) then break end end -- a little every step, before it comes into view
+  if not room.sketch then for _, n in ipairs(near) do if n.pane.moss:grow(0.001) then break end end end -- a little every step, before it comes into view
   for _, n in ipairs(near) do inPane(n, function() -- what only gives way to the frog
     local frog = not fall and not death and player or nil
     n.pane.toys:update(dt, frog)
     Decor.update(n.pane.decor, dt, frog)
-    n.pane.grove:update(dt, frog)
+    if n.pane.grove then n.pane.grove:update(dt, frog) end
     for _, lt in ipairs(n.pane.lanterns or {}) do lt:touch(frog) end
   end) end
   for _, n in ipairs(seen) do for _, lt in ipairs(n.pane.lanterns or {}) do lt:update(dt) end end
@@ -1157,6 +1174,34 @@ function portrait(p)
   lg.setColor(1, 1, 1)
 end
 
+-- a sketch: the panes of list as plain shapes, and what is alive in them
+function drawBoxes(list)
+  eachPane(function(n) if not n.pane.enemies then wakePane(n.pane) end Sketch.air() end, list)
+  eachPane(function(n) Sketch.draw(n.pane) end, list)
+  eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end, list)
+  love.graphics.setColor(1, 1, 1)
+end
+
+local function drawSketch(wx, wy)
+  love.graphics.push()
+  love.graphics.translate(wx, wy)
+  drawBoxes(seen)
+  if death then player:drawDead(death:pose())
+  elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
+  love.graphics.pop()
+  love.graphics.setBlendMode("add")
+  spit:glow(lighting, wx, wy)
+  for _, n in ipairs(seen) do for _, e in ipairs(n.pane.enemies) do e:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
+  love.graphics.setBlendMode("alpha")
+  atmosphere:drawGlowing(wx, wy, true)
+  if not death then
+    atmosphere.impact:draw(lighting, wx, wy, offsetOf)
+    player:drawPokeLight(wx, wy)
+    atmosphere.undertow:draw(lighting, player.x + player.w / 2, player.y + player.h / 2, wx, wy)
+  end
+end
+
+local drawOverWorld -- what lies over the world, the same in every level
 function love.draw()
   if editor:far() then
     room:receive()
@@ -1170,6 +1215,7 @@ function love.draw()
   sx, sy = math.floor(sx + jx + 0.5), math.floor(sy + jy + 0.5)
   -- the world's offset on screen: the camera, whole pixels, plus the shake
   local wx, wy = sx - math.floor(cam.x), sy - math.floor(cam.y)
+  if room.sketch then drawSketch(wx, wy) return drawOverWorld(wx, wy, sx, sy) end
   room:receive()
   for _, n in ipairs(seen) do room:ready(n.pane) end
   local ex, ey = eye()
@@ -1374,7 +1420,10 @@ function love.draw()
     player:drawPokeLight(wx, wy)
     atmosphere.undertow:draw(lighting, player.x + player.w / 2, player.y + player.h / 2, wx, wy)
   end
+  drawOverWorld(wx, wy, sx, sy)
+end
 
+function drawOverWorld(wx, wy, sx, sy)
   if player.showHitbox then
     love.graphics.push()
     love.graphics.translate(wx, wy)

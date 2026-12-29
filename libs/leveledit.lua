@@ -38,6 +38,12 @@ end
 
 function Edit:paneAt(gx, gy) return self.grid[gx .. "," .. gy] end
 
+-- other screens than before: the list is replaced as well, never changed in place
+local function setPanes(self, list)
+  self.layout.panes, self.byId, self.grid = list, {}, {}
+  for _, def in ipairs(list) do self.byId[def.id], self.grid[def.gx .. "," .. def.gy] = def, def end
+end
+
 local function letter(def, c, r)
   if c < 0 or c >= COLS or r < 0 or r >= ROWS then return nil end
   return def.rows[r + 1]:sub(c + 1, c + 1)
@@ -60,38 +66,49 @@ end
 ---------------------------------------------------------------- changing the layout
 
 -- one step for undo: everything between begin and commit. rollback goes back to begin and stays in the step
-function Edit:begin() self.before = {} end
+function Edit:begin() self.before, self.panesBefore = {}, self.layout.panes end
 local function touch(self, def)
   if self.before and not self.before[def] then self.before[def] = state(def) end
 end
 function Edit:rollback()
   for def, s in pairs(self.before or {}) do def.rows, def.nudges = s.rows, s.nudges end
+  if self.before and self.panesBefore ~= self.layout.panes then setPanes(self, self.panesBefore) end
 end
 function Edit:commit()
-  local step, any = {}, false
-  for def, s in pairs(self.before or {}) do if not LayoutFile.same(def, s) then step[def], any = s, true end end
+  local step, any = { defs = {} }, false
+  for def, s in pairs(self.before or {}) do if not LayoutFile.same(def, s) then step.defs[def], any = s, true end end
+  if self.before and self.panesBefore ~= self.layout.panes then step.panes, any = self.panesBefore, true end
   self.before = nil
   if any then self.past[#self.past + 1], self.future = step, {} end
   return any
 end
-local function swap(from, to)
+local function swap(self, from, to)
   local step = table.remove(from)
   if not step then return false end
-  local back = {}
-  for def, s in pairs(step) do back[def] = state(def) def.rows, def.nudges = s.rows, s.nudges end
+  local back = { defs = {} }
+  for def, s in pairs(step.defs) do back.defs[def] = state(def) def.rows, def.nudges = s.rows, s.nudges end
+  if step.panes then back.panes = self.layout.panes setPanes(self, step.panes) end
   to[#to + 1] = back
-  return true, next(step)
+  return true, (next(step.defs))
 end
-function Edit:undo() return swap(self.past, self.future) end
-function Edit:redo() return swap(self.future, self.past) end
+function Edit:undo() return swap(self, self.past, self.future) end
+function Edit:redo() return swap(self, self.future, self.past) end
 
--- the screens that differ from the file, by id
+-- the screens that differ from the file, by id. Those that aren't in it yet have their def with them (new); false: it is gone
 function Edit:changes()
   local out, n = {}, 0
-  for id, def in pairs(self.byId) do if not LayoutFile.same(def, self.saved[id]) then out[id] = state(def) n = n + 1 end end
+  for id, def in pairs(self.byId) do
+    local was = self.saved[id]
+    if not was or not LayoutFile.same(def, was) then
+      out[id] = state(def)
+      out[id].new = not was and def or nil
+      n = n + 1
+    end
+  end
+  for id in pairs(self.saved) do if not self.byId[id] then out[id] = false n = n + 1 end end
   return out, n
 end
-function Edit:markSaved(changes) for id, s in pairs(changes) do self.saved[id] = s end end
+function Edit:markSaved(changes) for id, s in pairs(changes) do self.saved[id] = s and { rows = s.rows, nudges = s.nudges } or nil end end
 
 local function put(self, def, c, r, ch)
   touch(self, def)
@@ -414,6 +431,63 @@ function Edit:reshape(a, X, Y, W, H)
       if signIndex(self, s.o.new.def, s.o.new) ~= s.i then return nil, "It can't go past the other sign: their words would change places." end
     end
     return to
+  end)
+end
+
+---------------------------------------------------------------- whole screens, in a sketch (libs/sketch.lua)
+
+-- whether a screen can be added there: beside one that is
+function Edit:canAdd(gx, gy)
+  return not self:paneAt(gx, gy) and (self:paneAt(gx - 1, gy) or self:paneAt(gx + 1, gy) or self:paneAt(gx, gy - 1) or self:paneAt(gx, gy + 1)) ~= nil
+end
+
+function Edit:addPane(gx, gy)
+  if not self:canAdd(gx, gy) then return nil, "A new screen has to be beside another." end
+  local id, n = nil, 0
+  self.used = self.used or {} -- no name twice, also not that of one that was taken away: undo may bring it back
+  repeat
+    id = string.char(65 + n % 26) .. (n >= 26 and floor(n / 26) or "")
+    n = n + 1
+  until not self.byId[id] and not self.saved[id] and not self.used[id]
+  self.used[id] = true
+  local list, rows = { unpack(self.layout.panes) }, {}
+  for r = 1, ROWS do rows[r] = ("."):rep(COLS) end
+  local def = { id = id, gx = gx, gy = gy, title = "", place = "boughs", dry = true, rows = rows }
+  list[#list + 1] = def
+  setPanes(self, list)
+  return def
+end
+
+function Edit:removePane(def)
+  if table.concat(def.rows):find("P", 1, true) then return nil, "The frog starts in this screen. Move the start to another one first." end
+  local list = {}
+  for _, d in ipairs(self.layout.panes) do if d ~= def then list[#list + 1] = d end end
+  setPanes(self, list)
+  return true
+end
+
+-- fills a box of the level's cells with a letter of PAINT, over several screens. Things in it are left alone; "." takes them away too, but not
+-- those that have to be there
+function Edit:fill(X, Y, W, H, ch)
+  return try(self, function()
+    for gy = floor(Y / ROWS), floor((Y + H - 1) / ROWS) do for gx = floor(X / COLS), floor((X + W - 1) / COLS) do
+      local def = self:paneAt(gx, gy)
+      if def then
+        if ch == "." then for _, t in ipairs(self:things(def)) do
+          local x, y = gx * COLS + t.c, gy * ROWS + t.r
+          if x < X + W and x + t.w > X and y < Y + H and y + t.h > Y and not STORY[t.ch] and not KEPT[t.ch] then clear(self, t) end
+        end end
+        local rows = { unpack(def.rows) }
+        local c0, c1 = max(X - gx * COLS, 0), min(X + W - gx * COLS, COLS) -- from c0 up to before c1
+        for r = max(Y - gy * ROWS, 0), min(Y + H - gy * ROWS, ROWS) - 1 do
+          local row = rows[r + 1]
+          rows[r + 1] = row:sub(1, c0) .. row:sub(c0 + 1, c1):gsub(".", function(there) return PAINT[there] and ch or there end) .. row:sub(c1 + 1)
+        end
+        touch(self, def)
+        def.rows = rows
+      end
+    end end
+    return true
   end)
 end
 

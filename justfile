@@ -35,6 +35,10 @@ meadow *target="demo": _check-love
 reeds *target="demo": _check-love
     {{love}} . reeds {{target}}
 
+# a level of plain gray shapes, made in the level editor: "just sketch cave" starts one by that name, or opens it again
+sketch name: _check-love
+    {{love}} . sketch {{name}}
+
 # list the panes you can start in; "just panes cradlewood" for the second level
 panes level="hollow":
     @grep -o 'id = "[0-9A-Z]*".*title = "[^"]*"' maps/{{level}}/layout.lua | sed -E 's/id = "([0-9A-Z]*)".*title = "(.*)"/\1  \2/'

@@ -1,5 +1,6 @@
 -- Writes screens that were edited in the game (libs/editor.lua) back into the text of maps/<level>/layout.lua: only the letters of
--- their rows and their `nudges` line, so that the notes and everything else in the file stay as they are. Pure Lua.
+-- their rows and their `nudges` line, so that the notes and everything else in the file stay as they are. Screens can also be added and taken
+-- out, in a sketch (libs/sketch.lua). Pure Lua.
 local LayoutFile = {}
 
 -- the line for a list of nudges (libs/nudge.lua)
@@ -29,9 +30,62 @@ function LayoutFile.read(text)
   return layout, byId
 end
 
--- text: the whole file. changes: { [id of a screen] = { rows = 20 strings, nudges = list or nil } }. Returns the new text; an error if anything is not as
--- expected, and then nothing should be written
+-- a new screen as it stands in a file, line by line
+local function screen(def)
+  local out = {
+    "    {",
+    ('      id = "%s", gx = %d, gy = %d, title = "", place = "%s", dry = true,'):format(def.id, def.gx, def.gy, def.place),
+    "      rows = {",
+  }
+  for r, row in ipairs(def.rows) do out[#out + 1] = ('        "%s", -- %d'):format(row, r - 1) end
+  out[#out + 1] = "      },"
+  out[#out + 1] = "    },"
+  if def.nudges and def.nudges[1] then table.insert(out, 3, nudgeLine(def.nudges)) end
+  return out
+end
+LayoutFile.screen = screen
+
+-- the text without the screens that changes has as false, and with those that are new after the last one
+local function others(text, changes)
+  local out, block = {}, nil
+  for line in (text:sub(-1) == "\n" and text or text .. "\n"):gmatch("([^\n]*)\n") do
+    if line == "    {" then block = {} end
+    if block then
+      block[#block + 1] = line
+      block.id = block.id or line:match('^%s*id = "([^"]+)"')
+      if line == "    }," then
+        if changes[block.id] ~= false then for _, l in ipairs(block) do out[#out + 1] = l end end
+        out.last, block = #out, nil
+      end
+    else out[#out + 1] = line end
+  end
+  assert(out.last and not block, "the screens can't be told apart in the file")
+  local new = {}
+  for _, s in pairs(changes) do if s and s.new then new[#new + 1] = s.new end end
+  table.sort(new, function(a, b) return #a.id ~= #b.id and #a.id < #b.id or #a.id == #b.id and a.id < b.id end)
+  local at = out.last
+  for _, def in ipairs(new) do for _, line in ipairs(screen(def)) do at = at + 1 table.insert(out, at, line) end end
+  return table.concat(out, "\n") .. (text:sub(-1) == "\n" and "\n" or "")
+end
+
+-- text: the whole file. changes: { [id of a screen] = { rows = 20 strings, nudges = list or nil, new = the screen if it isn't in there yet }, or false to
+-- take it out }. Returns the new text; an error if anything is not as expected, and then nothing should be written
 function LayoutFile.rewrite(text, changes)
+  local whole, all = false, changes
+  for _, s in pairs(all) do whole = whole or not s or s.new end
+  if whole then
+    local _, was = LayoutFile.read(text)
+    for id, s in pairs(all) do assert((was[id] == nil) == (s and s.new ~= nil), "screen " .. id .. " is not as it was in the file") end
+    text, changes = others(text, all), {}
+    for id, s in pairs(all) do if s then changes[id] = s end end
+    local layout, now = LayoutFile.read(text)
+    local at = {}
+    for _, def in ipairs(layout.panes) do
+      assert(not at[def.gx .. "," .. def.gy], "two screens in one place")
+      at[def.gx .. "," .. def.gy] = true
+    end
+    for id in pairs(was) do assert((now[id] ~= nil) == (all[id] ~= false), "screen " .. id .. " would be lost") end
+  end
   local _, before = LayoutFile.read(text)
   local out, id, row, done = {}, nil, nil, {}
   for line in (text:sub(-1) == "\n" and text or text .. "\n"):gmatch("([^\n]*)\n") do

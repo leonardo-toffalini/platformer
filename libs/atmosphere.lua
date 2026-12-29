@@ -198,12 +198,12 @@ function Atmosphere:drawMotes(ox, oy)
   lg.setColor(1, 1, 1)
 end
 
--- glowing particles, drawn additively after lighting. ox, oy: where the world is on screen
-function Atmosphere:drawGlowing(ox, oy)
+-- glowing particles, drawn additively after lighting. ox, oy: where the world is on screen. plain: without the fireflies
+function Atmosphere:drawGlowing(ox, oy, plain)
   local lg = love.graphics
   local L = self.lighting
   lg.setBlendMode("add")
-  for _, f in ipairs(self.fireflies) do
+  for _, f in ipairs(plain and {} or self.fireflies) do
     local a = 0.5 + 0.5 * math.sin(self.time * f.pulse + f.phase)
     a = a * a * 0.7
     L:glowAt(f.x + ox, f.y + oy, 6, 0.7, 1, 0.35, 0.4 * a)

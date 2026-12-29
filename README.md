@@ -38,6 +38,7 @@ and the icon in `~/Library/Caches/froggy`. The name is set there and at the top 
 - `just meadow` plays the fourth level, the Flagmead, with its guardian, a giant grass snake (`just swallower` goes straight to her) ([DESIGN.md](maps/meadow/DESIGN.md), [map](concept/meadow/1-map.png)).
 - `just reeds` plays the fifth level, the Rushes, up to its guardian, who isn't built yet ([DESIGN.md](maps/reeds/DESIGN.md), [map](concept/reeds/1-map.png)).
 - `just sparse` plays the start of the sixth level, the sparse reeds: only its guardian so far, the heron.
+- `just sketch cave` makes a level of plain gray shapes, or opens it again (see the level editor below).
 - `just quiet` takes the same names as `just run` but opens the game without focus or sound, for testing while you do
   something else (`tools/quiet.sh`). It leaves your saved settings alone.
 - `just test` runs the tests in `tests/` (each `*_test.lua` is a script of asserts) with [LuaJIT](https://luajit.org),
@@ -86,7 +87,16 @@ what the mouse is over. Undo is Cmd or Ctrl + Z.
   in the game's save folder. Until then the changes are only in the running game.
 - In the file, what stands off its square is in the `nudges` of its screen: `{ column, row, right, down }` in pixels, where its letter is in the nearest
   cell (`libs/nudge.lua`). The level tests count in cells and don't see nudges, so a jump that was made longer needs trying.
-- Not in the editor: new screens, the words of signs, the long roots, golden threads and boughs, and what a story place is built around (its boss, doors, caged lights).
+- Not in the editor: new screens (but for sketches, below), the words of signs, the long roots, golden threads and boughs, and what a story place is built around (its boss, doors, caged lights).
+
+#### Sketches: levels of plain shapes
+`just sketch cave` starts a level called `cave` from nothing, in the editor, or opens it again: gray walls, platforms, red spikes, enemies and lanterns, to try
+how it plays before it has any art (`libs/sketch.lua`). Only the frog and the enemies have their pictures.
+- A click on "add a screen" beside a screen adds an empty one, and the cross in a screen's corner takes it away; both are there while zoomed out. Undo
+  works for them too.
+- With the wall, a drag draws a whole box, over several screens too; the right button drags a box of nothing. The rest is as above.
+- `R` while playing goes back to the start. F2 has switches for the frog's moves; those it always has in the level are in `abilities` in the file.
+- It is saved as `maps/cave/layout.lua`, a level like the others with `sketch = true` in it. Without that line it is painted like them.
 
 ### Movement
 All movement tuning lives in the `T` table at the top of `libs/player.lua`.

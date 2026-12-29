@@ -3,10 +3,12 @@
 -- Wood and thorns go on squares; platforms and most other things go anywhere (libs/nudge.lua). What is done to the layout is in libs/leveledit.lua.
 -- What was changed is played from memory; saving writes it into maps/<level>/layout.lua (libs/layoutfile.lua).
 -- To add a thing to the list: a line in GROUPS.
+-- In a sketch (libs/sketch.lua) the list is short, wood is drawn as boxes, and screens can be added and taken away.
 local Edit = require("libs.leveledit")
 local LayoutFile = require("libs.layoutfile")
 local Decor = require("libs.decor")
 local Player = require("libs.player")
+local Sketch = require("libs.sketch")
 
 local Editor = {}
 Editor.__index = Editor
@@ -71,6 +73,21 @@ local GROUPS = {
   } },
 }
 
+-- the list for a sketch: only what a level is played on
+local SKETCH = {
+  { "Walls and platforms", {
+    { "#", "wall", "Solid. Drag a box of it; the right button drags a box of nothing." },
+    { "=", "platform", "Can be jumped through from below. Drag to draw one as long as you like; drag its ends to change it later.", 3 },
+  } },
+  { "Hazards", {
+    { "^", "spikes, up", "On the ground. Cells on top of each other grow longer spikes." }, { "v", "spikes, down", "Under a ceiling.", on = "ceiling" },
+    { ">", "spikes, right", "On a wall to their left.", on = "left" }, { "<", "spikes, left", "On a wall to their right.", on = "right" },
+  } },
+  GROUPS[4],
+  { "Checkpoint", { { "S", "lantern", "Refills health, and the frog comes back to it when it dies." } } },
+}
+assert(GROUPS[4][1] == "Enemies")
+
 function Editor.new()
   return setmetatable({ open = false, levels = {}, tool = nil, snap = 1, grid = true, scroll = 0, sincePaint = 0, note = nil, mouse = nil, z = 1, k = 1, portraits = {} }, Editor)
 end
@@ -79,8 +96,12 @@ function Editor:width() return self.open and WIDE or 0 end
 
 -- the layout of a level as it was changed, or nil: then it is read from the file
 function Editor:layoutOf(level) local e = self.levels[level] return e and e.layout end
-function Editor:opened(level, layout)
-  self.levels[level] = self.levels[level] or Edit.new(level, layout)
+-- text: what a sketch without a file of its own begins as
+function Editor:opened(level, layout, text)
+  if not self.levels[level] then
+    self.levels[level] = Edit.new(level, layout)
+    self.levels[level].text = text
+  end
   self.edit = self.levels[level]
 end
 
@@ -96,7 +117,7 @@ function Editor:toggle()
   self.open, self.drag, self.picked, self.area, self.changed, self.z = true, nil, nil, nil, false, 1
   self.shown = {}
   for _, k in ipairs(HIDDEN) do self.shown[k] = g.panel.show[k] g.panel.show[k] = false end
-  for _, p in pairs(g.room().panes) do p.madeOf, p.madeWith = p.def.rows, p.def.nudges end -- what it shows: as it was loaded
+  self:shows()
   self.areas = {}
   for _, a in ipairs(g.room().areas) do self.areas[a] = { a.found, a.k } a.found, a.k = true, 1 end -- hidden places can be seen
   g.look(g.pane())
@@ -133,9 +154,22 @@ end
 
 ---------------------------------------------------------------- keeping the picture as the layout is
 
+-- everything is shown as it is in the layout now
+function Editor:shows()
+  for _, p in pairs(self.game.room().panes) do p.madeOf, p.madeWith = p.def.rows, p.def.nudges end
+  self.screens = self.edit.layout.panes
+end
+
 -- rebuilds the panes whose layout is another now. Returns nil and why if one can't be
 function Editor:sync()
   local g = self.game
+  if self.screens ~= self.edit.layout.panes then -- there are other screens
+    g.remake()
+    self:shows()
+    self:pan(0, 0)
+    self.changed = true
+    return true
+  end
   for _, p in pairs(g.room().panes) do
     if p.madeOf ~= p.def.rows or p.madeWith ~= p.def.nudges then
       local ok, why = g.rework(p)
@@ -216,6 +250,7 @@ function Editor:far() return self.open and self.z < 1 end
 function Editor:bounds()
   local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
   for _, q in pairs(self.game.room().panes) do x0, y0, x1, y1 = min(x0, q.gx), min(y0, q.gy), max(x1, q.gx + 1), max(y1, q.gy + 1) end
+  if self:sketching() then x0, y0, x1, y1 = x0 - 0.4, y0 - 0.4, x1 + 0.4, y1 + 0.4 end -- and where screens can be added
   return x0 * PW, y0 * PH, x1 * PW, y1 * PH
 end
 
@@ -245,6 +280,38 @@ function Editor:update(dt)
   end
   self.sincePaint = self.sincePaint + dt
   if self.stale and not self.drag and self.sincePaint > WAIT then self:repaint() end
+end
+
+---------------------------------------------------------------- the screens of a sketch
+
+function Editor:sketching() return self.game.room().sketch end
+
+-- where a screen can be added, at a point of the picture: its place, or nil
+function Editor:spotAt(x, y)
+  if not self:sketching() then return nil end
+  local wx, wy = self:world(x, y)
+  local gx, gy = floor(wx / PW), floor(wy / PH)
+  if self.edit:canAdd(gx, gy) then return gx, gy end
+end
+
+-- the box in a screen's corner that takes it away: only seen from further off, where it covers nothing. x, y: in the pane
+local CROSS = 22
+function Editor:onCross(x, y) return self:sketching() and self:far() and x > PW - CROSS / self.z and y < CROSS / self.z end
+
+function Editor:addScreen(gx, gy)
+  if not self:change(function() return self.edit:addPane(gx, gy) end) then return end
+  self.picked = nil
+  local cam, p = self.game.cam, self.game.pane() -- the view goes to it
+  self:pan((gx - p.gx + 0.5) * PW - PW / 2 / self.z - cam.x, (gy - p.gy + 0.5) * PH - PH / 2 / self.z - cam.y)
+end
+function Editor:removeScreen(def)
+  if self:change(function()
+    local ok, why = self.edit:removePane(def)
+    return ok and def, why
+  end) then
+    self.picked, self.reach = nil, nil
+    self:say("The screen is gone. Undo brings it back.", true)
+  end
 end
 
 ---------------------------------------------------------------- the mouse in the picture
@@ -346,11 +413,19 @@ function Editor:pressed(x, y, button, wx, wy)
   local def, px, py = self:point(x, y)
   if button == 3 then self.drag = { kind = "pan" } return end
   if not def then
-    if button == 1 then self.drag = { kind = "pan" } end
+    if button == 1 then self.drag = { kind = "pan", gone = 0, spot = { self:spotAt(x, y) } } end
     return
   end
+  if button == 1 and self:onCross(px, py) then return self:removeScreen(def) end
   local e, g = self.edit, self.game
+  local function fill(ch) -- a box of walls, or of nothing
+    local X, Y = self:world(x, y)
+    e:begin()
+    self.picked, self.area, self.drag = nil, nil, { kind = "fill", ch = ch, X = floor(X / CELL), Y = floor(Y / CELL) }
+    self:dragTo(x, y)
+  end
   if button == 2 then
+    if self:sketching() and not e:hit(def, px, py) then return fill(".") end
     e:begin()
     self.picked, self.area, self.drag = nil, nil, { kind = "paint", ch = "." }
     local t = e:hit(def, px, py) -- what is off its squares is taken where it is seen
@@ -369,6 +444,7 @@ function Editor:pressed(x, y, button, wx, wy)
     return
   end
   local ch = self.tool and self.tool[1]
+  if ch == "#" and self:sketching() then return fill("#") end
   if ch and Edit.PAINT[ch] then
     e:begin()
     self.picked, self.area, self.drag = nil, nil, { kind = "paint", ch = ch }
@@ -416,6 +492,17 @@ function Editor:dragTo(x, y)
   local d, e = self.drag, self.edit
   local def, px, py = self:point(x, y)
   if d.kind == "paint" then if d.ch ~= "none" then stroke(self, def, px, py) end return end
+  if d.kind == "fill" then
+    local wx, wy = self:world(x, y)
+    local X, Y = floor(wx / CELL), floor(wy / CELL)
+    if X == d.atX and Y == d.atY then return end
+    d.atX, d.atY = X, Y
+    d.box = { X = min(X, d.X), Y = min(Y, d.Y), W = abs(X - d.X) + 1, H = abs(Y - d.Y) + 1 }
+    e:rollback()
+    e:fill(d.box.X, d.box.Y, d.box.W, d.box.H, d.ch)
+    self:sync()
+    return
+  end
   if d.kind == "box" then
     if not self.area and abs(x - d.sx) + abs(y - d.sy) < 4 then return end
     local wx, wy = self:world(x, y)
@@ -471,7 +558,9 @@ function Editor:moved(x, y, dx, dy, wx, wy)
   self.mouse = { x = x, y = y, wx = wx, wy = wy }
   local d = self.drag
   if not d then return end
-  if d.kind == "pan" then self:pan(-dx / self.z, -dy / self.z)
+  if d.kind == "pan" then
+    if d.gone then d.gone = d.gone + abs(dx) + abs(dy) end
+    self:pan(-dx / self.z, -dy / self.z)
   elseif d.kind == "frog" then local p = self.game.player p:shift(dx / self.z, dy / self.z)
   else self:dragTo(x, y) end
 end
@@ -480,6 +569,7 @@ end
 function Editor:stop()
   local d = self.drag
   self.drag = nil
+  if d and d.spot and d.spot[1] and d.gone < 4 then self:addScreen(d.spot[1], d.spot[2]) end -- a click, not a pull
   if not d or d.kind == "pan" or d.kind == "frog" or d.kind == "box" then return end
   if d.why then self:say(d.why) end
   if self.edit:commit() then self.warned = nil end
@@ -499,7 +589,8 @@ function Editor:back(redo)
   self.picked, self.area = nil, nil
   if not ok then self:say(redo and "Nothing to do again." or "Nothing to undo.") return end
   self:sync()
-  self:say((redo and "Done again in " or "Undone in ") .. (def.title ~= "" and def.title or def.id) .. ".", true)
+  local where = def and " in " .. (def.title ~= "" and def.title or def.id) or ""
+  self:say((redo and "Done again" or "Undone") .. where .. ".", true)
 end
 
 -- a step of one art pixel, or of a whole square where it can't stand between them
@@ -582,15 +673,15 @@ function Editor:save()
     local changes, n = e:changes()
     if n > 0 then
       local path = love.filesystem.getSource() .. "/maps/" .. name .. "/layout.lua"
-      local file = io.open(path, "rb")
-      if not file then self:say("Can't save: this copy of the game has no level files beside it.") return end
-      local text = file:read("*a")
-      file:close()
+      local file, text = io.open(path, "rb"), e.text
+      if file then text = file:read("*a") file:close()
+      elseif not text then self:say("Can't save: this copy of the game has no level files beside it.") return end
       local ok, now, byId = pcall(LayoutFile.read, text)
       if not ok then self:say("Can't save: the level file has a mistake in it. " .. tostring(now)) return end
       for id in pairs(changes) do
-        if not byId[id] or not asked and not LayoutFile.same(byId[id], e.saved[id]) then
-          self.sure = byId[id] ~= nil
+        local new = changes[id] and changes[id].new
+        if new and byId[id] or not new and not byId[id] or not new and not asked and not LayoutFile.same(byId[id], e.saved[id]) then
+          self.sure = not new and byId[id] ~= nil
           self:say(("The file of %s was changed outside the game since it was opened, in screen %s too. Press Save again to put your version there."):format(name, id))
           return
         end
@@ -599,12 +690,14 @@ function Editor:save()
       ok, new = pcall(LayoutFile.rewrite, text, changes)
       if not ok then self:say("Not saved: " .. tostring(new)) return end
       love.filesystem.createDirectory("level-backups")
-      love.filesystem.write(("level-backups/%s-%s.lua"):format(name, os.date("%Y-%m-%d-%H%M%S")), text) -- as it was
+      if file then love.filesystem.write(("level-backups/%s-%s.lua"):format(name, os.date("%Y-%m-%d-%H%M%S")), text) -- as it was
+      else Sketch.folder(path:match("^(.*)/")) end
       local out, why = io.open(path, "wb")
       if not out then self:say("Can't write the level file: " .. tostring(why)) return end
       local written = out:write(new)
       if not (out:close() and written) then self:say("The level file could not be written completely. As it was, it is in level-backups in the game's save folder.") return end
       e:markSaved(changes)
+      e.text = nil
       wrote = wrote + n
     end
   end
@@ -654,6 +747,16 @@ end
 
 function Editor:drawFar()
   local lg, g = love.graphics, self.game
+  if self:sketching() then -- shapes are quick to draw at any size
+    local list = self:inView()
+    lg.push()
+    lg.scale(self.z)
+    lg.translate(-floor(g.cam.x), -floor(g.cam.y))
+    g.boxes(list)
+    g.player:draw()
+    lg.pop()
+    return self:draw(list)
+  end
   local room, list, sharp, seen = g.room(), self:inView(), self.z * self.k > 0.5, {}
   local from, made, late = love.timer.getTime(), 0, {}
   local function make(n, now)
@@ -708,6 +811,30 @@ end
 
 local LABEL = { P = "start", K = "boss", X = "way down", Z = "way down", ["5"] = "door", ["6"] = "caged light", C = "his cage", J = "tied door", D = "dead lantern", ["*"] = "mayfly" }
 
+-- where screens can be added, beside those of list, and the corners that take one away
+function Editor:drawSpots(list, text)
+  local lg, z, m = love.graphics, self.z, self.mouse
+  local over = m and m.wx < lg.getWidth() - WIDE and not self.drag
+  local hx, hy
+  if over then hx, hy = self:spotAt(m.x, m.y) end
+  local seen, label = {}, "+  add a screen"
+  for _, n in ipairs(list) do
+    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+      local gx, gy = n.pane.gx + d[1], n.pane.gy + d[2]
+      if not seen[gx .. "," .. gy] and self.edit:canAdd(gx, gy) then
+        seen[gx .. "," .. gy] = true
+        local x, y, on = n.ox + d[1] * PW, n.oy + d[2] * PH, gx == hx and gy == hy
+        if on then lg.setColor(1, 1, 1, 0.07) lg.rectangle("fill", x, y, PW, PH) end
+        lg.setColor(1, 1, 1, on and 0.8 or 0.4)
+        lg.rectangle("line", x + 6 / z, y + 6 / z, PW - 12 / z, PH - 12 / z)
+        -- beside the screen it belongs to, so that it is seen although most of the place isn't
+        local w, h = self.small:getWidth(label) / z, self.small:getHeight() / z
+        text(label, d[1] > 0 and x + 16 / z or d[1] < 0 and x + PW - w - 16 / z or x + (PW - w) / 2, d[2] > 0 and y + 14 / z or d[2] < 0 and y + PH - h - 14 / z or y + (PH - h) / 2)
+      end
+    end
+  end
+end
+
 function Editor:draw(near)
   if not self.open then return end
   local lg, g = love.graphics, self.game
@@ -720,6 +847,7 @@ function Editor:draw(near)
   local function text(s, x, y) lg.print(s, x, y, 0, 1 / z) end -- as large as ever
   local function at(def) return (def.gx - g.pane().gx) * PW, (def.gy - g.pane().gy) * PH end
   lg.setLineWidth(1 / z)
+  if self:sketching() then self:drawSpots(near, text) end
   for _, n in ipairs(near) do
     lg.push()
     lg.translate(n.ox, n.oy)
@@ -730,6 +858,12 @@ function Editor:draw(near)
     end
     lg.setColor(GOLD[1], GOLD[2], GOLD[3], 0.5) lg.rectangle("line", 0.5, 0.5, PW - 1, PH - 1)
     text(z > 0.25 and n.pane.def.id .. "  " .. n.pane.title or n.pane.def.id, 8 / z, 6 / z)
+    if self:sketching() and self:far() then
+      local s, x = CROSS / z, PW - CROSS / z
+      lg.setColor(0, 0, 0, 0.5) lg.rectangle("fill", x, 0, s, s)
+      lg.setColor(PALE)
+      lg.line(x + s * 0.3, s * 0.3, x + s * 0.7, s * 0.7) lg.line(x + s * 0.7, s * 0.3, x + s * 0.3, s * 0.7)
+    end
     for r, row in ipairs(n.pane.def.rows) do for c in row:gmatch("()7") do
       lg.setColor(0.7, 0.45, 1, 0.35) lg.rectangle("fill", (c - 1) * CELL, (r - 1) * CELL, CELL, CELL)
     end end
@@ -856,7 +990,11 @@ local function picture(self, it)
   if ch == "S" then cy = cy - 40 end
   local k = size * 2 / (ch == "S" and 150 or max(76, w * CELL + 24, h * CELL + 40))
   lg.translate(size, size) lg.scale(k) lg.translate(-cx, -cy)
-  if ch == "#" or ch == "7" then
+  if self:sketching() then
+    local p = g.sample(rows)
+    Sketch.draw(p)
+    for _, e in ipairs(p.enemies) do e.appear = 0 if ch == "*" then e.mode, e.since = "hang", 1 end lg.setColor(1, 1, 1) e:draw() end
+  elseif ch == "#" or ch == "7" then
     lg.setColor(0.36, 0.25, 0.22) lg.rectangle("fill", cx - 24, cy - 24, 48, 48)
     lg.setColor(0.5, 0.36, 0.3) lg.rectangle("fill", cx - 24, cy - 24, 48, 6)
     if ch == "7" then lg.setColor(0.7, 0.45, 1, 0.45) lg.rectangle("fill", cx - 24, cy - 24, 48, 48) end
@@ -883,7 +1021,7 @@ function Editor:list()
   local water = self.game.room().waterY
   if self.items and self.water == water then return self.items, self.high end
   local out, y = {}, 0
-  for _, group in ipairs(GROUPS) do
+  for _, group in ipairs(self:sketching() and SKETCH or GROUPS) do
     out[#out + 1] = { title = group[1], x = 8, y = y }
     y = y + 22
     local i = 0

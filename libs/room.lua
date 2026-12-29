@@ -62,6 +62,7 @@ end
 -- hands panes to painter threads of their own. A pane that is handed over again before it is done takes only the last pictures.
 -- changed: only those that would look different from the last time
 function Room:paint(list, changed)
+  if self.sketch then return end
   local jobs, batch = love.thread.newChannel(), { done = love.thread.newChannel(), left = 0, shut = {}, of = {} }
   for _, p in ipairs(list) do
     local rows, covered, areas, E = {}, {}, {}, Terrain.EDGE -- covered: the same with what is hidden still wood
@@ -168,7 +169,7 @@ end
 function Room.new(path, edited)
   local self = setmetatable({}, Room)
   local layout = edited or love.filesystem.load(path)()
-  self.layout = layout
+  self.layout, self.sketch = layout, layout.sketch -- plain shapes: nothing of it is painted (libs/sketch.lua)
   self.name = path:match("([^/]+)/[^/]*$")
   self.panes = {}
   for _, def in ipairs(layout.panes) do def.look = Looks.of(layout, def) end
