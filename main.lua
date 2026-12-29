@@ -405,6 +405,7 @@ end
 
 -- the game goes on after the editor, with the frog's feet at x, y of a pane. changed: the level isn't the one that was loaded any more
 local function resume(id, x, y, changed)
+  if soul then soul.pane.keeper = nil end -- its light would be lost: the fight can be had again
   boss, soul, leaving, death, fall, fadeAlpha, hitstop = nil, nil, nil, nil, nil, 0, 0
   if changed then loadLevel(room.name, not room.sketch and not (startPane.start and startAt == startPane.start) and startPane.id or nil) end
   for _, q in pairs(room.panes) do q.enemies = nil end -- those that were only looked at don't stay awake
@@ -1182,6 +1183,23 @@ function drawBoxes(list)
   love.graphics.setColor(1, 1, 1)
 end
 
+-- the light a beaten guardian leaves, hovering until the frog swallows it
+local function soulY() return soul.y + math.sin(soul.t * 2) * 5 end
+local function drawSoul(wx, wy)
+  local ox, oy
+  if soul then ox, oy = offsetOf(soul.pane) end
+  if not ox then return end
+  local x, y = soul.x + ox + wx, soulY() + oy + wy
+  love.graphics.setBlendMode("add")
+  lighting:glowAt(x, y, 46 + 4 * math.sin(soul.t * 3), 0.8, 1, 0.5, 0.6)
+  lighting:glowAt(x, y, 16, 1, 1, 0.9, 1)
+  for i = 1, 6 do
+    local a = soul.t * 1.3 + i * math.pi / 3
+    lighting:glowAt(x + math.cos(a) * 34, y + math.sin(a * 1.4) * 20, 6, 0.9, 1, 0.5, 0.8)
+  end
+  love.graphics.setBlendMode("alpha")
+end
+
 local function drawSketch(wx, wy)
   love.graphics.push()
   love.graphics.translate(wx, wy)
@@ -1193,6 +1211,7 @@ local function drawSketch(wx, wy)
   spit:glow(lighting, wx, wy)
   for _, n in ipairs(seen) do for _, e in ipairs(n.pane.enemies) do e:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
   love.graphics.setBlendMode("alpha")
+  drawSoul(wx, wy)
   atmosphere:drawGlowing(wx, wy, true)
   if not death then
     atmosphere.impact:draw(lighting, wx, wy, offsetOf)
@@ -1336,9 +1355,8 @@ function love.draw()
   end
   local sox, soy
   if soul then sox, soy = offsetOf(soul.pane) end
-  local soulY = sox and soul.y + soy + math.sin(soul.t * 2) * 5
   lights[#lights + 1] = spit:source()
-  if sox then lights[#lights + 1] = { x = soul.x + sox, y = soulY, radius = 260, color = { 1.2, 1.3, 0.8 } } end
+  if sox then lights[#lights + 1] = { x = soul.x + sox, y = soulY() + soy, radius = 260, color = { 1.2, 1.3, 0.8 } } end
   -- the still water's reflection: the frog's pane's water, else the nearest live pane's
   -- shortcut: one water line for the whole view, while room.waterY is one height for the level; split it if panes
   -- with water ever show at two heights at once
@@ -1393,18 +1411,7 @@ function love.draw()
       love.graphics.setBlendMode("alpha")
     end
   end
-  if sox then
-    local x = soul.x + sox + wx
-    local y = soulY + wy
-    love.graphics.setBlendMode("add")
-    lighting:glowAt(x, y, 46 + 4 * math.sin(soul.t * 3), 0.8, 1, 0.5, 0.6)
-    lighting:glowAt(x, y, 16, 1, 1, 0.9, 1)
-    for i = 1, 6 do
-      local a = soul.t * 1.3 + i * math.pi / 3
-      lighting:glowAt(x + math.cos(a) * 34, y + math.sin(a * 1.4) * 20, 6, 0.9, 1, 0.5, 0.8)
-    end
-    love.graphics.setBlendMode("alpha")
-  end
+  drawSoul(wx, wy)
   for _, n in ipairs(seen) do if n.pane.shop then n.pane.shop:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
   atmosphere:drawGlowing(wx, wy)
   Wind.draw(windowWidth, windowHeight, cam.x, cam.y)
