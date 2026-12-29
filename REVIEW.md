@@ -77,6 +77,15 @@ What is finished is under [Done](#done), at the end.
   long, the rewards should be a bit different than unlocking movenet, that feels
   like you are gatekeeping the fun movement part of the game behind bosses.
 
+- [E5 P5] The world design should be 'tutorialized', meaning that there should
+  be a hidden tutorial that shows you incrementally each feature of the game and
+  how they are intended to interact.
+
+- [E5 P5] I want a stipped down version of the level editor where i can create
+  levels from scratch with the basic building blocks without art: place solid
+  walls, platforms, hazards, enemies. In this stage of the level design art is
+  not really needed, this is just the level mechanics
+
 - [E4 P4] Group panes into sections between lanterns. Each section teaches one
   movement skill and gets harder as it goes, so reaching the next lantern feels
   earned. Jumps should be harder: the current platforms are way too wide, you
