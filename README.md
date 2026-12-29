@@ -98,6 +98,7 @@ spikes out of the wall behind to bounce on, false walls that hide a room, and pi
 - With the wall, a drag draws a whole box, over several screens too; the right button drags a box of nothing. The rest is as above.
 - `R` while playing goes back to the start. F2 has switches for the frog's moves; those it always has in the level are in `abilities` in the file.
 - A boss is not in a sketch: a screen with a `K` and a `boss` only says who will be there, and gives the frog what beating it gives as soon as it comes in. `boss = "standin"` is one that isn't designed yet.
+- `words = { { "text", column, row } }` in a screen of the file writes on its wall, for the controls.
 - What each screen is for can be written in `maps/cave/goals.lua`, as in `maps/first-level/goals.lua`: a sentence by the screen's number. The editor shows it under
   the screen's name, and from so far away that it has no room there, for the screen under the mouse.
 - It is saved as `maps/cave/layout.lua`, a level like the others with `sketch = true` in it. Without that line it is painted like them.

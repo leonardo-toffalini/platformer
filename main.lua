@@ -1198,7 +1198,7 @@ end
 function drawBoxes(list)
   eachPane(function(n) if not n.pane.enemies then wakePane(n.pane) end Sketch.air() end, list)
   eachPane(function(n) if n.pane.shop then n.pane.shop:drawBack() end end, list)
-  eachPane(function(n) Sketch.draw(n.pane) Sketch.boss(n.pane) n.pane.toys:draw() if n.pane.shop then n.pane.shop:draw() end end, list)
+  eachPane(function(n) Sketch.draw(n.pane) Sketch.boss(n.pane) Sketch.words(n.pane) n.pane.toys:draw() if n.pane.shop then n.pane.shop:draw() end end, list)
   local open, enough = knotsOpen()
   if not enough then eachPane(function(n) Sketch.drawDoors(n.pane.doors, open, room.knots) end, list) end
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end, list)

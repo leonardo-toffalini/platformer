@@ -110,6 +110,19 @@ function Sketch.boss(p)
   lg.setColor(1, 1, 1)
 end
 
+-- words on the wall behind, for whoever has never held the controls: `words = { { "text", column, row }, ... }` in a pane of the layout
+local small
+function Sketch.words(p)
+  if not p.def.words then return end
+  local lg, was = love.graphics, love.graphics.getFont()
+  small = small or lg.newFont(20)
+  lg.setFont(small)
+  lg.setColor(0.95, 0.9, 0.75, 0.85)
+  for _, w in ipairs(p.def.words) do lg.print(w[1], math.floor(w[2] * CELL), math.floor(w[3] * CELL)) end
+  lg.setFont(was)
+  lg.setColor(1, 1, 1)
+end
+
 -- the doors that the cages of light hold: shut, with a lamp for every cage, lit once that one is open
 function Sketch.drawDoors(doors, open, all)
   local lg = love.graphics
