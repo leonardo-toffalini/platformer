@@ -30,14 +30,15 @@ function Air.reaches(l, ex, ey)
   return math.abs(ex) * (1 - l.lag) < COLS * CELL / 2 * (2 - l.lag) + 200 and math.abs(ey) * (1 - l.up) < ROWS * CELL / 2 * (2 - l.up) + 200
 end
 
--- the picture at path, blurred once and for all. reach: how far, in its own pixels
-function Air.soften(path, reach)
+-- the picture at path, blurred once and for all. reach: how far, in its own pixels. fade: GLSL that says how much is left of a pixel at p
+function Air.soften(path, reach, fade)
   local lg = love.graphics
   local img = lg.newImage(path)
   img:setFilter("linear", "linear")
   local w, h = img:getDimensions()
   local blur = lg.newShader([[
     uniform vec2 reach;
+    float left(vec2 p) { ]] .. (fade or "return 1.0;") .. [[ }
     vec4 effect(vec4 color, Image t, vec2 at, vec2 screen) {
       vec4 sum = vec4(0.0);
       float all = 0.0;
@@ -47,7 +48,7 @@ function Air.soften(path, reach)
         sum += vec4(c.rgb * c.a, c.a) * k;
         all += k;
       }
-      return vec4(sum.rgb / max(sum.a, 0.001), sum.a / all);
+      return vec4(sum.rgb / max(sum.a, 0.001), sum.a / all * left(screen));
     }]])
   local canvas = lg.newCanvas(w, h, { dpiscale = 1 })
   lg.push("all")

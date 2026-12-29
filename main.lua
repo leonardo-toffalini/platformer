@@ -18,6 +18,7 @@ local Veil = require("libs.veil")
 local Grove = require("libs.grove")
 local Moss = require("libs.moss")
 local Brush = require("libs.brush")
+local Thicket = require("libs.thicket")
 local Decor = require("libs.decor")
 local Obstacle = require("libs.obstacle")
 local Blade = require("libs.blade")
@@ -1336,7 +1337,12 @@ function love.draw()
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
   eachPane(function(n) n.pane.toys:draw(true) if n.pane.shop then n.pane.shop:drawWater() end end) -- the reeds nearest to us
   lighting.haze:at("over")
-  if panel.show.front then brush("front") brush("lower") brush("near") end
+  if panel.show.front then
+    for _, layer in ipairs({ "glow", "deep" }) do eachPane(function(n) Thicket.draw(n.pane, layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end) end
+    brush("front") brush("lower")
+    for _, layer in ipairs({ "mid", "close" }) do eachPane(function(n) Thicket.draw(n.pane, layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end) end
+    brush("near")
+  end
   if panel.show.leaves then eachPane(function(n)
     local q = n.pane
     q.veil:draw(ex - q.gx * PW, ey - q.gy * PH, n.oy - cam.y, cam.x % 1, cam.y % 1)
@@ -1374,6 +1380,7 @@ function love.draw()
     end
     for _, o in ipairs(q.movers) do local l = o:light() add(l, ox, oy, room:shown(q, l.x, l.y)) end
     for _, b in ipairs(q.blades) do local l = b:light() add(l, ox, oy, room:shown(q, l.x, l.y)) end
+    if panel.show.front and not room.sketch then Thicket.lights(q, function(l) add(l, ox, oy) end) end
     local glows = {}
     q.toys:addLights(glows)
     for _, l in ipairs(glows) do add(l, ox, oy, room:shown(q, l.x, l.y)) end
