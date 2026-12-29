@@ -202,8 +202,8 @@ of the frames is written at the top of `decor.lua`, so a new kind goes at the en
 
 `toys` is what the frog can play with; `libs/toy.lua` counts its frames. What stands has 15 pictures for each of its states, one for each
 way it leans. The game cuts the reeds itself, so a reed's stem has to stand on the origin; the pieces that fall are in `cutreeds`.
-`brush-sway`, `pods`, `cagehalves`, `stakes`, `obstacles-moves` and `beetle-turns` hold every position of what sways, swings, opens, rises,
-folds or tumbles. They are drawn by the scripts of `brush`, `hanging`, `blades`, `obstacles` and `beetle`.
+`pods`, `cagehalves`, `stakes`, `obstacles-moves` and `beetle-turns` hold every position of what sways, swings, opens, rises,
+folds or tumbles. They are drawn by the scripts of `hanging`, `blades`, `obstacles` and `beetle`.
 `veil` is what passes close before the eye (`libs/veil.lua`). The game draws it nearly black and twice as large: only its shape counts.
 `front` is the same for the great black shapes of the first level, as tall as the view.
 

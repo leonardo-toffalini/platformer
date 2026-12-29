@@ -179,6 +179,7 @@ local function fronts(list, p, shut)
 end
 
 -- at(c, r): the letter in a cell, also past the edges of the pane
+function Veil.none() return setmetatable({}, Veil) end -- where other things frame the view (libs/heap.lua)
 function Veil.new(p, at)
   local self, cells, gx, gy = setmetatable({}, Veil), p.cells, p.gx, p.gy
   if p.boss then return self end -- a fight needs a clear view

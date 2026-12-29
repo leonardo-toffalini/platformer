@@ -234,23 +234,18 @@ stand low black hills of fern, roots and mushrooms, and a few hanging boughs (`F
 of them, at three distances (`LAYERS`). They keep off all ground the frog can stand on, and hold still while the camera only glances past
 the pane (`GLANCE`). They are drawn over the light, so that no lamp flickers on them.
 
-The Hollow gets most of its depth from what grows around the frog's own layer. Behind, `libs/moss.lua` (`tools/spriteGen/moss.js`) lays
-two pale, hazy masses of leaves, twisted branches and a dark mass, and moss in patches on the wood itself (`patch`), never everywhere.
-Close around the frog are the five layers of `libs/brush.lua` (`tools/spriteGen/brush.js`): sprigs, grass, ferns, stones, roots, fallen
-branches, mushrooms and vines, in two rows right behind it, one over the edge of the ground at its feet, and two dark ones that frame the
-pane. The nearer a layer is, the darker it is and the faster it goes by (`LAYERS` in both). Each stands at one distance, as before a real camera, and keeps
-one speed all over the level (`lag`, `up`; `Air.depth` in `libs/air.lua`): a layer that slows down or starts anew in each pane looks painted on. What is in front reaches no higher than the
-frog's feet, but for a thin sprig here and there, and none of it stands before what hurts, is to be read or used, a secret, or anywhere the
-frog can go. Hundreds of small pieces make up each layer, but it is one draw for a pane, and a shader makes the plants sway; a pane is laid
-a little every step before it comes into view. Moss over a false wall goes away with the wall, and the roots of Tock's door stay in sight.
-Larger ferns, foxgloves, saplings and tall mushrooms stand behind the frog too, and give way to it (`libs/grove.lua`). Boss rooms have
-only what is in front and far behind. 
-`libs/air.lua` puts the air between them: a pale fog before each of the far layers (`fog` in `LAYERS`), mist on the floors, blur on all but what the frog walks among, most on what is
-furthest and on what is nearest, and black for the inside of the wood (`SHADE`), so that only its edge is seen. The nearest layer is large and
-out of focus, and may hang into a room from thick wood, but only high over what can be stood on. The inside of a wall is never
-seen plain: `libs/thicket.lua` (`tools/spriteGen/thicket.js`) lays great leaves, fronds, curled ferns, roots, husks and ivy over it in three
-layers, the nearer the larger, the darker and the further from the edge, all pointing at the open and none of them covering any of it, with
-a few clearings in a dim light (`LIGHT`). A faint vignette darkens the edges of the view in every level (`VIGNETTE` in `libs/lighting.lua`).
+The Hollow looks as if seen by a camera focused on the frog. Its ground, walls and ceilings are no dark wood with plants on it: they are
+themselves a heap of moss cushions, oak leaves, logs, roots, mushrooms and stones, down to the edge of the view (`libs/heap.lua`; the pieces
+are painted by `tools/spriteGen/heap.py`). What lies there goes by the area (`OF`): green in the canopy and the boughs, bark, dry leaves and
+mushrooms in the hollow trunk. The same heaps stand behind, larger and paler in the fog, and two darker ones slide before the wood. In front are
+a few black limbs and leaves, never over ground the frog stands on, thorns or anything to read or use. All of it follows from the rows of the
+layout. Around thorns the wood stays bare, and that is the sign for danger.
+How blurred a layer is grows with how much faster or slower than the ground it goes by, before and behind alike (`LENS`). Each layer keeps one
+speed all over the level, as before a real camera (`lag`, `up` in `LAYERS`; `Air.depth` in `libs/air.lua`).
+Further off, `libs/moss.lua` (`tools/spriteGen/moss.js`) lays pale masses of leaves, great trunks, mist and twisted branches. `libs/air.lua` puts
+the fog between the layers and the dark deep inside the wood (`SHADE`). Ferns, foxgloves, saplings and tall mushrooms stand right behind the
+frog and give way to it (`libs/grove.lua`). A pane is one draw for each layer, laid a little every step before it comes into view. The heap over
+a false wall goes away with the wall. A faint vignette darkens the edges of the view in every level (`VIGNETTE` in `libs/lighting.lua`).
 
 `just grotto` opens a study of those layers, not part of the game: three screens after a screenshot of Silksong's Moss Grotto
 (`maps/grotto`, `libs/grotto.lua`). There every distance is one whole picture, painted from the layout by `tools/spriteGen/grotto.py`: the

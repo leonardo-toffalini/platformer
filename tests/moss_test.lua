@@ -1,6 +1,5 @@
--- The moss of the first level is thick, darker the nearer it is, and leaves in sight what hurts and what is secret
+-- What stands far off in the first level, and how all its layers go by
 local Moss = require("libs.moss")
-local Thorns = require("libs.thorns")
 local CELL = 32
 local panes, by = dofile("maps/hollow/layout.lua").panes, {}
 for _, def in ipairs(panes) do by[def.gx .. "," .. def.gy] = def end
@@ -19,30 +18,19 @@ for _, def in ipairs(panes) do
     for _, v in ipairs(list) do
       assert(v[1] >= 0 and v[1] < 24, "no frame " .. v[1])
       sum[layer], count[layer] = (sum[layer] or 0) + (v[6] + v[7] + v[8]) / 3, (count[layer] or 0) + 1
-      if layer == "ground" then
-        local c, r = math.floor(v[2] / CELL), math.floor(v[3] / CELL)
-        assert(not Thorns.is(at(c, r)), ("%s: %s moss on thorns at %d, %d"):format(def.id, layer, c, r))
-      end
     end
   end
 end
-local function light(layer) return sum[layer] / count[layer] end
-assert(light("haze") > light("far") and light("far") > light("mid"), "nearer has to be darker")
-assert(count.ground > 10000, "only " .. count.ground .. " pieces on the ground")
+assert(count.haze > 1000 and count.trunks and count.branches, "hardly anything far off")
 
--- what grows over a secret is in a list of its own; what has to stay in sight is left free; work done in bits comes to the same
-local def, area = by["1,0"], {}
-local out = plan(def, function(c, r) return r > 10 and c < 6 and area or nil end)
-assert(out[area] and #out[area] > 0, "the secret has no cover")
-assert(#plan(def, nil, function() return true end).ground == 0)
-local rests = 0
-assert(#plan(def, nil, nil, function() rests = rests + 1 end).ground == #plan(def).ground and rests > 100)
+-- work done in bits comes to the same; later levels have none
+local def, rests = by["1,0"], 0
+assert(#plan(def, nil, nil, function() rests = rests + 1 end).haze == #plan(def).haze and rests > 50)
 for _, list in pairs(Moss.plan({ gx = 1, gy = 0, look = "tops" }, around(def))) do assert(#list == 0, "later levels have none") end
-print(("moss: %d pieces on the ground, %d behind"):format(count.ground, count.haze + count.far + count.mid))
 
 -- the further a layer is, the more fog lies before it and the longer it stays behind the eye
 local L, last = Moss.LAYERS, nil
-for _, name in ipairs({ "haze", "trunks", "far", "branches", "mid" }) do
+for _, name in ipairs({ "haze", "trunks", "branches" }) do
   local l = L[name]
   assert(not last or l.fog < last.fog and l.lag < last.lag and l.up < last.up, name .. " has to look nearer than the one behind it")
   last = l
@@ -54,9 +42,9 @@ assert(d[20][30] == 0 and d[21][30] == 16 and d[24][30] == 64 and d[10][30] == 0
 
 -- every layer, before the frog and behind it, goes by at one speed and goes on from pane to pane: a place on the edge of two panes is drawn in
 -- the same spot by both, wherever the eye is, and what is in view is never further off its place than the plans allow for
-local Brush = require("libs.brush")
+local Heap = require("libs.heap")
 local W, H = 30 * CELL, 20 * CELL
-for _, layers in ipairs({ L, Brush.LAYERS }) do for name, l in pairs(layers) do if l.lag then
+for _, layers in ipairs({ L, Heap.LAYERS }) do for name, l in pairs(layers) do if l.lag then
   local function drawn(x, y, ex, ey)
     local px, py = Air.put(l, x, y)
     local mx, my = Air.move(l, ex, ey)

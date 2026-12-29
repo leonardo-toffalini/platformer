@@ -6,7 +6,7 @@ local CELL, COLS, ROWS = 32, 30, 20
 -- the fog's color, by look
 Air.FOG = { canopy = { 0.36, 0.66, 0.5 }, boughs = { 0.32, 0.64, 0.54 }, trunk = { 0.22, 0.42, 0.48 } }
 -- how black the inside of the wood gets, and between which depths (pixels from the air) it gets there
-Air.SHADE = { dark = 0.94, from = 20, to = 92 }
+Air.SHADE = { dark = 0.72, from = 110, to = 265 }
 
 -- Every layer stands at one distance from the eye, as before a real camera: the whole of it goes by at one speed, whatever the frog does and
 -- in whichever pane. lag is that distance: at 0 it goes with the ground, at 0.4 it does 0.6 of the way, at -0.4 it does 1.4. up: the same up and
@@ -94,11 +94,12 @@ function Air.puff()
 end
 
 -- how far from the air every half cell of a pane lies, in pixels: a list by [row][column], 0 to 2 * ROWS and COLS, at the corners of the
--- half cells. solid(c, r): whether a cell is wood, from -5 on to 4 past the edges
+-- half cells. solid(c, r): whether a cell is wood, also past the edges. pad: how many half cells past them, 8 if not given
 local HALF = CELL / 2
-function Air.depths(solid, rest)
+function Air.depths(solid, rest, pad)
   local d, far = {}, 999
-  local r0, r1, c0, c1 = -8, 2 * ROWS + 8, -8, 2 * COLS + 8
+  pad = pad or 8
+  local r0, r1, c0, c1 = -pad, 2 * ROWS + pad, -pad, 2 * COLS + pad
   for r = r0, r1 do
     rest()
     d[r] = {}

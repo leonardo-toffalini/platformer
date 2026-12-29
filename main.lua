@@ -17,8 +17,7 @@ local Toy = require("libs.toy")
 local Veil = require("libs.veil")
 local Grove = require("libs.grove")
 local Moss = require("libs.moss")
-local Brush = require("libs.brush")
-local Thicket = require("libs.thicket")
+local Heap = require("libs.heap")
 local Decor = require("libs.decor")
 local Obstacle = require("libs.obstacle")
 local Blade = require("libs.blade")
@@ -365,7 +364,7 @@ local function loadLevel(level, name)
   for _, p in pairs(room.byId) do
     local function at(c, r) return room:cellAt(p, c, r) or "#" end
     for dx = -1, 1 do local q = room:neighbour(p, dx, 0) p.moonlit = p.moonlit or q and q.moon ~= nil end -- the moon can be seen from it
-    p.veil = Veil.new(p, at)
+    p.veil = Heap.has(p.look) and Veil.none() or Veil.new(p, at)
     p.grove = Grove.new(p, at, function(c, r) return room:areaAt(p, c, r) ~= nil or p.raw[r] and p.raw[r][c] == "_" end)
     p.moss = Moss.new(p, at, function(c, r) return room:areaAt(p, c, r) end, function(x, y)
       return rooted[math.floor(x / 16) .. "," .. math.floor(y / 16)] or p.shop and p.shop:clear(x % PW, y % PH)
@@ -1328,22 +1327,25 @@ function love.draw()
   love.graphics.setColor(1, 1, 1)
   eachPane(function(n) if n.pane.water then atmosphere:drawWater() end end)
   if not editor.open then eachPane(function(n) if cam:shows(n.ox, n.oy, 160) then n.pane.moss:grow() end end) end -- no time left to spread it: it comes into view
-  for _, layer in ipairs(panel.show.behind and { "haze", "trunks", "mist", "far", "branches", "haar", "mid" } or {}) do lighting.haze:at(layer) eachPane(function(n) n.pane.moss:draw(layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end, near) end -- those of the panes all around: what is far off is seen from further
-  local function brush(layer) eachPane(function(n) Brush.draw(n.pane, layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end) end
-  if panel.show.behind then brush("back") end
+  local function heap(layer, list) eachPane(function(n) Heap.draw(n.pane, layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end, list) end
+  for _, layer in ipairs(panel.show.behind and { "haze", "trunks", "mist", "back", "branches", "haar", "near" } or {}) do -- those of the panes all around: what is far off is seen from further
+    lighting.haze:at(layer)
+    if Heap.LAYERS[layer] then heap(layer, near) else eachPane(function(n) n.pane.moss:draw(layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end, near) end
+  end
   lighting.haze:at("under")
   -- the roots that hold the door, behind everything that stands or grows
   love.graphics.push()
   love.graphics.translate(-pane.gx * PW, -pane.gy * PH)
   for _, root in ipairs(room.roots) do root:draw() end
   love.graphics.pop()
-  if panel.show.behind then eachPane(function(n) n.pane.grove:draw(ex - n.pane.gx * PW) end) brush("low") end
+  if panel.show.behind then eachPane(function(n) n.pane.grove:draw(ex - n.pane.gx * PW) end) end
   -- all the plants before any ground, and what lies over it after all of it: they reach into the panes beside theirs
   eachPane(function(n) drawUnder(n.pane) end)
   if editor.open then eachPane(function(n) editor:drawFront(n.pane) end)
   else
     eachPane(function(n) room:drawFront(n.pane) end)
-    eachPane(function(n) n.pane.moss:draw("ground") end)
+    heap("ground")
+    eachPane(function(n) n.pane.moss:drawInside() end)
   end
   eachPane(function(n) drawOver(n.pane) end)
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end)
@@ -1357,10 +1359,7 @@ function love.draw()
   eachPane(function(n) n.pane.toys:draw(true) if n.pane.shop then n.pane.shop:drawWater() end end) -- the reeds nearest to us
   lighting.haze:at("over")
   if panel.show.front then
-    for _, layer in ipairs({ "glow", "deep" }) do eachPane(function(n) Thicket.draw(n.pane, layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end) end
-    brush("front") brush("lower")
-    for _, layer in ipairs({ "mid", "close" }) do eachPane(function(n) Thicket.draw(n.pane, layer, ex - n.pane.gx * PW, ey - n.pane.gy * PH) end) end
-    brush("near")
+    heap("lip") heap("lip2")
   end
   if panel.show.leaves then eachPane(function(n)
     local q = n.pane
@@ -1399,7 +1398,6 @@ function love.draw()
     end
     for _, o in ipairs(q.movers) do local l = o:light() add(l, ox, oy, room:shown(q, l.x, l.y)) end
     for _, b in ipairs(q.blades) do local l = b:light() add(l, ox, oy, room:shown(q, l.x, l.y)) end
-    if panel.show.front and not room.sketch then Thicket.lights(q, function(l) add(l, ox, oy) end) end
     local glows = {}
     q.toys:addLights(glows)
     for _, l in ipairs(glows) do add(l, ox, oy, room:shown(q, l.x, l.y)) end
@@ -1496,6 +1494,7 @@ function love.draw()
   Wind.draw(windowWidth, windowHeight, cam.x, cam.y)
   love.graphics.push()
   love.graphics.translate(wx, wy)
+  if panel.show.shapes then heap("black", near) heap("close", near) end
   for i = 1, panel.show.shapes and Veil.LAYERS or 0 do -- the furthest of all the panes first
     eachPane(function(n) n.pane.veil:drawFront(i, ex - n.pane.gx * PW, ey - n.pane.gy * PH, n.oy - cam.y, cam.x % 1, cam.y % 1) end, near)
   end
