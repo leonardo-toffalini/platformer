@@ -253,6 +253,10 @@ the shape of the wall further in, larger and darker than the last: a dark mass, 
 toward the open, one kind to a stretch. In thick wood the frames close round a clearing with a few plants set together in a dim light
 (`LIGHT`). None of it covers any of the open. A faint vignette darkens the edges of the view in every level (`VIGNETTE` in `libs/lighting.lua`).
 
+`just grotto` opens a study of those layers, not part of the game: three screens after a screenshot of Silksong's Moss Grotto
+(`maps/grotto`, `libs/grotto.lua`). There every distance is one whole picture, painted from the layout by `tools/spriteGen/grotto.py`: the
+ground itself is a heap of moss cushions and stones, the same cushions stand pale in the fog behind, and a few sharp black branches cross in front.
+
 What grows, hangs and stands there is `libs/decor.lua`: sprites from `sprites/places`, at the mobs' pixel density. It puts
 them where the layout has them, and adds moss, shoots, leaves over the corners and lichen (in the Cradlewood willow twigs)
 hanging from the undersides where the layout has nothing. Most are drawn before the ground, which hides their roots, so they

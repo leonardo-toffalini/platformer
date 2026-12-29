@@ -46,6 +46,7 @@ local Camera = require("libs.camera")
 local DebugPanel = require("libs.debugpanel")
 local Editor = require("libs.editor")
 local Sketch = require("libs.sketch")
+local Grotto = require("libs.grotto")
 local Pearls = require("libs.pearls")
 
 local T = {
@@ -501,7 +502,7 @@ function love.load(args)
       os.exit(1)
     end
     table.remove(args, 1) table.remove(args, 1)
-  elseif args[1] == "intro" or args[1] == "cradlewood" or args[1] == "tangle" or args[1] == "meadow" or args[1] == "reeds" or args[1] == "sparse" or args[1] == "thorntest" or args[1] == "platformtest" then level = table.remove(args, 1) end
+  elseif args[1] == "intro" or args[1] == "cradlewood" or args[1] == "tangle" or args[1] == "meadow" or args[1] == "reeds" or args[1] == "sparse" or args[1] == "thorntest" or args[1] == "platformtest" or args[1] == "grotto" then level = table.remove(args, 1) end
   loadLevel(level, args[1])
   lighting = Lighting.new(windowWidth, windowHeight, { 0.234, 0.26, 0.338 })
   lighting.haze:enter(room)
@@ -1263,14 +1264,18 @@ local function drawSoul(wx, wy)
 end
 
 local function drawSketch(wx, wy)
+  local painted = room.layout.scene == "grotto" and not editor.open
+  local vx, vy = pane.gx * PW - wx, pane.gy * PH - wy -- where the view is in the level
+  if painted then Grotto.behind(vx, vy, lighting.time) end
   love.graphics.push()
   love.graphics.translate(wx, wy)
-  drawBoxes(seen)
+  if not painted then drawBoxes(seen) end
   purse:draw(pane)
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
   eachPane(function(n) n.pane.toys:draw(true) if n.pane.shop then n.pane.shop:drawWater() end end)
   love.graphics.pop()
+  if painted then Grotto.before(vx, vy, lighting.time) Lighting.vignette(windowWidth, windowHeight) end
   love.graphics.setBlendMode("add")
   for _, n in ipairs(seen) do if n.pane.shop then n.pane.shop:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
   spit:glow(lighting, wx, wy)

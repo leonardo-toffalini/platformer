@@ -35,6 +35,10 @@ meadow *target="demo": _check-love
 reeds *target="demo": _check-love
     {{love}} . reeds {{target}}
 
+# a study of the Moss Grotto's layers, to walk through; not part of the game
+grotto: _check-love
+    {{love}} . grotto
+
 # a level of plain gray shapes, made in the level editor: "just sketch cave" starts one by that name, or opens it again
 sketch name: _check-love
     {{love}} . sketch {{name}}
