@@ -2,7 +2,7 @@
 """Paints the layers of the grotto (maps/grotto), a study after one screenshot of Silksong's Moss Grotto: whole pictures, one for each distance,
 that libs/grotto.lua slides past each other. What it copies from there: the ground is no block with plants on it but is itself a heap of mounds,
 each of hundreds of small round leaves, with stones and old husks between them; the same mounds stand behind, large and pale in a green fog; far
-off there are only blurred lights and darks; and before it all a few branches, sharp and quite black.
+off there are only blurred lights and darks; and before it all a few branches, quite black, and the nearest things of all, black and far out of focus.
     python3 tools/spriteGen/grotto.py     needs Pillow and numpy; writes sprites/grotto/*.png"""
 import math, os, random, re
 import numpy as np
@@ -16,7 +16,11 @@ grid = ["".join(p) for p in zip(*[re.findall(r'"(.*?)"', p) for p in panes])]
 COLS, ROWS = len(grid[0]), len(grid)
 WORLD = COLS * CELL
 # how much slower (or, below 0, faster) than the ground each layer goes by; the same numbers as in libs/grotto.lua
-LAG = {"far": 0.78, "blur": 0.6, "back": 0.36, "near": 0.18, "ground": 0, "lip": -0.05, "lip2": -0.12, "black": -0.34}
+LAG = {"far": 0.78, "blur": 0.6, "back": 0.36, "near": 0.18, "ground": 0, "lip": -0.05, "lip2": -0.12, "black": -0.34, "close": -0.75}
+# The view is that of a camera focused on where the frog is: only that is sharp. With a lens, how blurred a thing is grows with how much faster or
+# slower than the plane in focus it goes by, to both sides alike, so that one number gives both (LENS: the blur of a thing at no speed at all, or at twice the ground's)
+LENS = 9
+def blur(layer): return LENS * abs(LAG[layer])
 
 
 def rgb(s): return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
@@ -191,7 +195,7 @@ class Layer:
                 a += turn * (0.4 + j * 0.09)
                 x, y = x + math.cos(a) * step, y + math.sin(a) * step
                 q.append((x, y))
-            self.d.line(q, fill=c + (255,), width=3, joint="curve")
+            self.d.line(q, fill=c + (255,), width=4, joint="curve")
 
     def save(self, blur=0, top=None):
         img = self.img
@@ -349,7 +353,7 @@ def lips(rnd):
             l.husk(430, 672, 112, 100, math.pi * 1.04, math.pi * 1.86, 21, HUSK, rnd, 12)
             for x, y, rx in ((318, 626, 56), (548, 640, 52), (430, 640, 66)): l.mound(x, y + 34, rx, 44, MOSS, rnd, light=0.85)
             for x, y, rx, ry in ((150, 588, 48, 17), (196, 612, 36, 14), (118, 616, 30, 12), (586, 604, 30, 20)): l.stone(x, y, rx, ry, 0.06, STONE, rnd)
-        l.save()
+        l.save(blur(name))
 
 
 # ---------------------------------------------------------------- behind
@@ -420,17 +424,18 @@ def behind(rnd):
         heap(x - 60, x + wide * 0.8, peak + 50, pale)
         x += wide * 1.05
     lights = [(640, 420, 300, GLOW, 0.42), (1040, 330, 330, DEEP, 0.85)] + [(x, 480, 300, GLOW, 0.4) for x in range(1400, l.w, 620)] + [(x, 260, 300, DEEP, 0.6) for x in range(1720, l.w, 620)]
-    l.save(0.8, lambda i: tint(i, lights))
+    l.save(blur("back"), lambda i: tint(i, lights))
     # low cushions just behind the ground
     l = Layer("near", rgb("#0d3324"))
     colors = fogged(MOSS, rgb("#1b6440"), 0.3)
     for a, b, r in floors()[0]:
+        if not all(solid(a, q) for q in range(r, ROWS)): continue  # not behind what hangs in the air: their feet would show
         x = a * CELL + 40
         while x < b * CELL - 30:
             if rnd.random() < 0.55 and not (0 < x < 290):
                 for i in range(rnd.choice((2, 3, 4))): l.mound(at("near", x + (i - 1) * 52), r * CELL + 26 + i * 6, 38 + 22 * rnd.random(), 44 + 34 * rnd.random(), colors, rnd, r=3, line=1.3)
             x += 90 + 170 * rnd.random()
-    l.save(0.5)
+    l.save(blur("near"))
 
 
 def plants(rnd):
@@ -469,9 +474,28 @@ def black(rnd):
         elif what < 0.66: tree(x + 100); x += 260
         l.sprig(x + 190 + 120 * rnd.random(), 664, 110 + 80 * rnd.random(), 12, None, rnd, 2)
         x += 420 + 220 * rnd.random()
-    l.save()
+    l.save(blur("black"))
+
+
+def close(rnd):
+    """right before the eye: large leaves and cushions that only reach in from below and above, clear of where the frog goes"""
+    l = Layer("close", rgb("#020504"))
+    dark = ramp("#020504", "#040a07", "#06100a", "#0a180d", "#0e2010", "#132a13")
+    x = -60
+    while x < l.w + 100:
+        what = rnd.random()
+        if what < 0.5:
+            for i in range(3): l.mound(x + (i - 1) * 90, 700 + 14 * abs(i - 1), 110 + 50 * rnd.random(), 104 + 34 * rnd.random(), dark, rnd, r=8)
+        else:
+            for i in range(5): l.leaf(x + i * 16, 690, -math.pi / 2 + (i - 2) * 0.42 + 0.2 * (rnd.random() - 0.5), 150 + 40 * rnd.random(), 24 + 8 * rnd.random(), None, 2)
+        x += 420 + 380 * rnd.random()
+    x = 250
+    while x < l.w:
+        for i in range(4): l.leaf(x + i * 34, -24, math.pi / 2 + (rnd.random() - 0.5) * 0.7, 88 + 46 * rnd.random(), 17 + 8 * rnd.random(), None, 2)
+        x += 760 + 520 * rnd.random()
+    l.save(blur("close"))
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for i, paint in enumerate((far, blurred, behind, ground, lips, plants, black)): paint(random.Random(11 + i))
+    for i, paint in enumerate((far, blurred, behind, ground, lips, plants, black, close)): paint(random.Random(11 + i))

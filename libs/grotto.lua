@@ -6,7 +6,7 @@ local Grotto = {}
 local W, H = 960, 640
 -- lag: how much slower than the ground it goes by (below 0: faster, as it's nearer to the eye). The same numbers as in grotto.py
 local BEHIND = { { "far", 0.78 }, { "blur", 0.6 }, { "back", 0.36 }, { "near", 0.18 }, { "plants", 0 }, { "ground", 0 } }
-local BEFORE = { { "lip", -0.05 }, { "lip2", -0.12 }, { "black", -0.34 } }
+local BEFORE = { { "lip", -0.05 }, { "lip2", -0.12 }, { "black", -0.34 }, { "close", -0.75 } } -- each blurred more than the last (LENS in grotto.py)
 local MOTES = 46
 
 local images = {}
