@@ -35,7 +35,7 @@ local Shrine = require("libs.shrine")
 local BOSSES = { tock = require("libs.tock"), hush = require("libs.hush"), spiders = require("libs.spiders"), latch = require("libs.latch"), rime = require("libs.rime"),
   briar = require("libs.briar"), vesper = require("libs.vesper"), molt = require("libs.molt"), stilt = require("libs.stilt"),
   withy = require("libs.withy"), snarl = require("libs.snarl"), eddy = require("libs.eddy"), dirge = require("libs.dirge"), cleave = require("libs.cleave"),
-  heron = require("libs.heron"), fleet = require("libs.fleet"), swallower = require("libs.swallower") } -- by the name in the layout (boss)
+  heron = require("libs.heron"), fleet = require("libs.fleet"), swallower = require("libs.swallower"), standin = require("libs.standin") } -- by the name in the layout (boss)
 local Map = require("libs.map")
 local Spit = require("libs.spit")
 local Settings = require("libs.settings")

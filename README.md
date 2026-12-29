@@ -96,6 +96,7 @@ how it plays before it has any art (`libs/sketch.lua`). Only the frog and the en
   works for them too.
 - With the wall, a drag draws a whole box, over several screens too; the right button drags a box of nothing. The rest is as above.
 - `R` while playing goes back to the start. F2 has switches for the frog's moves; those it always has in the level are in `abilities` in the file.
+- `boss = "standin"` on a screen, with a `K` in it, is a big grub that keeps a boss's place until that is designed (`libs/standin.lua`). `maps/first-level` has one.
 - It is saved as `maps/cave/layout.lua`, a level like the others with `sketch = true` in it. Without that line it is painted like them.
 
 ### Movement
