@@ -18,7 +18,7 @@ local SHEETS = {
   gates = { w = 144, h = 144, ox = 72, oy = 132 }, obstacles = { w = 176, h = 160, ox = 88, oy = 40 },
   windfall = { w = 240, h = 184, ox = 120, oy = 140 },
   ["obstacles-moves"] = { w = 176, h = 160, ox = 88, oy = 40 },
-  stakes = { w = 72, h = 88, ox = 36, oy = 64 }, teasel = { w = 96, h = 112, ox = 48, oy = 56 }, pods = { w = 96, h = 64, ox = 48, oy = 20 }, cagehalves = { w = 128, h = 72, ox = 64, oy = 10 }, cutreeds = { w = 88, h = 88, ox = 44, oy = 44 },
+  stakes = { w = 72, h = 88, ox = 36, oy = 64 }, teasel = { w = 72, h = 72, ox = 36, oy = 36 }, pods = { w = 96, h = 64, ox = 48, oy = 20 }, cagehalves = { w = 128, h = 72, ox = 64, oy = 10 }, cutreeds = { w = 88, h = 88, ox = 44, oy = 44 },
   grove = { w = 192, h = 184, ox = 96, oy = 112, poses = 15 }, veil = { w = 112, h = 96, ox = 56, oy = 48 }, front = { w = 240, h = 340, ox = 120, oy = 170 },
 }
 -- How far a plant leans in each of its pictures, as in tools/spriteGen/kit.js: 0 upright, 1 in a gust, more when something runs into it,
@@ -276,18 +276,10 @@ function Decor.spoke(x0, y0, x1, y1, color)
   love.graphics.setColor(1, 1, 1)
 end
 
-local part
--- one frame of a sheet, its origin at x, y. push: how far it leans over, as a slope; high: draw only so much of it above y
-function Decor.sprite(sheet, frame, x, y, flip, angle, push, size, high)
+-- one frame of a sheet, its origin at x, y. push: how far it leans over, as a slope
+function Decor.sprite(sheet, frame, x, y, flip, angle, push, size)
   size = size or 1
   local s = load(sheet)
-  if high and high < s.oy then
-    local qx, qy = s.quads[frame]:getViewport()
-    part = part or love.graphics.newQuad(0, 0, 1, 1, 1, 1)
-    part:setViewport(qx, qy + s.oy - high, s.w, s.h - s.oy + high, s.image:getDimensions())
-    love.graphics.draw(s.image, part, math.floor(x + 0.5) - s.ox, math.floor(y + 0.5) - high)
-    return
-  end
   love.graphics.draw(s.image, s.quads[frame], math.floor(x + 0.5), math.floor(y + 0.5), angle or 0, flip and -size or size, size, s.ox, s.oy, (push or 0) * (flip and -1 or 1))
 end
 

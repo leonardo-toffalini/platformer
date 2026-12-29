@@ -10,7 +10,7 @@ still the game's first level, and a copy is in `maps/hollow-backup`.
 - **A place, not a row.** The well in the middle is come back to three times, each time able to do more. Every way out of it leads round and back.
 - **See it before you can have it.** What needs a later move is in plain sight: the ledge at the start, the opening across the well, the wall at its bottom.
 - **Mobs are opponents.** One or two at a time, on ground wide enough to step back on, away from landings where one can't. Nothing alive is a stepping stone:
-  bouncing is for teasels (E) and thorns.
+  bouncing is for wall spikes (E) and thorns.
 - **Something off the way.** Each stretch has money to find: in the open, behind a fight, behind a harder jump, or in a hidden room.
 - **Busy, then quiet.** After every stretch of fights and hard jumps comes a screen with nothing to fight: something to look at, something to play with, the shop,
   or a lantern.
@@ -64,16 +64,16 @@ The high way and the deep way can be taken in either order.
 | Scene | Purpose | In it | Learned | To collect | Flow |
 |---|---|---|---|---|---|
 | **2,1 Out of Reach, 2,2 Two Floors** | Move about, and look around | Steps, gaps, a caterpillar | Jumping. Money lies about for whoever looks | Money at the end of the lower way. More on the ledge, for later | Over the steps, then across the top past the caterpillar, or through below |
-| **2,3 to 4,3 The Well** | A place to stop. See where one can't go yet | Thin platforms, a beetle on a shelf, a teasel by a high wall | Thin platforms, a real fight | Money on a high ledge, for later. A hidden room at the bottom | Down to the beetle, down to the lantern, find the wall shut, and up the far side |
+| **2,3 to 4,3 The Well** | A place to stop. See where one can't go yet | Thin platforms, a beetle on a shelf, wall spikes by a high wall | Thin platforms, a real fight | Money on a high ledge, for later. A hidden room at the bottom | Down to the beetle, down to the lantern, find the wall shut, and up the far side |
 | **3,2 Low Roof** (extra) | A twist: do not jump high | Thorns above and below, a beetle | Short hops. A bounce can be a bad idea | Money behind the beetle | In low, fight, and back out the same way |
-| **3,4 The Shut Way** | The first bounce, over plain ground | A trunk, a caterpillar, two teasels | The tongue opens things. The pogo | Money over a second bounce, for whoever tries more | Poke through, drop in, bounce up and out |
+| **3,4 The Shut Way** | The first bounce, over plain ground | A trunk, a caterpillar, two wall spikes | The tongue opens things. The pogo | Money over a second bounce, for whoever tries more | Poke through, drop in, bounce up and out |
 | **3,5 What Stings Carries** | Bounce where it counts, then fight | Thorns, a beetle | Thorns can be bounced off too | None | Across the thorns onto open ground, fight, drop down the shaft |
-| **4,5 Over or Under, 4,4 Two Floors Again** | Choose: bounces or fights | Above, thorns and a teasel. Below, two beetles and a fly | Bounce after bounce, or fighting while climbing | Money on the lower way | Left along either way, out into the well above the lantern |
+| **4,5 Over or Under, 4,4 Two Floors Again** | Choose: bounces or fights | Above, thorns and wall spikes. Below, two beetles and a fly | Bounce after bounce, or fighting while climbing | Money on the lower way | Left along either way, out into the well above the lantern |
 | **4,2 Down to the Grub, 4,1 Big Boss** | The gate of the level | A beetle on a shelf, a fly, a lantern, the stand-in (`libs/standin.lua`) | Fighting between jumps | Money on the far shelf. The double jump | Bounce up the wall that was shut, down past the shelf, rest, fight |
 | **3,1 Up Again** | Enjoy the double jump, over plain ground | High steps, a fly | The second jump | Money across a gap, then the ledge from the start | Up and out onto that ledge, and back to the well |
-| **2,4 Across the Well** | A bounce gives the jump back | A pit, a teasel, a beetle | Jump, jump, bounce, jump again | A hidden room at the bottom of the pit | Over the pit, and fight where you land |
-| **1,4 The Loft** (extra) | A harder climb for whoever wants it | Two teasels | None, it is a test | Two piles | Up through the roof of 2,4 Across the Well, and back down |
-| **2,5 and 2,6 The Long Hall** | The test, over two screens | Thorns, a teasel, two beetles, a fly | None, it is a test | None | Cross, win the fight on landing, up into the next, down the shaft |
+| **2,4 Across the Well** | A bounce gives the jump back | A pit, wall spikes, a beetle | Jump, jump, bounce, jump again | A hidden room at the bottom of the pit | Over the pit, and fight where you land |
+| **1,4 The Loft** (extra) | A harder climb for whoever wants it | Two wall spikes | None, it is a test | Two piles | Up through the roof of 2,4 Across the Well, and back down |
+| **2,5 and 2,6 The Long Hall** | The test, over two screens | Thorns, wall spikes, two beetles, a fly | None, it is a test | None | Cross, win the fight on landing, up into the next, down the shaft |
 | **4,6 The Shop** | Rest, and meet the trader | The snail, its tent, the pool | Where the shop is | None | In from the shaft of 4,5, look about, swim, back out |
 | **5,5 The Cold Room** (extra) | See a door before its key | A platform in the floor, a beetle, a high wall | One can drop through a platform | Money | Down, fight, find the wall too high, climb back |
 | **5,4 The Frozen Way, 6,4 and 6,3 Rime** (extra) | A boss for coming back | A wide pit, a fly, a lantern | None | Rime's light | Up the wall with the double jump, over the pit, rest, drop in |
@@ -91,10 +91,10 @@ The high way and the deep way can be taken in either order.
 | **1,7 The Long Fall, 2,7 The Landing** | Down fast | Thorns, a fly, then a beetle and a fly | None | Money on a ledge | Steer the fall, fight, drop into 3,7 |
 | **4,10 Stakes** | A new thing over plain ground | Stakes that come up when stepped on | Keep running | Money | Down, across, down |
 | **5,10 Back and Forth** | The new thing with a fight | Stakes, a beetle, a cane that whips over | Watch, then go | None | Left above, right below |
-| **6,10 Over the Thorns** | The test of everything | A teasel in the middle of a wide gap of thorns | None, it is a test | None | Jump, jump, bounce, jump again |
+| **6,10 Over the Thorns** | The test of everything | Wall spikes in the middle of a wide gap of thorns | None, it is a test | None | Jump, jump, bounce, jump again |
 | **6,9 A Dry Place** | Rest | A lantern | None | Money | Breathe |
 | **6,8 The Pit** | The hardest fight that isn't a boss | Two beetles, a fly, three ledges | Use the ledges to get away | None | Win or slip past |
-| **6,7 The Second Light** | A climb to the reward | A teasel, the second cage | None | The second light, money | Ledge, bounce, up |
+| **6,7 The Second Light** | A climb to the reward | Wall spikes, the second cage | None | The second light, money | Ledge, bounce, up |
 | **5,7 Before Latch, 5,8 and 5,9 Latch** | Rest, and a boss for who wants one | A lantern, Latch | None | Latch's light | Right to Latch, or up, through the wall and back to 4,8 |
 | **3,8 Tock, 2,8 The Way Out** | The end | Tock | None | Three piles | In by the door, out through the roof |
 

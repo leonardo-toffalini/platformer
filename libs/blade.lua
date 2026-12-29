@@ -3,7 +3,8 @@
 --   j a reaper: a broken bough with an edge of hooks, swinging on the root it still hangs by
 --   V stakes: only their tips show. Something steps on them, they tremble, and then they are up
 --   I a horned chestnut: it lets go when something passes below, sticks where it lands, and grows again
---   E a teasel: a head of spines on a stalk. It only stands there, to be bounced on with a poke from above
+--   E spikes that grow out of the wall behind, or, past the first level, a teasel: a head of spines on a stalk. They are only there to be
+--     bounced on with a poke from above
 -- All cost what thorns cost. Those that a poke from above bounces off have a bounceBox. The still thorns: libs/thorns.lua.
 local Nudge = require("libs.nudge")
 local Decor = require("libs.decor")
@@ -23,7 +24,6 @@ local T = {
 -- the first frame of each in sprites/places/blades.png
 local LASH, REAPER, GREY, STAKES, NUT, TEASEL = 0, 18, 28, 38, 46, 51
 local WILDS = { STAKES = 28, NUT = 36, TEASEL = 41, all = 42 } -- in blades-wilds.png, for each kit of libs/looks.lua
-local HEADS, FOOT, NECK, STEM = 9, 13, 44, 42 -- in teasel.png: how many heads, the first foot; how far below the middle of the head the stem begins, and how long a stretch of it is at most
 local LASH_FRAMES, REAPER_STEP = 9, math.rad(6)
 
 -- the blades in a pane's cells, in screen pixels. waterY: where the water stands, if there is any
@@ -227,14 +227,8 @@ function Blade:draw()
     elseif self.state ~= "gone" then
       sprite(NUT + (self.state == "stick" and 1 or self.state == "crumble" and 2 or 0), o.x + (self.state == "shiver" and math.floor(self.t * 30) % 2 * 2 - 1 or 0), self.y)
     end
-  elseif not kit and not o.grey then -- the first level's stands on a thick stem (tools/spriteGen/teasel.js), so that nobody takes it for floating
-    local top, seed = o.y + NECK, math.floor(o.x / CELL)
-    local n = math.max(0, math.ceil((o.ground - top - 18) / STEM)) -- so many stretches, each with its knot over the top of the one below
-    if o.ground < ROWS * CELL then Decor.sprite("teasel", FOOT + seed % 2, o.x, o.ground) else n = n + 1 end -- or it goes on out of sight
-    local step = (o.ground < ROWS * CELL and o.ground - 18 - top or n * STEM) / math.max(1, n)
-    for i = n, 2, -1 do Decor.sprite("teasel", HEADS + (i + seed) % 4, o.x, top + i * step) end
-    if n > 0 then Decor.sprite("teasel", HEADS + (1 + seed) % 4, o.x, top + step, nil, nil, nil, nil, math.floor(step)) end -- none of it behind the neck, which bends
-    Decor.sprite("teasel", math.max(0, math.min(HEADS - 1, math.floor(self.bob / 2.5 + 4.5))), o.x, o.y)
+  elseif not kit and not o.grey then -- in the first level they grow out of the wall behind the frog, toward us (tools/spriteGen/teasel.js)
+    Decor.sprite("teasel", math.max(0, math.min(8, math.floor(self.bob / 2.2 + 4.5))), o.x, o.y)
   else
     Decor.vine(o.x, o.y + 40, o.x - 3, o.ground + 6, o.grey and { 0.25, 0.32, 0.235 } or { 0.12, 0.275, 0.22 })
     sprite(kit and WILDS.TEASEL or TEASEL + (o.grey and 1 or 0), o.x, o.y + self.bob)

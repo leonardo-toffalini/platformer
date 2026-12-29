@@ -82,7 +82,7 @@ local SKETCH = {
   { "Hazards", {
     { "^", "spikes, up", "On the ground. Cells on top of each other grow longer spikes." }, { "v", "spikes, down", "Under a ceiling.", on = "ceiling" },
     { ">", "spikes, right", "On a wall to their left.", on = "left" }, { "<", "spikes, left", "On a wall to their right.", on = "right" },
-    { "E", "teasel", "Hurts, and can be bounced on with a poke from above, as often as you like." },
+    { "E", "wall spikes", "Out of the wall behind. They hurt, and can be bounced on with a poke from above, as often as you like." },
   } },
   GROUPS[4],
   { "To find", { { "?", "pile of money", "A reward for looking around. Walk into it to take it." }, { "7", "false wall", "Looks like wall, but the frog walks through. What only it leads to is hidden." } } },

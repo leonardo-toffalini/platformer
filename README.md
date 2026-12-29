@@ -92,7 +92,7 @@ what the mouse is over. Undo is Cmd or Ctrl + Z.
 #### Sketches: levels of plain shapes
 `just sketch cave` starts a level called `cave` from nothing, in the editor, or opens it again: gray walls, platforms, red spikes, enemies and lanterns, to try
 how it plays before it has any art (`libs/sketch.lua`). Only the frog and the enemies have their pictures. There are also
-teasels to bounce on, false walls that hide a room, and piles of money, which are only a stand-in for a reward.
+spikes out of the wall behind to bounce on, false walls that hide a room, and piles of money, which are only a stand-in for a reward.
 - A click on "add a screen" beside a screen adds an empty one, and the cross in a screen's corner takes it away; both are there while zoomed out. Undo
   works for them too. Screens are numbered by row and column: 2,3 is in the second row and the third column.
 - With the wall, a drag draws a whole box, over several screens too; the right button drags a box of nothing. The rest is as above.
@@ -256,7 +256,7 @@ of it shows what it is about to do first, costs what thorns cost, and ends in th
 - `j` a reaper, a broken bough that swings from the ceiling. A poke from above bounces off it.
 - `V` stakes that come up half a second after the frog steps on them: running across works, stopping doesn't.
 - `I` a horned chestnut that drops when the frog passes below, and grows again.
-- `E` a teasel, which only stands there, to be bounced on. In the first level it is a thick stem with roots, put together from the pieces of `tools/spriteGen/teasel.js`.
+- `E` a teasel, which only stands there, to be bounced on. In the first level it is spikes growing out of the wall behind (`tools/spriteGen/teasel.js`).
 
 A fallen trunk (`$`, `libs/windfall.lua`, sprites from `tools/spriteGen/windfall.js`) shuts an opening three cells high until the tongue has hit
 it three times, from either side; a swipe counts as two. Every hit breaks pieces off, the last one bursts it, and the way stays open until the
