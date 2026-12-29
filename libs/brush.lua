@@ -1,6 +1,6 @@
 -- What grows and lies close around the frog in the first level: sprigs, grass, ferns, stones, roots, fallen branches, mushrooms, vines.
 -- Five layers: two just behind the ground the frog walks on (low, back), and three before it. The first (front) grows over the edge of the
--- ground at the frog's feet, the next (lower) looks out from behind the last (near), which frames the pane close to the eye.
+-- ground at the frog's feet, the next (lower) looks out from behind the last (near), which frames the pane close to the eye and stands dark before the lit edge of the ground.
 -- The nearer to the eye, the darker and the faster. They come in clumps, with bare wood between. Pieces from tools/spriteGen/brush.js, one
 -- SpriteBatch for each layer of a pane; a shader picks how each is bent by the breeze, so that they cost one draw. Laid along with the moss (libs/moss.lua).
 local Thorns = require("libs.thorns")
@@ -10,14 +10,15 @@ local Air = require("libs.air")
 local Brush = {}
 
 local CELL, COLS, ROWS = 32, 30, 20
--- lag, drift, rise, fog: as in libs/moss.lua. c: its color over the pieces' own
+-- lag, up, fog: as in libs/moss.lua. c: its color over the pieces' own
 local LAYERS = {
-  back = { lag = 0.08, drift = 36, rise = 8, fog = 0.16, bright = 1, c = { 0.36, 0.5, 0.52 } },
-  low = { lag = 0.035, drift = 18, rise = 4, fog = 0.03, bright = 1, c = { 0.62, 0.7, 0.72 } },
-  front = { lag = -0.06, drift = 26, rise = 4, bright = 1, c = { 0.66, 0.7, 0.7 } },
-  lower = { lag = -0.17, drift = 64, rise = 12, bright = 1, c = { 0.24, 0.33, 0.35 } },
-  near = { lag = -0.42, drift = 96, rise = 24, bright = 1, c = { 0.035, 0.055, 0.064 } }, -- out of focus
+  back = { lag = 0.07, up = 0.02, fog = 0.16, bright = 1, c = { 0.36, 0.5, 0.52 } },
+  low = { lag = 0.035, up = 0.01, fog = 0.03, bright = 1, c = { 0.62, 0.7, 0.72 } },
+  front = { lag = -0.06, up = -0.012, bright = 1, c = { 0.66, 0.7, 0.7 } },
+  lower = { lag = -0.18, up = -0.035, bright = 1, c = { 0.24, 0.33, 0.35 } },
+  near = { lag = -0.42, up = -0.03, bright = 1, c = { 0.035, 0.055, 0.064 } }, -- out of focus
 }
+for _, l in pairs(LAYERS) do Air.depth(l) end
 -- first: its frame. many: its variants. half: how far it reaches to the sides, high: up from its foot, or down from where it hangs.
 -- way: how it sways: up from its foot, down from where it hangs, or not at all
 local UP, DOWN, STILL = 1, 0.8, 0.6
@@ -100,7 +101,7 @@ function Brush.plan(p, at, hidden, shown, rest)
           local k = KINDS[kind]
           local s = size * (0.85 + 0.3 * hash(x + X, r, seed + 2))
           local top = peek(k, s, hash(x + X, r, seed + 3)) -- how far it stands out over the ground
-          local rooted = k.way ~= UP or top > k.high * s - 10 -- else its foot can be seen, and goes into a heap
+          local rooted = k.way ~= UP or top < 0 or top > k.high * s - 10 -- else its foot can be seen, and goes into a heap
           local half = (rooted and k.half * s or max(k.half * s, KINDS.heap.half * size)) + drift
           if fits(x, half, top) then
             local y = r * CELL + k.high * s - top
@@ -140,6 +141,13 @@ function Brush.plan(p, at, hidden, shown, rest)
     along("front", r, 52, 390, of.cover + 0.14, 1, function(k, s, h) return k.name == "sprig" and k.high * s * 0.55 or 3 + 9 * h end, function(x, half)
       return all(under(ROWS), x - half, x + half, r * CELL, r * CELL + 2 * CELL - 1) and all(plain, x - half, x + half, (r - 1) * CELL, r * CELL - 1)
     end)
+    -- and large, dark ones whose tips stay just under the edge of the ground, before the part of the wood that has light on it: there
+    -- they can be seen to go by faster than it
+    for _, l in ipairs({ { "lower", 44, 1.35, 430 }, { "near", 58, 1.9, 440 } }) do
+      along(l[1], r, l[2], l[4], 0.8, l[3], function(k, s, h) return -LAYERS[l[1]].rise - 2 - 16 * h end, function(x, half)
+        return all(under(ROWS), max(-5 * CELL, x - half), min((COLS + 5) * CELL - 1, x + half), r * CELL, min(ROWS, r + 4) * CELL - 1)
+      end)
+    end
   end
 
   -- nearest: two rows at the foot and the top of the pane, large, the further one looking out over the other. Only where there is wood
@@ -175,7 +183,7 @@ function Brush.plan(p, at, hidden, shown, rest)
     local s = 1.5 + 0.7 * hash(x + X, r, 421)
     local half, long = k.half * s * 0.85 + LAYERS.near.drift, k.high * s
     if not p.boss and hash(x + X, r + Y, 422) < 0.8 and r >= 2 and all(buried, x - half * 0.5, x + half * 0.5, (r - 2) * CELL, r * CELL)
-      and all(function(c, q) return c >= -5 and c <= COLS + 4 and (at(c, q) == "#" and not (q > r + 1 and air(c, q - 1)) or air(c, q)) end, x - half, x + half, (r + 1) * CELL, min((ROWS + 5) * CELL - 1, (r + 1) * CELL + long + 2 * CELL))
+      and all(function(c, q) return c >= -5 and c <= COLS + 4 and (at(c, q) == "#" and not (q > r - 1 and air(c, q - 1)) or air(c, q)) end, x - half, x + half, (r - 1) * CELL, min((ROWS + 5) * CELL - 1, (r + 1) * CELL + long + 2 * CELL))
       and all(air, x - 24, x + 24, (r + 1) * CELL, (r + 4) * CELL) then put("near", k.name, x, (r + 1) * CELL - 34, s, 1, 423) end
   end end
   if shown then -- what has to stay in sight does
@@ -204,7 +212,7 @@ local function load()
   local lg = love.graphics
   sheet, quads, softQuads = lg.newImage("sprites/places/brush-sway.png"), {}, {}
   sheet:setFilter("nearest", "nearest")
-  soft = Air.soften("sprites/places/brush.png", 4)
+  soft = Air.soften("sprites/places/brush.png", 2.4)
   local w, h = sheet:getDimensions()
   for _, k in pairs(KINDS) do for i = k.first, k.first + k.many - 1 do
     -- in this sheet those that lie still, frames 11 to 20, come last
@@ -240,9 +248,10 @@ function Brush.lay(batches, plan, rest)
     local b, stands = love.graphics.newSpriteBatch(near and soft or sheet, #list, "static"), {}
     for _, v in ipairs(list) do
       rest()
+      local x, y = Air.put(LAYERS[layer], v[2], v[3])
       b:setColor(v[6], v[7], v[8], near and v[9] or 1)
-      b:add((near and softQuads or quads)[v[1]], floor(v[2] + 0.5), floor(v[3] + 0.5), 0, v[4], v[5], W / 2, v[9] == DOWN and FOOT - 84 - 1 or FOOT - 1)
-      local stand = { v[2], v[9] == STILL and 0 or v[4] < 0 and -1 or 1 }
+      b:add((near and softQuads or quads)[v[1]], floor(x + 0.5), floor(y + 0.5), 0, v[4], v[5], W / 2, v[9] == DOWN and FOOT - 84 - 1 or FOOT - 1)
+      local stand = { x, v[9] == STILL and 0 or v[4] < 0 and -1 or 1 }
       for _ = 1, 4 do stands[#stands + 1] = stand end -- its corners
     end
     if not near then b:attachAttribute("Stands", love.graphics.newMesh({ { "Stands", "float", 2 } }, stands, "points", "static")) end
@@ -258,7 +267,7 @@ function Brush.draw(p, layer, ex, ey)
   shader:send("t", Breeze.t) shader:send("gust", Breeze.gust) shader:send("left", p.gx * COLS * CELL)
   Air.begin(p.look, l.fog, shader)
   love.graphics.setColor(l.bright, l.bright, l.bright)
-  love.graphics.draw(b, Air.slide(l.lag * ex, l.drift), Air.slide(l.lag * ey, l.rise))
+  love.graphics.draw(b, Air.move(l, ex, ey))
   love.graphics.setShader()
   love.graphics.setColor(1, 1, 1)
 end

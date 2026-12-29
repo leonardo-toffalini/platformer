@@ -44,10 +44,29 @@ print(("moss: %d pieces on the ground, %d behind"):format(count.ground, count.ha
 local L, last = Moss.LAYERS, nil
 for _, name in ipairs({ "haze", "trunks", "far", "branches", "mid" }) do
   local l = L[name]
-  assert(not last or l.fog < last.fog and l.lag < last.lag and l.drift < last.drift and l.rise < last.rise, name .. " has to look nearer than the one behind it")
+  assert(not last or l.fog < last.fog and l.lag < last.lag and l.up < last.up, name .. " has to look nearer than the one behind it")
   last = l
 end
 -- how far into the wood a place is: nothing at the air, more further in
 local Air = require("libs.air")
 local d = Air.depths(function(c, r) return r >= 10 end, function() end)
 assert(d[20][30] == 0 and d[21][30] == 16 and d[24][30] == 64 and d[10][30] == 0, "the black starts in the wrong place")
+
+-- every layer, before the frog and behind it, goes by at one speed and goes on from pane to pane: a place on the edge of two panes is drawn in
+-- the same spot by both, wherever the eye is, and what is in view is never further off its place than the plans allow for
+local Brush = require("libs.brush")
+local W, H = 30 * CELL, 20 * CELL
+for _, layers in ipairs({ L, Brush.LAYERS }) do for name, l in pairs(layers) do if l.lag then
+  local function drawn(x, y, ex, ey)
+    local px, py = Air.put(l, x, y)
+    local mx, my = Air.move(l, ex, ey)
+    return px + mx, py + my
+  end
+  for ex = -1200, 1200, 240 do
+    local a, b = drawn(W, 300, ex, 0), drawn(0, 300, ex - W, 0)
+    assert(math.abs(a - (b + W)) <= 1, name .. " breaks at the edge of a pane")
+    local x = drawn(200, 300, ex, 0)
+    assert(math.abs(drawn(200, 300, ex + 100, 0) - x - 100 * l.lag) <= 1, name .. " changes its speed")
+    if math.abs(x - ex - W / 2) <= W / 2 then assert(math.abs(x - 200) <= l.drift + 1, name .. " goes too far") end
+  end
+end end end

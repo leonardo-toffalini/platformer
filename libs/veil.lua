@@ -207,10 +207,13 @@ end
 -- ex, ey: how far the eye is from where the pane fills the view. off: how far the pane is up or down out of view. fx, fy: the part of a
 -- pixel the camera is at, so that one that moves with it doesn't tremble
 local function place(v, lag, ex, ey, off, fx, fy)
-  -- it slows down toward the ends of where it may be
-  local mid, wide = (v.lo + v.hi) / 2, (v.hi - v.lo) / 2
-  local d = (v.x + lag * ex - mid) / wide
-  return math.floor(mid + wide * d / math.sqrt(1 + d * d) - fx + 0.5), math.floor(height(v, lag, ey, off) - fy + 0.5)
+  -- it goes by at one speed, as anything at its distance from the eye does (libs/air.lua). Where it has little room it stands closer to the
+  -- ground, so that it is still within lo and hi when it leaves the view
+  local half = COLS * TS / 2
+  local wide = (v.hi - v.lo) * 0.42
+  local x = math.max(v.lo + wide, math.min(v.hi - wide, v.x))
+  lag = math.max(lag, -wide / math.max(1, half - wide))
+  return math.floor(math.max(v.lo, math.min(v.hi, x + lag * (ex + half - x))) - fx + 0.5), math.floor(height(v, lag, ey, off) - fy + 0.5)
 end
 
 -- the dark leaves, in the world's light

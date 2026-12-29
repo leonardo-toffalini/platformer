@@ -232,13 +232,14 @@ The Hollow gets most of its depth from what grows around the frog's own layer. B
 two pale, hazy masses of leaves, twisted branches and a dark mass, and moss in patches on the wood itself (`patch`), never everywhere.
 Close around the frog are the five layers of `libs/brush.lua` (`tools/spriteGen/brush.js`): sprigs, grass, ferns, stones, roots, fallen
 branches, mushrooms and vines, in two rows right behind it, one over the edge of the ground at its feet, and two dark ones that frame the
-pane. The nearer a layer is, the darker it is and the faster it goes by (`LAYERS` in both). What is in front reaches no higher than the
+pane. The nearer a layer is, the darker it is and the faster it goes by (`LAYERS` in both). Each stands at one distance, as before a real camera, and keeps
+one speed all over the level (`lag`, `up`; `Air.depth` in `libs/air.lua`): a layer that slows down or starts anew in each pane looks painted on. What is in front reaches no higher than the
 frog's feet, but for a thin sprig here and there, and none of it stands before what hurts, is to be read or used, a secret, or anywhere the
 frog can go. Hundreds of small pieces make up each layer, but it is one draw for a pane, and a shader makes the plants sway; a pane is laid
 a little every step before it comes into view. Moss over a false wall goes away with the wall, and the roots of Tock's door stay in sight.
 Larger ferns, foxgloves, saplings and tall mushrooms stand behind the frog too, and give way to it (`libs/grove.lua`). Boss rooms have
 only what is in front and far behind. 
-`libs/air.lua` puts the air between them: a pale fog before each of the far layers (`fog` in `LAYERS`), mist on the floors, blur on what is
+`libs/air.lua` puts the air between them: a pale fog before each of the far layers (`fog` in `LAYERS`), mist on the floors, blur on all but what the frog walks among, most on what is
 furthest and on what is nearest, and black for the inside of the wood (`SHADE`), so that only its edge is seen. The nearest layer is large and
 out of focus, and may hang into a room from thick wood, but only high over what can be stood on. A faint vignette darkens the edges of the view in every level (`VIGNETTE` in `libs/lighting.lua`).
 
