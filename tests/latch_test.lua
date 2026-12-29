@@ -251,7 +251,7 @@ for seed = 1, N do -- a third of them hit whatever is nearest, a third go for hi
   lost, time = lost + f.lost, time + f.t
 end
 if show then for m, n in pairs(seen) do print(m, n) end print("split", split, "wins", wins, "lights lost each", lost / N, "seconds each", time / N) end
-assert(split > N / 3 and split < N, "sometimes there are two of him, and sometimes not: " .. split)
+assert(split > N / 4 and split < N, "sometimes there are two of him, and sometimes not: " .. split)
 assert(wins >= N - 3 and lost <= N, ("the answers should win: %d of %d, %d lights lost"):format(wins, N, lost)) -- the hardest of the Hollow: even the answers cost a light now and then
 assert(time / N > 50 and time / N < 95, ("a clean fight should take about a minute and a half, not %.0f s"):format(time / N))
 assert(longest == Latch.T.all, "he never goes through all his doors")

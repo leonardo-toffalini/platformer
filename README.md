@@ -117,6 +117,10 @@ All movement tuning lives in the `T` table at the top of `libs/player.lua`.
 - Tongue poke: pressing attack jabs at once. Short reach (64 px from the frog's middle, with 8 px of leeway all
   round), over in 0.12 s. Downward pokes stay out a little longer. The next poke waits 0.2 s (`pokeCooldown`), so mashing attack
   doesn't pay; after one that finishes off a mob the frog swallows it, and the next waits 0.3 s (`swallowCooldown`).
+  Attack pressed meanwhile is remembered (`attackBuffer`), and the poke comes as soon as the tongue is free. A direction pressed up to
+  0.05 s after attack still turns a poke that went forward (`aimLate`).
+- On the ground, a hit straight ahead pushes the frog back about 8 px (`recoilSpeed`, `recoilTime`), never off a ledge or into
+  thorns, and it runs on at the speed it had.
 - Tongue swipe: keep holding attack for 0.2 s until the throat puffs up, then let go. Longer reach (about
   75 px) in a wide arc, and 0.35 s before the next one can be ready; pokes still work meanwhile.
 - Both aim 8 ways with the direction keys (forward, up, diagonally up, and in the air down and diagonally

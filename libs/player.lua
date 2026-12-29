@@ -81,10 +81,13 @@ local T = {
   gulpCooldown = 0.12,   -- swallowCooldown with Eddy's light (libs/eddy.lua)
   swiftTime = 0.6,       -- with Fleet's light (libs/fleet.lua) the first poke this soon after a dash began counts twice
   encoreTime = 4,        -- with Dirge's light (libs/dirge.lua) pokes count twice for so long after a hurt
-  attackBuffer = 0.1,    -- attack pressed this early before the tongue is free still pokes
+  attackBuffer = 0.45,   -- attack pressed while the tongue is busy waits up to this long for it: longer than any poke, its rest and a flip
+  aimLate = 0.05,        -- a poke forward still turns to a direction pressed this soon after attack, unless it has hit
   chargeTime = 0.2,      -- hold this long to ready a swipe
   swipeCooldown = 0.35,  -- after a swipe ends, before the next can be ready (pokes still work)
   hitHop = 260,          -- a tongue hit in the air gives a little lift (and refills dash + double jump)
+  recoilSpeed = 120,     -- on the ground, a hit straight ahead pushes the frog back this fast...
+  recoilTime = 0.07,     -- ...for this long: ~8 px, never off a ledge or into thorns. Then it runs on as before
   blockedPush = 240,     -- pushed back this fast by a shield that turned the tongue away
   pogoVel = 640,         -- a downward hit in the air bounces the frog off its target
 
@@ -221,6 +224,8 @@ function Player:respawn()
   self.attackKind = "poke"
   self.attackBuffer, self.pokeCooldown, self.swipeCooldown = 0, 0, 0
   self.dive = 0           -- how much is left of a diagonal poke's dive
+  self.aiming = 0         -- how much longer the poke under way can still be turned
+  self.recoil, self.recoilFrom = 0, nil -- how much is left of the push back from a hit, and how fast the frog ran before it: nil when there is none
   self.flip, self.flipTime, self.flipNext = 0, 1, false -- the same of the flip, how long all of it is, and whether one is due
   self.charge = nil       -- how long attack has been held, nil when it isn't
   self.swipeReady = false -- throat puffed up: letting go swipes
@@ -517,6 +522,7 @@ function Player:hurt(fromX)
   local away = (self.x + self.w / 2 >= fromX) and 1 or -1
   if self.dashTimer > 0 then self.dashTimer = 0 end
   self.attacking = false
+  self.attackBuffer, self.aiming, self.recoilFrom = 0, 0, nil
   self.dive, self.flip = 0, 0
   self.charge, self.swipeReady = nil, false
   self.vx, self.vy = away * T.hurtKnockX, -T.hurtKnockY
@@ -536,6 +542,14 @@ function Player:startAttack(kind, ix, iy)
   self.swipeId = self.swipeId + 1
   self.attackBuffer = 0
   self.flip = 0
+  local a = self:aim(ix, iy)
+  a:gotoFrame(1)
+  a:resume()
+  self.aiming = kind == "poke" and self.attackDir == "forward" and not self.wallSliding and T.aimLate or 0
+end
+
+-- points the attack under way; returns its pictures
+function Player:aim(ix, iy)
   local dirY = iy
   if dirY > 0 and self.grounded then dirY = 0 end
   if ix ~= 0 then self.facing = ix end
@@ -544,10 +558,19 @@ function Player:startAttack(kind, ix, iy)
   if dirY < 0 then self.attackDir = (ix ~= 0) and "upForward" or "up"
   elseif dirY > 0 then self.attackDir = (ix ~= 0) and "downForward" or "down"
   else self.attackDir = "forward" end
-  local a = self.anims[kind .. "_" .. self.attackDir]
-  a:gotoFrame(1)
+  if self.attackKind == "poke" and self.attackDir == "downForward" and self.dashTimer <= 0 then self:startDive() end
+  return self.anims[self.attackKind .. "_" .. self.attackDir]
+end
+
+-- the direction came a moment after attack: the same poke goes on, that way
+function Player:aimAgain(ix, iy)
+  local old = self.anims[self.attackKind .. "_" .. self.attackDir]
+  local position, timer = old.position, old.timer
+  self.aiming = 0
+  local a = self:aim(ix, iy)
+  a:gotoFrame(position)
+  a.timer = timer
   a:resume()
-  if kind == "poke" and self.attackDir == "downForward" and self.dashTimer <= 0 then self:startDive() end
 end
 
 -- the frog goes after its tongue, diagonally down
@@ -586,7 +609,7 @@ end
 
 -- an attack turned away by a shield: shoved back from it
 function Player:pushBack()
-  self.dive = 0
+  self.dive, self.aiming, self.recoilFrom = 0, 0, nil
   self.vx = -self.facing * T.blockedPush
   self.wallJumpLock = T.wallJumpLock
   self.drifting = true
@@ -631,8 +654,26 @@ function Player:tongueHit(x, y, light)
     self:dust(x, y, 6, 160, 80)
   elseif not self.grounded and self.vy > -T.hitHop then
     self.vy = -T.hitHop
+  elseif self.grounded and self.attackDir == "forward" and not self.deep and self.dashTimer <= 0 then
+    self.recoilFrom = self.recoilFrom or self.vx
+    self.recoil = T.recoilTime
   end
   if not light then self:ring(x, y, 10, 200, hitColor) end
+end
+
+-- the push back from a hit, a step of it. False once it is over, or there is no safe ground behind
+function Player:recoils(solids, dt)
+  local dir = -self.facing
+  local x = self.x + dir * T.recoilSpeed * dt
+  local heel = dir > 0 and x + self.w - 1 or x
+  local ground = false
+  for _, s in ipairs(solids) do
+    if overlaps(heel, self.y + self.h, 1, 2, s) then ground = true break end
+  end
+  if self.recoil <= 0 or self.vy < 0 or not self.grounded or not ground or self.danger and self.danger(x, self.y, self.w, self.h, true) then return false end
+  self.recoil = self.recoil - dt
+  self.vx = dir * T.recoilSpeed
+  return true
 end
 
 -- where the mouth is, in world space (prey caught on the tongue is pulled here)
@@ -770,6 +811,9 @@ function Player:update(solids, dt)
       end
     end
   end
+  self.aiming = math.max(self.aiming - dt, 0)
+  if self.aiming > 0 and self.attacking and self.hitSwipe ~= self.swipeId
+    and (ix == -self.facing or iy < 0 or iy > 0 and not self.grounded) then self:aimAgain(ix, iy) end
   if self.attackBuffer > 0 and not self.attacking and self.pokeCooldown <= 0 then self:startAttack("poke", ix, iy) end
 
   -- jump (also cancels a dash)
@@ -795,6 +839,11 @@ function Player:update(solids, dt)
   if self.vy >= 0 then self.canCutJump = false end
 
   self.wallSliding = false
+  local recoiling = self.recoilFrom ~= nil
+  if recoiling and (self.dashTimer > 0 or self.dive > 0 or not self:recoils(solids, dt)) then
+    if self.dashTimer <= 0 and self.dive <= 0 then self.vx = ix ~= 0 and ix == sign(self.recoilFrom) and self.recoilFrom or 0 end
+    recoiling, self.recoilFrom = false, nil
+  end
   if self.dashTimer > 0 then
     self.dashTimer = self.dashTimer - dt
     self.vx, self.vy = self.dashDirX * T.dashSpeed, self.dashDirY * T.dashSpeed
@@ -827,7 +876,7 @@ function Player:update(solids, dt)
     if self.wallJumpLock > 0 then
       accel = accel * (1 - self.wallJumpLock / T.wallJumpLock)
     end
-    self.vx = approach(self.vx, target, accel * dt)
+    if not recoiling then self.vx = approach(self.vx, target, accel * dt) end
     -- a tongue attack keeps its side until it ends, and so does a flip
     if ix ~= 0 and self.wallJumpLock <= 0 and not self.attacking and self.flip <= 0 then self.facing = ix end
 
