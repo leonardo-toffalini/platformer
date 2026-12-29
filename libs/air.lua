@@ -31,9 +31,11 @@ function Air.reaches(l, ex, ey)
 end
 
 -- the picture at path, blurred once and for all. reach: how far, in its own pixels. fade: GLSL that says how much is left of a pixel at p
-function Air.soften(path, reach, fade)
+-- picture: a path, or what love.image.newImageData gave for one. small: kept at this part of its size, which is enough for what is well out of
+-- focus and much quicker; the quads for the whole picture fit it too
+function Air.soften(picture, reach, fade, small)
   local lg = love.graphics
-  local img = lg.newImage(path)
+  local img = lg.newImage(picture)
   img:setFilter("linear", "linear")
   local w, h = img:getDimensions()
   local blur = lg.newShader([[
@@ -50,14 +52,15 @@ function Air.soften(path, reach, fade)
       }
       return vec4(sum.rgb / max(sum.a, 0.001), sum.a / all * left(screen));
     }]])
-  local canvas = lg.newCanvas(w, h, { dpiscale = 1 })
+  local cw, ch = math.ceil(w * (small or 1)), math.ceil(h * (small or 1))
+  local canvas = lg.newCanvas(cw, ch, { dpiscale = 1 })
   lg.push("all")
   lg.reset()
   lg.setCanvas(canvas)
   lg.setBlendMode("replace", "premultiplied")
   blur:send("reach", { reach / w, reach / h })
   lg.setShader(blur)
-  lg.draw(img)
+  lg.draw(img, 0, 0, 0, cw / w, ch / h)
   lg.pop()
   local out = lg.newImage(canvas:newImageData())
   out:setFilter("linear", "linear")

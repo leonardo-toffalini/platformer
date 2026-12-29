@@ -25,10 +25,18 @@ Heap.BEHIND, Heap.BEFORE = { "back", "near" }, { "lip", "lip2", "black", "close"
 local BARE = { V = true, H = true, j = true, I = true, s = true, S = true, D = true, B = true, z = true } -- no limb crosses these; the first four stay on bare wood, like thorns
 local WOOD = { V = true, H = true, j = true, I = true }
 -- by look, what lies on top, what is further in, what stands behind and hangs down. A stretch of a few cells is mostly of one kind
+local RARE = { stump = 520, husk = 460, root = 330, broad = 170, fern = 130, grass = 200, bloom = 170, twigs = 260 } -- how far apart, in pixels
+local LARGE = { husk = true, root = true, stump = true, knot = true, twigs = true } -- these need thick wood around them
 local OF = {
-  canopy = { top = { "oak", "moss", "oak", "olive", "log" }, deep = { "oak", "olive", "stone", "dry", "moss", "knot", "oak", "log" }, back = { "oak", "moss" }, hang = { "drape", "tail", "drape" }, tint = { 1, 1, 1 } },
-  boughs = { top = { "moss", "oak", "dry", "moss", "olive", "log" }, deep = { "olive", "moss", "stone", "oak", "husk", "moss", "dry", "knot", "log" }, back = { "moss", "oak", "olive" }, hang = { "drape", "tail", "vine", "drape" }, tint = { 0.96, 1, 1 } },
-  trunk = { top = { "dry", "caps", "olive", "dry", "caps", "log" }, deep = { "dry", "knot", "stone", "olive", "log", "dry", "husk", "caps" }, back = { "dry", "caps", "olive" }, hang = { "tail", "tail", "drape" }, tint = { 0.86, 0.92, 1.06 } },
+  canopy = { top = { "oak", "moss", "ivy", "bloom", "oak", "olive", "moss", "log" },
+    deep = { "oak", "fern", "stone", "ivy", "moss", "knot", "broad", "dry", "olive", "root", "pebbles", "oak", "log", "bloom", "twigs", "stump" },
+    back = { "oak", "moss", "ivy" }, hang = { "drape", "tail", "vine", "drape" }, tint = { 1, 1, 1 } },
+  boughs = { top = { "moss", "oak", "olive", "bloom", "ivy", "moss", "dry", "log" },
+    deep = { "moss", "fern", "olive", "stone", "broad", "husk", "ivy", "dry", "root", "moss", "grass", "log", "pebbles", "knot", "stump", "caps" },
+    back = { "moss", "oak", "olive", "ivy" }, hang = { "drape", "tail", "vine", "drape" }, tint = { 0.96, 1, 1 } },
+  trunk = { top = { "dry", "caps", "olive", "dry", "log", "caps", "ivy" },
+    deep = { "dry", "knot", "caps", "stone", "twigs", "root", "olive", "log", "stump", "dry", "husk", "fern", "pebbles", "knot", "grass" },
+    back = { "dry", "caps", "olive" }, hang = { "tail", "tail", "drape" }, tint = { 0.86, 0.92, 1.06 } },
 }
 
 local floor, max, min = math.floor, math.max, math.min
@@ -67,7 +75,20 @@ function Heap.plan(p, at, hidden, shown, rest)
     end
   end
   local function solid(c, r) return wood[max(-PAD, min(ROWS + PAD, r))][max(-PAD, min(COLS + PAD, c))] end
-  local function size(kind, h) local f = Sheet.heap[kind] return f[1 + floor(h * 31 % 1 * #f)] end
+  -- which piece of a kind: the one whose twins, in the same layer, are furthest off, so that no two alike are seen side by side
+  local used = {}
+  local function pick(layer, kind, x, y, h)
+    local n, all = #(Sheet.heap[kind] or Sheet.front[kind]), used[layer] or {}
+    used[layer] = all
+    local best, most = 1, -1
+    for i = 1, n do
+      local near = 1e9
+      for _, u in ipairs(all[kind .. i] or {}) do near = min(near, (u[1] - x) ^ 2 + (u[2] - y) ^ 2) end
+      near = min(1100, math.sqrt(near)) + 160 * hash(floor(h * 9999), i, 51)
+      if near > most then best, most = i, near end
+    end
+    return best
+  end
   -- whether a box is all wood, no secret and nothing that has to stay in sight
   local function within(x0, x1, y0, y1)
     for r = floor(y0 / CELL), floor(y1 / CELL) do for c = floor(x0 / CELL), floor(x1 / CELL) do
@@ -76,9 +97,14 @@ function Heap.plan(p, at, hidden, shown, rest)
     if shown then for y = y0, y1 + 15, 16 do for x = x0, x1 + 15, 16 do if shown(x + X, y + Y) then return false end end end end
     return true
   end
-  local function hides(kind, h, x, y, s) -- whether a piece would lie over what has to stay in sight
+  local function crowded(layer, kind, x, y) -- whether there is one of the kind close by, of those that catch the eye
+    if not RARE[kind] then return false end
+    for i = 1, #Sheet.heap[kind] do for _, u in ipairs(used[layer] and used[layer][kind .. i] or {}) do if (u[1] - x) ^ 2 + (u[2] - y) ^ 2 < RARE[kind] ^ 2 then return true end end end
+    return false
+  end
+  local function hides(kind, i, x, y, s) -- whether a piece would lie over what has to stay in sight
     if not shown then return false end
-    local f = size(kind, h)
+    local f = Sheet.heap[kind][i]
     for b = y - f[6] * s, y + (f[4] - f[6]) * s, 14 do for a = x - f[5] * s + 10, x + (f[3] - f[5]) * s - 10, 14 do if shown(a + X, b + Y) then return true end end end
     return false
   end
@@ -95,14 +121,17 @@ function Heap.plan(p, at, hidden, shown, rest)
   end
   local function kindOf(list, wx, wy, seed) -- the same along a stretch, with a stray now and then
     local h = hash(floor(wx), floor(wy), seed)
-    local i = h < 0.62 and floor(noise(wx / 170 + floor(wy / 150) * 7.3, seed) * 1.6 * #list) or floor(h * 97 % 1 * #list)
+    local i = h < 0.5 and floor(noise(wx / 170 + floor(wy / 150) * 7.3, seed) * 1.6 * #list) or floor(h * 97 % 1 * #list)
     return list[1 + i % #list]
   end
-  local function put(list, kind, h, x, y, s, light, order, flat)
-    if list == out.ground and hides(kind, h, x, y, s) then return end
-    local frames = Sheet.heap[kind] or Sheet.front[kind]
-    list[#list + 1] = { kind, 1 + floor(h * 31 % 1 * #frames), x, y, (h * 17 % 1 > 0.5 and kind ~= "husk") and -s or s, s * (flat or 1), light, order }
-    return list[#list]
+  local function put(list, kind, i, x, y, s, light, order, high)
+    if list == out.ground and hides(kind, i, x, y, s) then return end
+    local all = used[list]
+    if not all then all = {} used[list] = all end
+    local twins = all[kind .. i] or {}
+    all[kind .. i] = twins
+    twins[#twins + 1] = { x, y }
+    list[#list + 1] = { kind, i, x, y, hash(floor(x), floor(y), 52) > 0.5 and -s or s, s * (high or 1), light, order }
   end
 
   -- the wood itself, laid at places in the world, so that it goes on from pane to pane
@@ -126,9 +155,9 @@ function Heap.plan(p, at, hidden, shown, rest)
         local hangs = down < up and down < 90
         local kind
         if up < SY then kind = kindOf(of.top, wx, wy - up, 3) elseif hangs then kind = kindOf(of.back, wx, wy, 4) else kind = kindOf(of.deep, wx + 40 * g, wy, 5) end
-        if kind == "log" and (wide < 190 or up >= SY and up < 60) then kind = of.back[1] end
-        if (kind == "husk" or kind == "knot") and (up < 70 or wide < 220) and not (kind == "knot" and wide >= 220) then kind = of.back[1] end
-        local f = size(kind, h)
+        if kind == "log" and (wide < 190 or up >= SY and up < 60) or LARGE[kind] and (up < 70 or wide < 220) or crowded(list, kind, x, y) then kind = of.back[1 + floor(g * #of.back)] end
+        local which = pick(list, kind, x, y, h)
+        local f = Sheet.heap[kind][which]
         -- as large as there is room for, and never far out over the edge of the wood
         local s = (up < SY and 0.62 or 0.82) + 0.3 * g
         s = min(s, (wide + 14) / (f[3] - 24))
@@ -137,15 +166,15 @@ function Heap.plan(p, at, hidden, shown, rest)
         local body = (f[6] - 12) * s -- from its foot up
         if up < SY then
           local top = y - up
-          put(list, kind, h, x, top - 5 + body + 5 * g, s, 0.86 + 0.2 * g, 1e4 + top)
+          put(list, kind, which, x, top - 5 + body + 5 * g, s, 0.86 + 0.2 * g, 1e4 + top)
         elseif hangs then
-          put(list, kind, h, x, min(y + body * 0.5, y + down + 4 - (f[4] - f[6]) * s * 0.4), s, 0.5 + 0.2 * g, 5e3 - y)
+          put(list, kind, which, x, min(y + body * 0.5, y + down + 4 - (f[4] - f[6]) * s * 0.4), s, 0.5 + 0.2 * g, 5e3 - y)
           if down < SY and g < 0.62 then
             local k = kindOf(of.hang, wx, wy, 6)
-            put(list, k, g, x, y + down - 16, 0.5 + 0.5 * hash(i, j, 7), 0.62 + 0.16 * h, 5e3 - y - 6)
+            put(list, k, pick(list, k, x, y, g), x, y + down - 16, 0.5 + 0.5 * hash(i, j, 7), 0.62 + 0.16 * h, 5e3 - y - 6)
           end
         elseif up > 60 or hash(i, j, 8) < 0.7 then
-          put(list, kind, h, x, y + body * 0.62, s, (0.74 + 0.26 * g) * (1 - 0.0011 * min(up, 200)), 1e4 + y)
+          put(list, kind, which, x, y + body * 0.62, s, (0.74 + 0.26 * g) * (1 - 0.0011 * min(up, 200)), 1e4 + y)
         end
       end
     end
@@ -161,9 +190,11 @@ function Heap.plan(p, at, hidden, shown, rest)
       local x, y = (i + h) * sx - X, (j + g) * sy - Y
       if x >= 0 and x < W and y >= 0 and y < H then
         local kind = kindOf(of.deep, x + X, y + Y, 11 + n)
-        local f, s = size(kind, h), k * (0.85 + 0.3 * g)
+        if crowded(out[name], kind, x, y) then kind = of.back[1 + floor(g * #of.back)] end
+        local which = pick(out[name], kind, x, y, h)
+        local f, s = Sheet.heap[kind][which], k * (0.85 + 0.3 * g)
         local half, high = (f[3] / 2 - 10) * s + l.drift, (f[6] - 10) * s
-        if within(x - half, x + half, y - l.down, min(H + CELL * 4, y + high)) then put(out[name], kind, h, x, y + high, s, 0.8 + 0.3 * g, y) end
+        if within(x - half, x + half, y - l.down, min(H + CELL * 4, y + high)) then put(out[name], kind, which, x, y + high, s, 0.8 + 0.3 * g, y) end
       end
     end end
   end
@@ -189,14 +220,16 @@ function Heap.plan(p, at, hidden, shown, rest)
           local y = high
           while y > -40 do
             local h = hash(i + X / step, floor(y / 40), seed)
-            local f, s = size(kind, h), scale * (0.8 + 0.45 * h)
-            put(out[name], kind, h, x + (h - 0.5) * step * 0.9, r * CELL - y + (f[6] - 12) * s, s, (0.72 + 0.4 * hash(i, floor(y / 40), seed + 1)) * (1 - 0.18 * min(1, (high - y) / 200)), r * CELL - y)
+            local which = pick(out[name], kind, x, r * CELL - y, h)
+            local f, s = Sheet.heap[kind][which], scale * (0.8 + 0.45 * h)
+            put(out[name], kind, which, x + (h - 0.5) * step * 0.9, r * CELL - y + (f[6] - 12) * s, s, (0.72 + 0.4 * hash(i, floor(y / 40), seed + 1)) * (1 - 0.18 * min(1, (high - y) / 200)), r * CELL - y)
             y = y - 44 * scale
           end
         end
       end
       if name == "back" and solid(c, r) and not solid(c, r + 1) and not solid(c, r + 2) and not solid(c, r + 5) and hash(i, r, seed + 3) < 0.3 then
-        put(out[name], of.hang[1 + floor(hash(i, r, seed + 4) * #of.hang)], hash(i, r, seed), x, (r + 1) * CELL - 40, 1 + 0.5 * hash(i, r, seed + 6), 0.7, -1e4)
+        local k = of.hang[1 + floor(hash(i, r, seed + 4) * #of.hang)]
+        put(out[name], k, pick(out[name], k, x, r * CELL, hash(i, r, seed)), x, (r + 1) * CELL - 40, 1 + 0.5 * hash(i, r, seed + 6), 0.7, -1e4)
       end
     end end
   end
@@ -219,8 +252,8 @@ function Heap.plan(p, at, hidden, shown, rest)
       while r < ROWS - 7 and not (solid(c, r) and not solid(c, r + 1)) do r = r + 1 end
       if not done and solid(c - 4, r) and solid(c + 4, r) and solid(c, r) and not solid(c, r + 1) and not solid(c, r + 6) and hash(seed, 36) < 0.7 and plain(c - 9, c + 9, r - 1, r + 5) then
         local h, x, y = hash(seed, k), (c + 0.5) * CELL, (r + 1) * CELL
-        if hash(seed, 37) < 0.3 then put(out.black, "swag", h, x, y - 40, 1.05 + 0.35 * h, 1, 1, 0.8)
-        else for n = -1, 1 do put(out.black, "fringe", hash(seed, k, n + 5), x + n * 104 + 30 * h, y - 26 - 12 * math.abs(n), 0.72 + 0.25 * hash(seed, n + 2), 1, 1) end end
+        if hash(seed, 37) < 0.3 then put(out.black, "swag", pick(out.black, "swag", x, y, h), x, y - 40, 1.05 + 0.35 * h, 1, 1, 0.8)
+        else for n = -1, 1 do put(out.black, "fringe", pick(out.black, "fringe", x, y, hash(seed, k, n + 5)), x + n * 104 + 30 * h, y - 26 - 12 * math.abs(n), 0.72 + 0.25 * hash(seed, n + 2), 1, 1) end end
         done = true
       end
     end
@@ -231,8 +264,8 @@ function Heap.plan(p, at, hidden, shown, rest)
       local x, y = (i + h) * W / 5, (j + 1.5) * CELL
       if solid(floor(x / CELL), floor(y / CELL)) then
         local up, down = far(x, y, 0, -1), far(x, y, 0, 1)
-        if h < 0.3 and up > 120 and up < 200 and within(x - 90, x + 90, y - 20, y + 60) and within(x - LAYERS.close.drift, x + LAYERS.close.drift, y, y + 20) then put(out.close, "tuft", h, x, y + 190, 1, 1, y)
-        elseif h > 0.74 and down < 40 and up > 130 and within(x - 120, x + 120, y - 60, y) then put(out.close, "fringe", h, x, y - 96, 0.9, 1, y) end
+        if h < 0.3 and up > 120 and up < 200 and within(x - 90, x + 90, y - 20, y + 60) and within(x - LAYERS.close.drift, x + LAYERS.close.drift, y, y + 20) then put(out.close, "tuft", pick(out.close, "tuft", x, y, h), x, y + 190, 1, 1, y)
+        elseif h > 0.74 and down < 40 and up > 130 and within(x - 120, x + 120, y - 60, y) then put(out.close, "fringe", pick(out.close, "fringe", x, y, h), x, y - 96, 0.9, 1, y) end
       end
     end end
   end
@@ -244,14 +277,18 @@ end
 local sheets, quads
 local function load()
   sheets, quads = {}, {}
+  local painted = love.image.newImageData("sprites/places/heap.png") -- once for all layers: reading it is the slow part
   for name, l in pairs(LAYERS) do
     if l.front then
       sheets.front = sheets.front or love.graphics.newImage("sprites/places/heapfront.png")
       sheets.front:setFilter("linear", "linear")
       sheets[name] = sheets.front
-    elseif l.lag then sheets[name] = Air.soften("sprites/places/heap.png", 2 * LENS * math.abs(l.lag))
+    elseif l.lag and math.abs(l.lag) > 0.1 then sheets[name] = Air.soften(painted, 2 * LENS * math.abs(l.lag), nil, 0.5)
+    elseif l.lag then -- less than a pixel of blur, which this alone gives
+      sheets[name] = love.graphics.newImage(painted)
+      sheets[name]:setFilter("linear", "linear")
     else
-      sheets[name] = love.graphics.newImage("sprites/places/heap.png")
+      sheets[name] = love.graphics.newImage(painted)
       sheets[name]:setFilter("nearest", "nearest")
     end
   end
@@ -278,7 +315,8 @@ function Heap.lay(batches, plan, look, rest)
       if l.lag then x, y = Air.put(l, x, y) end
       if not l.front then
         local k = v[7] * l.c
-        b:setColor(of.tint[1] * k, of.tint[2] * k, of.tint[3] * k)
+        local warm = (hash(floor(v[3]), floor(v[4]), 53) - 0.5) * 0.2 -- no two quite of one color
+        b:setColor(of.tint[1] * k * (1 + warm), of.tint[2] * k, of.tint[3] * k * (1 - warm))
       end
       b:add(quads[v[1]][v[2]], floor(x + 0.5), floor(y + 0.5), 0, v[5], v[6], f[5] + 3, f[6] + 3)
     end

@@ -18,7 +18,7 @@ local function box(v) -- left, right, top, bottom of a piece
   return v[3] - f[5] * s, v[3] + (f[3] - f[5]) * s, v[4] - f[6] * t, v[4] + (f[4] - f[6]) * t
 end
 
-local count, deep, bare = {}, 0, 0
+local count, deep, bare, twins, most = {}, 0, 0, 0, 0
 for _, def in ipairs(panes) do
   local at, out = around(def), plan(def)
   for layer, list in pairs(out) do
@@ -33,6 +33,15 @@ for _, def in ipairs(panes) do
       if r < 20 then assert(at(c, r) == "#", ("%s: %s covers %d, %d"):format(def.id, layer, c, r)) end
     end end
   end end
+  -- the same piece doesn't come again and again
+  local same = {}
+  for i, v in ipairs(out.ground) do
+    local k = v[1] .. v[2]
+    same[k] = same[k] or {}
+    for _, w in ipairs(same[k]) do if math.abs(w[3] - v[3]) < 260 and math.abs(w[4] - v[4]) < 200 then twins = twins + 1 break end end
+    table.insert(same[k], v)
+    most = math.max(most, #same[k])
+  end
   assert(#out.black <= 8 and #out.close <= 10, def.id .. " is full of black shapes")
   -- no dark wall: the inside of the wood lies under the heap
   for r = 3, 16 do for c = 3, 26 do
@@ -49,6 +58,7 @@ for _, def in ipairs(panes) do
   end end
 end
 assert(deep > 500 and bare < deep * 0.01, ("%d of %d places in the wood are bare"):format(bare, deep))
+assert(twins < count.ground * 0.08 and most <= 14, ("%d of %d pieces have a twin close by, one is in a pane %d times"):format(twins, count.ground, most))
 assert(count.back > 500 and count.near > 500 and count.black > 10, "a layer is almost empty")
 
 -- what lies over a secret is in a list of its own; what has to stay in sight is left free; work done in bits comes to the same; later levels have none

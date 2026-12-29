@@ -236,7 +236,7 @@ the pane (`GLANCE`). They are drawn over the light, so that no lamp flickers on 
 
 The Hollow looks as if seen by a camera focused on the frog. Its ground, walls and ceilings are no dark wood with plants on it: they are
 themselves a heap of moss cushions, oak leaves, logs, roots, mushrooms and stones, down to the edge of the view (`libs/heap.lua`; the pieces
-are painted by `tools/spriteGen/heap.py`). What lies there goes by the area (`OF`): green in the canopy and the boughs, bark, dry leaves and
+are painted by `tools/spriteGen/heap.py`, some 170 of them, and of each kind the one is taken whose twins are furthest off). What lies there goes by the area (`OF`): green in the canopy and the boughs, bark, dry leaves and
 mushrooms in the hollow trunk. The same heaps stand behind, larger and paler in the fog, and two darker ones slide before the wood. In front are
 a few black limbs and leaves, never over ground the frog stands on, thorns or anything to read or use. All of it follows from the rows of the
 layout. Around thorns the wood stays bare, and that is the sign for danger.
