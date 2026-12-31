@@ -1,0 +1,31 @@
+style grotto
+floats
+shadow no
+param n = 0
+param hue = 0
+paint mo = plain color=(hue == 0 ? mossy : olive) base=2.5 span=4.6 rough=.5
+paint under = plain color=olive base=.9 span=2 rough=.4
+def mound(x, y, rx, rz, ry=.7, z=0, grains=260, r=.085) {
+  ball at=(x, y, z) r=(rx * .95, ry * .95, rz * .95) paint=mo
+  for i in 0..grains {
+    let h = -.35 + 1.33 * (i + .5) / grains
+    let a = i * 137.5 + 40 * rand(i, n)
+    let q = sqrt(max(0, 1 - h * h))
+    let k = .97 + .07 * rand(i, n + 7)
+    ball at=(x + cos(a) * q * rx * k, y + sin(a) * q * ry * k, z + h * rz * k) r=(r * (.75 + .6 * rand(i, n + 3))) paint=mo
+  }
+}
+paint bk = bark color=(hue == 1 ? umber : barky) base=2.6 span=3.6 rough=.7
+paint cutp = plain color=brown base=3 span=2 rough=.2
+paint ringp = plain color=brown base=2 span=2 rough=0
+let l = .9 + 1.1 * rand(n, 1)
+let r = .32 + .3 * rand(n, 2)
+place turn=(0, 12 * rand(n, 3) - 6, -14) {
+  part log { tube path=[(0 - l, 0, r), (0 - l * .3, 0, r + .16 * rand(n, 4)), (l * .4, 0, r - .06), (l, 0, r)] r=[r, r * .85] paint=bk
+    if rand(n, 5) > .4 { tube path=[(l * .2, 0, r), (l * .35, .1, r * 2.1), (l * .5, .1, r * 2.7)] r=[r * .35, r * .2] paint=bk }
+  }
+  part face { can from=(l + r * .75, 0, r) to=(l + r * .92, 0, r) r=(r * .8) paint=cutp }
+  part rings { ring at=(l + r * .92, 0, r) r=(r * .52) thick=.03 turn=(0, 90, 0) paint=ringp
+    ring at=(l + r * .92, 0, r) r=(r * .26) thick=.03 turn=(0, 90, 0) paint=ringp }
+  if n - 2 * floor(n / 2) == 0 { part m { mound x=(l * (.8 * rand(n, 6) - .5)) y=.05 rx=(l * .5) rz=(r * .55) ry=(r * .9) z=(r * 1.75) grains=150 } }
+}

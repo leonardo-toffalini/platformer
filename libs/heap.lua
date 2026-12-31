@@ -51,11 +51,16 @@ local function noise(x, seed)
   return hash(i, seed) * (1 - t) + hash(i + 1, seed) * t
 end
 
+-- What it is made of: the pieces, their pictures and how they are used. The new first level has a kit of its own (libs/underwood.lua)
+Heap.KIT = { sheet = Sheet, layers = LAYERS, rare = RARE, large = LARGE, of = OF, painted = "sprites/places/heap.png", front = "sprites/places/heapfront.png" }
+
 function Heap.has(look) return OF[look] ~= nil end
 
 -- where every piece goes: lists by layer of { kind, which, x, y, scale x, scale y, how light, order }, x, y where it is held. What lies over a secret
 -- is in a list of its own, by the secret. at, hidden, shown, rest: as for Moss.plan
-function Heap.plan(p, at, hidden, shown, rest)
+function Heap.plan(p, at, hidden, shown, rest, kit)
+  kit = kit or Heap.KIT
+  local Sheet, LAYERS, RARE, LARGE, OF = kit.sheet, kit.layers, kit.rare, kit.large, kit.of
   rest = rest or function() end
   local of, out = OF[p.look], {}
   for name in pairs(LAYERS) do out[name] = {} end
@@ -105,7 +110,7 @@ function Heap.plan(p, at, hidden, shown, rest)
   local function hides(kind, i, x, y, s) -- whether a piece would lie over what has to stay in sight
     if not shown then return false end
     local f = Sheet.heap[kind][i]
-    for b = y - f[6] * s, y + (f[4] - f[6]) * s, 14 do for a = x - f[5] * s + 10, x + (f[3] - f[5]) * s - 10, 14 do if shown(a + X, b + Y) then return true end end end
+    for b = y - f[6] * s, y + (f[4] - f[6]) * s, 14 do for a = x - f[5] * s + 10, x + (f[3] - f[5]) * s - 10, 14 do if shown(a + X, b + Y, true) then return true end end end
     return false
   end
   -- how far it is from a place in the wood to the air, up to six cells
@@ -150,11 +155,12 @@ function Heap.plan(p, at, hidden, shown, rest)
       end end
       local list = out.ground
       if area then out[area] = out[area] or {} list = out[area] end
-      if clear then
+      if clear or kit.bare and not area then
         local wide = left + right
         local hangs = down < up and down < 90
         local kind
         if up < SY then kind = kindOf(of.top, wx, wy - up, 3) elseif hangs then kind = kindOf(of.back, wx, wy, 4) else kind = kindOf(of.deep, wx + 40 * g, wy, 5) end
+        if not clear then kind = kindOf(kit.bare, wx, wy, 73) end
         if kind == "log" and (wide < 190 or up >= SY and up < 60) or LARGE[kind] and (up < 70 or wide < 220) or crowded(list, kind, x, y) then kind = of.back[1 + floor(g * #of.back)] end
         local which = pick(list, kind, x, y, h)
         local f = Sheet.heap[kind][which]
@@ -169,16 +175,30 @@ function Heap.plan(p, at, hidden, shown, rest)
           put(list, kind, which, x, top - 5 + body + 5 * g, s, 0.86 + 0.2 * g, 1e4 + top)
         elseif hangs then
           put(list, kind, which, x, min(y + body * 0.5, y + down + 4 - (f[4] - f[6]) * s * 0.4), s, 0.5 + 0.2 * g, 5e3 - y)
-          if down < SY and g < 0.62 then
+          if down < SY and g < 0.62 and clear then
             local k = kindOf(of.hang, wx, wy, 6)
             put(list, k, pick(list, k, x, y, g), x, y + down - 16, 0.5 + 0.5 * hash(i, j, 7), 0.62 + 0.16 * h, 5e3 - y - 6)
           end
         elseif up > 60 or hash(i, j, 8) < 0.7 then
           put(list, kind, which, x, y + body * 0.62, s, (0.74 + 0.26 * g) * (1 - 0.0011 * min(up, 200)), 1e4 + y)
         end
+        if not clear then for k = max(1, #list - 1), #list do if list[k][1] == kind and list[k][2] == which then list[k][7] = list[k][7] * 0.5 end end end
       end
     end
   end end
+
+  -- a post one cell wide is all cushions, one on the other
+  if kit.post then for r = 0, ROWS - 1 do for c = 0, COLS - 1 do
+    if wood[r][c] and not secret[r][c] and not bare[r][c] and not wood[r][c - 1] and not wood[r][c + 1] then for k = 0, 1 do
+      rest()
+      local x, y, h = (c + 0.5) * CELL, (r + k / 2) * CELL, hash(c + X / CELL, r * 2 + k + Y / CELL * 2, 71)
+      local kind = kindOf(kit.post, x + X, y + Y, 72)
+      local which = pick(out.ground, kind, x, y, h)
+      local f = Sheet.heap[kind][which]
+      local s = (42 + 8 * h) / (f[3] - 24)
+      put(out.ground, kind, which, x + (h - 0.5) * 6, y + (f[6] - 12) * s - 4 + (wood[r - 1][c] and 0 or 3 * k), s, 0.7 + 0.3 * h, 1e4 + y)
+    end end
+  end end end
 
   -- the same again before it, further and further in
   for n, name in ipairs({ "lip", "lip2" }) do
@@ -194,7 +214,8 @@ function Heap.plan(p, at, hidden, shown, rest)
         local which = pick(out[name], kind, x, y, h)
         local f, s = Sheet.heap[kind][which], k * (0.85 + 0.3 * g)
         local half, high = (f[3] / 2 - 10) * s + l.drift, (f[6] - 10) * s
-        if within(x - half, x + half, y - l.down, min(H + CELL * 4, y + high)) then put(out[name], kind, which, x, y + high, s, 0.8 + 0.3 * g, y) end
+        local low = kit.bare and (f[4] - f[6]) * s or 0 -- what of it hangs under where it is held
+        if within(x - half, x + half, y - l.down, min(H + CELL * 4, y + high + low)) then put(out[name], kind, which, x, y + high, s, 0.8 + 0.3 * g, y) end
       end
     end end
   end
@@ -213,7 +234,7 @@ function Heap.plan(p, at, hidden, shown, rest)
         for k = 1, 5 do for _, s in ipairs({ -1, 1 }) do if c + s * k >= -PAD and c + s * k <= COLS + PAD and not solid(c + s * k, r) and not solid(c + s * k, r - 1) then edge = min(edge, (k - 0.5) * CELL) end end end
         local n = noise((x + X) / 210, seed + r + Y / CELL) * 0.75 + noise((x + X) / 80, seed + 5) * 0.25
         local high = min(tall * max(0, 1.7 * n - 0.32), room * CELL * 0.62) * max(0, min(1, (edge - 20) / 110))
-        if name == "back" and not solid(c, r + 5) then high = 0 end -- so large a heap needs thick ground, or its foot is seen under it
+        if name ~= "near" and not solid(c, r + 5) then high = 0 end -- so large a heap needs thick ground, or its foot is seen under it
         if name == "near" then for k = -1, 1 do if bare[r - 1] and bare[r - 1][c + k] then high = 0 end end end
         if high > 14 then
           local kind = kindOf(of.back, x + X, r * CELL + Y, seed)
@@ -233,6 +254,7 @@ function Heap.plan(p, at, hidden, shown, rest)
       end
     end end
   end
+  if LAYERS.far and not p.boss then stand("far", 96, 330, 2.1, 80) end
   if not p.boss then stand("back", 62, p.moonlit and 120 or 250, 1.3, 40) stand("near", 54, 84, 0.86, 60) end
 
   -- the black limbs: at most one to a pane, where it crosses nothing one has to see in time
@@ -245,14 +267,21 @@ function Heap.plan(p, at, hidden, shown, rest)
       end end
       return true
     end
+    -- a level one climbs through has shelves and ceilings everywhere: there they hang only at the top of the view, over nothing but air
+    local function free(c, r)
+      if not kit.tufts then return true end
+      if r > 6 then return false end
+      for y = r + 1, min(ROWS + PAD, r + 9) do for x = max(-PAD, c - 6), min(COLS + PAD, c + 6) do local ch = at(x, y) if ch ~= "." and ch ~= "#" or ch == "#" and math.abs(x - c) < 5 then return false end end end
+      return true
+    end
     local done = false
     for k = 0, 9 do
       local c = 5 + floor(hash(seed, k, 35) * 20)
       local r = 0
       while r < ROWS - 7 and not (solid(c, r) and not solid(c, r + 1)) do r = r + 1 end
-      if not done and solid(c - 4, r) and solid(c + 4, r) and solid(c, r) and not solid(c, r + 1) and not solid(c, r + 6) and hash(seed, 36) < 0.7 and plain(c - 9, c + 9, r - 1, r + 5) then
+      if not done and solid(c - 4, r) and solid(c + 4, r) and solid(c, r) and not solid(c, r + 1) and not solid(c, r + 6) and free(c, r) and hash(seed, 36) < 0.7 and plain(c - 9, c + 9, r - 1, r + 5) then
         local h, x, y = hash(seed, k), (c + 0.5) * CELL, (r + 1) * CELL
-        if hash(seed, 37) < 0.3 then put(out.black, "swag", pick(out.black, "swag", x, y, h), x, y - 40, 1.05 + 0.35 * h, 1, 1, 0.8)
+        if hash(seed, 37) < (kit.swags or 0.3) then put(out.black, "swag", pick(out.black, "swag", x, y, h), x, y - 40, 1.05 + 0.35 * h, 1, 1, 0.8)
         else for n = -1, 1 do put(out.black, "fringe", pick(out.black, "fringe", x, y, hash(seed, k, n + 5)), x + n * 104 + 30 * h, y - 26 - 12 * math.abs(n), 0.72 + 0.25 * hash(seed, n + 2), 1, 1) end end
         done = true
       end
@@ -264,8 +293,11 @@ function Heap.plan(p, at, hidden, shown, rest)
       local x, y = (i + h) * W / 5, (j + 1.5) * CELL
       if solid(floor(x / CELL), floor(y / CELL)) then
         local up, down = far(x, y, 0, -1), far(x, y, 0, 1)
-        if h < 0.3 and up > 120 and up < 200 and within(x - 90, x + 90, y - 20, y + 60) and within(x - LAYERS.close.drift, x + LAYERS.close.drift, y, y + 20) then put(out.close, "tuft", pick(out.close, "tuft", x, y, h), x, y + 190, 1, 1, y)
-        elseif h > 0.74 and down < 40 and up > 130 and within(x - 120, x + 120, y - 60, y) then put(out.close, "fringe", pick(out.close, "fringe", x, y, h), x, y - 96, 0.9, 1, y) end
+        if kit.tufts then -- a smaller one, but never over the air, below it either: here the ground can be thin
+          if h < kit.tufts and up > 90 and up < 200 and within(x - 100, x + 100, y - 20, y + 110) and within(x - LAYERS.close.drift, x + LAYERS.close.drift, y, y + 90) then put(out.close, "tuft", pick(out.close, "tuft", x, y, h), x, y + 110, 0.6, 1, y) end
+        elseif h < 0.3 and up > 120 and up < 200 and within(x - 90, x + 90, y - 20, y + 60) and within(x - LAYERS.close.drift, x + LAYERS.close.drift, y, y + 20) then put(out.close, "tuft", pick(out.close, "tuft", x, y, h), x, y + 190, 1, 1, y)
+        end
+        if h > 0.74 and free(floor(x / CELL), floor(y / CELL)) and down < 40 and up > 130 and within(x - 120, x + 120, y - 60, y) then put(out.close, "fringe", pick(out.close, "fringe", x, y, h), x, y - 96, 0.9, 1, y) end
       end
     end end
   end
@@ -274,13 +306,13 @@ function Heap.plan(p, at, hidden, shown, rest)
   return out
 end
 
-local sheets, quads
-local function load()
-  sheets, quads = {}, {}
-  local painted = love.image.newImageData("sprites/places/heap.png") -- once for all layers: reading it is the slow part
+local function load(kit)
+  local sheets, quads, LAYERS, Sheet = {}, {}, kit.layers, kit.sheet
+  kit.sheets, kit.quads = sheets, quads
+  local painted = love.image.newImageData(kit.painted) -- once for all layers: reading it is the slow part
   for name, l in pairs(LAYERS) do
     if l.front then
-      sheets.front = sheets.front or love.graphics.newImage("sprites/places/heapfront.png")
+      sheets.front = sheets.front or love.graphics.newImage(kit.front)
       sheets.front:setFilter("linear", "linear")
       sheets[name] = sheets.front
     elseif l.lag and math.abs(l.lag) > 0.1 then sheets[name] = Air.soften(painted, 2 * LENS * math.abs(l.lag), nil, 0.5)
@@ -302,9 +334,10 @@ local function load()
 end
 
 -- adds its layers to those of a pane
-function Heap.lay(batches, plan, look, rest)
-  if not sheets then load() end
-  local of = OF[look]
+function Heap.lay(batches, plan, look, rest, kit)
+  kit = kit or Heap.KIT
+  if not kit.sheets then load(kit) end
+  local sheets, quads, LAYERS, Sheet, of = kit.sheets, kit.quads, kit.layers, kit.sheet, kit.of[look]
   for layer, list in pairs(plan) do if #list > 0 then
     rest(true)
     local l = LAYERS[layer] or LAYERS.ground

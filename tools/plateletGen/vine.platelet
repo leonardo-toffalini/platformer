@@ -1,0 +1,17 @@
+style grotto
+floats
+shadow no
+param n = 0
+param hue = 0
+paint mo = plain color=(hue == 0 ? mossy : olive) base=2.5 span=4.6 rough=.5
+paint under = plain color=olive base=.9 span=2 rough=.4
+let c = 1 + floor(2.9 * rand(n, 1))
+for j in 0..c {
+  let x = (j - (c - 1) / 2) * .8
+  let long = 2.6 + 2.8 * rand(j, n)
+  let w = rand(j, n + 1) * 360
+  part v { for i in 0..210 {
+    let t = i / 210
+    let a = i * 137.5
+    ball at=(x + .26 * sin(w + t * 420) + cos(a) * .1, sin(a) * .1, 0 - t * long) r=(.075 * (.7 + .7 * rand(i, n))) paint=mo } }
+}

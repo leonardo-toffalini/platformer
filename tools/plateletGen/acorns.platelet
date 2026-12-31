@@ -1,0 +1,18 @@
+style grotto
+floats
+shadow no
+param n = 0
+param hue = 0
+paint nutp = plain color=nut base=2.9 span=3.8 rough=0
+paint capp = plain color=cap base=2.8 span=3.6 rough=.9
+let c = 3 + floor(4 * rand(n, 1))
+for i in 0..c {
+  let x = (i - (c - 1) / 2) * .62 + .2 * rand(i, n)
+  let r = .26 + .12 * rand(i, n + 1)
+  place at=(x, .5 * rand(i, n + 2), r * .9) turn=(0, 180 * rand(i, n + 3) - 90, 0) {
+    if rand(i, n + 5) > .25 { part nut_ { ball at=(0, 0, 0) r=(r * .85, r * .85, r * 1.15) paint=nutp
+      cone from=(0, 0, r) to=(0, 0, r * 1.45) r=(r * .2) r2=.01 blend=.05 paint=nutp } }
+    part cap_ { ball at=(0, 0, 0 - r * .55) r=(r, r, r * .68) paint=capp
+      rod from=(0, 0, 0 - r * 1.1) to=(.06, 0, 0 - r * 1.6) r=.035 paint=capp }
+  }
+}

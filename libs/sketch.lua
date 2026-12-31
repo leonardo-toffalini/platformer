@@ -1,11 +1,12 @@
 -- A sketch is a level made of plain shapes: solid walls, platforms, hazards and enemies, to try how it plays before it gets any art.
 -- `just sketch NAME` makes one, or opens it again, in the level editor (libs/editor.lua). It is a level like the others,
--- maps/<name>/layout.lua, with `sketch = true` in it: with that line nothing is painted, grown or lit, and without it it is dressed
--- like the rest. Here is what an empty one is, and how its shapes look. The frog, the enemies and the money keep their own pictures.
+-- maps/<name>/layout.lua, with `sketch = true` in it: with that line nothing is painted or lit, and without it it is dressed
+-- like the rest. When it is played, one of more than two screens has the scenery of libs/underwood.lua, which follows from its rows. Here is what an empty one is, and how its shapes look. The frog, the enemies and the money keep their own pictures.
 local Sketch = {}
 
 local CELL, PW, PH = 32, 960, 640
 local AIR, WALL, TOP, LEDGE = { 0.15, 0.16, 0.18 }, { 0.42, 0.44, 0.47 }, { 0.6, 0.62, 0.65 }, { 0.72, 0.74, 0.77 }
+local WOOD = { 0.045, 0.07, 0.05 } -- under the scenery of libs/underwood.lua
 local HURTS = { 0.86, 0.3, 0.27 }
 local POST, LIT = { 0.5, 0.45, 0.32 }, { 1, 0.8, 0.35 }
 
@@ -67,17 +68,19 @@ function Sketch.air()
   love.graphics.setColor(1, 1, 1)
 end
 
--- all of a pane but its enemies
-function Sketch.draw(p)
+-- all of a pane but its enemies. dressed: libs/underwood.lua has drawn the walls and platforms
+function Sketch.draw(p, dressed)
   local lg = love.graphics
-  lg.setColor(WALL)
-  for _, s in ipairs(p.solids) do lg.rectangle("fill", s.x, s.y, s.w, s.h) end
-  lg.setColor(TOP) -- where one can stand
-  for r = 1, 19 do for c = 0, 29 do
-    if p.cells[r][c] == "#" and p.cells[r - 1][c] ~= "#" and not (p.areas and p.areas[(r - 1) * 30 + c] and p.areas[(r - 1) * 30 + c].k < 1) then lg.rectangle("fill", c * CELL, r * CELL, CELL, 4) end
-  end end
-  lg.setColor(LEDGE)
-  for _, s in ipairs(p.oneways) do lg.rectangle("fill", s.x, s.y, s.w, s.h) end
+  if not dressed then
+    lg.setColor(WALL)
+    for _, s in ipairs(p.solids) do lg.rectangle("fill", s.x, s.y, s.w, s.h) end
+    lg.setColor(TOP) -- where one can stand
+    for r = 1, 19 do for c = 0, 29 do
+      if p.cells[r][c] == "#" and p.cells[r - 1][c] ~= "#" and not (p.areas and p.areas[(r - 1) * 30 + c] and p.areas[(r - 1) * 30 + c].k < 1) then lg.rectangle("fill", c * CELL, r * CELL, CELL, 4) end
+    end end
+    lg.setColor(LEDGE)
+    for _, s in ipairs(p.oneways) do lg.rectangle("fill", s.x, s.y, s.w, s.h) end
+  end
   lg.setColor(HURTS)
   for _, hz in ipairs(p.hazards) do spikes(hz) end
   for _, sh in ipairs(p.shrines) do -- a lantern: a post, and its light once it is lit
@@ -115,10 +118,25 @@ function Sketch.words(p)
   local lg, was = love.graphics, love.graphics.getFont()
   small = small or lg.newFont(20)
   lg.setFont(small)
-  lg.setColor(0.95, 0.9, 0.75, 0.85)
-  for _, w in ipairs(p.def.words) do lg.print(w[1], math.floor(w[2] * CELL), math.floor(w[3] * CELL)) end
+  for _, w in ipairs(p.def.words) do
+    local x, y = math.floor(w[2] * CELL), math.floor(w[3] * CELL)
+    lg.setColor(0.03, 0.05, 0.04, 0.8) -- to be read before the scenery too
+    for _, d in ipairs({ { -2, 0 }, { 2, 0 }, { 0, -2 }, { 0, 2 }, { 1, 2 } }) do lg.print(w[1], x + d[1], y + d[2]) end
+    lg.setColor(0.95, 0.9, 0.75)
+    lg.print(w[1], x, y)
+  end
   lg.setFont(was)
   lg.setColor(1, 1, 1)
+end
+
+-- whether x, y of a pane is on its words
+function Sketch.written(p, x, y)
+  for _, w in ipairs(p.def.words or {}) do
+    local lines, long = 0, 0
+    for line in w[1]:gmatch("[^\n]+") do lines, long = lines + 1, math.max(long, #line) end
+    if x > w[2] * CELL - 16 and x < w[2] * CELL + long * 11 + 16 and y > w[3] * CELL - 16 and y < w[3] * CELL + lines * 24 + 16 then return true end
+  end
+  return false
 end
 
 -- the doors that the cages of light hold: shut, with a lamp for every cage, lit once that one is open
@@ -133,14 +151,15 @@ function Sketch.drawDoors(doors, open, all)
 end
 
 -- the false walls (7) and what only they lead to: wall, until the frog has gone in
-function Sketch.drawCovers(p)
+function Sketch.drawCovers(p, dressed)
   if not p.areas then return end
   local lg = love.graphics
   for r = 0, 19 do for c = 0, 29 do
     local a = p.areas[r * 30 + c]
     if a and a.k < 1 then
-      lg.setColor(WALL[1], WALL[2], WALL[3], 1 - a.k) lg.rectangle("fill", c * CELL, r * CELL, CELL, CELL)
-      if r > 0 and p.cells[r - 1][c] ~= "#" and not p.areas[(r - 1) * 30 + c] then
+      local wall = dressed and WOOD or WALL
+      lg.setColor(wall[1], wall[2], wall[3], 1 - a.k) lg.rectangle("fill", c * CELL, r * CELL, CELL, CELL)
+      if not dressed and r > 0 and p.cells[r - 1][c] ~= "#" and not p.areas[(r - 1) * 30 + c] then
         lg.setColor(TOP[1], TOP[2], TOP[3], 1 - a.k) lg.rectangle("fill", c * CELL, r * CELL, CELL, 4)
       end
     end

@@ -1,0 +1,15 @@
+style grotto
+floats
+shadow no
+param n = 0
+param hue = 0
+paint cp = plain color=(hue == 0 ? oak : barky) base=3 span=3.6 rough=.2
+paint st = plain color=bone base=1.6 span=2.6 rough=.2
+for i in 0..3 {
+  let x = (i - 1) * 1.7 + .5 * rand(i, n)
+  let h = 2.2 + 3.6 * rand(i, n + 1)
+  let r = .9 + .8 * rand(i, n + 2)
+  let q = x + .9 * (rand(i, n + 4) - .5)
+  part stalk { tube path=[(x, 0, -.1), (x, 0, h * .5), (q, 0, h)] r=[r * .22, r * .13] paint=st }
+  part cap { lathe at=(q, 0, h) path=[(0, r * .7), (r * .45, r * .6), (r * .85, r * .3), (r * 1.05, -.05), (r * .8, .02), (0, .1)] paint=cp }
+}

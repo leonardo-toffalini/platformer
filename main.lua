@@ -46,6 +46,7 @@ local DebugPanel = require("libs.debugpanel")
 local Editor = require("libs.editor")
 local Sketch = require("libs.sketch")
 local Grotto = require("libs.grotto")
+local Underwood = require("libs.underwood")
 local Pearls = require("libs.pearls")
 
 local T = {
@@ -317,6 +318,18 @@ local function restart()
 end
 
 -- what is alive in a pane for as long as the level is loaded
+-- the scenery of a pane of a sketch, to be laid when it comes near
+local function dress(p)
+  local top, bottom = 1e9, -1e9
+  for _, q in pairs(room.byId) do top, bottom = math.min(top, q.gy), math.max(bottom, q.gy) end
+  p.dress = Underwood.new(p, Underwood.lookOf(p, top, bottom), function(c, r) return room:cellAt(p, c, r) or "#" end, function(c, r) return room:areaAt(p, c, r) end, function(x, y, ground) -- ground: for what words can be written over
+    local q = room:neighbour(p, math.floor(x / PW) - p.gx, math.floor(y / PH) - p.gy) or p
+    x, y = x - q.gx * PW, y - q.gy * PH
+    local s = q.shop
+    return not ground and Sketch.written(q, x, y) or s and y > s.y - 7 * 32 and (y < s.y or math.abs(x - s.pool) < 120) and s:clear(x, y) or false
+  end)
+end
+
 local function furnish(p)
   for i, sh in ipairs(p.shrines) do p.shrines[i] = Shrine.new(sh.x, sh.y) end
   p.cradles = {}
@@ -354,7 +367,10 @@ local function loadLevel(level, name)
   end
   room:startPainting(startPane)
   if lighting then lighting.haze:enter(room) end -- at the start there is none yet: love.load does it
-  if room.sketch then return end -- nothing grows in it
+  if room.sketch then -- nothing grows in it, but one with a few screens gets its scenery, which follows from its rows
+    if Underwood.dresses(room.layout) then for _, p in pairs(room.byId) do dress(p) end end
+    return
+  end
   local rooted = {} -- where the roots that hold the door run, 16 pixels to a place, and a place around them
   for _, root in ipairs(room.roots) do for i = 1, #root.points, 6 do
     local x, y = math.floor(root.points[i].x / 16), math.floor(root.points[i].y / 16)
@@ -417,6 +433,7 @@ local function rework(p)
   if not ok then return nil, why end
   p.keeper = nil
   furnish(p)
+  if p.dress then for dy = -1, 1 do for dx = -1, 1 do local q = room:neighbour(p, dx, dy) if q then dress(q) end end end end -- the scenery reaches over the edges
   if p.enemies then wakePane(p) lightPanes() end
   return true
 end
@@ -1117,7 +1134,8 @@ function love.update(dt)
   updateMoney(dt)
   for _, n in ipairs(near) do if n.pane.shop then n.pane.shop:update(dt, n.pane == pane and not fall and not death and player or nil) end end
   Breeze.update(dt)
-  if not room.sketch then for _, n in ipairs(near) do if n.pane.moss:grow(0.001) then break end end end -- a little every step, before it comes into view
+  if not room.sketch then for _, n in ipairs(near) do if n.pane.moss:grow(0.001) then break end end
+  elseif pane.dress and not editor.open then for _, n in ipairs(near) do if n.pane.dress:grow(0.001) then break end end end -- a little every step, before it comes into view
   for _, n in ipairs(near) do inPane(n, function() -- what only gives way to the frog
     local frog = not fall and not death and player or nil
     n.pane.toys:update(dt, frog)
@@ -1234,14 +1252,16 @@ function portrait(p)
 end
 
 -- a sketch: the panes of list as plain shapes, and what is alive in them
-function drawBoxes(list)
-  eachPane(function(n) if not n.pane.enemies then wakePane(n.pane) end Sketch.air() end, list)
+function drawBoxes(list, dressed) -- dressed: with the scenery of libs/underwood.lua
+  eachPane(function(n) if not n.pane.enemies then wakePane(n.pane) end if not dressed then Sketch.air() end end, list)
   eachPane(function(n) if n.pane.shop then n.pane.shop:drawBack() end end, list)
-  eachPane(function(n) Sketch.draw(n.pane) Sketch.boss(n.pane) Sketch.words(n.pane) Pearls.drawCups(n.pane) n.pane.toys:draw() if n.pane.shop then n.pane.shop:draw() end end, list)
+  if dressed then eachPane(function(n) n.pane.dress:drawBody() n.pane.dress:draw("ground") end, near) end
+  eachPane(function(n) Sketch.draw(n.pane, dressed) end, list)
+  eachPane(function(n) Sketch.boss(n.pane) Sketch.words(n.pane) Pearls.drawCups(n.pane) n.pane.toys:draw() if n.pane.shop then n.pane.shop:draw() end end, list)
   local open, enough = knotsOpen()
   if not enough then eachPane(function(n) Sketch.drawDoors(n.pane.doors, open, room.knots) end, list) end
   eachPane(function(n) for _, e in ipairs(n.pane.enemies) do atmosphere.impact:drawEnemy(e) end end, list)
-  eachPane(function(n) Sketch.drawCovers(n.pane) end, list)
+  eachPane(function(n) Sketch.drawCovers(n.pane, dressed) if dressed then n.pane.dress:drawCovers() end end, list)
   love.graphics.setColor(1, 1, 1)
 end
 
@@ -1266,15 +1286,29 @@ local function drawSketch(wx, wy)
   local painted = room.layout.scene == "grotto" and not editor.open
   local vx, vy = pane.gx * PW - wx, pane.gy * PH - wy -- where the view is in the level
   if painted then Grotto.behind(vx, vy, lighting.time) end
+  local dressed, fog = pane.dress and not editor.open, nil
+  local ex, ey = eye()
+  local function layers(l) eachPane(function(n) n.pane.dress:draw(l, ex - n.pane.gx * PW, ey - n.pane.gy * PH, fog) end, near) end
+  local function each(list) love.graphics.push() love.graphics.translate(wx, wy) for _, l in ipairs(list) do if panel.show.shapes or not Underwood.LAYERS[l].front then layers(l) end end love.graphics.pop() end
+  if dressed then
+    eachPane(function(n) if cam:shows(n.ox, n.oy, 160) then n.pane.dress:grow() end end, near) -- no time left to spread it
+    local k = (ey - pane.gy * PH) / PH -- how far toward the pane below, or above
+    local q = k ~= 0 and room:neighbour(pane, 0, k > 0 and 1 or -1)
+    fog = Underwood.fog(pane.dress.look, q and q.dress.look, math.min(1, math.abs(k)))
+    if panel.show.distance then Underwood.drawFar(vx, vy, windowWidth, windowHeight, fog) else love.graphics.clear(fog) end
+    if panel.show.behind then each(Underwood.BEHIND) end
+  end
   love.graphics.push()
   love.graphics.translate(wx, wy)
-  if not painted then drawBoxes(seen) end
+  if not painted then drawBoxes(seen, dressed) end
   purse:draw(pane)
   if death then player:drawDead(death:pose())
   elseif not (fall and fall.phase == "in" and fadeAlpha > 0.95) then player:draw() end
   eachPane(function(n) n.pane.toys:draw(true) if n.pane.shop then n.pane.shop:drawWater() end end)
   love.graphics.pop()
-  if painted then Grotto.before(vx, vy, lighting.time) Lighting.vignette(windowWidth, windowHeight) end
+  if dressed and panel.show.front then each(Underwood.BEFORE) end
+  if painted then Grotto.before(vx, vy, lighting.time) end
+  if painted or dressed then Lighting.vignette(windowWidth, windowHeight) end
   love.graphics.setBlendMode("add")
   for _, n in ipairs(seen) do if n.pane.shop then n.pane.shop:drawGlow(lighting, wx + n.ox, wy + n.oy) end end
   spit:glow(lighting, wx, wy)

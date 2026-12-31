@@ -1,0 +1,32 @@
+style grotto
+floats
+shadow no
+param n = 0
+param hue = 0
+paint mo = plain color=(hue == 0 ? mossy : olive) base=2.5 span=4.6 rough=.5
+paint under = plain color=olive base=.9 span=2 rough=.4
+def mound(x, y, rx, rz, ry=.7, z=0, grains=260, r=.085) {
+  ball at=(x, y, z) r=(rx * .95, ry * .95, rz * .95) paint=mo
+  for i in 0..grains {
+    let h = -.35 + 1.33 * (i + .5) / grains
+    let a = i * 137.5 + 40 * rand(i, n)
+    let q = sqrt(max(0, 1 - h * h))
+    let k = .97 + .07 * rand(i, n + 7)
+    ball at=(x + cos(a) * q * rx * k, y + sin(a) * q * ry * k, z + h * rz * k) r=(r * (.75 + .6 * rand(i, n + 3))) paint=mo
+  }
+}
+paint pet = plain color=(hue == 0 ? ivory : purple) base=4.2 span=2 rough=0
+paint mid = plain color=yellow base=4 span=1 rough=0
+let rx = 1.1 + .8 * rand(n, 1)
+let rz = .55 + .6 * rand(n, 2)
+part a { mound x=0 y=0 rx=rx rz=rz }
+for i in 0..14 {
+  let h = .15 + .75 * rand(i, n)
+  let q = sqrt(1 - h * h)
+  let s = (rand(i, n + 1) * 2 - 1) * .9
+  let x = s * q * rx
+  let y = sqrt(max(0, q * q - s * s * q * q)) * .75 + .1
+  let z = h * rz + .06
+  part flower { for k in 0..5 { ball at=(x + .075 * cos(k * 72 + i * 20), y, z + .075 * sin(k * 72 + i * 20)) r=(.05, .03, .05) paint=pet } }
+  part eye { ball at=(x, y + .03, z) r=.03 paint=mid }
+}

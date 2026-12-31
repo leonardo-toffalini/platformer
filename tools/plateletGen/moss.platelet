@@ -1,0 +1,24 @@
+style grotto
+floats
+shadow no
+param n = 0
+param hue = 0
+paint mo = plain color=(hue == 0 ? mossy : olive) base=2.5 span=4.6 rough=.5
+paint under = plain color=olive base=.9 span=2 rough=.4
+def mound(x, y, rx, rz, ry=.7, z=0, grains=260, r=.085) {
+  ball at=(x, y, z) r=(rx * .95, ry * .95, rz * .95) paint=mo
+  for i in 0..grains {
+    let h = -.35 + 1.33 * (i + .5) / grains
+    let a = i * 137.5 + 40 * rand(i, n)
+    let q = sqrt(max(0, 1 - h * h))
+    let k = .97 + .07 * rand(i, n + 7)
+    ball at=(x + cos(a) * q * rx * k, y + sin(a) * q * ry * k, z + h * rz * k) r=(r * (.75 + .6 * rand(i, n + 3))) paint=mo
+  }
+}
+
+let s = floor(n / 2)
+let m = n - 5 * floor(n / 5)
+part a { mound x=0 y=0 rx=(1.1 + .7 * rand(n, 1)) rz=(.8 + .8 * rand(n, 2)) }
+if m != 0 { part b { mound x=(1.1 + .5 * rand(n, 4)) y=.25 rx=(.7 + .5 * rand(n, 5)) rz=(.5 + .5 * rand(n, 6)) } }
+if m > 1 { part c { mound x=(-1 - .5 * rand(n, 8)) y=.35 rx=(.6 + .4 * rand(n, 9)) rz=(.4 + .4 * rand(n, 10)) } }
+if m > 3 { part d { mound x=(.3 - rand(n, 11)) y=.6 rx=.8 rz=(.35 + .3 * rand(n, 12)) } }

@@ -1,0 +1,20 @@
+style grotto
+floats
+shadow no
+param n = 0
+param hue = 0
+paint f = plain color=(hue == 0 ? oak : hue == 1 ? mossy : olive) base=2.8 span=4 rough=.1
+paint v = plain color=(hue == 0 ? oak : hue == 1 ? mossy : olive) base=4 span=2 rough=0
+let c = 5 + floor(4 * rand(n, 1))
+let long = 1.1 + .8 * rand(n, 2)
+for i in 0..c {
+  let j = i * 2 < c ? i * 2 : (c - 1 - i) * 2 + 1
+  let u = (j + .5) / c * 2 - 1
+  let a = u * 74 + 14 * (rand(i, n) - .5)
+  let l = long * (.75 + .35 * rand(i, n + 1))
+  let y = i * .09
+  place at=(.1 * u, y, 0) turn=(0, a, 0) {
+    part leaf_ { ball at=(0, 0, l * .55) r=(l * (.13 + .07 * rand(n, 3)), .07, l * .5) paint=f }
+    part vein { rod from=(0, .06, .1) to=(0, .075, l * .85) r=.014 paint=v }
+  }
+}

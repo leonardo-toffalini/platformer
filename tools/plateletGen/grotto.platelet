@@ -1,0 +1,59 @@
+# The style of what the first level is dressed in: seen from the side, lit from the upper left, in the colors of the moss grotto study
+# (tools/spriteGen/grotto.py). Everything here is drawn by Platelet, https://github.com/corasan/platelet
+name grotto
+scale 40
+camera tilt=10 turn=0
+sun (-.35, .45, .85)
+person 1
+tile (44, 4, 44)
+fps 10
+finish inked
+dither 0
+
+ramp ink #0b0a12
+ramp grey #22242e #3f4350 #636876 #8b909c #b5b9c0 #e4e5e4
+ramp brown #20130f #452a1f #704631 #996644 #c08e5f #e5c08e
+ramp red #2f1228 #601d35 #9a2f38 #cd4f38 #ea8547 #f8bd78
+ramp orange #3a1712 #75301a #b25a22 #e08c35 #f5bd60 #ffe6a4
+ramp yellow #3b2411 #74501c #b0842b #dcb344 #f2d977 #fdf4c0
+ramp green #14282e #22463a #3d683b #6a8b3c #a3ab45 #dfd272
+ramp teal #10243c #184660 #23707f #3a9d9b #74cbb4 #c8f3d8
+ramp blue #14183c #202f66 #2f5296 #4680c0 #76b2de #bfe4f4
+ramp purple #1e1236 #3c2262 #64388c #9058ae #bd88cc #e9c4e4
+ramp skin #2a1410 #83503a #bd8063 #e2a67f #f4bf98 #fbd9b9
+ramp steel #14161c #30343e #50565f #767d85 #9da5aa #d6dad8
+ramp coal #0a0a0e #1c1e25 #2f323c #474b57 #696e7a #a0a4ad
+ramp leather #160c08 #3b231a #5e3825 #7f5234 #9f6e46 #c49765
+ramp gold #1e1006 #533515 #865c24 #bb8c41 #dfb65f #f7e4a8
+ramp fire #8a2f1f #c9501f #f0842a #ffb63f #ffdc7a #fff6cf
+
+ramp nut #2a1226 #5a2630 #93452f #c87536 #eba54f #fbd98c
+ramp cap #1e1226 #3c2236 #5e3a3c #876046 #b08c5c #d8bf86
+ramp ivory #3a2a3c #6b5560 #a08a7c #d0ba98 #efe0bc #fffbe6
+ramp sky #141430 #252c58 #3a4f86 #5a7db0 #8cb0d4 #cfe6f2
+ramp rust #22100f #4a2019 #7e3a22 #b0602f #d79049 #f3cb86
+ramp birch #1e1226 #46303a #7a5648 #a9805c #d2ad7c #f3dfb2
+ramp mossy #0c1a0e #17330f #2b5711 #437d15 #62a31d #8cc934
+ramp olive #0b150c #16290e #2a4611 #446417 #648421 #8aa838
+ramp oak #0b1a18 #143028 #214c38 #336c45 #54914c #8cc063
+ramp dry #170f0f #2e1d18 #4e3022 #744a2b #9c6b3a #c99c5c
+ramp sandy #14141a #28282c #434240 #625f56 #878271 #b5ac92
+ramp umber #140d0d #2b1b18 #4a2f24 #6b4530 #8f6140 #ba8c5e
+ramp sea #10202a #1d3b46 #315f66 #52898a #84b6ac #c9ead6
+ramp bone #1c1a1e #3c3936 #625d50 #8b856d #b3ac8c #dcd6b4
+ramp straw #15150c #2c2c16 #4a4a20 #6d6a2c #98903f #c9bd68
+ramp slate #0e1420 #1d2733 #33404d #4e5d68 #74828a #a7b2ae
+ramp barky #120e12 #241b1c #3d2d29 #5b4336 #806048 #ae8a66
+ramp dusk #140f22 #241b38 #3a2c50 #57466c #7f6d8f #b0a2b8
+ground green step=1.6
+
+# Paints that the kits use when nobody names another one.
+paint planks_old = planks color=brown
+paint cobble = stone color=grey
+paint pebble = rock color=grey rough=.5
+paint iron = metal color=steel base=1.4 rough=.3
+paint brass = metal color=gold base=1.6
+paint bark = wood color=brown base=.9 rough=.8
+paint needles = plain color=green base=.6 span=2.6
+paint foliage = plain color=green base=1 span=3.2
+paint glowglass = glow color=fire base=3.6

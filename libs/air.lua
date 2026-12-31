@@ -75,9 +75,9 @@ Air.EFFECT = [[
     return vec4(mix(c.rgb, fog.rgb, fog.a), c.a);
   }]]
 local shader
-function Air.begin(look, much, sway)
+function Air.begin(look, much, sway) -- look: or a color
   shader = shader or love.graphics.newShader(Air.EFFECT)
-  local s, c = sway or shader, Air.FOG[look]
+  local s, c = sway or shader, type(look) == "table" and look or Air.FOG[look]
   s:send("fog", { c[1], c[2], c[3], much or 0 })
   love.graphics.setShader(s)
 end

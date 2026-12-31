@@ -1,0 +1,13 @@
+style grotto
+floats
+shadow no
+param n = 0
+param hue = 0
+paint bk = bark color=(hue == 1 ? umber : barky) base=2.6 span=3.6 rough=.5
+let c = 3 + floor(5 * rand(n, 1))
+for i in 0..c {
+  let x = (i - (c - 1) / 2) * .42 + .15 * rand(i, n)
+  let l = 1.2 + 2.6 * rand(i, n + 1)
+  let w = rand(i, n + 2) * 360
+  part r_ { tube path=[(x, .3 * rand(i, n + 3), .15), (x + .22 * sin(w), .1, 0 - l * .35), (x - .2 * sin(w * 1.6), .1, 0 - l * .7), (x + .22 * sin(w * 2.1), .1, 0 - l)] r=[.09 + .09 * rand(i, n + 4), .018] bends=6 paint=bk }
+}

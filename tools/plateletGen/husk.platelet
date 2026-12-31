@@ -1,0 +1,20 @@
+style grotto
+floats
+shadow no
+param n = 0
+param hue = 0
+paint sh = plain color=slate base=2.9 span=4 rough=.3
+let c = 8 + floor(5 * rand(n, 1))
+let rx = 1 + .8 * rand(n, 2)
+let rz = .8 + .8 * rand(n, 3)
+let a0 = 178 - 20 * rand(n, 4)
+let a1 = 10 + 60 * rand(n, 5)
+for i in 0..c {
+  let t = i / (c - 1)
+  let a = mix(a0, a1, t)
+  let k = .75 + .5 * sin(180 * (.12 + .75 * t))
+  place at=(cos(a) * rx, 0, sin(a) * rz) turn=(0, 90 - a, 0) {
+    part plate_ { ball at=(0, 0, 0) r=((rx + rz) * 1.75 / c * .62, .42 * k, .23 * k) paint=sh }
+    part leg { cone from=(0, .1, -.08) to=(-.12, .15, -.5 * k) r=.075 r2=.012 paint=sh }
+  }
+}

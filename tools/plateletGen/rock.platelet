@@ -1,0 +1,11 @@
+style grotto
+floats
+shadow no
+param n = 0
+param hue = 0
+paint rk = rock color=(hue == 0 ? slate : hue == 1 ? sandy : slate) base=2.7 span=3.6 rough=.4 also=mossy moss=(.15 + .5 * rand(n, 1))
+let m = n - 4 * floor(n / 4)
+part a { boulder on=(0, 0, 0) size=(1.4 + 1.4 * rand(n, 2), 1.4, .8 + 1.1 * rand(n, 3)) seed=(n + 1) lean=(.4 * rand(n, 4) - .2) paint=rk }
+if m > 0 { part b { boulder on=(1.2 + .5 * rand(n, 5), .5, 0) size=(1 + .7 * rand(n, 6), 1.1, .5 + .6 * rand(n, 7)) seed=(n + 21) paint=rk } }
+if m > 1 { part c { boulder on=(-1.2 - .4 * rand(n, 8), .5, 0) size=(.8 + .6 * rand(n, 9), 1, .4 + .6 * rand(n, 10)) seed=(n + 41) paint=rk } }
+if m > 2 { for i in 0..5 { part p { boulder on=(-1.4 + .7 * i + .2 * rand(i, n), 1, 0) size=(.5 + .2 * rand(i, n + 1), .5, .3 + .2 * rand(i, n + 2)) seed=(n + i * 3) paint=rk } } }

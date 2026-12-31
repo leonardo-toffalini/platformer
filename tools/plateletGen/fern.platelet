@@ -1,0 +1,27 @@
+style grotto
+floats
+shadow no
+param n = 0
+param hue = 0
+paint f = plain color=(hue == 0 ? mossy : hue == 1 ? oak : olive) base=2.9 span=3.4 rough=.1
+let c = 5 + floor(4 * rand(n, 1))
+let long = 1.5 + .9 * rand(n, 2)
+for i in 0..c {
+  let u = (i + .5) / c * 2 - 1 + .15 * (rand(i, n) - .5)
+  let l = long * (.8 + .3 * rand(i, n + 1)) * (1 - .18 * abs(u))
+  let y = .25 * rand(i, n + 2)
+  let droop = .5 + .3 * rand(i, n + 3)
+  part frond {
+    for k in 0..15 {
+      let t = (k + 1) / 15
+      let a = u * 68 * (.35 + .9 * t)
+      let px = l * t * sin(a)
+      let pz = l * t * cos(a) * (1 - droop * .4 * t * abs(u))
+      let w = l * .21 * sin(180 * (.1 + .88 * t)) + .03
+      for s in [-1, 1] {
+        ball at=(px + s * cos(a) * w * .5, y, pz - s * sin(a) * w * .5) r=(w * .55, .03, .042) turn=(0, a - s * 24, 0) paint=f
+      }
+      ball at=(px, y, pz) r=.03 paint=f
+    }
+  }
+}

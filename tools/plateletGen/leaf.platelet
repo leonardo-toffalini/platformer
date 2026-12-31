@@ -1,0 +1,22 @@
+style grotto
+floats
+shadow no
+param n = 0
+param hue = 0
+paint l = plain color=(hue == 0 ? oak : hue == 1 ? dry : olive) base=2.9 span=4.4 rough=.4
+paint u = plain color=(hue == 0 ? oak : hue == 1 ? dry : olive) base=.8 span=1.6 rough=0
+def heap(x, y, rx, rz, c=120) {
+  ball at=(x, y, 0) r=(rx * .86, .6, rz * .86) paint=u
+  for i in 0..c {
+    let h = 1 - 1.25 * (i + .5) / c
+    let a = 180 * rand(i, n + 2) + 0
+    let q = sqrt(max(0, 1 - h * h))
+    let px = x + cos(a) * q * rx
+    let pz = h * rz
+    part leaf_ { ball at=(px, y + sin(a) * q * .62 + .04 * rand(i, 5), pz) r=(.15 + .07 * rand(i, 3), .035, .075 + .03 * rand(i, 4)) turn=(-35 + 25 * h, 65 - 130 * rand(i, n + 9) , 25 * cos(a)) paint=l }
+  }
+}
+let m = n - 4 * floor(n / 4)
+heap x=0 y=0 rx=(1.1 + .6 * rand(n, 1)) rz=(.8 + .7 * rand(n, 2)) c=150
+if m != 1 { heap x=(1.1 + .4 * rand(n, 4)) y=.35 rx=(.8 + .4 * rand(n, 5)) rz=(.5 + .4 * rand(n, 6)) c=80 }
+if m > 1 { heap x=(-1.1 - .4 * rand(n, 8)) y=.4 rx=(.7 + .4 * rand(n, 9)) rz=(.4 + .4 * rand(n, 10)) c=70 }
