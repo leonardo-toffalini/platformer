@@ -1,0 +1,58 @@
+# The acorn weevil of the first level (libs/weevil.lua), drawn by build.py beside this. It turns about (.1, 0, .42)
+style hollow
+param roll = 0
+param pitch = 0
+param t = 0
+param walk = 0
+param fold = 0
+param flail = 0
+param dip = 0
+param bob = 0
+param tilt = 0
+floats
+shadow no
+paint nutp = plain color=nut base=2.9 span=3.8 rough=0
+paint streak = plain color=nut base=2.1 span=3 rough=0
+paint capp = plain color=cap base=3.3 span=3.2 rough=0
+paint pale = plain color=ivory base=3.6 span=2.2 rough=0
+paint leg = plain color=nut base=1.8 span=2 rough=0
+paint warm = plain color=rust base=2.9 span=2.6 rough=0
+key K=[ink, 0] O=[rust, 4]
+# t: 0 to 1 through a step, or through a kick when it is stuck or on its back
+place turn=(0, tilt, 0) about=(.1, 0, -.62) { place turn=(0, pitch, 0) about=(.1, 0, .42) { place turn=(roll, 0, 0) about=(.1, 0, .42) {
+  for i in 0..3 { for e in [-1, 1] {
+    let x = -.14 + i * .22
+    let s = i - 1
+    let ph = (i + (e > 0 ? 0 : 1)) * .5 + t
+    # u: where it is in its step. First half: the foot stands and the body passes over it, at an even speed. Second half: lifted, it swings ahead
+    let u = ph - floor(ph)
+    let go = walk * .13 * (u < .5 ? 1 - 4 * u : 0 - cos((u - .5) * 360))
+    let up = walk * .10 * (u < .5 ? 0 : sin((u - .5) * 360)) + flail * (.05 + .09 * sin(ph * 360))
+    let sw = flail * .10 * cos(ph * 360 + i * 60)
+    let y = e > 0 ? .32 : .25
+    let foot = mix((x + s * .14 + go + sw, e * y, .02 + up), (x - .19 + sw * .5, e * (y - .03), .17 + up * .5), fold)
+    let kneep = mix((x + s * .10 + go * .5 + sw * .5, e * y, .17 + up * .6), (x - .07, e * y, .13 + up * .3), fold)
+    part leg_ { tube path=[(x, e * .2, .26), kneep, foot] r=[.045, .03] paint=leg }
+  } }
+  place at=(0, 0, bob) {
+    part nut { ball at=(-.06, 0, .46) r=(.42, .33, .33) paint=nutp
+      cone from=(-.4, 0, .47) to=(-.60, 0, .50) r=.09 r2=.015 blend=.08 paint=nutp
+      for a in 0..8 { tube path=[(.06, cos(a * 45 + 12) * .326, .46 + sin(a * 45 + 12) * .326), (-.14, cos(a * 45 + 12) * .323, .46 + sin(a * 45 + 12) * .323), (-.32, cos(a * 45 + 12) * .262, .463 + sin(a * 45 + 12) * .262)] r=.013 paint=streak } }
+    part capr { ball at=(.22, 0, .46) r=(.20, .37, .37) paint=capp
+      ring at=(.11, 0, .46) r=.325 thick=.045 turn=(0, 90, 0) paint=capp }
+    for b in 0..2 { for a in 0..12 { let q = a * 30 + b * 15
+      part scale { ball at=(.17 + b * .13, cos(q) * (.355 - b * .06), .46 + sin(q) * (.355 - b * .06)) r=(.08, .06, .06) paint=capp } } }
+    place at=(.46, 0, .40) turn=(0, dip, 0) {
+      part head { ball at=(0, 0, 0) r=(.16, .19, .18) paint=warm }
+      part snout {
+        if fold > .5 { cone from=(.1, 0, -.02) to=(.72, 0, -.05) r=.055 r2=.012 paint=pale } else { tube path=[(.10, 0, 0), (.32, 0, .03), (.54, 0, -.04), (.64, 0, -.16)] r=[.055, .014] bends=6 paint=pale }
+      }
+      part feeler { mirror { tube path=[(.24, .05, .03), mix((.32, .1, .20 + bob), (.16, .12, .2), fold), mix((.46, .1, .20 + bob * 2), (.02, .12, .28), fold)] r=.016 paint=leg } }
+      stamp eye at=(.05, .18, .04) x=-1 y=-1 {
+        | KKK
+        | KOK
+        | KKK
+      }
+    }
+  }
+} } }

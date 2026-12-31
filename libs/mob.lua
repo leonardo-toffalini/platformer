@@ -1,5 +1,6 @@
 local Beetle = require("libs.beetle")
 local cells = require("sprites.enemies.cells")
+for sheet, c in pairs(require("sprites.platelet-cells")) do cells[sheet] = c end -- drawn by tools/platelet/build.py
 
 -- What the later mobs share. As with the beetle, state is "crawl" while it lives and "tumble" once it is beaten; mode is
 -- what it is doing. A mob has a function for each mode in DO, and shows the animation of that name, or the one SHOW gives.
@@ -103,6 +104,13 @@ function Mob:draw()
   if self.flies then self:drawFrame(tag, self.since, self:middle(), self.y + self.h / 2, tumbling and self.rot)
   elseif tumbling then self:drawFrame(tag, self.clock, self:middle(), self.y + self.h / 2, self.rot, self.dir, self.h / 2)
   else self:drawFrame(tag, self.since, self:middle(), self:feet()) end
+  love.graphics.setColor(1, 1, 1)
+end
+
+-- one picture of a tag of those sheets, counted from 0 and round again; a: see-through
+function Mob:drawPicture(tag, i, x, y, dir, a, sheet)
+  love.graphics.setColor(1, 1, 1, (a or 1) * (self.alpha or 1))
+  self:drawFrame(tag, i % cells[sheet or self.sheet].tags[tag][2] + 0.5, x, y, 0, dir, nil, sheet)
   love.graphics.setColor(1, 1, 1)
 end
 

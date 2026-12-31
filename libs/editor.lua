@@ -57,7 +57,7 @@ local GROUPS = {
   } },
   { "Enemies", {
     { "z", "caterpillar", "Inches back and forth here. Only hurts to touch." }, { "B", "beetle", "Stands on the ground or a ledge." }, { "F", "fly", "Hovers here.", on = "ceiling" },
-    { ":", "acorn weevil", "Walks on the ceiling over it and drops when the frog comes near. No art yet.", on = "ceiling" }, { "/", "nuthatch", "Rare and tough. Hangs on the nearest wall and lunges across the room. No art yet.", on = "left" },
+    { ":", "acorn weevil", "Walks on the ceiling over it and drops when the frog comes near.", on = "ceiling" }, { "/", "nuthatch", "Rare and tough. Hangs on the nearest wall and lunges across the room.", on = "left" },
     { "Q", "bombardier", "From a later level." }, { "G", "cricket", "From a later level." }, { "R", "shrew", "From a later level." },
     { "U", "horsefly", "From a later level.", on = "ceiling" }, { "*", "mayfly", "From a later level.", on = "ceiling" }, { "A", "bagling", "From a later level.", on = "ceiling" },
   } },

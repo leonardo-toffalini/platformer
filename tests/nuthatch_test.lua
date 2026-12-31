@@ -89,3 +89,29 @@ b = bird() b.hp = 1 b:hit(f) assert(b.state == "tumble") kit.run(b, 20, f, nil, 
 -- hit while it raps a seed loose, it does so again the next time
 b = bird() b.hp, others = 3, { b } kit.run(b, 5, f, "rap", ROOM, others) kit.run(b, 0.1, f, nil, ROOM, others)
 assert(b:hit(f) == true and b.mode == "hop" and not b.rapped)
+
+-- every picture it asks for is there, however it lunges, and its beak ends up in the wood
+local cells = require("sprites.platelet-cells")
+local seen = {}
+for n = 1, 40 do
+  b = bird(200 + n * 13) others = { b }
+  f = kit.frog(180 + n * 15, n % 3 == 0 and 400 or 90 + n * 7)
+  b.hp = n % 2 == 0 and 3 or 6
+  for i = 1, 60 * 12 do
+    local tag, k = b:pose()
+    assert(cells.nuthatch.tags[tag] and k == math.floor(k), "no such picture: " .. tostring(tag))
+    seen[tag] = true
+    local was = b.mode
+    if b.mode == "climb" and i == 500 then b:hit(f) end
+    kit.run(b, 1 / 60, f, nil, ROOM, others)
+    if b.mode == "stuck" and was == "lunge" then
+      local a = math.rad(b.pitch) -- where the tip of its beak is in that picture
+      local x, y = b:center()
+      x, y = x + b.dir * (46 * math.cos(a) + 3.7 * math.sin(a)), y + 46 * math.sin(a) - 3.7 * math.cos(a)
+      local inside
+      for _, s in ipairs(ROOM) do inside = inside or x > s.x - 3 and x < s.x + s.w + 3 and y > s.y - 3 and y < s.y + s.h + 3 end
+      assert(inside, "its beak is stuck in the air: " .. b.pitch)
+    end
+  end
+end
+for tag in pairs({ climb = 1, tap = 1, rap = 1, hop = 1, fly = 1, stuck30 = 1 }) do assert(seen[tag], tag .. " is never shown") end

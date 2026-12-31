@@ -551,6 +551,8 @@ F1 shows the walls, logs, thorns, enemy, frog and tongue hitboxes (and each fly'
 
 ### Art
 Everything is pixel art drawn by scripts; run them from the repo root.
+- `python3 tools/platelet/build.py` draws the acorn weevil and the nuthatch with [Platelet](https://github.com/corasan/platelet), from a small 3D model of
+  each: every picture of every pose is drawn anew. The poses are listed in that script.
 - `python3 tools/spriteGen/build.py` draws the frog and the mobs with [LibreSprite](https://libresprite.github.io): the frog in
   `sprites/player`, Tock and the mobs in `sprites/enemies`, the reed skater and bagling in `sprites/cradlewood`.
   Name one to draw only that one. They have twice the map's pixel density: 1 art pixel is 1 screen pixel.

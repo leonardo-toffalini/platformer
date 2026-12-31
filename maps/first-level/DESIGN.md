@@ -33,7 +33,7 @@ on every way that leads to it. The controls are written on the wall where they a
 | Drop through a platform | 4,5 | 5,5, 5,6 | |
 | The dive (a poke diagonally down in the air) | 5,2 | 5,3 | 1,2: with both jumps, instead of the pogo |
 | The bombardier | 6,2, alone, with a ledge to watch from | 2,7 | 7,8, 6,8, 2,12: with others. 6,11: with stakes |
-| The acorn weevil: make it miss, then hit it | 4,7, alone, on wide flat ground | 3,10, too high to poke down | 5,10: with the canes. 7,8, 2,12: with a bombardier |
+| The acorn weevil: make it miss, then hit it | 4,5 below, alone. 4,7, alone again | 5,3, low enough to poke down. 3,10, too high for that | 5,10: with the canes. 7,8, 2,12: with a bombardier |
 | The nuthatch (only off the way) | by the weevil: stuck is when to hit it | 1,6 | 6,5: a wider room |
 | Double jump | 3,1 | 1,3, 5,4 | |
 | A pogo gives the second jump back | 2,4 | 2,5, 2,6 | 6,10, 7,7, 5,6: twice in a row |
@@ -100,7 +100,7 @@ The high way and the deep way can be taken in either order.
 | **3,2 Low Roof** (extra) | A twist: do not jump high | Thorns above and below, a beetle | Short hops. A bounce can be a bad idea | Money behind the beetle | In low, fight, and back out the same way |
 | **3,4 The Shut Way** | The first bounce, over plain ground | A trunk, a caterpillar, two wall spikes | The tongue opens things. The pogo | Money over a second bounce, for whoever tries more | Poke through, drop in, bounce up and out |
 | **3,5 What Stings Carries** | Bounce where it counts, then fight | Thorns, a beetle | Thorns can be bounced off too | None | Across the thorns onto open ground, fight, drop down the shaft |
-| **4,5 Over or Under, 4,4 Two Floors Again** | Choose: bounces or fights | Above, thorns and wall spikes. Below, two beetles and a fly | Bounce after bounce, or fighting while climbing | Money on the lower way | Left along either way, out into the well above the lantern |
+| **4,5 Over or Under, 4,4 Two Floors Again** | Choose: bounces or fights | Above, thorns and wall spikes. Below, a weevil, then a caterpillar, a beetle and a fly | Bounce after bounce, or: make the weevil miss, then hit it | Money on the lower way | Left along either way, out into the well above the lantern |
 | **4,2 Down to the Grub, 4,1 Big Boss** | The gate of the level | A beetle on a shelf, a fly, a lantern, the room of a boss not designed yet | Fighting between jumps | Money on the far shelf. The double jump | Bounce up the wall that was shut, down past the shelf, rest, fight |
 | **3,1 Up Again** | Enjoy the double jump, over plain ground | High steps, a fly | The second jump | Money across a gap, then the ledge from the start | Up and out onto that ledge, and back to the well |
 | **2,4 Across the Well** | A bounce gives the jump back | A pit, wall spikes, a beetle | Jump, jump, bounce, jump again | A hidden room at the bottom of the pit | Over the pit, and fight where you land |
@@ -110,7 +110,7 @@ The high way and the deep way can be taken in either order.
 | **5,5 The Cold Room** (extra) | See a door before its key | A platform in the floor, a beetle, a high wall | One can drop through a platform | Money | Down, fight, find the wall too high, climb back |
 | **5,4 The Frozen Way, 6,4 and 6,3 Rime** (extra) | A boss for coming back | A wide pit, a fly, a lantern | None | Rime's light | Up the wall with the double jump, over the pit, rest, drop in |
 | **3,6 Where the Ways Part, 3,7 The Crossing** | Rest | A lantern | A hole in the roof: something comes back here | Money on a high ledge | Stroll through, look up, go down |
-| **4,7 The Way Down** | A short fight, and a new enemy | A weevil, alone | Make it miss, then hit it | Money at the left end | Down, left or right |
+| **4,7 The Way Down** | A short fight | A weevil, alone | None, unless 4,5 was crossed above | Money at the left end | Down, left or right |
 | **4,8 Under the Door** | Quiet before the climb | A wall that opens only from behind | None | A hidden room in the floor | A slow walk to the right |
 | **4,9 The Stair** | Climb while something flies at you | A beetle, a fly | Fighting between jumps, with two jumps | None | Clear the floor or run past, and up |
 | **3,9 The Doorstep** | See what the rest of the level is for | The locked door, a sign, a lantern | Two lights, one above and one below | None | Read, rest, go on right |
@@ -129,7 +129,7 @@ The high way and the deep way can be taken in either order.
 | **6,7 The Second Light** | A climb to the reward | Wall spikes, the second cage | None | The second light, money | Ledge, bounce, up |
 | **5,7 Before Latch, 5,8 and 5,9 Latch** | Rest, and a boss for who wants one | A lantern, Latch | None | Latch's light | Right to Latch, or up, through the wall and back to 4,8 |
 | **3,8 Tock, 2,8 The Way Out** | The end | Tock | None | Three piles | In by the door, out through the roof |
-| **5,2 The Long Leap, 5,3 Two Leaps** | The way from 4,2 to the lantern before the boss is shut, so it goes round below | A pit, then two beds of thorns, a beetle and a caterpillar below | The dive | Money at the turn | Dive right, drop, fight back to the left |
+| **5,2 The Long Leap, 5,3 Two Leaps** | The way from 4,2 to the lantern before the boss is shut, so it goes round below | A pit, then two beds of thorns, a weevil and a caterpillar below | The dive | Money at the turn | Dive right, drop, fight back to the left |
 | **6,2 The First Bombardier** | Meet the elite | A bombardier, two ledges | Its back turns the tongue away; it is open after a shot | Money behind it | Watch from above, fight, out on the left |
 | **6,1 Up the Shaft, 5,1 Heads Down** | A climb, then its opposite | Wall spikes over thorns, a fly. Then spikes overhead, a beetle | None | Money | Bounce up, then hop low, up to the lantern |
 | **1,3, 1,2, 1,1** (extra) | For who remembers the hole over the well | Wall spikes, thorns, a caterpillar, a beetle, flies | Not every spike is to be bounced on | Four piles | Up, across to the left, and down to the start |

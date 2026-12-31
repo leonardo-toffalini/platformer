@@ -1,0 +1,72 @@
+# The nuthatch of the first level (libs/nuthatch.lua), drawn by build.py beside this. Its middle is at (0, 0, .5)
+style hollow
+param pitch = 0
+param neck = 0
+param reach_ = 0
+param wing = 0
+param flap = 80
+param sweep = 0
+param step = 0
+param tuck = 0
+param fan = 0
+param tilt = 0
+floats
+shadow no
+paint back = plain color=birch base=2.9 span=3.4 rough=0
+paint wingp = plain color=birch base=2.1 span=2.8 rough=0
+paint tip = plain color=dusk base=1.9 span=2 rough=0
+paint belly = plain color=rust base=3 span=3 rough=0
+paint cheek = plain color=ivory base=4.1 span=2 rough=0
+paint mask = plain color=dusk base=.9 span=1.4 rough=0
+paint foot = plain color=nut base=2.6 span=2.4 rough=0
+paint mossp = plain color=mossy base=3.1 span=3.4 rough=0
+paint bone = plain color=ivory base=4 span=2.4 rough=0
+key K=[ink, 0] O=[rust, 4] G=[yellow, 4]
+# wing: 0 folded, 1 spread. flap: 80 up, 0 level, -60 down. sweep: turns the feathers back. step: -1 to 1, the feet
+place turn=(0, tilt, 0) about=(1.24 * cos(pitch) + .1 * sin(pitch), 0, .5 - 1.24 * sin(pitch) + .1 * cos(pitch)) { place turn=(0, pitch, 0) about=(0, 0, .5) {
+  for i in 0..(fan > 0 ? 3 : 1) { let q = (i - (fan > 0 ? 1 : 0)) * fan
+  part tail { place at=(-.36, 0, .53) turn=(0, -8, q) { box at=(-.24, 0, 0) size=(.50, .16, .14) round=.05 paint=wingp
+    box at=(-.47, 0, 0) size=(.10, .17, .15) round=.04 paint=tip } } }
+  part body {
+    ball at=(0, 0, .5) r=(.50, .33, .32) turn=(0, -6, 0) paint=belly
+    ball at=(-.04, 0, .60) r=(.50, .325, .27) turn=(0, -6, 0) paint=back
+  }
+  part moss_ { ball at=(-.13, 0, .79) r=(.35, .26, .13) turn=(0, -6, 0) paint=mossp
+    for i in 0..6 { mirror { ball at=(-.42 + i * .115, .19 + rand(i) * .07, .74 + rand(i, 2) * .05) r=(.06, .06, .075) paint=mossp } } }
+  place at=(.46 + reach_, 0, .62) turn=(0, neck, 0) {
+    part head {
+      ball at=(0, 0, -.02) r=(.26, .25, .23) paint=cheek
+      ball at=(-.03, 0, .07) r=(.27, .26, .20) paint=back
+      mirror { tube path=[(.24, .06, .02), (.08, .245, .05), (-.14, .23, .05), (-.30, .2, .0)] r=[.03, .055, .06, .035] bends=5 paint=mask }
+    }
+    part beak { cone from=(.2, 0, -.01) to=(.74, 0, -.02) r=.08 r2=.014 paint=bone }
+    part crest { for i in 0..3 { cone from=(-.06 - i * .06, 0, .2 - i * .03) to=(-.26 - i * .09, 0, .36 - i * .09) r=.055 r2=.014 paint=back } }
+    stamp eye at=(.10, .27, .055) x=-1 y=-1 {
+      | KKK
+      | KGG
+      | KKK
+    }
+  }
+  if wing > .5 {
+    for s in [-1, 1] {
+      for i in 0..8 { let a = 72 + i * 11 + sweep
+        let l = [.62, .72, .76, .74, .68, .60, .50, .40][i]
+        let c = cos(flap)
+        let h = sin(flap)
+        let r0 = (.08 - i * .045, s * .26, .68)
+        let r1 = (.08 - i * .045 + cos(a) * l, s * (.26 + sin(a) * l * c), .68 + sin(a) * l * h)
+        part feather { rod from=r0 to=r1 r=.10 r2=.062 paint=wingp
+          ball at=r1 r=.064 paint=tip } }
+      part shoulder { for i in 0..4 { ball at=(.08 - i * .10, s * (.29 + .10 * cos(flap)), .70 + .12 * sin(flap)) r=(.12, .08, .13) paint=back } }
+    }
+  } else {
+    mirror { part wing_ { ball at=(-.14, .26, .58) r=(.40, .10, .17) turn=(0, -10, 0) paint=wingp
+      cone from=(-.4, .25, .60) to=(-.72, .16, .60) r=.09 r2=.03 blend=.05 paint=tip }
+      part bar_ { rod from=(.04, .365, .55) to=(-.30, .35, .53) r=.026 paint=cheek }
+      part coverts { for i in 0..3 { rod from=(.08 - i * .13, .345, .67) to=(-.03 - i * .13, .355, .64) r=.03 paint=back } } }
+  }
+  for e in [-1, 1] { part leg_ { let f = e * step * .09
+    let z = .06 + tuck * .13
+    tube path=[(-.02, e * .13, .24), (.02 + f * .5, e * .17, .1 + tuck * .1), (.13 + f - tuck * .16, e * .18, z)] r=.032 paint=foot
+    tube path=[(.02 + f, e * .17, .09 + tuck * .1), (-.11 + f - tuck * .1, e * .18, z)] r=.028 paint=foot } }
+} }

@@ -1,0 +1,24 @@
+# The seed that the nuthatch raps loose. grow: 0 to 1, a knot in the wood that swells. half: -1 or 1, one half of its shell. Its middle is at (0, 0, .5)
+style hollow
+param pitch = 0
+param grow = 0
+param half = 0
+floats
+shadow no
+paint nutp = plain color=nut base=3 span=3.8 rough=0
+paint capp = plain color=cap base=3.3 span=3 rough=0
+paint knot = plain color=birch base=2.4 span=3 rough=0
+paint kernel = plain color=ivory base=4 span=2 rough=0
+place turn=(0, pitch, 0) about=(0, 0, .5) {
+  if grow > 0 {
+    part knot_ { ball at=(0, 0, .58) r=(.13 + .13 * grow, .16, .06 + .10 * grow) paint=knot }
+    part nut { ball at=(0, .05, .62 - .24 * grow) r=(.05 + .11 * grow, .12, .05 + .13 * grow) paint=nutp }
+  } else {
+    part nut { ball at=(0, 0, .47) r=(.20, .20, .23) paint=nutp
+      cone from=(0, 0, .30) to=(0, 0, .17) r=.07 r2=.015 blend=.05 paint=nutp
+      if half != 0 { cut box at=(half * -.25, 0, .5) size=(.5, 1, 1) } }
+    part capr { ball at=(0, 0, .60) r=(.23, .23, .13) paint=capp
+      if half != 0 { cut box at=(half * -.25, 0, .5) size=(.5, 1, 1) } }
+    if half != 0 { part inside { ball at=(half * .02, .02, .47) r=(.05, .16, .18) paint=kernel } }
+  }
+}

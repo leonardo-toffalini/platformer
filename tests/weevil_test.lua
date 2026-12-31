@@ -49,3 +49,19 @@ assert(w.x ~= x)
 w = weevil() assert(w:hit(kit.frog(480, 260, "up")) == true and w.mode == "knocked" and w.hp == 1 and w:isHarmless())
 assert(kit.run(w, 1, f, "daze", ROOM) and w:isHarmless() and kit.run(w, 2, f, "trudge", ROOM) and not w:isHarmless())
 w = weevil() w:hit(f) kit.run(w, 1, f, "daze", ROOM) assert(w:hit(f) == true and w.state == "tumble")
+
+-- every picture it asks for is there, its box fits how it stands, and it takes a step for every bit of its way
+local tags = require("sprites.platelet-cells").weevil.tags
+local seen = {}
+local function watch(m, seconds, frog)
+  for _ = 1, seconds * 60 do
+    local tag, i, up = m:pose()
+    assert(tags[tag] and i == math.floor(i) and up >= 0 and up <= 1, "no such picture: " .. tostring(tag))
+    seen[tag] = true
+    kit.run(m, 1 / 60, frog, nil, ROOM)
+  end
+end
+w = weevil() watch(w, 1, kit.frog(100)) watch(w, 1.4, f) assert(w.mode == "stuck" and w.h == 54 and w.y + w.h == 400)
+watch(w, 3, f) assert(w.mode == "trudge" and w.h == 24 and w.y + w.h == 400) w:hit(f) watch(w, 1, f) w:hit(f) watch(w, 1, f)
+w = weevil() w:hit(f) watch(w, 4, f) assert(w.mode == "trudge" and w.h == 24)
+for tag in pairs(tags) do assert(seen[tag], tag .. " is never shown") end

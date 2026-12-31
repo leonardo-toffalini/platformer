@@ -8,12 +8,13 @@ local Sound = require("libs.sound")
 -- A hit while it hangs on the wall hurts it too, but it hops up out of reach. From half its health on it first raps a seed loose that it has hidden
 -- in the ceiling over the frog: the spot swells, the seed falls, and the lunge comes right after.
 -- Beaten, it stays away until its pane comes to life again. It needs wood to hang on, best on both sides of a room.
--- It has no art yet: plain shapes stand in for it.
 local Nuthatch = Mob:extend()
 Nuthatch.elite, Nuthatch.flies = true, true
 Nuthatch.first, Nuthatch.health = "settle", 6
 Nuthatch.respawnTime = false
+Nuthatch.sheet = "nuthatch"
 Nuthatch.w, Nuthatch.h = 32, 32
+local BEAK = 40 -- from its middle to a little before the tip
 
 local T = {
   climb = 120,         -- along the wall
@@ -64,19 +65,16 @@ function Seed:update(solids, dt)
 end
 function Seed:draw()
   if not self.state then return end
-  local lg, x, y = love.graphics, self.x + self.w / 2, self.y + self.h / 2
-  if self.state == "swell" then
-    local k = math.min(1, self.t / T.swellTime * 1.4)
-    lg.setColor(0.95, 0.75, 0.35) lg.circle("fill", x + math.sin(self.t * 70) * 1.5, y, 3 + 6 * k)
-  elseif self.state == "fall" then
-    lg.setColor(0.45, 0.28, 0.14) lg.ellipse("fill", x, y, 8, 10)
-    lg.setColor(0.95, 0.75, 0.35) lg.ellipse("fill", x - 2, y - 2, 3, 5)
+  local x, y = self.x + self.w / 2, self.y + self.h / 2
+  local function show(tag, i, dx, a) Mob.drawPicture(self, tag, i, x + (dx or 0), y, 1, a, "seed") end
+  if self.state == "swell" then show("swell", math.min(3, math.floor(self.t / T.swellTime * 5)), self.t > T.swellTime * 0.5 and math.sin(self.t * 70) * 1.5 or 0)
+  elseif self.state == "fall" then show("fall", math.floor(self.t * 14))
   else
-    lg.setColor(0.45, 0.28, 0.14, 1 - self.t / 0.35)
-    for d = -1, 1, 2 do lg.ellipse("fill", x + d * (5 + 40 * self.t), y + 5, 5, 4) end
+    local i, a = math.min(2, math.floor(self.t / 0.09)), 1 - self.t / 0.35
+    show("left", i, -5 - 40 * self.t, a) show("right", i, 5 + 40 * self.t, a)
   end
-  lg.setColor(1, 1, 1)
 end
+Seed.drawFrame, Seed.SHEETS, Seed.HOLD = Mob.drawFrame, {}, {}
 function Seed:addLights() end
 function Seed:drawGlow() end
 function Seed:drawDebug() if self.state == "fall" then love.graphics.rectangle("line", self.x, self.y, self.w, self.h) end end
@@ -85,7 +83,7 @@ function Seed:drawDebug() if self.state == "fall" then love.graphics.rectangle("
 
 function Nuthatch:respawn()
   Mob.respawn(self)
-  self.side, self.rest = -1, T.restTime
+  self.side, self.rest, self.gone, self.pitch = -1, T.restTime, 0, 0 -- gone: how far it has climbed; pitch: how steeply it lunges, a picture for every 15 degrees
 end
 
 function Nuthatch:center() return self.x + self.w / 2, self.y + self.h / 2 end
@@ -144,8 +142,32 @@ function Nuthatch:creep(solids, y, dt, speed)
   if math.abs(d) < 3 then return false end
   local step = math.max(-math.abs(d), math.min(math.abs(d), (d > 0 and 1 or -1) * speed * dt))
   if not self:holds(solids, self.side, self.x, self.y + step) then return false end
-  self.y, self.down = self.y + step, step > 0
+  self.y, self.gone = self.y + step, self.gone + step
   return true
+end
+
+-- the picture that fits the way it flies. least: at least so steep, down or up
+function Nuthatch:aim(least)
+  local a = math.deg(math.atan2(self.vy, math.abs(self.vx)))
+  if least and math.abs(a) < least then a = a < 0 and -least or least end
+  self.pitch = math.max(-60, math.min(90, math.floor(a / 15 + 0.5) * 15))
+end
+
+-- its beak goes into the wood. Almost level over the ground, it dips for that
+function Nuthatch:stick(solids)
+  local cx, cy = self:center()
+  local side = wood(solids, cx + self.dir * (BEAK + 4), cy, 1, 1)
+  if not side then self:aim(30) end
+  -- the picture is up to 7 degrees off: it goes on until its beak is 4 pixels in, or its breast is on the wood
+  local p = math.rad(self.pitch)
+  local tx, ty = self.dir * (42 * math.cos(p) + 3.7 * math.sin(p)), 42 * math.sin(p) - 3.7 * math.cos(p)
+  for _ = 1, 12 do
+    local x, y = self.x + self.vx / T.lungeSpeed, self.y + self.vy / T.lungeSpeed
+    cx, cy = self:center()
+    if wood(solids, cx + tx, cy + ty, 1, 1) or wood(solids, x, y, self.w, self.h) then break end
+    self.x, self.y = x, y
+  end
+  self:go("stuck")
 end
 
 ---------------------------------------------------------------- what it does
@@ -223,13 +245,15 @@ Nuthatch.DO = {
     if dx * self.side > 0 then dx = 0 d = math.max(1, math.abs(dy)) end -- never into its own wall
     self.vx, self.vy, self.aimX = dx / d * T.lungeSpeed, dy / d * T.lungeSpeed, nil
     if self.vx ~= 0 then self.dir = self.vx > 0 and 1 or -1 end
+    self:aim()
     self:go("lunge")
   end,
   lunge = function(self, solids, dt)
     local n = math.max(1, math.ceil(T.lungeSpeed * dt / 4))
     for _ = 1, n do
       local nx, ny = self.x + self.vx * dt / n, self.y + self.vy * dt / n
-      if wood(solids, nx, ny, self.w, self.h) then self:go("stuck") return end
+      local bx, by = nx + self.w / 2 + self.vx / T.lungeSpeed * BEAK, ny + self.h / 2 + self.vy / T.lungeSpeed * BEAK
+      if wood(solids, nx, ny, self.w, self.h) or self.since > 0.05 and wood(solids, bx, by, 1, 1) then self:stick(solids) return end
       self.x, self.y = nx, ny
     end
     if self.x < 8 or self.x + self.w > 952 or self.y < 4 or self.y + self.h > 640 then self:leave(solids, self.dir) end -- no wood that way: it turns round
@@ -253,42 +277,33 @@ Nuthatch.DO = {
   end,
 }
 
----------------------------------------------------------------- a stand-in for its art
+---------------------------------------------------------------- how it looks (tools/platelet draws it: a bird of bark and moss)
 
-local BACK, BELLY, MASK, BEAK = { 0.42, 0.52, 0.64 }, { 0.9, 0.66, 0.42 }, { 0.12, 0.12, 0.16 }, { 0.3, 0.3, 0.34 }
+-- the pictures of the two taps, and from when on each is shown
+local TAPPING = { { 0, 0 }, { 0.05, 1 }, { 0.09, 2 }, { TAPS[1], 3 }, { 0.18, 4 }, { 0.24, 0 }, { 0.30, 1 }, { 0.35, 2 }, { TAPS[2], 3 }, { 0.44, 4 } }
+local STEP = 4 -- of the way along the wall, for each picture of its climbing
+
+function Nuthatch:pose()
+  local m, t = self.mode, self.since
+  if self.state == "tumble" then return "tumble", math.floor(self.rot * self.dir / (2 * math.pi) * 12 + 0.5)
+  elseif m == "tap" then
+    local at = 0
+    for _, p in ipairs(TAPPING) do if t * 0.5 / T.tapTime >= p[1] then at = p[2] end end
+    return "tap", at
+  elseif m == "rap" then return "rap", math.floor(t * 20)
+  elseif m == "lunge" then return "lunge" .. self.pitch, math.floor(t * 24)
+  elseif m == "stuck" then return "stuck" .. self.pitch, math.floor(t * 16)
+  elseif m == "fly" then return "fly", math.floor(t * 16)
+  elseif m == "hop" then return "hop", math.floor(t * 20) end
+  return "climb", math.floor(self.gone / STEP)
+end
 
 function Nuthatch:draw()
   if self.state == "tumble" and self.y > 800 then return end
   if self.state ~= "tumble" and self.mode == "settle" then return end
-  local lg, m, t = love.graphics, self.state == "tumble" and "tumble" or self.mode, self.since
+  local tag, i = self:pose()
   local x, y = self:center()
-  local a, dir = 0, self.dir -- a: how far its beak is turned from straight ahead, down being more
-  if self:onWall() or m == "hop" then
-    dir = -self.side
-    a = 1.15
-    if m == "tap" then -- draws back and knocks, twice
-      for _, at in ipairs(TAPS) do local u = t * 0.5 / T.tapTime - at if u > -0.12 and u < 0.06 then a = 1.15 + (u < 0 and -0.6 * (1 + u / 0.12) or 0.35) end end
-    elseif m == "rap" then a = -0.9 + math.sin(t * 60) * 0.2
-    elseif m == "hop" then a = -0.5
-    elseif not self.down then a = 0.75 end
-  elseif m == "lunge" or m == "stuck" then
-    a = math.atan2(self.vy, math.abs(self.vx))
-    if m == "stuck" then a = a + math.sin(t * 26) * 0.08 end
-  elseif m == "tumble" then a = self.rot * dir end
-  lg.push()
-  lg.translate(math.floor(x + 0.5), math.floor(y + 0.5))
-  lg.scale(dir, 1)
-  lg.rotate(a)
-  local flap = (m == "fly" or m == "lunge" or m == "hop") and math.sin(self.clock * 45) or m == "stuck" and math.sin(self.clock * 60) * 0.6 or 0
-  lg.setColor(BACK) lg.polygon("fill", -14, -5, -30, -8, -30, 0, -14, 5) -- tail
-  lg.setColor(BELLY) lg.ellipse("fill", -2, 2, 18, 11)
-  lg.setColor(BACK) lg.ellipse("fill", -4, -4, 17, 8) lg.circle("fill", 13, -3, 9)
-  if flap ~= 0 then lg.polygon("fill", 4, -5, -12, -5, -10, -8 - 18 * flap) end
-  lg.setColor(MASK) lg.rectangle("fill", 6, -5, 15, 4)
-  lg.setColor(1, 0.95, 0.85) lg.circle("fill", 14, -3, 2)
-  lg.setColor(BEAK) lg.polygon("fill", 20, -5, 33, -1, 20, 1)
-  lg.pop()
-  lg.setColor(1, 1, 1)
+  self:drawPicture(tag, i, x, y, self.state ~= "tumble" and self:onWall() and -self.side or self.dir)
 end
 
 Nuthatch.T, Nuthatch.Seed = T, Seed -- for libs/debugpanel.lua and the tests

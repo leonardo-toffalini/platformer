@@ -209,7 +209,7 @@ return {
         "#######################....###", -- 19
       },
     },
-    { -- Over: bounce after bounce along the thorns. Under: a fight and money. Both go on
+    { -- Over: bounce after bounce along the thorns. Under: the first acorn weevil, alone, and money. Both go on
       id = "4,5", gx = 4, gy = 2, title = "Over or Under", place = "boughs", words = { { "Hold down and jump:\nyou drop through a platform", 9, 12 } },
       rows = {
         "...........................###", -- 0
@@ -223,12 +223,12 @@ return {
         "#######################..==###", -- 8
         "#######################....###", -- 9
         "#######################....###", -- 10
-        "##............................", -- 11
-        "##.........F...........==.....", -- 12
+        "##....:.......................", -- 11
+        "##.....................==.....", -- 12
         "##............................", -- 13
         "...........................###", -- 14
         "...........................###", -- 15
-        "...?........B..............###", -- 16
+        "...?.......................###", -- 16
         "#################====#########", -- 17
         "#################....#########", -- 18
         "#################....#########", -- 19
@@ -610,7 +610,7 @@ return {
         "##########......##############", -- 19
       },
     },
-    { -- A fight on the way: the first acorn weevil, alone, over wide flat ground. Below it, shut off, the end of the deep way
+    { -- A fight on the way: an acorn weevil, alone, over wide flat ground. Below it, shut off, the end of the deep way
       id = "4,7", gx = 6, gy = 2, title = "The Way Down", place = "boughs",
       rows = {
         "#############===##############", -- 0
@@ -1210,7 +1210,7 @@ return {
         "##########....################", -- 19
       },
     },
-    { -- The dive again, over thorns, then a fight on the way back below
+    { -- The dive again, over thorns, then a weevil under a low roof and a caterpillar on the way back below
       id = "5,3", gx = 2, gy = 3, title = "Two Leaps", place = "boughs",
       rows = {
         "##############################", -- 0
@@ -1227,10 +1227,10 @@ return {
         "####^^^^^^^###^^^^^^^###....##", -- 11
         "########################....##", -- 12
         "########################....##", -- 13
-        "............................##", -- 14
+        ".........:..................##", -- 14
         "............................##", -- 15
         "............................##", -- 16
-        "......B.........z.........?.##", -- 17
+        "................z.........?.##", -- 17
         "##############################", -- 18
         "##############################", -- 19
       },
