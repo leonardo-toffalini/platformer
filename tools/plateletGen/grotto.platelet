@@ -34,15 +34,15 @@ ramp sky #141430 #252c58 #3a4f86 #5a7db0 #8cb0d4 #cfe6f2
 ramp rust #22100f #4a2019 #7e3a22 #b0602f #d79049 #f3cb86
 ramp birch #1e1226 #46303a #7a5648 #a9805c #d2ad7c #f3dfb2
 ramp mossy #0c1a0e #17330f #2b5711 #437d15 #62a31d #8cc934
-ramp olive #0b150c #16290e #2a4611 #446417 #648421 #8aa838
-ramp oak #0b1a18 #143028 #214c38 #336c45 #54914c #8cc063
-ramp dry #170f0f #2e1d18 #4e3022 #744a2b #9c6b3a #c99c5c
+ramp olive #0b160c #152b0f #284a11 #426b16 #608a1f #88ae36
+ramp oak #0b1a12 #14301a #21502a #34742c #549a30 #8cc650
+ramp dry #16110d #2a2015 #45361f #64502a #88703a #b59c5c
 ramp sandy #14141a #28282c #434240 #625f56 #878271 #b5ac92
 ramp umber #140d0d #2b1b18 #4a2f24 #6b4530 #8f6140 #ba8c5e
 ramp sea #10202a #1d3b46 #315f66 #52898a #84b6ac #c9ead6
 ramp bone #1c1a1e #3c3936 #625d50 #8b856d #b3ac8c #dcd6b4
 ramp straw #15150c #2c2c16 #4a4a20 #6d6a2c #98903f #c9bd68
-ramp slate #0e1420 #1d2733 #33404d #4e5d68 #74828a #a7b2ae
+ramp slate #0e161a #1c2a2c #2f4040 #495b58 #6d7f78 #a0ae9e
 ramp barky #120e12 #241b1c #3d2d29 #5b4336 #806048 #ae8a66
 ramp dusk #140f22 #241b38 #3a2c50 #57466c #7f6d8f #b0a2b8
 ground green step=1.6

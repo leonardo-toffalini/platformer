@@ -1,4 +1,4 @@
--- The new first level's scenery: the ground as a heap of moss, leaves, logs, roots and stones, the same heaps pale in the fog behind, trunks far off,
+-- The new first level's scenery: the ground as a heap of moss, leaves, logs, roots and stones, the same heaps dimmer in the fog behind, trunks far off,
 -- and a few black limbs and leaves out of focus right before the eye, as in the study of libs/grotto.lua. Nothing of it is placed by hand: libs/heap.lua lays it
 -- all from the rows of the level, so whatever is changed in the layout, in the level editor or in the file, the scenery is another one with it.
 -- It dresses sketches (libs/sketch.lua) that have more than a screen or two; the editor keeps showing the plain shapes,
@@ -18,32 +18,29 @@ local function hash(a, b, c)
   return v - floor(v)
 end
 
--- as in libs/heap.lua. The pictures have their light in them, so nothing is lit
+-- as in libs/heap.lua. The pictures have their light in them, so nothing is lit. Where the frog is, is the brightest and the only sharp layer: the further
+-- another is from it, to the back or to the front, the dimmer it is and the more out of focus. dim: how light the fog before it is, that it fades into
 local LAYERS = {
-  far = { lag = 0.46, up = 0.2, fog = 0.66, c = 1.1, bright = 1 }, back = { lag = 0.3, up = 0.12, fog = 0.42, c = 1, bright = 1 }, near = { lag = 0.15, up = 0.05, fog = 0.14, c = 0.72, bright = 1 },
-  ground = { c = 1.38, bright = 1 },
-  lip = { lag = -0.05, up = -0.01, c = 0.66, bright = 1, down = 46 }, lip2 = { lag = -0.12, up = -0.02, c = 0.32, bright = 1, down = 92 },
+  far = { lag = 0.46, up = 0.2, fog = 0.74, dim = 0.6, c = 0.62, bright = 1 }, back = { lag = 0.3, up = 0.12, fog = 0.52, dim = 0.75, c = 0.7, bright = 1 },
+  near = { lag = 0.15, up = 0.05, fog = 0.28, dim = 1.05, c = 0.8, bright = 1 },
+  ground = { c = 1.42, bright = 1 },
+  lip = { lag = -0.06, up = -0.01, c = 0.5, bright = 1, down = 46 }, lip2 = { lag = -0.14, up = -0.02, c = 0.24, bright = 1, down = 92 },
   black = { lag = -0.34, up = -0.05, bright = 1, front = true }, close = { lag = -0.7, up = -0.08, bright = 1, front = true },
 }
 for _, l in pairs(LAYERS) do if l.lag then Air.depth(l) end end
 Underwood.BEHIND, Underwood.BEFORE = { "far", "back", "near" }, { "lip", "lip2", "black", "close" }
 
--- what grows where: green and leafy at the top of the level, mossy in the middle, bark, dry leaves and mushrooms at the bottom and in hollow trunks
+-- what grows where: leafy at the top of the level, mossy in the middle, dry leaves at the bottom and in hollow trunks. mass: what a place is all of,
+-- one going over into the next; accent: what stands in it in small groups
 local OF = {
-  crown = { top = { "oak", "moss", "olive", "bloom", "oak", "moss", "log" },
-    deep = { "oak", "fern", "rock", "moss", "broad", "olive", "log", "roots", "dry", "bloom", "acorns", "oak", "grass", "stump" },
-    back = { "oak", "moss", "olive" }, hang = { "drape", "vine", "tail", "drape" }, tint = { 1, 1, 0.96 }, fog = { 0.22, 0.5, 0.28 } },
-  middle = { top = { "moss", "olive", "oak", "moss", "fallen", "bloom", "log", "moss" },
-    deep = { "moss", "rock", "fern", "olive", "roots", "husk", "broad", "log", "moss", "dry", "caps", "grass", "rock", "stump", "acorns" },
-    back = { "moss", "olive", "oak" }, hang = { "drape", "tail", "vine", "drape" }, tint = { 1, 1, 1 }, fog = { 0.14, 0.4, 0.27 } },
-  bottom = { top = { "dry", "olive", "fallen", "caps", "log", "dry", "moss" },
-    deep = { "roots", "dry", "rock", "caps", "log", "husk", "fallen", "stump", "roots", "olive", "fern", "acorns", "rock", "dry" },
-    back = { "fallen", "dry", "olive" }, hang = { "tail", "tail", "drape" }, tint = { 0.92, 0.97, 1.05 }, fog = { 0.13, 0.32, 0.29 } },
+  crown = { mass = { "oak", "moss", "oak" }, accent = { "fern", "log", "bloom", "roots", "rock" }, back = { "oak", "moss" }, hang = { "drape", "vine", "drape" }, tint = { 1, 1, 0.96 }, fog = { 0.17, 0.4, 0.24 } },
+  middle = { mass = { "moss", "olive", "moss" }, accent = { "rock", "roots", "fern", "husk", "log", "rock" }, back = { "moss", "olive" }, hang = { "drape", "drape", "vine" }, tint = { 1, 1, 1 }, fog = { 0.12, 0.35, 0.25 } },
+  bottom = { mass = { "olive", "dry", "olive" }, accent = { "roots", "caps", "rock", "log", "stump", "roots" }, back = { "olive", "dry" }, hang = { "tail", "tail", "drape" }, tint = { 0.9, 0.96, 1 }, fog = { 0.12, 0.27, 0.25 } },
 }
 -- bare: what lies under thorns, dark: it is a sign of danger
 local KIT = { sheet = Sheet, layers = LAYERS, of = OF, painted = "sprites/places/underwood.png", front = "sprites/places/underwoodfront.png",
-  rare = { stump = 560, husk = 480, broad = 190, fern = 150, grass = 200, bloom = 180, acorns = 300, caps = 90 }, large = { husk = true, stump = true },
-  post = { "moss", "olive", "oak" }, bare = { "roots", "rock", "roots" }, swags = 0.45, tufts = 0.6 }
+  rare = { stump = 560, husk = 480, fern = 60 }, large = { husk = true, stump = true },
+  post = { "moss", "olive", "oak" }, bare = { "roots", "rock", "roots" }, swags = 0.45, tufts = 0.6, lens = 14 } -- lens: as LENS in libs/heap.lua; tools/plateletGen/build.py blurs the black ones by it
 Underwood.KIT = KIT
 
 -- whether a level is dressed in this
@@ -138,7 +135,7 @@ end
 function Dress:draw(layer, ex, ey, fog)
   local b, l = self.batches and self.batches["heap " .. layer], LAYERS[layer]
   if not b or l.lag and not Air.reaches(l, ex, ey) then return end
-  if l.fog then Air.begin(fog, l.fog) end
+  if l.fog then Air.begin({ fog[1] * l.dim, fog[2] * l.dim, fog[3] * l.dim }, l.fog) end
   love.graphics.setColor(l.bright, l.bright, l.bright)
   if l.lag then love.graphics.draw(b, Air.move(l, ex, ey)) else love.graphics.draw(b) end
   love.graphics.setShader()
@@ -163,27 +160,27 @@ function Underwood.fog(look, other, k)
 end
 
 -- the light in the fog, and the great trunks and mushrooms in it. x, y: where the view is in the level, of w by h pixels
-local FAR = { { lag = 0.8, step = 250, size = 1.5, fog = 0.88, seed = 3 }, { lag = 0.62, step = 390, size = 2.3, fog = 0.76, seed = 9 } }
+local FAR = { { lag = 0.8, step = 250, size = 1.5, fog = 0.9, dim = 0.38, seed = 3 }, { lag = 0.62, step = 390, size = 2.3, fog = 0.84, dim = 0.48, seed = 9 } }
 local sky, soft, quads
 function Underwood.drawFar(x, y, w, h, fog)
   local lg = love.graphics
   if not sky then
-    sky = lg.newMesh({ { 0, 0, 0, 0, 0.35, 0.42, 0.55 }, { 1, 0, 0, 0, 0.35, 0.42, 0.55 }, { 1, 0.6, 0, 0, 0.85, 0.85, 0.95 }, { 0, 0.6, 0, 0, 0.85, 0.85, 0.95 }, { 1, 1, 0, 0, 0.45, 0.5, 0.6 }, { 0, 1, 0, 0, 0.45, 0.5, 0.6 } }, "triangles")
+    sky = lg.newMesh({ { 0, 0, 0, 0, 0.18, 0.22, 0.28 }, { 1, 0, 0, 0, 0.18, 0.22, 0.28 }, { 1, 0.6, 0, 0, 0.4, 0.42, 0.48 }, { 0, 0.6, 0, 0, 0.4, 0.42, 0.48 }, { 1, 1, 0, 0, 0.2, 0.24, 0.3 }, { 0, 1, 0, 0, 0.2, 0.24, 0.3 } }, "triangles")
     sky:setVertexMap(1, 2, 3, 1, 3, 4, 4, 3, 5, 4, 5, 6)
-    soft, quads = Air.soften(KIT.painted, 5, nil, 0.5), {}
+    soft, quads = Air.soften(KIT.painted, 9, nil, 0.5), {}
     local sw, sh = lg.newImage(KIT.painted):getDimensions()
     for _, kind in ipairs({ "trunk", "tall" }) do quads[kind] = {} for i, f in ipairs(Sheet.heap[kind]) do quads[kind][i] = lg.newQuad(f[1] - 3, f[2] - 3, f[3] + 6, f[4] + 6, sw, sh) end end
   end
   lg.setColor(fog)
   lg.draw(sky, 0, 0, 0, w, h)
   for i = floor(x * 0.12 / 330) - 1, floor((x * 0.12 + w) / 330) + 1 do -- where the light comes through
-    lg.setColor(fog[1] * 1.7, fog[2] * 1.25, fog[3] * 0.9, 0.3 + 0.3 * hash(i, 5))
+    lg.setColor(fog[1] * 0.72, fog[2] * 0.6, fog[3] * 0.54, 0.25 + 0.3 * hash(i, 5))
     lg.draw(Air.puff(), (i + hash(i, 6)) * 330 - x * 0.12, h * (0.2 + 0.4 * hash(i, 7)) - y * 0.05 % 60, 0, 5 + 3 * hash(i, 8), 6 + 5 * hash(i, 9), 32, 32)
   end
   for _, l in ipairs(FAR) do
     local vx, vy = x * (1 - l.lag), y * (1 - l.lag) * 0.6
-    Air.begin({ fog[1] * 0.75, fog[2] * 0.75, fog[3] * 0.95 }, l.fog)
-    lg.setColor(0.6, 0.7, 0.8, 0.8)
+    Air.begin({ fog[1] * l.dim, fog[2] * l.dim, fog[3] * l.dim * 1.1 }, l.fog)
+    lg.setColor(0.4, 0.45, 0.45)
     for i = floor(vx / l.step) - 1, floor((vx + w) / l.step) + 1 do
       local n = hash(i, l.seed)
       local px = (i + 0.2 + 0.6 * hash(i, l.seed, 2)) * l.step - vx

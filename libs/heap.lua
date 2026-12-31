@@ -129,6 +129,21 @@ function Heap.plan(p, at, hidden, shown, rest, kit)
     local i = h < 0.5 and floor(noise(wx / 170 + floor(wy / 150) * 7.3, seed) * 1.6 * #list) or floor(h * 97 % 1 * #list)
     return list[1 + i % #list]
   end
+  -- in a kit with `mass` a place is all of one material for some screens' width, with here and there a group of something else in it, so that it is one
+  -- growth and no pile of things
+  local function matter(first, wx, wy, seed, plain)
+    if not of.mass then return kindOf(first, wx, wy, seed) end
+    local i, j = floor(wx / 330), floor(wy / 230)
+    if not plain then for b = j - 1, j + 1 do for a = i - 1, i + 1 do
+      local h = hash(a, b, 91)
+      if h < 0.6 then
+        local dx, dy = wx - (a + 0.2 + 0.6 * hash(a, b, 92)) * 330, wy - (b + 0.2 + 0.6 * hash(a, b, 93)) * 230
+        if dx * dx + dy * dy * 2 < 75 ^ 2 then return of.accent[1 + floor(h / 0.6 * #of.accent)] end
+      end
+    end end end
+    local n = noise(wx / 900 + 3.7 * noise(wy / 700, 94), 95)
+    return of.mass[1 + min(#of.mass - 1, floor(max(0, min(0.999, (n - 0.5) * 1.5 + 0.5)) * #of.mass))]
+  end
   local function put(list, kind, i, x, y, s, light, order, high)
     if list == out.ground and hides(kind, i, x, y, s) then return end
     local all = used[list]
@@ -159,9 +174,14 @@ function Heap.plan(p, at, hidden, shown, rest, kit)
         local wide = left + right
         local hangs = down < up and down < 90
         local kind
-        if up < SY then kind = kindOf(of.top, wx, wy - up, 3) elseif hangs then kind = kindOf(of.back, wx, wy, 4) else kind = kindOf(of.deep, wx + 40 * g, wy, 5) end
+        if up < SY then kind = matter(of.top, wx, wy - up, 3) elseif hangs then kind = of.mass and matter(nil, wx, wy) or kindOf(of.back, wx, wy, 4) else kind = matter(of.deep, wx + 40 * g, wy, 5) end
         if not clear then kind = kindOf(kit.bare, wx, wy, 73) end
         if kind == "log" and (wide < 190 or up >= SY and up < 60) or LARGE[kind] and (up < 70 or wide < 220) or crowded(list, kind, x, y) then kind = of.back[1 + floor(g * #of.back)] end
+        local lit -- light on the edge of the wood, and dark further in
+        if of.mass then
+          local d = min(1, max(0, min(up, down * 1.3, left * 1.3, right * 1.3) - 24) / 150)
+          lit = (1 - 0.7 * d * (2 - d)) * (0.84 + 0.28 * g)
+        end
         local which = pick(list, kind, x, y, h)
         local f = Sheet.heap[kind][which]
         -- as large as there is room for, and never far out over the edge of the wood
@@ -170,9 +190,17 @@ function Heap.plan(p, at, hidden, shown, rest, kit)
         local half = (f[3] / 2 - 12) * s
         x = max(x - left + half - 6, min(x + right - half + 6, x))
         local body = (f[6] - 12) * s -- from its foot up
+        local under = of.mass and matter(nil, wx, wy, 0, true)
+        if under and under ~= kind then -- what stands in the mass has it behind it
+          local n = pick(list, under, x, y, g)
+          local u = Sheet.heap[under][n]
+          local k = min(0.8, (wide + 10) / (u[3] - 24))
+          local w = (u[3] / 2 - 12) * k
+          put(list, under, n, max(x - left + w - 5, min(x + right - w + 5, x)), (up < SY and y - up - 4 or y - 14) + (u[6] - 12) * k, k, lit * 0.85, up < SY and 1e4 + y - up - 1 or hangs and 5e3 - y - 1 or 1e4 + y - 24)
+        end
         if up < SY then
           local top = y - up
-          put(list, kind, which, x, top - 5 + body + 5 * g, s, 0.86 + 0.2 * g, 1e4 + top)
+          put(list, kind, which, x, top - 5 + body + 5 * g, s, lit or 0.86 + 0.2 * g, 1e4 + top)
         elseif hangs then
           put(list, kind, which, x, min(y + body * 0.5, y + down + 4 - (f[4] - f[6]) * s * 0.4), s, 0.5 + 0.2 * g, 5e3 - y)
           if down < SY and g < 0.62 and clear then
@@ -180,7 +208,7 @@ function Heap.plan(p, at, hidden, shown, rest, kit)
             put(list, k, pick(list, k, x, y, g), x, y + down - 16, 0.5 + 0.5 * hash(i, j, 7), 0.62 + 0.16 * h, 5e3 - y - 6)
           end
         elseif up > 60 or hash(i, j, 8) < 0.7 then
-          put(list, kind, which, x, y + body * 0.62, s, (0.74 + 0.26 * g) * (1 - 0.0011 * min(up, 200)), 1e4 + y)
+          put(list, kind, which, x, y + body * 0.62, s, lit or (0.74 + 0.26 * g) * (1 - 0.0011 * min(up, 200)), 1e4 + y)
         end
         if not clear then for k = max(1, #list - 1), #list do if list[k][1] == kind and list[k][2] == which then list[k][7] = list[k][7] * 0.5 end end end
       end
@@ -209,7 +237,7 @@ function Heap.plan(p, at, hidden, shown, rest, kit)
       local h, g = hash(i, j, 10 + n), hash(i, j, 20 + n)
       local x, y = (i + h) * sx - X, (j + g) * sy - Y
       if x >= 0 and x < W and y >= 0 and y < H then
-        local kind = kindOf(of.deep, x + X, y + Y, 11 + n)
+        local kind = matter(of.deep, x + X, y + Y, 11 + n)
         if crowded(out[name], kind, x, y) then kind = of.back[1 + floor(g * #of.back)] end
         local which = pick(out[name], kind, x, y, h)
         local f, s = Sheet.heap[kind][which], k * (0.85 + 0.3 * g)
@@ -237,7 +265,7 @@ function Heap.plan(p, at, hidden, shown, rest, kit)
         if name ~= "near" and not solid(c, r + 5) then high = 0 end -- so large a heap needs thick ground, or its foot is seen under it
         if name == "near" then for k = -1, 1 do if bare[r - 1] and bare[r - 1][c + k] then high = 0 end end end
         if high > 14 then
-          local kind = kindOf(of.back, x + X, r * CELL + Y, seed)
+          local kind = of.mass and of.mass[1 + floor(noise((x + X) / 1100, seed) * 0.999 * #of.mass)] or kindOf(of.back, x + X, r * CELL + Y, seed)
           local y = high
           while y > -40 do
             local h = hash(i + X / step, floor(y / 40), seed)
@@ -315,7 +343,7 @@ local function load(kit)
       sheets.front = sheets.front or love.graphics.newImage(kit.front)
       sheets.front:setFilter("linear", "linear")
       sheets[name] = sheets.front
-    elseif l.lag and math.abs(l.lag) > 0.1 then sheets[name] = Air.soften(painted, 2 * LENS * math.abs(l.lag), nil, 0.5)
+    elseif l.lag and math.abs(l.lag) > (kit.lens and 0.01 or 0.1) then sheets[name] = Air.soften(painted, 2 * (kit.lens or LENS) * math.abs(l.lag), nil, 0.5)
     elseif l.lag then -- less than a pixel of blur, which this alone gives
       sheets[name] = love.graphics.newImage(painted)
       sheets[name]:setFilter("linear", "linear")
@@ -348,7 +376,7 @@ function Heap.lay(batches, plan, look, rest, kit)
       if l.lag then x, y = Air.put(l, x, y) end
       if not l.front then
         local k = v[7] * l.c
-        local warm = (hash(floor(v[3]), floor(v[4]), 53) - 0.5) * 0.2 -- no two quite of one color
+        local warm = (hash(floor(v[3]), floor(v[4]), 53) - 0.5) * (of.mass and 0.06 or 0.2) -- no two quite of one color
         b:setColor(of.tint[1] * k * (1 + warm), of.tint[2] * k, of.tint[3] * k * (1 - warm))
       end
       b:add(quads[v[1]][v[2]], floor(x + 0.5), floor(y + 0.5), 0, v[5], v[6], f[5] + 3, f[6] + 3)

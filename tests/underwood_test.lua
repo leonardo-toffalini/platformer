@@ -55,4 +55,14 @@ assert(text(plan(beside)) ~= text(plan(beside, edited)), "the screen beside does
 local area = {}
 local out = plan(def, nil, function(c, r) return r > 10 and c < 6 and area or nil end)
 assert(#out[area] > 0 and #out.ground == #plan(def).ground)
+-- the further a layer is from the frog, to the back or to the front, the dimmer it is (and by its lag the more out of focus): here for moss of a middling green
+for _, order in ipairs({ { "ground", "near", "back", "far" }, { "ground", "lip", "lip2" } }) do for look, of in pairs(Underwood.OF) do
+  local last, lag = 9, -1
+  for _, name in ipairs(order) do
+    local l = Underwood.LAYERS[name]
+    local light = 0.4 * l.c * (1 - (l.fog or 0)) + (l.fog or 0) * of.fog[2] * (l.dim or 0)
+    assert(light < last * 0.93 and math.abs(l.lag or 0) > lag, ("%s: %s is not dimmer than what is closer to the frog"):format(look, name))
+    last, lag = light, math.abs(l.lag or 0)
+  end
+end end
 print(("underwood: %d pieces, %d behind, %d before"):format(count.ground, count.far + count.back + count.near, count.lip + count.lip2 + count.black + count.close))
